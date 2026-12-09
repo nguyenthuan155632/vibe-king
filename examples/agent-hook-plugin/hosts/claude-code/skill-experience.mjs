@@ -94,7 +94,7 @@ async function findExperiences(cfg, query) {
     method: "POST",
     body: JSON.stringify({
       query,
-      target_uri: "viking://~/memories/experiences",
+      target_uri: "vibe://~/memories/experiences",
       context_type: "memory",
       limit: cfg.skillExperienceLimit,
       score_threshold: cfg.scoreThreshold,

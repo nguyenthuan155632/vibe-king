@@ -16,7 +16,7 @@ from typing import Any, Optional
 
 from vibeking.core.namespace import classify_uri, uri_parts
 from vibeking.core.path_variables import resolve_path_variables
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.server.error_mapping import mapped_error_result
 from vibeking.server.identity import RequestContext
 from vibeking.service.compile_targets import commit_snapshot
@@ -82,7 +82,7 @@ def _memory_type_from_target(uri: str) -> Optional[str]:
 async def _discover_memory_types(
     target: str,
     registry: MemoryTypeRegistry,
-    viking_fs: Any,
+    vibe_fs: Any,
     ctx: RequestContext,
 ) -> list[str]:
     parts = uri_parts(target)
@@ -100,7 +100,7 @@ async def _discover_memory_types(
         if not is_directory:
             path = f"{directory}/{schema.filename_template.lstrip('/')}"
         try:
-            stat = await viking_fs.stat(path, ctx=ctx, skip_count=True)
+            stat = await vibe_fs.stat(path, ctx=ctx, skip_count=True)
         except NotFoundError:
             continue
         if bool(stat.get("isDir")) == is_directory:
@@ -112,7 +112,7 @@ def _validate_operation_targets(
     operations: ResolvedOperations, target: str, ctx: RequestContext
 ) -> None:
     """Reject the whole batch before locks/writes; reads may cross the target."""
-    target_parts = uri_parts(validate_request_viking_uri(normalize_storage_target_uri(target), ctx))
+    target_parts = uri_parts(validate_request_vibe_uri(normalize_storage_target_uri(target), ctx))
     write_uris = {uri for op in operations.upsert_operations for uri in op.uris}
     write_uris.update(
         op.old_memory_file_content.uri
@@ -126,7 +126,7 @@ def _validate_operation_targets(
     write_uris.update(link.from_uri for link in operations.resolved_links)
     for uri in sorted(write_uris):
         try:
-            parts = uri_parts(validate_request_viking_uri(normalize_storage_target_uri(uri), ctx))
+            parts = uri_parts(validate_request_vibe_uri(normalize_storage_target_uri(uri), ctx))
         except (ValueError, VibeKingError) as exc:
             raise InvalidArgumentError(
                 f"Invalid memory compile write URI {uri!r} for --to {target!r}: {exc}"
@@ -146,20 +146,20 @@ class MemoryCompileRunner:
     def __init__(
         self,
         fs: FSService,
-        vikingdb: Any = None,
+        vectordb: Any = None,
         *,
         runtime_config_manager: Any = None,
         vlm_resolver=None,
     ) -> None:
         self._fs = fs
-        self._vikingdb = vikingdb
+        self._vectordb = vectordb
         self._runtime_config_manager = runtime_config_manager
         self._vlm_resolver = vlm_resolver
         # Keep strong references so background tasks are not garbage collected.
         self._running: set[asyncio.Task[None]] = set()
 
-    def set_vikingdb(self, vikingdb: Any) -> None:
-        self._vikingdb = vikingdb
+    def set_vectordb(self, vectordb: Any) -> None:
+        self._vectordb = vectordb
 
     async def create(
         self,
@@ -215,7 +215,7 @@ class MemoryCompileRunner:
         target: str,
         ctx: RequestContext,
     ) -> tuple[str, Optional[str], Optional[str]]:
-        uri = validate_request_viking_uri(
+        uri = validate_request_vibe_uri(
             resolve_path_variables(target),
             ctx,
             field_name="to",
@@ -382,16 +382,16 @@ class MemoryCompileRunner:
         ctx: RequestContext,
     ) -> dict[str, Any]:
         default_registry = get_default_registry()
-        viking_fs = self._fs._ensure_initialized()
+        vibe_fs = self._fs._ensure_initialized()
         from vibeking.session.memory.account_templates import resolve_account_memory_registry
 
         registry = await resolve_account_memory_registry(
-            viking_fs, ctx.account_id, default_registry
+            vibe_fs, ctx.account_id, default_registry
         )
         memory_types = (
             [memory_type]
             if memory_type is not None
-            else await _discover_memory_types(target, registry, viking_fs, ctx)
+            else await _discover_memory_types(target, registry, vibe_fs, ctx)
         )
         result = {
             "memory_type": memory_type,
@@ -423,7 +423,7 @@ class MemoryCompileRunner:
             instruction=instruction,
             memory_registry=registry,
             ctx=ctx,
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             output_language_override=output_language_override,
         )
 
@@ -440,7 +440,7 @@ class MemoryCompileRunner:
 
         orchestrator = ExtractLoop(
             vlm=vlm,
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             ctx=ctx,
             context_provider=provider,
             isolation_handler=isolation_handler,
@@ -454,11 +454,11 @@ class MemoryCompileRunner:
 
         _validate_operation_targets(operations, target, ctx)
 
-        lease = await acquire_memory_operation_lease(operations, viking_fs, ctx)
+        lease = await acquire_memory_operation_lease(operations, vibe_fs, ctx)
         try:
             updater = MemoryUpdater(
                 registry=registry,
-                vikingdb=self._vikingdb,
+                vectordb=self._vectordb,
                 transaction_handle=lease,
             )
             apply_result = await updater.apply_operations(
@@ -469,7 +469,7 @@ class MemoryCompileRunner:
             )
         finally:
             if lease is not None:
-                await viking_fs._async_agfs.pathlock_release(lease)
+                await vibe_fs._async_agfs.pathlock_release(lease)
 
         # Classify each touched URI as add vs update using the files the model
         # actually read. ExtractLoop's write-before-read guard guarantees any

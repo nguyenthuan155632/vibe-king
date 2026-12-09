@@ -17,15 +17,15 @@ def _dav_display_names(xml_bytes: bytes) -> list[str]:
 
 
 def _webdav_path_from_uri(uri: str) -> str:
-    prefix = "viking://resources"
+    prefix = "vibe://resources"
     assert uri.startswith(prefix)
     return uri[len(prefix) :].lstrip("/")
 
 
 async def test_webdav_get_content_length_uses_delivered_body_size(client, service, monkeypatch):
-    uri = "viking://resources/scratch/notes.md"
+    uri = "vibe://resources/scratch/notes.md"
     body = "Hello 你好".encode()
-    await service.viking_fs.write_file_bytes(uri, body)
+    await service.vibe_fs.write_file_bytes(uri, body)
     stat = service.fs.stat
 
     async def stale_stat(*args, **kwargs):
@@ -75,12 +75,12 @@ async def test_webdav_hides_internal_files_and_keeps_user_dotdirs(
     assert (await client.put(f"{path}/.obsidian/config.json", content=config)).status_code == 201
 
     # Stage real directory entries after the WebDAV writes that acquire content locks.
-    physical_dir = service.viking_fs._uri_to_path(uri, ctx=request_context)
+    physical_dir = service.vibe_fs._uri_to_path(uri, ctx=request_context)
     for name in hidden_names:
         if name not in {".path.ovlock", ".exact.ovlock.notes.md.0123abcd"}:
-            await service.viking_fs._async_agfs.write(f"{physical_dir}/{name}", b"internal")
+            await service.vibe_fs._async_agfs.write(f"{physical_dir}/{name}", b"internal")
     # The local lock backend uses its own token format and manages the marker.
-    lease = await service.viking_fs._async_agfs.pathlock_acquire_tree(physical_dir)
+    lease = await service.vibe_fs._async_agfs.pathlock_acquire_tree(physical_dir)
 
     try:
         response = await client.request("PROPFIND", path, headers={"Depth": "1"})
@@ -94,7 +94,7 @@ async def test_webdav_hides_internal_files_and_keeps_user_dotdirs(
             assert (await client.get(f"{path}/{name}")).status_code == 404, name
         assert (await client.get(f"{path}/.obsidian/config.json")).content == config
     finally:
-        await service.viking_fs._async_agfs.pathlock_release(lease)
+        await service.vibe_fs._async_agfs.pathlock_release(lease)
 
 
 async def test_webdav_put_create_get_and_replace_text_file(
@@ -120,8 +120,8 @@ async def test_webdav_put_create_get_and_replace_text_file(
 
     async def check_persisted_before_refresh(summarizer, *, file_uri, ctx, **kwargs):
         nonlocal scheduled_refresh
-        assert file_uri == "viking://resources/scratch/notes.md"
-        assert await service.viking_fs.read_file(file_uri, ctx=ctx) == "# Notes\n\nupdated"
+        assert file_uri == "vibe://resources/scratch/notes.md"
+        assert await service.vibe_fs.read_file(file_uri, ctx=ctx) == "# Notes\n\nupdated"
         scheduled_refresh = True
         return await refresh(summarizer, file_uri=file_uri, ctx=ctx, **kwargs)
 
@@ -140,7 +140,7 @@ async def test_webdav_put_create_get_and_replace_text_file(
     assert get_resp.text == "# Notes\n\nupdated"
     assert get_resp.headers["content-length"] == str(len(get_resp.content))
     await service.resources.wait_processed()
-    overview = await service.viking_fs.read_file("viking://resources/scratch/.overview.md")
+    overview = await service.vibe_fs.read_file("vibe://resources/scratch/.overview.md")
     assert "notes.md" in overview
 
 

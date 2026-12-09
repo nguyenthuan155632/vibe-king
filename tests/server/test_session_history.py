@@ -49,7 +49,7 @@ async def _commit(service, sid, **kwargs):
     archive_uri = result["archive_uri"]
     for _ in range(400):
         for marker in (".done", ".failed.json"):
-            if await service.viking_fs.exists(f"{archive_uri}/{marker}", ctx=CTX):
+            if await service.vibe_fs.exists(f"{archive_uri}/{marker}", ctx=CTX):
                 return result
         await asyncio.sleep(0.05)
     raise TimeoutError(f"archive {archive_uri} did not finish")
@@ -129,7 +129,7 @@ async def stored(service):
         SID,
         "assistant",
         TextPart("The database port is 5432 and deploy.sh retries three times."),
-        ImagePart(url="viking://resources/screen.png"),
+        ImagePart(url="vibe://resources/screen.png"),
         at="2026-11-01T11:00:05Z",
     )
     return SID
@@ -161,8 +161,8 @@ async def test_overview_and_item_ids_across_a_commit(stored, service):
 
 
 async def test_search_hydrates_externalized_output_and_read_pages_it(stored, service):
-    raw_archive = await service.viking_fs.read_file(
-        f"viking://user/test_user/sessions/{SID}/history/archive_001/messages.jsonl", ctx=CTX
+    raw_archive = await service.vibe_fs.read_file(
+        f"vibe://user/test_user/sessions/{SID}/history/archive_001/messages.jsonl", ctx=CTX
     )
     assert "[VibeKing tool result externalized]" in raw_archive
     assert BIG_OUTPUT[:20_000] not in raw_archive  # stored as a stub only
@@ -192,13 +192,13 @@ async def test_search_hydrates_externalized_output_and_read_pages_it(stored, ser
 
 
 async def test_duplicate_message_ids_are_counted_once(stored, service):
-    archived = await service.viking_fs.read_file(
-        f"viking://user/test_user/sessions/{SID}/history/archive_001/messages.jsonl", ctx=CTX
+    archived = await service.vibe_fs.read_file(
+        f"vibe://user/test_user/sessions/{SID}/history/archive_001/messages.jsonl", ctx=CTX
     )
-    live_uri = f"viking://user/test_user/sessions/{SID}/messages.jsonl"
-    live = await service.viking_fs.read_file(live_uri, ctx=CTX)
+    live_uri = f"vibe://user/test_user/sessions/{SID}/messages.jsonl"
+    live = await service.vibe_fs.read_file(live_uri, ctx=CTX)
     overlap = archived.strip().split("\n")[-1]
-    await service.viking_fs.write_file(live_uri, overlap + "\n" + live, ctx=CTX)
+    await service.vibe_fs.write_file(live_uri, overlap + "\n" + live, ctx=CTX)
 
     overview = await _call(action="overview")
     assert f"{H}: 5 items" in overview
@@ -255,7 +255,7 @@ async def test_search_hides_earlier_lookups_and_rendering_labels(service):
             tool_output="[x#1] user ZEBRAWORD echo",
             tool_status="completed",
         ),
-        ImagePart(url="viking://resources/shot.png"),
+        ImagePart(url="vibe://resources/shot.png"),
         at="2026-11-02T00:00:10Z",
     )
     handle = hashlib.sha256(sid.encode()).hexdigest()[:6]
@@ -276,7 +276,7 @@ async def test_search_hides_earlier_lookups_and_rendering_labels(service):
 async def test_values_registered_later_are_hidden_like_an_ordinary_read(service):
     ctx = RequestContext(user=service.user, role=Role.USER)
     await patch_user_config(
-        service.viking_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}})
+        service.vibe_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}})
     )
     secret = "registered-later-value-7781"
     sid = "hist-privacy"
@@ -350,7 +350,7 @@ async def test_turn_budget_live_ids_are_marked(service):
 
 
 async def _write_jsonl(service, ctx, uri, records):
-    await service.viking_fs.write_file_bytes(
+    await service.vibe_fs.write_file_bytes(
         uri, "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records).encode(), ctx=ctx
     )
 
@@ -394,12 +394,12 @@ async def test_history_keeps_corrupt_items_and_ignores_a_partial_tail(service):
     session = await service.sessions.open(sid, CTX, auto_create=True)
     first = json.dumps(_record(1, "first"))
     malformed = json.dumps({**_record(2, "bad id"), "id": {"unexpected": 2}})
-    await service.viking_fs.write_file_bytes(
+    await service.vibe_fs.write_file_bytes(
         f"{session.uri}/history/archive_001/messages.jsonl",
         f'{first}\n{malformed}\n{{"id": "partial'.encode(),
         ctx=CTX,
     )
-    await service.viking_fs.write_file_bytes(
+    await service.vibe_fs.write_file_bytes(
         f"{session.uri}/messages.jsonl",
         json.dumps(_record(3, "live without a newline")).encode(),
         ctx=CTX,
@@ -416,14 +416,14 @@ async def test_history_keeps_corrupt_items_and_ignores_a_partial_tail(service):
 async def test_unreadable_file_hides_that_session_only(stored, service, monkeypatch):
     other = "hist-other"
     await _add(service, other, "user", TextPart("other session text"), at="2026-11-02T00:00:00Z")
-    original = service.viking_fs.read_file
+    original = service.vibe_fs.read_file
 
     async def failing(uri, *args, **kwargs):
         if uri.endswith(f"{SID}/history/archive_001/messages.jsonl"):
             raise RuntimeError("storage unavailable")
         return await original(uri, *args, **kwargs)
 
-    monkeypatch.setattr(service.viking_fs, "read_file", failing)
+    monkeypatch.setattr(service.vibe_fs, "read_file", failing)
     text = await _call(action="search", query="text", session=f"{SID},{other}")
     assert (
         f"Session {SID}: archive_001 could not be read, so item ids would be wrong; "
@@ -442,9 +442,9 @@ async def test_too_large_to_check_is_withheld_not_shown(stored, service, monkeyp
         return await original(uri, content, ctx)
 
     monkeypatch.setattr(service.fs, "make_visible", limited)
-    live_uri = f"viking://user/test_user/sessions/{SID}/messages.jsonl"
-    live = await service.viking_fs.read_file(live_uri, ctx=CTX)
-    await service.viking_fs.write_file_bytes(
+    live_uri = f"vibe://user/test_user/sessions/{SID}/messages.jsonl"
+    live = await service.vibe_fs.read_file(live_uri, ctx=CTX)
+    await service.vibe_fs.write_file_bytes(
         live_uri, (live + json.dumps(_record(99, "z" * 40_000)) + "\n").encode(), ctx=CTX
     )
     page = await _call(action="read", id="5", before=2, after=1)
@@ -472,7 +472,7 @@ async def test_user_role_caller_and_isolation_between_users(service):
     )
     assert "alice-only" not in other.text
     assert "Nothing is saved under session alice-secret" in other.text
-    assert not await service.viking_fs.exists("viking://user/bob/sessions/alice-secret", ctx=bob)
+    assert not await service.vibe_fs.exists("vibe://user/bob/sessions/alice-secret", ctx=bob)
 
 
 async def test_handle_collision_lengthens_handles(service):
@@ -554,14 +554,14 @@ def _tool_record(i, ref, offset, limit, at="2026-11-02T00:00:00Z"):
 async def test_source_read_slice_is_cut_from_the_visible_text(service):
     ctx = RequestContext(user=service.user, role=Role.USER)
     await patch_user_config(
-        service.viking_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}})
+        service.vibe_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}})
     )
     secret = "first-half-7781-second-half"
     sid = "hist-source-slice"
     session = await service.sessions.open(sid, ctx, auto_create=True)
     ref = f"{session.uri}/tool-results/tr_src_0123456789abcdef"
     output = "a" * 100 + " " + secret + " " + "b" * 100
-    await service.viking_fs.write_file_bytes(f"{ref}/output.txt", output.encode(), ctx=ctx)
+    await service.vibe_fs.write_file_bytes(f"{ref}/output.txt", output.encode(), ctx=ctx)
     cut = 101 + len("first-half")
     await _write_jsonl(
         service, ctx, f"{session.uri}/messages.jsonl", [_tool_record(1, ref, 0, cut)]
@@ -578,7 +578,7 @@ async def test_one_read_per_tool_result_per_call(service, monkeypatch):
     session = await service.sessions.open(sid, CTX, auto_create=True)
     ref = f"{session.uri}/tool-results/tr_big_0123456789abcdef"
     parts = [b"needle A\n", b"needle B\n", b"needle C\n"]
-    await service.viking_fs.write_file_bytes(f"{ref}/output.txt", b"".join(parts), ctx=CTX)
+    await service.vibe_fs.write_file_bytes(f"{ref}/output.txt", b"".join(parts), ctx=CTX)
     part_length = len(parts[0])
     await _write_jsonl(
         service,
@@ -587,7 +587,7 @@ async def test_one_read_per_tool_result_per_call(service, monkeypatch):
         [_tool_record(i, ref, i * part_length, part_length) for i in range(len(parts))],
     )
     reads, visible = [], []
-    original_read, original_visible = service.viking_fs.read_file, service.fs.make_visible
+    original_read, original_visible = service.vibe_fs.read_file, service.fs.make_visible
 
     async def counting_read(uri, *args, **kwargs):
         reads.append(uri)
@@ -597,7 +597,7 @@ async def test_one_read_per_tool_result_per_call(service, monkeypatch):
         visible.append(uri)
         return await original_visible(uri, content, ctx)
 
-    monkeypatch.setattr(service.viking_fs, "read_file", counting_read)
+    monkeypatch.setattr(service.vibe_fs, "read_file", counting_read)
     monkeypatch.setattr(service.fs, "make_visible", counting_visible)
     text = await _call(action="search", query="needle", session=sid)
     assert [line for _, _, line in _printed(text)] == [part.decode().strip() for part in parts]

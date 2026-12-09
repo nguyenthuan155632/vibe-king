@@ -49,19 +49,19 @@ def test_recall_expands_default_user_root_to_explicit_user_space(monkeypatch) ->
     monkeypatch.setenv("VIBEKING_USER", "default")
     client = dream.VibeKingClient(base_url="http://127.0.0.1:1933")
 
-    assert client._resolve_target_uri("viking://user/default") == "viking://user/default"
-    assert client._resolve_target_uri("viking://user/default/") == "viking://user/default"
-    assert client._resolve_target_uri("viking://user/memories") == "viking://user/default/memories/"
+    assert client._resolve_target_uri("vibe://user/default") == "vibe://user/default"
+    assert client._resolve_target_uri("vibe://user/default/") == "vibe://user/default"
+    assert client._resolve_target_uri("vibe://user/memories") == "vibe://user/default/memories/"
     assert (
-        client._resolve_target_uri("viking://user/memories/") == "viking://user/default/memories/"
+        client._resolve_target_uri("vibe://user/memories/") == "vibe://user/default/memories/"
     )
     assert (
-        client._resolve_target_uri("viking://user/default/memories/")
-        == "viking://user/default/memories/"
+        client._resolve_target_uri("vibe://user/default/memories/")
+        == "vibe://user/default/memories/"
     )
     # Home alias resolves to the same explicit-uid target as the legacy spelling.
-    assert client._resolve_target_uri("viking://~/memories") == "viking://user/default/memories/"
-    assert client._resolve_target_uri("viking://~/memories/") == "viking://user/default/memories/"
+    assert client._resolve_target_uri("vibe://~/memories") == "vibe://user/default/memories/"
+    assert client._resolve_target_uri("vibe://~/memories/") == "vibe://user/default/memories/"
 
 
 def test_recall_default_target_uri_is_user_root() -> None:
@@ -83,7 +83,7 @@ def test_recall_default_target_uri_is_user_root() -> None:
             {
                 "query": "hello",
                 "limit": 5,
-                "target_uri": "viking://user/default",
+                "target_uri": "vibe://user/default",
             },
         )
     ]

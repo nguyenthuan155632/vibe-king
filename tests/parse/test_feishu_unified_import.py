@@ -20,7 +20,7 @@ from vibeking.utils.media_processor import UnifiedResourceProcessor
 from vibeking_cli.exceptions import InvalidArgumentError
 from vibeking_cli.utils.config.vibe_king_config import ParserApiConfig
 from vibeking_cli.utils.config.parser_config import FeishuConfig
-from tests.parse.test_add_directory import FakeVikingFS
+from tests.parse.test_add_directory import FakeVibeFS
 from tests.parse.test_directory_understanding_routing import _configure_understanding
 
 
@@ -141,24 +141,24 @@ async def test_directory_executes_url_with_auth_and_preserves_output_parent(
     path = tmp_path / "nested/Cloud.md"
     url = "https://example.feishu.cn/base/app?table=t&view=v"
     plan.add(path, url, "app", "url")
-    fs = FakeVikingFS()
+    fs = FakeVibeFS()
     parser = DirectoryParser()
-    monkeypatch.setattr(parser, "_get_viking_fs", lambda: fs)
+    monkeypatch.setattr(parser, "_get_vibe_fs", lambda: fs)
     calls = []
 
     async def parse_api(self, source, **options):
         assert self._api_key == "feishu-key"
         calls.append((source, options))
         await options["_response_checkpoint"]("response-1")
-        await fs.mkdir("viking://temp/doc/Cloud", exist_ok=True)
-        await fs.write("viking://temp/doc/Cloud/0.md", "body")
+        await fs.mkdir("vibe://temp/doc/Cloud", exist_ok=True)
+        await fs.write("vibe://temp/doc/Cloud/0.md", "body")
         result = create_parse_result(
             root=ResourceNode(type=NodeType.ROOT, title="Cloud"),
             source_path=source,
             source_format="docx",
             parser_name="UnderstandingAPI",
         )
-        result.temp_dir_path = "viking://temp/doc"
+        result.temp_dir_path = "vibe://temp/doc"
         result.meta["response_id"] = "response-1"
         return result
 
@@ -207,9 +207,9 @@ async def test_directory_omits_source_directories_without_imported_content(
             directory,
             "url" if mode == "understanding" else "markdown",
         )
-    fs = FakeVikingFS()
+    fs = FakeVibeFS()
     parser = DirectoryParser()
-    monkeypatch.setattr(parser, "_get_viking_fs", lambda: fs)
+    monkeypatch.setattr(parser, "_get_vibe_fs", lambda: fs)
     parse = AsyncMock(side_effect=ValueError("document parse failed"))
     monkeypatch.setattr(DirectoryParser, "_parse_file_with_parser", parse)
     result = await parser.parse(
@@ -234,8 +234,8 @@ async def test_directory_virtual_url_obeys_include_filter(monkeypatch, tmp_path)
     plan = FeishuImportPlan(tmp_path, use_understanding=True)
     plan.add(tmp_path / "Private.md", "https://example.feishu.cn/docx/private", "private", "url")
     parser = DirectoryParser()
-    fs = FakeVikingFS()
-    monkeypatch.setattr(parser, "_get_viking_fs", lambda: fs)
+    fs = FakeVibeFS()
+    monkeypatch.setattr(parser, "_get_vibe_fs", lambda: fs)
     parse = AsyncMock(side_effect=AssertionError("excluded URL was submitted"))
     monkeypatch.setattr(UnderstandingAPI, "parse", parse)
     result = await parser.parse(tmp_path, _feishu_import_plan=plan, include="*.pdf")
@@ -276,7 +276,7 @@ async def test_async_source_plan_does_not_submit_collection_or_file_url(
     router = ParserRouter(SimpleNamespace())
     submit = AsyncMock(side_effect=AssertionError("root URL must not be submitted"))
     service = ResourceService(
-        viking_fs=SimpleNamespace(),
+        vibe_fs=SimpleNamespace(),
         skill_processor=SimpleNamespace(),
         resource_processor=SimpleNamespace(
             should_use_understanding_directly=router.should_use_understanding_directly,
@@ -341,7 +341,7 @@ async def test_direct_understanding_receives_effective_account_feishu_config(mon
         ),
     )
     service = ResourceService(
-        viking_fs=SimpleNamespace(),
+        vibe_fs=SimpleNamespace(),
         skill_processor=SimpleNamespace(),
         resource_processor=SimpleNamespace(
             should_use_understanding_directly=should_submit,
@@ -491,14 +491,14 @@ async def test_folder_processor_routes_each_content_and_keeps_tree(monkeypatch, 
 
     processor = UnifiedResourceProcessor(vlm_processor=object())
     processor._accessor_registry = SimpleNamespace(access=access)
-    fs = FakeVikingFS()
-    monkeypatch.setattr(DirectoryParser, "_get_viking_fs", lambda self: fs)
+    fs = FakeVibeFS()
+    monkeypatch.setattr(DirectoryParser, "_get_vibe_fs", lambda self: fs)
     calls = []
 
     async def parse_api(self, source, **options):
         calls.append((source, options))
         name = Path(options.get("resource_name") or source).stem
-        temporary = f"viking://temp/content_{len(calls)}"
+        temporary = f"vibe://temp/content_{len(calls)}"
         await fs.mkdir(f"{temporary}/{name}", exist_ok=True)
         await fs.write(f"{temporary}/{name}/0.md", "body")
         result = create_parse_result(
@@ -606,7 +606,7 @@ async def test_background_wiki_file_reuses_resolution_and_restores_auth_and_chec
     msg = AddResourceMsg(
         task_id="task",
         path=source,
-        root_uri="viking://resources/Root",
+        root_uri="vibe://resources/Root",
         account_id="account",
         user_id="user",
         role="user",
@@ -743,15 +743,15 @@ async def test_directory_failure_cleans_unmerged_artifacts(
     plan = FeishuImportPlan(tmp_path, use_understanding=True)
     for name in ("A", "B"):
         plan.add(tmp_path / f"{name}.md", f"https://example.feishu.cn/docx/{name}", name, "url")
-    fs = FakeVikingFS()
+    fs = FakeVibeFS()
     parser = DirectoryParser()
-    monkeypatch.setattr(parser, "_get_viking_fs", lambda: fs)
+    monkeypatch.setattr(parser, "_get_vibe_fs", lambda: fs)
 
     async def parse_api(self, source, **options):
         name = source.rsplit("/", 1)[-1]
         if name == "A" and failure_stage == "parse":
             raise ValueError("denied")
-        temporary = f"viking://temp/doc_{name}"
+        temporary = f"vibe://temp/doc_{name}"
         await fs.mkdir(f"{temporary}/{name}", exist_ok=True)
         await fs.write(f"{temporary}/{name}/0.md", "body")
         result = create_parse_result(
@@ -782,7 +782,7 @@ async def test_directory_failure_cleans_unmerged_artifacts(
         assert result.meta["file_count"] == 1
         assert len(result.meta["failed_files"]) == 1
         assert any(path.endswith("/B/0.md") for path in fs.files)
-        assert not any(path.startswith("viking://temp/doc_") for path in fs.files)
+        assert not any(path.startswith("vibe://temp/doc_") for path in fs.files)
 
 
 @pytest.mark.asyncio
@@ -801,19 +801,19 @@ async def test_feishu_collection_obeys_understanding_depth(
     if kind == "file":
         path.write_bytes(b"%PDF-1.7")
     plan.add(path, url, "cloud", kind)
-    fs = FakeVikingFS()
+    fs = FakeVibeFS()
     result = create_parse_result(
         root=ResourceNode(type=NodeType.ROOT, title="Cloud"),
         source_path=url,
         source_format="docx",
         parser_name="UnderstandingAPI",
     )
-    result.temp_dir_path = "viking://temp/remote"
-    await fs.mkdir("viking://temp/remote/Cloud", exist_ok=True)
-    await fs.write("viking://temp/remote/Cloud/0.md", "cloud body")
+    result.temp_dir_path = "vibe://temp/remote"
+    await fs.mkdir("vibe://temp/remote/Cloud", exist_ok=True)
+    await fs.write("vibe://temp/remote/Cloud/0.md", "cloud body")
     api_parse = AsyncMock(return_value=result)
     parser = DirectoryParser()
-    monkeypatch.setattr(parser, "_get_viking_fs", lambda: fs)
+    monkeypatch.setattr(parser, "_get_vibe_fs", lambda: fs)
     monkeypatch.setattr(UnderstandingAPI, "parse", api_parse)
     if depth > 1:
         with pytest.raises(InvalidArgumentError, match="depth"):
@@ -837,10 +837,10 @@ async def test_native_feishu_collection_keeps_source_depth_limit(monkeypatch, tm
     plan = FeishuImportPlan(tmp_path, use_understanding=False, max_depth=20)
     plan.add(path, "https://example.feishu.cn/docx/doc", "doc", "markdown")
     parser = DirectoryParser()
-    fs = FakeVikingFS()
+    fs = FakeVibeFS()
     native_parse = AsyncMock(return_value={"ok": True, "meta": {}, "error": None})
     api_parse = AsyncMock(side_effect=AssertionError("Understanding must not be submitted"))
-    monkeypatch.setattr(parser, "_get_viking_fs", lambda: fs)
+    monkeypatch.setattr(parser, "_get_vibe_fs", lambda: fs)
     monkeypatch.setattr(parser, "_process_single_file", native_parse)
     monkeypatch.setattr(UnderstandingAPI, "parse", api_parse)
 
@@ -865,10 +865,10 @@ async def test_native_feishu_collection_keeps_binary_on_native_parser(monkeypatc
     plan = FeishuImportPlan(tmp_path)
     plan.add(path, "https://example.feishu.cn/file/report", "report", "file")
     parser = DirectoryParser()
-    fs = FakeVikingFS()
+    fs = FakeVibeFS()
     native_parse = AsyncMock(return_value={"ok": True, "meta": {}, "error": None})
     api_parse = AsyncMock(side_effect=AssertionError("Understanding must not be submitted"))
-    monkeypatch.setattr(parser, "_get_viking_fs", lambda: fs)
+    monkeypatch.setattr(parser, "_get_vibe_fs", lambda: fs)
     monkeypatch.setattr(parser, "_process_single_file", native_parse)
     monkeypatch.setattr(UnderstandingAPI, "parse", api_parse)
 
@@ -1002,14 +1002,14 @@ async def test_recursive_wiki_processor_routes_each_content_and_keeps_tree(monke
 
     processor = UnifiedResourceProcessor(vlm_processor=object())
     processor._accessor_registry = SimpleNamespace(access=access)
-    fs = FakeVikingFS()
-    monkeypatch.setattr(DirectoryParser, "_get_viking_fs", lambda self: fs)
+    fs = FakeVibeFS()
+    monkeypatch.setattr(DirectoryParser, "_get_vibe_fs", lambda self: fs)
     calls = []
 
     async def parse_api(self, source, **options):
         calls.append((source, options))
         name = Path(options.get("resource_name") or source).stem
-        temporary = f"viking://temp/content_{len(calls)}"
+        temporary = f"vibe://temp/content_{len(calls)}"
         await fs.mkdir(f"{temporary}/{name}", exist_ok=True)
         await fs.write(f"{temporary}/{name}/0.md", "body")
         result = create_parse_result(

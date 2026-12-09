@@ -132,12 +132,12 @@ async def test_async_http_client_search_scope_stays_separate_from_actor_identity
     try:
         await client.find(
             "invoice",
-            target_uri="viking://~/memories",
+            target_uri="vibe://~/memories",
             options={"context_type": [ContextType.MEMORY, ContextType.RESOURCE]},
         )
         await client.search(
             "invoice",
-            target_uri="viking://~/memories",
+            target_uri="vibe://~/memories",
             session_id="session-1",
             options={"context_type": "skill"},
         )
@@ -150,14 +150,14 @@ async def test_async_http_client_search_scope_stays_separate_from_actor_identity
     assert find.url.path == "/api/v1/search/find"
     assert json.loads(find.content) == {
         "query": "invoice",
-        "target_uri": "viking://~/memories",
+        "target_uri": "vibe://~/memories",
         "limit": 10,
         "context_type": ["memory", "resource"],
     }
     assert search.url.path == "/api/v1/search/search"
     assert json.loads(search.content) == {
         "query": "invoice",
-        "target_uri": "viking://~/memories",
+        "target_uri": "vibe://~/memories",
         "session_id": "session-1",
         "limit": 10,
         "context_type": "skill",

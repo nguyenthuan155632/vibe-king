@@ -144,7 +144,7 @@ def test_release_data_dir_lock_resets_service_state(monkeypatch, tmp_path):
 async def test_close_preserves_data_dir_lock_when_resource_cleanup_fails(monkeypatch):
     from unittest.mock import Mock
 
-    from vibeking.storage.vikingdb_manager import VikingDBManager
+    from vibeking.storage.vectordb_manager import VectorDBManager
     from vibeking_cli.utils.config.vectordb_config import VectorDBBackendConfig
 
     released = []
@@ -154,11 +154,11 @@ async def test_close_preserves_data_dir_lock_when_resource_cleanup_fails(monkeyp
     service._queue_manager = None
     service._agfs_client = None
     service._initialized = True
-    manager = VikingDBManager(VectorDBBackendConfig())
+    manager = VectorDBManager(VectorDBBackendConfig())
     collection = Mock()
     collection.close.side_effect = [RuntimeError("cleanup failed"), None]
     manager._shared_adapter._collection = collection
-    service._vikingdb_manager = manager
+    service._vectordb_manager = manager
     monkeypatch.setattr(service, "_release_data_dir_lock", lambda: released.append(True))
 
     with pytest.raises(RuntimeError, match="cleanup failed"):
@@ -198,7 +198,7 @@ async def test_close_releases_data_dir_lock_after_successful_cleanup(monkeypatch
     service._config = SimpleNamespace(vlm=VLMConfig())
     service._queue_manager = None
     service._lock_manager = None
-    service._vikingdb_manager = None
+    service._vectordb_manager = None
     service._agfs_client = None
     service._initialized = True
     monkeypatch.setattr(service, "_release_data_dir_lock", lambda: released.append(True))

@@ -18,10 +18,10 @@ def _ctx() -> RequestContext:
     )
 
 
-def _service(viking_fs, resource_processor=None) -> ResourceService:
+def _service(vibe_fs, resource_processor=None) -> ResourceService:
     return ResourceService(
-        vikingdb=object(),
-        viking_fs=viking_fs,
+        vectordb=object(),
+        vibe_fs=vibe_fs,
         resource_processor=resource_processor or SimpleNamespace(),
         skill_processor=object(),
     )
@@ -31,8 +31,8 @@ def _service(viking_fs, resource_processor=None) -> ResourceService:
 async def test_cleanup_reserved_target_removes_only_empty_directory(watch_vfs):
     service = _service(watch_vfs)
     ctx = _ctx()
-    empty = "viking://resources/empty"
-    nonempty = "viking://resources/nonempty"
+    empty = "vibe://resources/empty"
+    nonempty = "vibe://resources/nonempty"
     document = f"{nonempty}/document.md"
     await watch_vfs.mkdir(empty, ctx=ctx)
     await watch_vfs.write_file(document, "keep these contents", ctx=ctx)
@@ -57,23 +57,23 @@ async def test_cleanup_reserved_target_removes_only_empty_directory(watch_vfs):
 
 @pytest.mark.asyncio
 async def test_cancelled_post_process_cleans_agfs_plan_artifact():
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         delete_temp=AsyncMock(),
         _async_agfs=SimpleNamespace(),
     )
-    processor = AddResourceProcessor(SimpleNamespace(), "add_resource", viking_fs)
+    processor = AddResourceProcessor(SimpleNamespace(), "add_resource", vibe_fs)
     msg = AddResourceMsg(
         task_id="task-1",
         job_phase=AddResourcePhase.POST_PROCESS,
-        root_uri="viking://resources/repo",
+        root_uri="vibe://resources/repo",
         account_id="acct",
         user_id="alice",
         role="user",
         prepared={
-            "root_uri": "viking://resources/repo",
+            "root_uri": "vibe://resources/repo",
             "artifact_ref": {
                 "backend": "agfs",
-                "root": "viking://temp/task-1",
+                "root": "vibe://temp/task-1",
                 "resource_rel": "repository",
                 "root_type": "dir",
             },
@@ -84,7 +84,7 @@ async def test_cancelled_post_process_cleans_agfs_plan_artifact():
 
     await processor._release_cancelled_resources(msg, ctx)
 
-    viking_fs.delete_temp.assert_awaited_once_with("viking://temp/task-1", ctx=ctx)
+    vibe_fs.delete_temp.assert_awaited_once_with("vibe://temp/task-1", ctx=ctx)
 
 
 @pytest.mark.asyncio
@@ -97,7 +97,7 @@ async def test_explicit_target_plan_tracks_reservation_ownership(
     cleanup_empty_target_on_failure: bool,
 ):
     lock = {"lease_ref": "lock-1"}
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         exists=AsyncMock(return_value=target_preexisting),
         stat=AsyncMock(return_value={"isDir": True}),
         _ensure_access=AsyncMock(),
@@ -107,15 +107,15 @@ async def test_explicit_target_plan_tracks_reservation_ownership(
     )
     processor = SimpleNamespace(
         tree_builder=SimpleNamespace(
-            resolve_target_uri=AsyncMock(return_value=("viking://resources/report", None))
+            resolve_target_uri=AsyncMock(return_value=("vibe://resources/report", None))
         )
     )
-    service = _service(viking_fs, processor)
+    service = _service(vibe_fs, processor)
 
     planned = await service._plan_source_job_target(
         path="report.zip",
         ctx=_ctx(),
-        to="viking://resources/report",
+        to="vibe://resources/report",
         parent="",
         create_parent=False,
         source_info=SimpleNamespace(
@@ -128,7 +128,7 @@ async def test_explicit_target_plan_tracks_reservation_ownership(
     )
 
     assert planned == (
-        "viking://resources/report",
+        "vibe://resources/report",
         lock,
         False,
         cleanup_empty_target_on_failure,
@@ -143,7 +143,7 @@ async def test_explicit_directory_target_rejects_existing_file():
         pathlock_acquire_tree=AsyncMock(return_value=lock),
         pathlock_release=AsyncMock(),
     )
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         exists=AsyncMock(return_value=True),
         stat=AsyncMock(return_value={"isDir": False}),
         _ensure_access=AsyncMock(),
@@ -153,10 +153,10 @@ async def test_explicit_directory_target_rejects_existing_file():
     )
     processor = SimpleNamespace(
         tree_builder=SimpleNamespace(
-            resolve_target_uri=AsyncMock(return_value=("viking://resources/report.md", None))
+            resolve_target_uri=AsyncMock(return_value=("vibe://resources/report.md", None))
         )
     )
-    service = _service(viking_fs, processor)
+    service = _service(vibe_fs, processor)
 
     with pytest.raises(
         FailedPreconditionError,
@@ -165,7 +165,7 @@ async def test_explicit_directory_target_rejects_existing_file():
         await service._plan_source_job_target(
             path="report.md",
             ctx=ctx,
-            to="viking://resources/report.md",
+            to="vibe://resources/report.md",
             parent="",
             create_parent=False,
             source_info=SimpleNamespace(
@@ -177,8 +177,8 @@ async def test_explicit_directory_target_rejects_existing_file():
             to_is_directory=True,
         )
 
-    viking_fs.stat.assert_awaited_once_with(
-        "viking://resources/report.md",
+    vibe_fs.stat.assert_awaited_once_with(
+        "vibe://resources/report.md",
         ctx=ctx,
         skip_count=True,
     )
@@ -188,8 +188,8 @@ async def test_explicit_directory_target_rejects_existing_file():
 
 @pytest.mark.asyncio
 async def test_source_job_error_cleans_new_empty_reservation(watch_vfs):
-    viking_fs = watch_vfs
-    service = _service(viking_fs)
+    vibe_fs = watch_vfs
+    service = _service(vibe_fs)
     service._execute_resource_ingestion = AsyncMock(
         return_value={"status": "error", "errors": ["directory produced no content"]}
     )
@@ -199,7 +199,7 @@ async def test_source_job_error_cleans_new_empty_reservation(watch_vfs):
     msg = AddResourceMsg(
         task_id="task-1",
         path="report.zip",
-        root_uri="viking://resources/report",
+        root_uri="vibe://resources/report",
         account_id="account-1",
         user_id="user-1",
         role="user",
@@ -215,7 +215,7 @@ async def test_source_job_error_cleans_new_empty_reservation(watch_vfs):
 
     assert result["status"] == "error"
     service._cleanup_reserved_target_if_empty.assert_awaited_once_with(
-        root_uri="viking://resources/report",
+        root_uri="vibe://resources/report",
         ctx=ctx,
         resource_lock=lock,
     )
@@ -239,7 +239,7 @@ async def test_prepared_file_failure_preserves_cleanup_policy(cleanup_on_failure
         AddResourceMsg(
             task_id="task-1",
             path="report.pdf",
-            root_uri="viking://resources/report",
+            root_uri="vibe://resources/report",
             account_id="account-1",
             user_id="user-1",
             role="user",

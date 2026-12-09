@@ -46,7 +46,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const schema = {
   memory_type: 'profile',
   description: 'Original rule',
-  directory: 'viking://user/{{ user_space }}/memories',
+  directory: 'vibe://user/{{ user_space }}/memories',
   filename_template: 'profile.md',
   enabled: true,
   fields: [{ name: 'content', description: 'Profile body', merge_op: 'patch' }],
@@ -110,7 +110,7 @@ it('shows the path pattern returned by the server', async () => {
   const eventSchema = {
     ...schema,
     memory_type: 'events',
-    directory: 'viking://user/{{ user_space }}/memories/events',
+    directory: 'vibe://user/{{ user_space }}/memories/events',
     filename_template: '{{ year }}/{{ month }}/{{ day }}/{{ event_name }}.md',
   }
   api.fetch.mockResolvedValue({
@@ -141,7 +141,7 @@ it('shows the path pattern returned by the server', async () => {
   )
   expect(
     screen.getByText(
-      'viking://user/{{ user_space }}/memories/events/{{ year }}/{{ month }}/{{ day }}/{{ event_name }}.md',
+      'vibe://user/{{ user_space }}/memories/events/{{ year }}/{{ month }}/{{ day }}/{{ event_name }}.md',
     ),
   ).toBeTruthy()
 })

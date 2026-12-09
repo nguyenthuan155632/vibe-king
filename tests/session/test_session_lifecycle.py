@@ -54,7 +54,7 @@ class TestSessionCreate:
         """Test session URI"""
         uri = session.uri
 
-        assert uri.startswith("viking://")
+        assert uri.startswith("vibe://")
         assert "session" in uri
         assert session.session_id in uri
 
@@ -96,7 +96,7 @@ class TestSessionLoad:
     async def test_load_ignores_non_archive_history_entries(self, client: partial):
         session = client(session_id="archive_name_validation_test")
         for name in ("archive_001", "archive_002", "archive_001.bak.20260628"):
-            await session._viking_fs.mkdir(
+            await session._vibe_fs.mkdir(
                 f"{session.uri}/history/{name}",
                 exist_ok=True,
                 ctx=session.ctx,
@@ -152,12 +152,12 @@ class TestSessionExists:
 
     async def test_session_exists_skips_directory_vector_count(self):
         session = Session.__new__(Session)
-        session._viking_fs = SimpleNamespace(stat=AsyncMock(return_value={"isDir": True}))
-        session._session_uri = "viking://user/alice/sessions/session-1"
+        session._vibe_fs = SimpleNamespace(stat=AsyncMock(return_value={"isDir": True}))
+        session._session_uri = "vibe://user/alice/sessions/session-1"
         session.ctx = SimpleNamespace()
 
         assert await session.exists() is True
-        session._viking_fs.stat.assert_awaited_once_with(
+        session._vibe_fs.stat.assert_awaited_once_with(
             session._session_uri,
             ctx=session.ctx,
             skip_count=True,

@@ -956,7 +956,7 @@ def test_mount_agfs_backend_skips_queue_sqlite_dirs_for_memory_backend(tmp_path)
 
     mount_agfs_backend(client, config)
 
-    assert (tmp_path / "viking").exists()
+    assert (tmp_path / "vibe").exists()
     assert not (tmp_path / "_system" / "queue").exists()
     queuefs_mount = next(call for call in client.mount_calls if call[0] == "queuefs")
     assert queuefs_mount[2]["backend"] == "memory"
@@ -974,7 +974,7 @@ def test_mount_agfs_backend_creates_queue_sqlite_dirs_for_sqlite_backend(tmp_pat
 
     mount_agfs_backend(client, config)
 
-    assert (tmp_path / "viking").exists()
+    assert (tmp_path / "vibe").exists()
     assert queue_db_path.parent.exists()
     queuefs_mount = next(call for call in client.mount_calls if call[0] == "queuefs")
     assert queuefs_mount[2]["backend"] == "sqlite"

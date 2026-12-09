@@ -22,7 +22,7 @@ logger = get_logger(__name__)
 
 DIGEST_HEADER = "VibeKing memory digest:"
 MAX_BULLET_CHARS = 500
-URI_PATTERN = re.compile(r"""viking://[^\s<>"')\]]+""")
+URI_PATTERN = re.compile(r"""vibe://[^\s<>"')\]]+""")
 
 
 def server_rewrite_enabled(mode: bool | Literal["auto"]) -> bool:

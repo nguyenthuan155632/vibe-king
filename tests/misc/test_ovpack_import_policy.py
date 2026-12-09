@@ -40,7 +40,7 @@ from tests.storage.test_transfer_merge_binding import binding_fs as binding_fs
 from tests.storage.test_transfer_merge_binding import indexed_fs as indexed_fs
 
 
-class FakeVikingFS:
+class FakeVibeFS:
     def __init__(self, existing_roots: set[str] | None = None) -> None:
         self.written_files: list[str] = []
         self.created_dirs: list[str] = []
@@ -83,14 +83,14 @@ class FakeVikingFS:
         raise FileNotFoundError(uri)
 
 
-class FakeExportVikingFS:
+class FakeExportVibeFS:
     def __init__(self) -> None:
         self.binary_files = {
-            "viking://resources/demo/notes.txt": b"hello",
+            "vibe://resources/demo/notes.txt": b"hello",
         }
         self.text_files = {
-            "viking://resources/demo/.abstract.md": "root abstract",
-            "viking://resources/demo/.overview.md": "root overview",
+            "vibe://resources/demo/.abstract.md": "root abstract",
+            "vibe://resources/demo/.overview.md": "root overview",
         }
 
     async def tree(
@@ -102,7 +102,7 @@ class FakeExportVikingFS:
         sort_by=None,
         ctx=None,
     ):
-        assert uri == "viking://resources/demo"
+        assert uri == "vibe://resources/demo"
         assert show_all_hidden is True
         assert node_limit is None
         assert level_limit == 3
@@ -110,13 +110,13 @@ class FakeExportVikingFS:
         return [
             {
                 "rel_path": ".overview.md",
-                "uri": "viking://resources/demo/.overview.md",
+                "uri": "vibe://resources/demo/.overview.md",
                 "isDir": False,
                 "size": 13,
             },
             {
                 "rel_path": "notes.txt",
-                "uri": "viking://resources/demo/notes.txt",
+                "uri": "vibe://resources/demo/notes.txt",
                 "isDir": False,
                 "size": 5,
             },
@@ -134,28 +134,28 @@ class FakeExportVikingFS:
         return self.binary_files[uri]
 
 
-class OverviewOnlyExportVikingFS(FakeExportVikingFS):
+class OverviewOnlyExportVibeFS(FakeExportVibeFS):
     def __init__(self) -> None:
         super().__init__()
         self.text_files = {
-            "viking://resources/demo/.overview.md": "root overview",
+            "vibe://resources/demo/.overview.md": "root overview",
         }
 
 
-class MissingSidecarExportVikingFS(FakeExportVikingFS):
+class MissingSidecarExportVibeFS(FakeExportVibeFS):
     def __init__(self) -> None:
         super().__init__()
         self.text_files = {}
 
 
-class ReservedPathExportVikingFS(FakeExportVikingFS):
+class ReservedPathExportVibeFS(FakeExportVibeFS):
     def __init__(self) -> None:
         super().__init__()
         self.binary_files.update(
             {
-                "viking://resources/demo/.ovpack/foo.txt": b"hello",
-                "viking://resources/demo/.notes.txt": b"dot",
-                "viking://resources/demo/_._notes.txt": b"escaped-looking",
+                "vibe://resources/demo/.ovpack/foo.txt": b"hello",
+                "vibe://resources/demo/.notes.txt": b"dot",
+                "vibe://resources/demo/_._notes.txt": b"escaped-looking",
             }
         )
 
@@ -168,46 +168,46 @@ class ReservedPathExportVikingFS(FakeExportVikingFS):
         sort_by=None,
         ctx=None,
     ):
-        assert uri == "viking://resources/demo"
+        assert uri == "vibe://resources/demo"
         assert level_limit == 3
         assert sort_by == "name"
         return [
             {
                 "rel_path": ".ovpack",
-                "uri": "viking://resources/demo/.ovpack",
+                "uri": "vibe://resources/demo/.ovpack",
                 "isDir": True,
                 "size": 0,
             },
             {
                 "rel_path": ".ovpack/foo.txt",
-                "uri": "viking://resources/demo/.ovpack/foo.txt",
+                "uri": "vibe://resources/demo/.ovpack/foo.txt",
                 "isDir": False,
                 "size": 5,
             },
             {
                 "rel_path": ".notes.txt",
-                "uri": "viking://resources/demo/.notes.txt",
+                "uri": "vibe://resources/demo/.notes.txt",
                 "isDir": False,
                 "size": 3,
             },
             {
                 "rel_path": "_._notes.txt",
-                "uri": "viking://resources/demo/_._notes.txt",
+                "uri": "vibe://resources/demo/_._notes.txt",
                 "isDir": False,
                 "size": 15,
             },
         ]
 
 
-class FakeBackupVikingFS:
+class FakeBackupVibeFS:
     def __init__(self) -> None:
         self.binary_files = {
-            "viking://resources/README.md": b"hello",
-            "viking://agent/skills/shared/SKILL.md": b"# Shared skill",
-            "viking://resources/.watch_tasks.json": b"{}",
-            "viking://resources/.watch_tasks.json.bak": b"{}",
-            "viking://resources/.watch_tasks.json.tmp": b"{}",
-            "viking://user/resources/sessions/sess_1/.meta.json": b'{"session_id":"sess_1"}',
+            "vibe://resources/README.md": b"hello",
+            "vibe://agent/skills/shared/SKILL.md": b"# Shared skill",
+            "vibe://resources/.watch_tasks.json": b"{}",
+            "vibe://resources/.watch_tasks.json.bak": b"{}",
+            "vibe://resources/.watch_tasks.json.tmp": b"{}",
+            "vibe://user/resources/sessions/sess_1/.meta.json": b'{"session_id":"sess_1"}',
         }
         self.tree_contexts: list[tuple[str, RequestContext]] = []
 
@@ -225,64 +225,64 @@ class FakeBackupVikingFS:
         assert level_limit == 3
         assert sort_by == "name"
         self.tree_contexts.append((uri, ctx))
-        if uri == "viking://resources":
+        if uri == "vibe://resources":
             return [
                 {
                     "rel_path": "README.md",
-                    "uri": "viking://resources/README.md",
+                    "uri": "vibe://resources/README.md",
                     "isDir": False,
                     "size": 5,
                 },
                 {
                     "rel_path": ".watch_tasks.json",
-                    "uri": "viking://resources/.watch_tasks.json",
+                    "uri": "vibe://resources/.watch_tasks.json",
                     "isDir": False,
                     "size": 2,
                 },
                 {
                     "rel_path": ".watch_tasks.json.bak",
-                    "uri": "viking://resources/.watch_tasks.json.bak",
+                    "uri": "vibe://resources/.watch_tasks.json.bak",
                     "isDir": False,
                     "size": 2,
                 },
                 {
                     "rel_path": ".watch_tasks.json.tmp",
-                    "uri": "viking://resources/.watch_tasks.json.tmp",
+                    "uri": "vibe://resources/.watch_tasks.json.tmp",
                     "isDir": False,
                     "size": 2,
                 },
             ]
-        if uri == "viking://user":
+        if uri == "vibe://user":
             return [
                 {
                     "rel_path": "resources",
-                    "uri": "viking://user/resources",
+                    "uri": "vibe://user/resources",
                     "isDir": True,
                     "size": 0,
                 },
                 {
                     "rel_path": "resources/sessions",
-                    "uri": "viking://user/resources/sessions",
+                    "uri": "vibe://user/resources/sessions",
                     "isDir": True,
                     "size": 0,
                 },
                 {
                     "rel_path": "resources/sessions/sess_1",
-                    "uri": "viking://user/resources/sessions/sess_1",
+                    "uri": "vibe://user/resources/sessions/sess_1",
                     "isDir": True,
                     "size": 0,
                 },
             ]
-        if uri == "viking://user/resources/sessions/sess_1":
+        if uri == "vibe://user/resources/sessions/sess_1":
             return [
                 {
                     "rel_path": ".meta.json",
-                    "uri": "viking://user/resources/sessions/sess_1/.meta.json",
+                    "uri": "vibe://user/resources/sessions/sess_1/.meta.json",
                     "isDir": False,
                     "size": 23,
                 },
             ]
-        if uri == "viking://agent":
+        if uri == "vibe://agent":
             return [
                 {"rel_path": "skills", "isDir": True, "size": 0},
                 {"rel_path": "skills/shared", "isDir": True, "size": 0},
@@ -300,7 +300,7 @@ class FakeBackupVikingFS:
         return self.binary_files[uri]
 
 
-class MissingSidecarBackupVikingFS(FakeBackupVikingFS):
+class MissingSidecarBackupVibeFS(FakeBackupVibeFS):
     async def tree(
         self,
         uri: str,
@@ -310,11 +310,11 @@ class MissingSidecarBackupVikingFS(FakeBackupVikingFS):
         sort_by=None,
         ctx=None,
     ):
-        if uri == "viking://user":
+        if uri == "vibe://user":
             return [
                 {
                     "rel_path": ".overview.md",
-                    "uri": "viking://user/.overview.md",
+                    "uri": "vibe://user/.overview.md",
                     "isDir": False,
                     "size": 0,
                 }
@@ -329,17 +329,17 @@ class MissingSidecarBackupVikingFS(FakeBackupVikingFS):
         )
 
 
-class FakeRestoreVectorVikingFS(FakeVikingFS):
+class FakeRestoreVectorVibeFS(FakeVibeFS):
     async def stat(self, uri, ctx=None, skip_count=False):
         raise FileNotFoundError(uri)
 
     async def tree(self, uri: str, node_limit=None, level_limit=None, ctx=None):
         self.tree_calls.append(uri)
-        if uri == "viking://resources":
+        if uri == "vibe://resources":
             return [
                 {
                     "rel_path": "README.md",
-                    "uri": "viking://resources/README.md",
+                    "uri": "vibe://resources/README.md",
                     "isDir": False,
                     "name": "README.md",
                 }
@@ -373,7 +373,7 @@ class FakeVectorStore:
 
     async def filter(self, **kwargs):
         uri = kwargs["filter"].value
-        if uri == "viking://resources/demo":
+        if uri == "vibe://resources/demo":
             return [
                 {
                     "uri": uri,
@@ -390,7 +390,7 @@ class FakeVectorStore:
                     "vector": [0.7, 0.8, 0.9],
                 },
             ]
-        if uri == "viking://resources/demo/notes.txt":
+        if uri == "vibe://resources/demo/notes.txt":
             return [
                 {
                     "uri": uri,
@@ -417,7 +417,7 @@ class IncompleteVectorStore(FakeVectorStore):
 class OverviewOnlyVectorStore(FakeVectorStore):
     async def filter(self, **kwargs):
         uri = kwargs["filter"].value
-        if uri == "viking://resources/demo":
+        if uri == "vibe://resources/demo":
             return [
                 {
                     "uri": uri,
@@ -427,7 +427,7 @@ class OverviewOnlyVectorStore(FakeVectorStore):
                     "vector": [0.7, 0.8, 0.9],
                 }
             ]
-        if uri == "viking://resources/demo/notes.txt":
+        if uri == "vibe://resources/demo/notes.txt":
             return await super().filter(**kwargs)
         return []
 
@@ -531,7 +531,7 @@ def _manifest_for_files(root_name: str, files: dict[str, str]) -> dict[str, obje
         "format_version": 3,
         "root": {
             "name": root_name,
-            "uri": f"viking://resources/{root_name}",
+            "uri": f"vibe://resources/{root_name}",
             "scope": "resources",
         },
         "entries": entries,
@@ -601,7 +601,7 @@ def _rewrite_ovpack_manifest(path: Path, root_name: str, mutate) -> None:
 def test_index_consistency_report_limits_public_and_error_records():
     missing = tuple(
         IndexExpectation(
-            uri=f"viking://resources/demo/file_{index}.md",
+            uri=f"vibe://resources/demo/file_{index}.md",
             rel_path=f"file_{index}.md",
             level=2,
         )
@@ -628,8 +628,8 @@ async def test_export_ovpack_writes_v3_manifest_with_abstract_overviews(
 ):
     vector_store = FakeVectorStore()
     await export_ovpack(
-        FakeExportVikingFS(),
-        "viking://resources/demo",
+        FakeExportVibeFS(),
+        "vibe://resources/demo",
         str(temp_ovpack_path),
         ctx=request_ctx,
         vector_store=vector_store,
@@ -669,8 +669,8 @@ async def test_export_ovpack_writes_v3_manifest_with_abstract_overviews(
     # Single-file export enforces max_single_file_bytes early and guides callers to max_part_size.
     with pytest.raises(InvalidArgumentError, match=r"max_part_size") as limit_exc:
         await export_ovpack(
-            FakeExportVikingFS(),
-            "viking://resources/demo",
+            FakeExportVibeFS(),
+            "vibe://resources/demo",
             str(temp_ovpack_path),
             ctx=request_ctx,
             vector_store=vector_store,
@@ -681,8 +681,8 @@ async def test_export_ovpack_writes_v3_manifest_with_abstract_overviews(
     # Multi-part v3 bundle splits files across parts and allows oversized single files to occupy one part.
     bundle_dir = temp_ovpack_path.parent / "demo-bundle"
     bundle_manifest = await export_ovpack_bundle(
-        FakeExportVikingFS(),
-        "viking://resources/demo",
+        FakeExportVibeFS(),
+        "vibe://resources/demo",
         ctx=request_ctx,
         max_part_size=10,
         vector_store=vector_store,
@@ -694,9 +694,9 @@ async def test_export_ovpack_writes_v3_manifest_with_abstract_overviews(
     # Standalone part archive must be rejected by single-file import (kind mismatch protects v3 servers).
     with pytest.raises(InvalidArgumentError, match=r"Invalid ovpack manifest kind"):
         await import_ovpack(
-            FakeVikingFS(),
+            FakeVibeFS(),
             str(bundle_dir / "part-0001.ovpack"),
-            "viking://resources/imported",
+            "vibe://resources/imported",
             ctx=request_ctx,
         )
     # Multi-part bundle imports all files across parts cleanly.
@@ -704,19 +704,19 @@ async def test_export_ovpack_writes_v3_manifest_with_abstract_overviews(
         "vibeking.storage.ovpack.operations._enqueue_direct_vectorization",
         AsyncMock(),
     )
-    bundle_target_fs = FakeVikingFS()
+    bundle_target_fs = FakeVibeFS()
     assert (
         await import_ovpack_bundle(
             bundle_target_fs,
             str(bundle_dir),
-            "viking://resources/imported",
+            "vibe://resources/imported",
             ctx=request_ctx,
         )
-        == "viking://resources/imported/demo"
+        == "vibe://resources/imported/demo"
     )
     assert set(bundle_target_fs.written_files) == {
-        "viking://resources/imported/demo/.overview.md",
-        "viking://resources/imported/demo/notes.txt",
+        "vibe://resources/imported/demo/.overview.md",
+        "vibe://resources/imported/demo/notes.txt",
     }
 
 
@@ -726,8 +726,8 @@ async def test_export_ovpack_skips_missing_abstract_overviews(
     request_ctx: RequestContext,
 ):
     await export_ovpack(
-        MissingSidecarExportVikingFS(),
-        "viking://resources/demo",
+        MissingSidecarExportVibeFS(),
+        "vibe://resources/demo",
         str(temp_ovpack_path),
         ctx=request_ctx,
     )
@@ -748,7 +748,7 @@ async def test_backup_restore_contract(
     monkeypatch: pytest.MonkeyPatch,
 ):
     admin_ctx = RequestContext(user=UserIdentifier("acct", "admin"), role=Role.ADMIN)
-    backup_fs = FakeBackupVikingFS()
+    backup_fs = FakeBackupVibeFS()
     await PackService(backup_fs).backup_ovpack(str(temp_ovpack_path), ctx=admin_ctx)
 
     with zipfile.ZipFile(temp_ovpack_path, "r") as zf:
@@ -768,7 +768,7 @@ async def test_backup_restore_contract(
     assert all(ctx.role == Role.ROOT for _, ctx in backup_fs.tree_contexts)
     assert manifest["root"] == {
         "name": "vibeking-backup",
-        "uri": "viking://",
+        "uri": "vibe://",
         "scope": "root",
         "package_type": "backup",
     }
@@ -782,11 +782,11 @@ async def test_backup_restore_contract(
     assert {entry["user_id"] for entry in user_entries.values()} == {"resources"}
 
     with pytest.raises(InvalidArgumentError, match=r"must be restored"):
-        await import_ovpack(FakeVikingFS(), str(temp_ovpack_path), "viking://", admin_ctx)
+        await import_ovpack(FakeVibeFS(), str(temp_ovpack_path), "vibe://", admin_ctx)
 
     vectorization_calls: list[tuple[str, RequestContext]] = []
 
-    async def capture_vectorization(viking_fs, uri, ctx, **kwargs):
+    async def capture_vectorization(vibe_fs, uri, ctx, **kwargs):
         vectorization_calls.append((uri, ctx))
 
     monkeypatch.setattr(
@@ -794,7 +794,7 @@ async def test_backup_restore_contract(
         capture_vectorization,
     )
 
-    fake_fs = FakeVikingFS()
+    fake_fs = FakeVibeFS()
     fake_fs.ls = AsyncMock(return_value=[])
     fake_fs.stat = AsyncMock(side_effect=FileNotFoundError())
     fake_fs.rm = AsyncMock()
@@ -802,28 +802,28 @@ async def test_backup_restore_contract(
         await PackService(fake_fs).restore_ovpack(
             str(temp_ovpack_path), ctx=admin_ctx, on_conflict="overwrite"
         )
-        == "viking://"
+        == "vibe://"
     )
     assert fake_fs.written_files == [
-        "viking://resources/README.md",
-        "viking://agent/skills/shared/SKILL.md",
-        "viking://user/resources/sessions/sess_1/.meta.json",
+        "vibe://resources/README.md",
+        "vibe://agent/skills/shared/SKILL.md",
+        "vibe://user/resources/sessions/sess_1/.meta.json",
     ]
     fake_fs.rm.assert_not_awaited()
     assert all(ctx.role == Role.ROOT for ctx in fake_fs.write_contexts)
     assert [uri for uri, _ in vectorization_calls] == [
-        "viking://resources",
-        "viking://agent",
-        "viking://user/resources",
+        "vibe://resources",
+        "vibe://agent",
+        "vibe://user/resources",
     ]
     user_vector_ctx = vectorization_calls[2][1]
     assert user_vector_ctx.user.user_id == "resources"
     assert user_vector_ctx.role == Role.ROOT
-    assert "viking://user" not in fake_fs.created_dirs
+    assert "vibe://user" not in fake_fs.created_dirs
 
     # Multi-part backup bundle traverses depth > 3 recursively and restores across parts.
     bundle_dir = temp_ovpack_path.parent / "backup-bundle"
-    bundle_manifest = await PackService(FakeBackupVikingFS()).backup_ovpack_bundle(
+    bundle_manifest = await PackService(FakeBackupVibeFS()).backup_ovpack_bundle(
         ctx=admin_ctx,
         max_part_size=20,
         output_dir=str(bundle_dir),
@@ -840,7 +840,7 @@ async def test_backup_restore_contract(
             on_conflict="overwrite",
         )
 
-    bundle_restore_fs = FakeVikingFS()
+    bundle_restore_fs = FakeVibeFS()
     bundle_restore_fs.ls = AsyncMock(return_value=[])
     bundle_restore_fs.stat = AsyncMock(side_effect=FileNotFoundError())
     bundle_restore_fs.rm = AsyncMock()
@@ -848,12 +848,12 @@ async def test_backup_restore_contract(
         await PackService(bundle_restore_fs).restore_ovpack_bundle(
             str(bundle_dir), ctx=admin_ctx, on_conflict="overwrite"
         )
-        == "viking://"
+        == "vibe://"
     )
     assert set(bundle_restore_fs.written_files) == {
-        "viking://resources/README.md",
-        "viking://agent/skills/shared/SKILL.md",
-        "viking://user/resources/sessions/sess_1/.meta.json",
+        "vibe://resources/README.md",
+        "vibe://agent/skills/shared/SKILL.md",
+        "vibe://user/resources/sessions/sess_1/.meta.json",
     }
 
 
@@ -863,7 +863,7 @@ async def test_backup_skips_missing_abstract_overviews(
     request_ctx: RequestContext,
 ):
     await backup_ovpack(
-        MissingSidecarBackupVikingFS(),
+        MissingSidecarBackupVibeFS(),
         str(temp_ovpack_path),
         ctx=request_ctx,
     )
@@ -883,7 +883,7 @@ async def test_restore_ovpack_applies_backup_manifest_scalar_metadata(
     temp_ovpack_path: Path, request_ctx: RequestContext, monkeypatch: pytest.MonkeyPatch
 ):
     await backup_ovpack(
-        FakeBackupVikingFS(),
+        FakeBackupVibeFS(),
         str(temp_ovpack_path),
         ctx=request_ctx,
     )
@@ -917,10 +917,10 @@ async def test_restore_ovpack_applies_backup_manifest_scalar_metadata(
         "vibeking.storage.ovpack.operations.vectorize_file", capture_vectorize_file
     )
 
-    await restore_ovpack(FakeRestoreVectorVikingFS(), str(temp_ovpack_path), request_ctx)
+    await restore_ovpack(FakeRestoreVectorVibeFS(), str(temp_ovpack_path), request_ctx)
 
     (readme,) = (
-        call for call in vectorized_files if call["file_path"] == "viking://resources/README.md"
+        call for call in vectorized_files if call["file_path"] == "vibe://resources/README.md"
     )
     assert readme["summary_dict"] == {
         "name": "README.md",
@@ -939,8 +939,8 @@ async def test_export_include_vectors_rejects_missing_index_records(
         match=r"incomplete VibeKing vector index snapshot",
     ) as exc_info:
         await export_ovpack(
-            FakeExportVikingFS(),
-            "viking://resources/demo",
+            FakeExportVibeFS(),
+            "vibe://resources/demo",
             str(temp_ovpack_path),
             ctx=request_ctx,
             vector_store=(vector_store := IncompleteVectorStore()),
@@ -959,8 +959,8 @@ async def test_export_include_vectors_allows_overview_without_abstract(
     temp_ovpack_path: Path, request_ctx: RequestContext
 ):
     await export_ovpack(
-        OverviewOnlyExportVikingFS(),
-        "viking://resources/demo",
+        OverviewOnlyExportVibeFS(),
+        "vibe://resources/demo",
         str(temp_ovpack_path),
         ctx=request_ctx,
         vector_store=(vector_store := OverviewOnlyVectorStore()),
@@ -991,8 +991,8 @@ async def test_ovpack_roundtrips_dot_and_escaped_looking_user_paths(
     )
 
     await export_ovpack(
-        ReservedPathExportVikingFS(),
-        "viking://resources/demo",
+        ReservedPathExportVibeFS(),
+        "vibe://resources/demo",
         str(temp_ovpack_path),
         ctx=request_ctx,
     )
@@ -1007,22 +1007,22 @@ async def test_ovpack_roundtrips_dot_and_escaped_looking_user_paths(
     manifest_paths = {entry["path"] for entry in manifest["entries"]}
     assert {".ovpack", ".ovpack/foo.txt", ".notes.txt", "_._notes.txt"} <= manifest_paths
 
-    fake_fs = FakeVikingFS()
+    fake_fs = FakeVibeFS()
     fake_fs.tree = AsyncMock(
         side_effect=lambda *_args, **_kwargs: [
             {"uri": uri, "isDir": False} for uri in fake_fs.written_files
         ]
     )
-    await import_ovpack(fake_fs, str(temp_ovpack_path), "viking://resources/imported", request_ctx)
+    await import_ovpack(fake_fs, str(temp_ovpack_path), "vibe://resources/imported", request_ctx)
 
     assert fake_fs.written_files == [
-        "viking://resources/imported/demo/.ovpack/foo.txt",
-        "viking://resources/imported/demo/.notes.txt",
-        "viking://resources/imported/demo/_._notes.txt",
+        "vibe://resources/imported/demo/.ovpack/foo.txt",
+        "vibe://resources/imported/demo/.notes.txt",
+        "vibe://resources/imported/demo/_._notes.txt",
     ]
     assert {call.kwargs["file_path"] for call in vectorize_file.await_args_list} == {
-        "viking://resources/imported/demo/.ovpack/foo.txt",
-        "viking://resources/imported/demo/_._notes.txt",
+        "vibe://resources/imported/demo/.ovpack/foo.txt",
+        "vibe://resources/imported/demo/_._notes.txt",
     }
 
 
@@ -1035,8 +1035,8 @@ async def test_export_include_vectors_rejects_hybrid_index_snapshot(
         match=r"only support pure dense",
     ) as exc_info:
         await export_ovpack(
-            FakeExportVikingFS(),
-            "viking://resources/demo",
+            FakeExportVibeFS(),
+            "vibe://resources/demo",
             str(temp_ovpack_path),
             ctx=request_ctx,
             vector_store=(vector_store := HybridIndexVectorStore()),
@@ -1069,8 +1069,8 @@ async def test_import_ovpack_restores_required_dense_vector_snapshot(
 
     vector_store = FakeVectorStore()
     await export_ovpack(
-        FakeExportVikingFS(),
-        "viking://resources/demo",
+        FakeExportVibeFS(),
+        "vibe://resources/demo",
         str(temp_ovpack_path),
         ctx=request_ctx,
         vector_store=vector_store,
@@ -1081,15 +1081,15 @@ async def test_import_ovpack_restores_required_dense_vector_snapshot(
     with zipfile.ZipFile(temp_ovpack_path, "r") as zf:
         assert "demo/_ovpack/dense.f32" in set(zf.namelist())
 
-    fake_fs = FakeVikingFS()
+    fake_fs = FakeVibeFS()
     vector_store = FakeVectorStore(use_content_field=True)
-    root_uri = "viking://resources/imported/demo"
+    root_uri = "vibe://resources/imported/demo"
     fake_fs._ensure_destination_access.side_effect = PermissionDeniedError(
         "write permission required"
     )
     with pytest.raises(PermissionDeniedError, match="write permission required"):
         await import_ovpack(
-            fake_fs, str(temp_ovpack_path), "viking://resources/imported", request_ctx
+            fake_fs, str(temp_ovpack_path), "vibe://resources/imported", request_ctx
         )
     assert fake_fs.written_files == fake_fs.removed_roots == fake_fs.created_dirs == []
     fake_fs._ensure_destination_access.assert_awaited_once_with(root_uri, request_ctx)
@@ -1098,20 +1098,20 @@ async def test_import_ovpack_restores_required_dense_vector_snapshot(
     result = await import_ovpack(
         fake_fs,
         str(temp_ovpack_path),
-        "viking://resources/imported",
+        "vibe://resources/imported",
         request_ctx,
         vector_mode="require",
         vector_store=vector_store,
         vector_config_resolver=vector_store,
     )
 
-    assert result == "viking://resources/imported/demo"
+    assert result == "vibe://resources/imported/demo"
     assert fake_fs.tree_calls == []
     assert len(vector_store.upserts) == 3
     note_record = next(
         record
         for record in vector_store.upserts
-        if record["uri"] == "viking://resources/imported/demo/notes.txt"
+        if record["uri"] == "vibe://resources/imported/demo/notes.txt"
     )
     assert note_record["vector"] == pytest.approx([0.1, 0.2, 0.3])
     assert note_record["tags"] == ["snapshot"]
@@ -1122,7 +1122,7 @@ async def test_import_ovpack_restores_required_dense_vector_snapshot(
     dir_records = {
         record["level"]: record
         for record in vector_store.upserts
-        if record["uri"] == "viking://resources/imported/demo"
+        if record["uri"] == "vibe://resources/imported/demo"
     }
     assert dir_records[0]["content"] == "root abstract"
     assert dir_records[1]["content"] == "root overview"
@@ -1130,9 +1130,9 @@ async def test_import_ovpack_restores_required_dense_vector_snapshot(
     # Backends without a content field must skip materializing full text.
     local_store = FakeVectorStore(use_content_field=False)
     await import_ovpack(
-        FakeVikingFS(),
+        FakeVibeFS(),
         str(temp_ovpack_path),
-        "viking://resources/imported-local",
+        "vibe://resources/imported-local",
         request_ctx,
         vector_mode="require",
         vector_store=local_store,
@@ -1141,7 +1141,7 @@ async def test_import_ovpack_restores_required_dense_vector_snapshot(
     local_note = next(
         record
         for record in local_store.upserts
-        if record["uri"] == "viking://resources/imported-local/demo/notes.txt"
+        if record["uri"] == "vibe://resources/imported-local/demo/notes.txt"
     )
     assert "content" not in local_note
 
@@ -1151,7 +1151,7 @@ async def test_import_ovpack_restores_required_dense_vector_snapshot(
     binary_store = FakeVectorStore(use_content_field=True)
     await _upsert_vector_snapshot_record(
         binary_store,
-        "viking://resources/imported/demo/photo.png",
+        "vibe://resources/imported/demo/photo.png",
         {"level": 2, "scalars": {"abstract": "photo summary"}},
         [0.1, 0.2, 0.3],
         request_ctx,
@@ -1173,10 +1173,10 @@ async def test_import_legacy_ovpack_without_manifest_is_rejected(
             "demo/files/notes.txt": "hello",
         },
     )
-    fake_fs = FakeVikingFS()
+    fake_fs = FakeVibeFS()
 
     with pytest.raises(InvalidArgumentError, match=r"Missing ovpack manifest"):
-        await import_ovpack(fake_fs, str(temp_ovpack_path), "viking://resources", request_ctx)
+        await import_ovpack(fake_fs, str(temp_ovpack_path), "vibe://resources", request_ctx)
 
     assert fake_fs.written_files == []
 
@@ -1192,14 +1192,14 @@ async def test_import_ovpack_rejects_manifest_file_hash_mismatch(
         {"notes.txt": "jello"},
         manifest=manifest,
     )
-    fake_fs = FakeVikingFS()
+    fake_fs = FakeVibeFS()
     fake_fs.ls = AsyncMock(return_value=[])
 
     with pytest.raises(InvalidArgumentError, match=r"sha256 does not match manifest"):
         await import_ovpack(
             fake_fs,
             str(temp_ovpack_path),
-            "viking://resources",
+            "vibe://resources",
             request_ctx,
             on_conflict="skip",
         )
@@ -1214,10 +1214,10 @@ async def test_import_ovpack_rejects_previous_manifest_version(
     manifest = _manifest_for_files("demo", {"notes.txt": "hello"})
     manifest["format_version"] = 2
     _write_ovpack_with_manifest(temp_ovpack_path, "demo", {"notes.txt": "hello"}, manifest=manifest)
-    fake_fs = FakeVikingFS()
+    fake_fs = FakeVibeFS()
 
     with pytest.raises(InvalidArgumentError, match=r"Unsupported ovpack format_version 2"):
-        await import_ovpack(fake_fs, str(temp_ovpack_path), "viking://resources", request_ctx)
+        await import_ovpack(fake_fs, str(temp_ovpack_path), "vibe://resources", request_ctx)
 
     assert fake_fs.written_files == []
 
@@ -1239,10 +1239,10 @@ async def test_import_ovpack_rejects_manifest_unexpected_directory(
             "demo/files/empty/": "",
         },
     )
-    fake_fs = FakeVikingFS()
+    fake_fs = FakeVibeFS()
 
     with pytest.raises(InvalidArgumentError, match=r"entries do not match manifest") as exc_info:
-        await import_ovpack(fake_fs, str(temp_ovpack_path), "viking://resources", request_ctx)
+        await import_ovpack(fake_fs, str(temp_ovpack_path), "vibe://resources", request_ctx)
 
     assert exc_info.value.details["unexpected_directories"] == ["empty"]
     assert fake_fs.written_files == []
@@ -1259,7 +1259,7 @@ async def test_import_ovpack_restores_user_session_without_vectorization(
     manifest = _manifest_for_files("victim", files)
     manifest["root"] = {
         "name": "victim",
-        "uri": "viking://user/alice/sessions/victim",
+        "uri": "vibe://user/alice/sessions/victim",
         "scope": "user",
     }
     _write_ovpack_with_manifest(
@@ -1268,30 +1268,30 @@ async def test_import_ovpack_restores_user_session_without_vectorization(
         files,
         manifest=manifest,
     )
-    fake_fs = FakeVikingFS()
+    fake_fs = FakeVibeFS()
 
     result = await import_ovpack(
         fake_fs,
         str(temp_ovpack_path),
-        "viking://user/alice/sessions",
+        "vibe://user/alice/sessions",
         request_ctx,
     )
 
-    assert result == "viking://user/alice/sessions/victim"
+    assert result == "vibe://user/alice/sessions/victim"
     assert fake_fs.written_files == [
-        "viking://user/alice/sessions/victim/.meta.json",
-        "viking://user/alice/sessions/victim/messages.jsonl",
+        "vibe://user/alice/sessions/victim/.meta.json",
+        "vibe://user/alice/sessions/victim/messages.jsonl",
     ]
     assert fake_fs.tree_calls == []
 
-    invalid_fs = FakeVikingFS()
+    invalid_fs = FakeVibeFS()
     with pytest.raises(InvalidArgumentError, match=r"source scope does not match target scope"):
-        await import_ovpack(invalid_fs, str(temp_ovpack_path), "viking://resources", request_ctx)
+        await import_ovpack(invalid_fs, str(temp_ovpack_path), "vibe://resources", request_ctx)
     with pytest.raises(InvalidArgumentError, match=r"source path is incompatible"):
         await import_ovpack(
             invalid_fs,
             str(temp_ovpack_path),
-            "viking://user/alice/sessions/victim",
+            "vibe://user/alice/sessions/victim",
             request_ctx,
         )
     assert invalid_fs.written_files == []
@@ -1304,7 +1304,7 @@ async def test_import_ovpack_restores_user_session_without_vectorization(
     await import_ovpack(
         binding_fs,
         str(temp_ovpack_path),
-        "viking://user/alice/sessions",
+        "vibe://user/alice/sessions",
         request_ctx,
         on_conflict="overwrite",
         vector_store=store,
@@ -1318,10 +1318,10 @@ async def test_import_ovpack_rejects_legacy_session_scope(
 ):
     manifest = _manifest_for_files("demo", {"notes.txt": "hello"})
     _write_ovpack_with_manifest(temp_ovpack_path, "demo", {"notes.txt": "hello"}, manifest=manifest)
-    fake_fs = FakeVikingFS()
+    fake_fs = FakeVibeFS()
 
     with pytest.raises(InvalidArgumentError, match=r"scope: session"):
-        await import_ovpack(fake_fs, str(temp_ovpack_path), "viking://session", request_ctx)
+        await import_ovpack(fake_fs, str(temp_ovpack_path), "vibe://session", request_ctx)
 
     assert fake_fs.written_files == []
 
@@ -1332,21 +1332,21 @@ async def test_import_top_level_scope_package_requires_root_target(
 ):
     files = {"README.md": "hello"}
     for scope in ("resources", "agent"):
-        uri = f"viking://{scope}"
+        uri = f"vibe://{scope}"
         manifest = _manifest_for_files(scope, files)
         manifest["root"] = {"name": scope, "uri": uri, "scope": scope}
         _write_ovpack_with_manifest(temp_ovpack_path, scope, files, manifest=manifest)
-        fake_fs = FakeVikingFS()
+        fake_fs = FakeVibeFS()
 
-        with pytest.raises(InvalidArgumentError, match=r"must be imported to viking://"):
+        with pytest.raises(InvalidArgumentError, match=r"must be imported to vibe://"):
             await import_ovpack(fake_fs, str(temp_ovpack_path), uri, request_ctx)
 
-        assert await import_ovpack(fake_fs, str(temp_ovpack_path), "viking://", request_ctx) == uri
+        assert await import_ovpack(fake_fs, str(temp_ovpack_path), "vibe://", request_ctx) == uri
         assert fake_fs.written_files == [f"{uri}/README.md"]
 
         _write_ovpack_with_manifest(temp_ovpack_path, "renamed", files, manifest=manifest)
         with pytest.raises(InvalidArgumentError, match=r"root name does not match zip root"):
-            await import_ovpack(FakeVikingFS(), str(temp_ovpack_path), uri, request_ctx)
+            await import_ovpack(FakeVibeFS(), str(temp_ovpack_path), uri, request_ctx)
 
 
 async def _restricted_pack_source(indexed_fs):
@@ -1354,7 +1354,7 @@ async def _restricted_pack_source(indexed_fs):
     admin = RequestContext(user=UserIdentifier("acct", "admin"), role=Role.ADMIN)
     reader = RequestContext(user=UserIdentifier("acct", "reader"), role=Role.USER)
     outsider = RequestContext(user=UserIdentifier("acct", "outsider"), role=Role.USER)
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     original = root + "/nested/guide.md"
     await fs.write_file_bytes(original, b"# Current operating guide\n", ctx=admin)
     for uri, level in [(root, 1), (root + "/nested", 1), (original, 2)]:
@@ -1391,7 +1391,7 @@ async def test_account_backup_includes_restricted_originals_without_crossing_acc
 ):
     fs, admin, reader, outsider, original = await _restricted_pack_source(indexed_fs)
     _, backend = indexed_fs
-    user_root = "viking://user/reader"
+    user_root = "vibe://user/reader"
     file_only = {
         "settings/user_config.json": b"{}",
         "privacy/example/current.json": b"{}",
@@ -1407,7 +1407,7 @@ async def test_account_backup_includes_restricted_originals_without_crossing_acc
     memory_uri = f"{user_root}/memories/preferences/example/notes.md"
     await fs.write_file_bytes(memory_uri, b"same-account private notes", ctx=reader)
     other_admin = RequestContext(user=UserIdentifier("other", "admin"), role=Role.ADMIN)
-    other_uri = "viking://resources/other-account-only.md"
+    other_uri = "vibe://resources/other-account-only.md"
     await fs.write_file_bytes(other_uri, b"other-account content", ctx=other_admin)
     pack = PackService(fs, vector_store=backend, vector_config_resolver=FakeVectorStore())
     archive = tmp_path / "account.ovpack"
@@ -1479,10 +1479,10 @@ async def test_account_restore_overwrites_original_beneath_existing_restricted_r
     archive = tmp_path / "account.ovpack"
     # Prepare a native package before restriction to isolate restore from backup's
     # own regression; the destination is restricted at the actual restore call.
-    await fs.set_acl("viking://resources/repo", entries=[], acl_mode=AclMode.NONE, ctx=admin)
+    await fs.set_acl("vibe://resources/repo", entries=[], acl_mode=AclMode.NONE, ctx=admin)
     await PackService(fs).backup_ovpack(str(archive), ctx=admin)
     await fs.set_acl(
-        "viking://resources/repo",
+        "vibe://resources/repo",
         entries=[{"principal": "user:reader", "level": "read"}],
         acl_mode=AclMode.RESTRICTED,
         ctx=admin,
@@ -1498,17 +1498,17 @@ async def test_account_restore_overwrites_original_beneath_existing_restricted_r
     assert await fs.read_file_bytes(original, ctx=reader) == b"superseded content"
     assert (
         await PackService(fs).restore_ovpack(str(archive), ctx=admin, on_conflict="overwrite")
-        == "viking://"
+        == "vibe://"
     )
     assert await fs.read_file_bytes(original, ctx=reader) == b"# Current operating guide\n"
     with pytest.raises(PermissionDeniedError):
         await fs.read_file_bytes(original, ctx=outsider)
     assert {call.args[1] for call in enqueue.await_args_list} == {
-        "viking://resources",
-        "viking://agent",
+        "vibe://resources",
+        "vibe://agent",
     }
     _, backend = indexed_fs
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     await backend.upsert(
         {"id": original, "uri": original, "account_id": "acct", "level": 2, "vector": [0.1] * 4},
         ctx=admin,
@@ -1528,7 +1528,7 @@ async def test_account_restore_overwrites_original_beneath_existing_restricted_r
     on_write = AsyncMock()
     kw = {"on_conflict": "overwrite", "vector_store": backend, "vector_mode": "recompute"}
     with pytest.raises(OSError, match="disk full"):
-        await import_ovpack(fs, str(pkg), "viking://resources", admin, on_write=on_write, **kw)
+        await import_ovpack(fs, str(pkg), "vibe://resources", admin, on_write=on_write, **kw)
     assert await fs.read_file_bytes(original, ctx=admin) == b"new"
     assert not await fs.exists(root + "/z_extra.md", ctx=admin)
     restored, _ = await backend._scan_uri_transfer_scope(admin, root, **scan_kw)
@@ -1538,7 +1538,7 @@ async def test_account_restore_overwrites_original_beneath_existing_restricted_r
     assert not enqueue.called
     assert [c.args for c in on_write.await_args_list] == [(root, False)]
     monkeypatch.setattr(fs, "write_file_bytes", write)
-    await import_ovpack(fs, str(pkg), "viking://resources", admin, on_write=on_write, **kw)
+    await import_ovpack(fs, str(pkg), "vibe://resources", admin, on_write=on_write, **kw)
     assert await fs.read_file_bytes(original, ctx=admin) == b"new"
     assert await fs.read_file_bytes(root + "/z_extra.md", ctx=admin) == b"extra"
     assert on_write.await_args.args == (root, True)
@@ -1558,7 +1558,7 @@ async def test_overwrite_retry_converges_with_native_files_and_vectors(
     indexed_fs, tmp_path, monkeypatch, operation, multipart, fault
 ):
     fs, backend = indexed_fs
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     source, clean, target = [
         RequestContext(user=UserIdentifier(acct, "admin"), role=Role.ROOT)
         for acct in ("source", "clean", "target")
@@ -1607,7 +1607,7 @@ async def test_overwrite_retry_converges_with_native_files_and_vectors(
 
     async def apply(ctx, on_write=None):
         fn = getattr(pack, operation + "_ovpack" + ("_bundle" if multipart else ""))
-        kw = {"parent": "viking://resources"} if operation == "import" else {}
+        kw = {"parent": "vibe://resources"} if operation == "import" else {}
         return await fn(
             str(package),
             ctx=ctx,
@@ -1631,7 +1631,7 @@ async def test_overwrite_retry_converges_with_native_files_and_vectors(
         },
         ctx=target,
     )
-    await fs.write_file_bytes("viking://temp/retained.txt", b"runtime", ctx=target)
+    await fs.write_file_bytes("vibe://temp/retained.txt", b"runtime", ctx=target)
 
     orig_write, orig_rm, orig_read = fs.write_file_bytes, fs.rm, fs.read_file_bytes
     orig_del = backend._delete_vector_transfer_ids
@@ -1690,7 +1690,7 @@ async def test_overwrite_retry_converges_with_native_files_and_vectors(
     for rel, content in files.items():
         assert await fs.read_file_bytes(f"{root}/{rel}", ctx=target) == content
     assert not await fs.exists(f"{root}/stale.txt", ctx=target)
-    assert await fs.read_file_bytes("viking://temp/retained.txt", ctx=target) == b"runtime"
+    assert await fs.read_file_bytes("vibe://temp/retained.txt", ctx=target) == b"runtime"
     snaps = []
     for ctx in (clean, target):
         records, _ = await backend._scan_uri_transfer_scope(
@@ -1721,20 +1721,20 @@ async def test_bundle_prevalidates_all_parts_before_first_mutation(
     )
     bundle = tmp_path / "bundle"
     if operation == "import":
-        manifest = await PackService(FakeExportVikingFS()).export_ovpack_bundle(
-            "viking://resources/demo", ctx=ctx, max_part_size=5, output_dir=str(bundle)
+        manifest = await PackService(FakeExportVibeFS()).export_ovpack_bundle(
+            "vibe://resources/demo", ctx=ctx, max_part_size=5, output_dir=str(bundle)
         )
     else:
-        manifest = await PackService(FakeBackupVikingFS()).backup_ovpack_bundle(
+        manifest = await PackService(FakeBackupVibeFS()).backup_ovpack_bundle(
             ctx=ctx, max_part_size=5, output_dir=str(bundle)
         )
     assert manifest["total_parts"] > 1
-    fs = FakeVikingFS()
+    fs = FakeVibeFS()
     on_write = AsyncMock()
     monkeypatch.setattr(
         "vibeking.storage.ovpack.operations._enqueue_direct_vectorization", AsyncMock()
     )
-    kw = {"parent": "viking://resources"} if operation == "import" else {}
+    kw = {"parent": "vibe://resources"} if operation == "import" else {}
     method = getattr(PackService(fs), operation + "_ovpack_bundle")
     if case == "single_resolve":
         resolved = set()
@@ -1792,7 +1792,7 @@ async def test_encrypted_overwrite_skips_identical_plaintext(tmp_path, request_c
     from vibeking.crypto.encryptor import FileEncryptor
     from vibeking.crypto.providers import LocalFileProvider
     from vibeking.pyagfs import get_binding_client
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
     from vibeking.utils.agfs_utils import RagfsBindingConfig, mount_agfs_backend
     from vibeking_cli.utils.config.agfs_config import AGFSConfig
 
@@ -1806,8 +1806,8 @@ async def test_encrypted_overwrite_skips_identical_plaintext(tmp_path, request_c
     client = client_type(None, config=config.to_binding_dict())
     try:
         mount_agfs_backend(client, config)
-        fs = VikingFS(agfs=client, encryptor=encryptor)
-        root = "viking://resources/demo"
+        fs = VibeFS(agfs=client, encryptor=encryptor)
+        root = "vibe://resources/demo"
         await fs.write_file_bytes(f"{root}/same.md", b"same", ctx=request_ctx)
         await fs.write_file_bytes(f"{root}/changed.md", b"old longer content", ctx=request_ctx)
         assert (await fs._async_agfs.stat(fs._uri_to_path(f"{root}/same.md", ctx=request_ctx)))[
@@ -1823,7 +1823,7 @@ async def test_encrypted_overwrite_skips_identical_plaintext(tmp_path, request_c
         await import_ovpack(
             fs,
             str(pkg),
-            "viking://resources",
+            "vibe://resources",
             request_ctx,
             on_conflict="overwrite",
             vector_mode="recompute",

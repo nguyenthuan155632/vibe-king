@@ -34,7 +34,7 @@ from vibeking.service.resource_service import ResourceService
 from vibeking.service.task_store import PersistentTaskStore, StoreOperationResult
 from vibeking.service.task_tracker import TaskRecord, TaskStatus, TaskTracker
 from vibeking.storage.queuefs.add_resource_msg import AddResourceMsg, AddResourcePhase
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.exceptions import (
     ConflictError,
     FailedPreconditionError,
@@ -131,8 +131,8 @@ def service():
     # Parent of the import target exists by default; the create_parent
     # pre-check tests build their own service with a missing parent.
     return ResourceService(
-        vikingdb=object(),
-        viking_fs=_RoutingVFS(exists=AsyncMock(return_value=True)),
+        vectordb=object(),
+        vibe_fs=_RoutingVFS(exists=AsyncMock(return_value=True)),
         resource_processor=_FakeResourceProcessor(),
         skill_processor=object(),
     )
@@ -271,7 +271,7 @@ def _install_connector_dependencies(
                         user_id=ctx.user.user_id,
                     )
                 raise
-        provider = ConnectorDelegate(viking_fs=None)
+        provider = ConnectorDelegate(vibe_fs=None)
         if not discard_monitor and hasattr(connector_client, "get_task_info"):
             external_tasks = ExternalTaskService()
             external_tasks.register(provider)
@@ -299,8 +299,8 @@ def _install_connector_dependencies(
 async def watch_service(watch_store, watch_vfs, watch_tracker):
     """Connector imports with real Watch and Task persistence."""
     service = ResourceService(
-        vikingdb=object(),
-        viking_fs=_RoutingVFS(
+        vectordb=object(),
+        vibe_fs=_RoutingVFS(
             exists=AsyncMock(return_value=True),
             _encryptor=_FakeEncryptor(),
         ),
@@ -308,7 +308,7 @@ async def watch_service(watch_store, watch_vfs, watch_tracker):
         skill_processor=object(),
     )
     manager = WatchManager(
-        watch_store, viking_fs=watch_vfs, tracker=watch_tracker, resource_service=service
+        watch_store, vibe_fs=watch_vfs, tracker=watch_tracker, resource_service=service
     )
     runtime = WatchRuntime(manager, leader_enabled=False)
     await runtime.start()
@@ -324,13 +324,13 @@ async def watch_service(watch_store, watch_vfs, watch_tracker):
 async def admission_watch_service(monkeypatch, tmp_path, ctx, service):
     """Real Task admission and Watch persistence without the native RAGFS binding."""
     agfs = MockLocalAGFS(root_path=tmp_path / "agfs")
-    vfs = VikingFS(agfs=agfs, encryptor=_FakeEncryptor())
-    await vfs.mkdir("viking://resources", ctx=ctx, exist_ok=True)
-    service._viking_fs = vfs
+    vfs = VibeFS(agfs=agfs, encryptor=_FakeEncryptor())
+    await vfs.mkdir("vibe://resources", ctx=ctx, exist_ok=True)
+    service._vibe_fs = vfs
     tracker = TaskTracker(PersistentTaskStore(agfs))
     _use_tracker(monkeypatch, tracker)
     manager = WatchManager(
-        FileWatchStore(vfs), viking_fs=vfs, tracker=tracker, resource_service=service
+        FileWatchStore(vfs), vibe_fs=vfs, tracker=tracker, resource_service=service
     )
     await manager.initialize()
     runtime = WatchRuntime(manager, leader_enabled=False)
@@ -385,14 +385,14 @@ async def test_first_connector_submission_rejects_a_revoked_watch(
     client = SimpleNamespace(submit_doc_add=AsyncMock())
     _install_connector_dependencies(monkeypatch, tracker, client, discard_monitor=False)
     monkeypatch.setattr("vibeking.service.deletion.get_task_tracker", lambda: tracker)
-    manager = build_api_key_manager("root", VikingFS(agfs=InMemoryAGFS()))
+    manager = build_api_key_manager("root", VibeFS(agfs=InMemoryAGFS()))
     await manager.load()
     await manager.create_account(ctx.account_id, "admin")
     await manager.register_user(ctx.account_id, ctx.user.user_id)
     queue = SimpleNamespace(snapshot=AsyncMock(return_value=[]), set_dequeue_handler=Mock())
     deletion = DeletionService(
         service=SimpleNamespace(
-            viking_fs=service._viking_fs,
+            vibe_fs=service._vibe_fs,
             watch_manager=service._watch_manager,
             _queue_manager=SimpleNamespace(DATA_CLEANUP="cleanup", get_queue=lambda _: queue),
         ),
@@ -404,7 +404,7 @@ async def test_first_connector_submission_rejects_a_revoked_watch(
     target = store if revoke == "watch-identity-deletion" else tracker._store
     method = "create_task" if target is store else "create"
     create = getattr(target, method)
-    to_uri = "viking://resources/first-run"
+    to_uri = "vibe://resources/first-run"
 
     async def create_after_revocation(record, **kwargs):
         # Cleanup finishes after the first check but before the insert lands.
@@ -450,7 +450,7 @@ async def test_trusted_submission_allows_an_identity_pending_registration(
     monkeypatch.setattr("vibeking.service.deletion.get_task_tracker", lambda: tracker)
     await DeletionService(
         service=SimpleNamespace(
-            viking_fs=service._viking_fs,
+            vibe_fs=service._vibe_fs,
             watch_manager=service._watch_manager,
             _queue_manager=SimpleNamespace(DATA_CLEANUP="cleanup", get_queue=lambda _: queue),
         ),
@@ -466,13 +466,13 @@ async def test_trusted_submission_allows_an_identity_pending_registration(
     result = await service.add_resource(
         path="tos://bucket/docs/",
         ctx=ctx,
-        to="viking://resources/docs",
+        to="vibe://resources/docs",
         watch_interval=5,
     )
     await _settle_background(service)
     record = await tracker.get(result["task_id"], ctx.account_id, ctx.user.user_id)
     assert record is not None and record.is_terminal()
-    assert (await _watch_at(service, "viking://resources/docs")).last_status == "completed"
+    assert (await _watch_at(service, "vibe://resources/docs")).last_status == "completed"
 
 
 @pytest.mark.asyncio
@@ -504,7 +504,7 @@ async def test_feishu_document_connector_separates_private_auth(
         path="https://team.feishu.cn/wiki/W1",
         ctx=ctx,
         add_type="feishu_doc",
-        to="viking://resources/docs",
+        to="vibe://resources/docs",
         args=args,
     )
     assert result["task_id"] == "task-1"
@@ -521,17 +521,17 @@ async def test_feishu_document_connector_separates_private_auth(
 @pytest.mark.parametrize(
     "path, target, arguments, tos_path",
     [
-        pytest.param("tos://bucket", "viking://resources/x/y", {}, "bucket", id="whole-bucket"),
+        pytest.param("tos://bucket", "vibe://resources/x/y", {}, "bucket", id="whole-bucket"),
         pytest.param(
             "tos://bucket/a/b",
-            "viking://user/alice/resources/spec",
+            "vibe://user/alice/resources/spec",
             {"add_type": "tos"},
             "bucket/a/b",
             id="explicit-tos-to-user-resource",
         ),
         pytest.param(
             "tos://bucket-a/docs/",
-            "viking://user/alice/resources",
+            "vibe://user/alice/resources",
             {
                 "args": {
                     "tos_prefix": ["tos://bucket-a/docs/", "tos://bucket-b/manual.pdf"],
@@ -542,7 +542,7 @@ async def test_feishu_document_connector_separates_private_auth(
             id="multiple-prefixes-to-user-root",
         ),
         *[
-            (path, "viking://resources/x/y", {}, tos_path)
+            (path, "vibe://resources/x/y", {}, tos_path)
             for path, tos_path in [
                 ("tos://bucket/a/b/c", "bucket/a/b/c"),
                 ("tos://bucket/", "bucket/"),
@@ -557,7 +557,7 @@ async def test_feishu_document_connector_separates_private_auth(
         ],
         pytest.param(
             "tos://bucket-a/docs/a?b#c%20.txt ",
-            "viking://user/alice/resources",
+            "vibe://user/alice/resources",
             {
                 "args": {
                     "tos_prefix": [
@@ -613,10 +613,10 @@ async def test_connector_import_checks_target_write_before_submit(
 ):
     connector_client = SimpleNamespace(submit_doc_add=AsyncMock())
     _install_connector_dependencies(monkeypatch, _task_tracker(), connector_client)
-    service._viking_fs._ensure_access = AsyncMock(side_effect=PermissionDeniedError("read-only"))
+    service._vibe_fs._ensure_access = AsyncMock(side_effect=PermissionDeniedError("read-only"))
     with pytest.raises(PermissionDeniedError):
         await service.add_resource(
-            path="tos://bucket/docs/a.txt", ctx=ctx, to="viking://resources/x/y"
+            path="tos://bucket/docs/a.txt", ctx=ctx, to="vibe://resources/x/y"
         )
     connector_client.submit_doc_add.assert_not_awaited()
 
@@ -629,7 +629,7 @@ async def test_connector_watch_stores_only_encrypted_replay_state(
     admission_watch_service,
 ):
     service = admission_watch_service.service
-    await service._viking_fs.mkdir("viking://resources/x", ctx=ctx, exist_ok=True)
+    await service._vibe_fs.mkdir("vibe://resources/x", ctx=ctx, exist_ok=True)
     tracker = admission_watch_service.tracker
     release_import = asyncio.Event()
 
@@ -651,7 +651,7 @@ async def test_connector_watch_stores_only_encrypted_replay_state(
     result = await service.add_resource(
         path="tos://bucket/docs/",
         ctx=ctx,
-        to="viking://resources/x/y",
+        to="vibe://resources/x/y",
         watch_interval=5,
         args={
             "tos_prefix": ["tos://bucket/docs/"],
@@ -663,7 +663,7 @@ async def test_connector_watch_stores_only_encrypted_replay_state(
         },
     )
 
-    task = await _watch_at(service, "viking://resources/x/y")
+    task = await _watch_at(service, "vibe://resources/x/y")
     assert task is not None
     assert result["watch_id"] == task.task_id
     assert task.is_active is True
@@ -676,7 +676,7 @@ async def test_connector_watch_stores_only_encrypted_replay_state(
     release_import.set()
     await _settle_background(service)
 
-    task = await _watch_at(service, "viking://resources/x/y")
+    task = await _watch_at(service, "vibe://resources/x/y")
     assert (await _state(service, task.task_id)).current_run_id is None
     assert task.last_status == "completed"
     assert task.last_task_id == result["task_id"]
@@ -725,7 +725,7 @@ async def test_paused_connector_watch_is_visible_before_import_finishes(
         connector_client,
         discard_monitor=False,
     )
-    to_uri = "viking://resources/x/y"
+    to_uri = "vibe://resources/x/y"
 
     result = await service.add_resource(
         path="tos://bucket/docs/",
@@ -762,7 +762,7 @@ async def test_paused_watch_option_rejects_non_connector_source(
         await service.add_resource(
             path="https://example.com/docs.md",
             ctx=ctx,
-            to="viking://resources/docs",
+            to="vibe://resources/docs",
             watch_interval=5,
             is_active=False,
         )
@@ -783,7 +783,7 @@ async def test_paused_connector_watch_keeps_submission_failure(
     _install_connector_dependencies(
         monkeypatch, admission_watch_service.tracker, client, discard_monitor=False
     )
-    to_uri = "viking://resources/docs"
+    to_uri = "vibe://resources/docs"
 
     with pytest.raises(type(error)):
         await service.add_resource(
@@ -823,7 +823,7 @@ async def test_connector_watch_conflicts_with_any_watch_on_target(
     )
     _install_connector_dependencies(monkeypatch, tracker, connector_client, discard_monitor=False)
     watch_manager = service._get_watch_manager()
-    to_uri = "viking://resources/x/y"
+    to_uri = "vibe://resources/x/y"
     existing = await watch_manager.create_task(
         path="tos://bucket/old/",
         account_id="acct",
@@ -885,7 +885,7 @@ async def test_connector_watches_can_share_a_target(
         submit_doc_add=AsyncMock(side_effect=[{"task_key": "first"}, {"task_key": "second"}])
     )
     _install_connector_dependencies(monkeypatch, service.tracker, client)
-    to_uri = "viking://resources/x/y"
+    to_uri = "vibe://resources/x/y"
 
     first = await service.add_resource(
         path="tos://bucket/first/", ctx=ctx, to=to_uri, watch_interval=5
@@ -945,13 +945,13 @@ async def test_git_connector_watch_keeps_args_only_in_encrypted_state(
     await service.add_resource(
         path="https://git.example/org/private.git",
         ctx=ctx,
-        to="viking://resources/private",
+        to="vibe://resources/private",
         watch_interval=5,
         args=connector_args,
     )
     await _settle_background(service)
 
-    task = await _watch_at(service, "viking://resources/private")
+    task = await _watch_at(service, "vibe://resources/private")
     assert task is not None
     assert task.processor_kwargs == {}
     assert "secret-token" not in json.dumps(task.to_dict())
@@ -970,18 +970,18 @@ async def test_connector_watch_encrypts_private_state_without_file_encryption(
     watch_service,
 ):
     service = watch_service
-    service._viking_fs._encryptor = None
+    service._vibe_fs._encryptor = None
 
     client = SimpleNamespace(submit_doc_add=AsyncMock(return_value={"task_key": "connector-1"}))
     _install_connector_dependencies(monkeypatch, service.tracker, client)
     await service.add_resource(
         path="tos://bucket/docs/",
         ctx=ctx,
-        to="viking://resources/x/y",
+        to="vibe://resources/x/y",
         watch_interval=5,
     )
 
-    task = await _watch_at(service, "viking://resources/x/y")
+    task = await _watch_at(service, "vibe://resources/x/y")
     assert task is not None
     assert task.auth_state["provider"] == "connector_encrypted"
     assert "secret" not in json.dumps(task.auth_state)
@@ -996,7 +996,7 @@ async def test_connector_watch_encrypts_private_state_without_file_encryption(
 async def _connector_watch(service, *, auth_state, connector_states=None):
     return await service._get_watch_manager().create_task(
         path="tos://bucket/docs/",
-        to_uri="viking://resources/x/y",
+        to_uri="vibe://resources/x/y",
         watch_interval=5,
         account_id="acct",
         user_id="alice",
@@ -1017,7 +1017,7 @@ async def test_connector_watch_runtime_restores_request_credentials(
     has_checkpoint,
 ):
     service = admission_watch_service.service
-    await service._viking_fs.mkdir("viking://resources/x", ctx=ctx, exist_ok=True)
+    await service._vibe_fs.mkdir("vibe://resources/x", ctx=ctx, exist_ok=True)
 
     async def remote_submit(**_kwargs):
         records = await admission_watch_service.tracker.list_tasks(
@@ -1082,7 +1082,7 @@ async def test_one_off_connector_import_leaves_existing_watch_untouched(
     watch_manager = service._get_watch_manager()
     client = SimpleNamespace(submit_doc_add=AsyncMock(return_value={"task_key": "connector-1"}))
     _install_connector_dependencies(monkeypatch, service.tracker, client)
-    to_uri = "viking://resources/x/y"
+    to_uri = "vibe://resources/x/y"
     existing = await watch_manager.create_task(
         path="tos://bucket/watched/",
         account_id="acct",
@@ -1134,8 +1134,8 @@ async def test_connector_watch_keeps_running_when_target_is_missing(watch_servic
     assert updated.is_active is True
     assert updated.last_status == "completed"
     service.refresh_resource.assert_awaited_once()
-    assert service.refresh_resource.await_args.kwargs["to"] == "viking://resources/x/y"
-    assert not await watch_vfs.exists("viking://resources/x")
+    assert service.refresh_resource.await_args.kwargs["to"] == "vibe://resources/x/y"
+    assert not await watch_vfs.exists("vibe://resources/x")
 
 
 @pytest.mark.asyncio
@@ -1158,7 +1158,7 @@ async def test_add_resource_rejects_invalid_multiple_tos_sources(
         await service.add_resource(
             path="tos://bucket-a/docs/",
             ctx=ctx,
-            to="viking://resources/x/y",
+            to="vibe://resources/x/y",
             args=args,
         )
 
@@ -1230,7 +1230,7 @@ async def test_add_resource_rejects_invalid_tos_uri_before_connector_call(
         await service.add_resource(
             path=path,
             ctx=ctx,
-            to="viking://resources/x/y",
+            to="vibe://resources/x/y",
             args=args,
         )
 
@@ -1247,7 +1247,7 @@ async def test_add_resource_rejects_top_level_and_tos_args_exclude(
         await service.add_resource(
             path="tos://bucket-a/docs/",
             ctx=ctx,
-            to="viking://resources/x/y",
+            to="vibe://resources/x/y",
             exclude="**/private/**",
             args={
                 "tos_prefix": ["tos://bucket-a/docs/"],
@@ -1262,7 +1262,7 @@ async def test_add_resource_keeps_args_exclude_reserved_outside_tos(ctx, service
         await service.add_resource(
             path="/tmp/document.md",
             ctx=ctx,
-            to="viking://resources/document",
+            to="vibe://resources/document",
             args={"exclude": []},
         )
 
@@ -1290,7 +1290,7 @@ async def test_add_resource_routes_git_repo_to_connector(
     await service.add_resource(
         path="https://git.example/org/repo",
         ctx=ctx,
-        to="viking://resources/imports",
+        to="vibe://resources/imports",
         reason="track quarterly reports",
         create_parent=False,
         args={"ref": "v1.2"},
@@ -1300,7 +1300,7 @@ async def test_add_resource_routes_git_repo_to_connector(
         add_type="git",
         api_key="secret",
         tos_path=None,
-        to="viking://resources/imports",
+        to="vibe://resources/imports",
         include_child=True,
         param_config={
             "repo_url": "https://git.example/org/repo",
@@ -1346,7 +1346,7 @@ async def test_git_connector_preserves_native_tree_url_semantics(
     await service.add_resource(
         path="https://github.com/acme/repo/tree/release",
         ctx=ctx,
-        to="viking://resources/imports",
+        to="vibe://resources/imports",
         args=args,
     )
 
@@ -1363,7 +1363,7 @@ def test_git_commit_tree_url_falls_back_to_native(connector_config, service):
     assert (
         service._connector.should_delegate(
             "https://github.com/acme/repo/tree/deadbee",
-            to="viking://resources/imports",
+            to="vibe://resources/imports",
         )
         is False
     )
@@ -1375,7 +1375,7 @@ def test_git_commit_tree_url_with_credentials_fails_closed(connector_config, ser
     with pytest.raises(InvalidArgumentError, match="cannot fall back") as exc_info:
         service._connector.should_delegate(
             "https://github.com/acme/repo/tree/deadbee",
-            to="viking://resources/imports",
+            to="vibe://resources/imports",
             connector_args={"token": "ghp-secret"},
         )
 
@@ -1396,7 +1396,7 @@ def test_git_commit_with_branch_falls_back_to_native_for_wait(
     assert (
         service._connector.should_delegate(
             "https://git.example/org/repo.git",
-            to="viking://resources/imports",
+            to="vibe://resources/imports",
             wait=True,
             connector_args={"commit": _FULL_COMMIT_SHA, branch_arg: "main"},
         )
@@ -1438,7 +1438,7 @@ async def test_git_connector_pins_full_commit_in_param_config(
     await service.add_resource(
         path=path,
         ctx=ctx,
-        to="viking://resources/imports",
+        to="vibe://resources/imports",
         args=args,
     )
 
@@ -1469,7 +1469,7 @@ async def test_connector_import_persists_task_before_remote_submission(
         records = await tracker.list_tasks(**owner, limit=None)
         assert len(records) == 1
         record = records[0]
-        assert record.resource_id == "viking://resources/imports"
+        assert record.resource_id == "vibe://resources/imports"
         assert record.stage == "submitting"
         assert not record.is_terminal()
         task_ids.append(record.task_id)
@@ -1494,7 +1494,7 @@ async def test_connector_import_persists_task_before_remote_submission(
             await service.add_resource(
                 path="tos://bucket/prefix",
                 ctx=ctx,
-                to="viking://resources/imports",
+                to="vibe://resources/imports",
             )
 
     assert len(task_ids) == 1
@@ -1539,7 +1539,7 @@ async def test_connector_import_logs_http_error_response(
         await service.add_resource(
             path="tos://bucket/prefix",
             ctx=ctx,
-            to="viking://resources/imports",
+            to="vibe://resources/imports",
         )
 
     logs = caplog.text
@@ -1558,7 +1558,7 @@ async def test_connector_import_rejects_parent_target(
         await service.add_resource(
             path="tos://bucket/a/b/c",
             ctx=ctx,
-            parent="viking://resources/x/y",
+            parent="vibe://resources/x/y",
         )
 
 
@@ -1567,22 +1567,22 @@ async def test_connector_requires_existing_parent_unless_create_parent(
     connector_config,
     ctx,
 ):
-    viking_fs = _RoutingVFS(exists=AsyncMock(return_value=False))
+    vibe_fs = _RoutingVFS(exists=AsyncMock(return_value=False))
     service = ResourceService(
-        vikingdb=object(),
-        viking_fs=viking_fs,
+        vectordb=object(),
+        vibe_fs=vibe_fs,
         resource_processor=object(),
         skill_processor=object(),
     )
 
     with pytest.raises(
         InvalidArgumentError,
-        match="Parent directory 'viking://resources/x' does not exist; pass create_parent=true",
+        match="Parent directory 'vibe://resources/x' does not exist; pass create_parent=true",
     ):
         await service.add_resource(
             path="tos://bucket/a/b/c",
             ctx=ctx,
-            to="viking://resources/x/y",
+            to="vibe://resources/x/y",
         )
 
 
@@ -1595,7 +1595,7 @@ def test_connector_only_route_rejects_disabled_or_unsupported_requests(
     with pytest.raises(InvalidArgumentError, match="parse_mode=no_split"):
         service._connector.should_delegate(
             "tos://bucket/prefix",
-            to="viking://resources/imports",
+            to="vibe://resources/imports",
             parse_mode=ParseMode.NO_SPLIT,
         )
 
@@ -1639,7 +1639,7 @@ def test_git_connector_detection_accepts_explicit_protocol_repo(monkeypatch, pat
 def test_shared_connector_source_falls_back_for_no_split(connector_config, service):
     connector_config.allowed_add_types = ["git"]
     path = "https://git.example/org/repo.git"
-    to = "viking://resources/imports"
+    to = "vibe://resources/imports"
     assert service._connector.should_delegate(path, to=to)
     assert not service._connector.should_delegate(path, to=to, parse_mode=ParseMode.NO_SPLIT)
     assert not service._connector.should_delegate(path, to=to, connector_args={"depth": "1"})
@@ -1648,10 +1648,10 @@ def test_shared_connector_source_falls_back_for_no_split(connector_config, servi
 @pytest.mark.parametrize(
     "routing_kwargs",
     [
-        {"to": "viking://resources/repo", "kwargs": {"include": "docs/**"}},
-        {"to": "viking://resources/repo", "wait": True},
+        {"to": "vibe://resources/repo", "kwargs": {"include": "docs/**"}},
+        {"to": "vibe://resources/repo", "wait": True},
         {},
-        {"parent": "viking://resources/imports"},
+        {"parent": "vibe://resources/imports"},
     ],
     ids=["include", "wait", "missing_to", "parent"],
 )
@@ -1676,7 +1676,7 @@ def test_git_credentials_require_enabled_allowed_connector(connector_config, ser
     with pytest.raises(InvalidArgumentError, match="require Connector import") as exc_info:
         service._connector.should_delegate(
             "https://git.example/org/private.git",
-            to="viking://resources/private",
+            to="vibe://resources/private",
             connector_args={"token": "ghp-secret"},
         )
 
@@ -1700,7 +1700,7 @@ async def test_git_credential_args_travel_in_auth_config_only(
     await service.add_resource(
         path="https://git.example/org/private.git",
         ctx=ctx,
-        to="viking://resources/private",
+        to="vibe://resources/private",
         args={"branch": "main", "token": "ghp-secret", "username": "oauth2"},
     )
 
@@ -1728,7 +1728,7 @@ async def test_git_credentials_with_include_never_enqueue_native_job(
         await service.add_resource(
             path="https://git.example/org/private.git",
             ctx=ctx,
-            to="viking://resources/private",
+            to="vibe://resources/private",
             wait=False,
             include="docs/**",
             args={"token": "ghp-secret", "username": "oauth2"},
@@ -1763,7 +1763,7 @@ async def test_native_git_enqueue_rejects_credentials_before_durable_job(
         await service.add_resource(
             path="https://git.example/org/private.git",
             ctx=ctx,
-            to="viking://resources/private",
+            to="vibe://resources/private",
             args=credential_args,
         )
 
@@ -1790,7 +1790,7 @@ async def test_native_git_preflight_sha_is_carried_as_transient_msg_hint(
         )
     )
     service._plan_source_job_target = AsyncMock(
-        return_value=("viking://resources/private", None, False, False)
+        return_value=("vibe://resources/private", None, False, False)
     )
     service._enqueue_add_resource_job = AsyncMock(
         return_value=SimpleNamespace(task_id="task-private")
@@ -1799,7 +1799,7 @@ async def test_native_git_preflight_sha_is_carried_as_transient_msg_hint(
     await service.add_resource(
         path="https://git.example/org/private.git",
         ctx=ctx,
-        to="viking://resources/private",
+        to="vibe://resources/private",
     )
 
     message = service._enqueue_add_resource_job.await_args.args[0]
@@ -1826,7 +1826,7 @@ async def test_native_git_nested_auth_is_owned_by_durable_task(
         )
     )
     service._plan_source_job_target = AsyncMock(
-        return_value=("viking://resources/private", None, False, False)
+        return_value=("vibe://resources/private", None, False, False)
     )
     service._execute_resource_ingestion = AsyncMock(
         side_effect=AssertionError("Git source work must run in the queue worker")
@@ -1838,7 +1838,7 @@ async def test_native_git_nested_auth_is_owned_by_durable_task(
     result = await service.add_resource(
         path="https://git.example/org/private.git",
         ctx=ctx,
-        to="viking://resources/private",
+        to="vibe://resources/private",
         args={
             "branch": "main",
             "auth_config": {"username": "oauth2", "token": "secret-token"},
@@ -1876,7 +1876,7 @@ async def test_native_git_nested_auth_watch_is_copied_from_task_state_by_worker(
         )
     )
     service._plan_source_job_target = AsyncMock(
-        return_value=("viking://resources/private", None, False, False)
+        return_value=("vibe://resources/private", None, False, False)
     )
     service._enqueue_add_resource_job = AsyncMock(
         return_value=SimpleNamespace(task_id="task-private")
@@ -1885,7 +1885,7 @@ async def test_native_git_nested_auth_watch_is_copied_from_task_state_by_worker(
     result = await service.add_resource(
         path="https://git.example/org/private.git",
         ctx=ctx,
-        to="viking://resources/private",
+        to="vibe://resources/private",
         watch_interval=5,
         args={"auth_config": {"token": "secret-token"}},
     )
@@ -1920,7 +1920,7 @@ async def test_native_git_watch_refresh_queues_with_restored_task_auth(
         )
     )
     service._plan_source_job_target = AsyncMock(
-        return_value=("viking://resources/private", None, False, False)
+        return_value=("vibe://resources/private", None, False, False)
     )
     service._enqueue_add_resource_job = AsyncMock(
         return_value=SimpleNamespace(task_id="task-refresh")
@@ -1930,7 +1930,7 @@ async def test_native_git_watch_refresh_queues_with_restored_task_auth(
     result = await service.refresh_resource(
         path="https://git.example/org/private.git",
         ctx=ctx,
-        to="viking://resources/private",
+        to="vibe://resources/private",
         watch_interval=5,
         auth_config={"username": "oauth2", "token": "secret-token"},
     )
@@ -1961,7 +1961,7 @@ async def test_native_git_rejects_malformed_nested_auth_without_secret_in_error(
         await service.add_resource(
             path="https://git.example/org/private.git",
             ctx=ctx,
-            to="viking://resources/private",
+            to="vibe://resources/private",
             args={
                 "auth_config": {
                     "username": "oauth2",
@@ -1989,7 +1989,7 @@ async def test_git_url_embedded_credentials_are_rejected_before_enqueue(
         await service.add_resource(
             path=source,
             ctx=ctx,
-            to="viking://resources/private",
+            to="vibe://resources/private",
         )
 
     assert "embedded-token" not in str(exc_info.value)
@@ -2000,11 +2000,11 @@ def test_prepared_add_resource_payload_drops_nested_git_auth():
     msg = AddResourceMsg(
         task_id="task-private",
         path="https://git.example/org/private.git",
-        root_uri="viking://resources/private",
+        root_uri="vibe://resources/private",
         account_id="acct",
         user_id="alice",
         role="user",
-        prepared={"root_uri": "viking://resources/private"},
+        prepared={"root_uri": "vibe://resources/private"},
         args={"auth_config": {"username": "oauth2", "token": "secret-token"}},
     )
 
@@ -2021,7 +2021,7 @@ async def test_postprocess_queue_message_drops_git_auth(ctx, service):
         process_resource=AsyncMock(
             return_value={
                 "status": "success",
-                "root_uri": "viking://resources/private",
+                "root_uri": "vibe://resources/private",
                 "source_path": "https://git.example/org/private.git",
                 "_post_process": {"root_is_file": False},
                 "_resource_lock": None,
@@ -2035,7 +2035,7 @@ async def test_postprocess_queue_message_drops_git_auth(ctx, service):
     result = await service._execute_resource_ingestion(
         path="https://git.example/org/private.git",
         ctx=ctx,
-        to="viking://resources/private",
+        to="vibe://resources/private",
         defer_post_processing=True,
         auth_config={"username": "oauth2", "token": "secret-token"},
     )
@@ -2066,7 +2066,7 @@ async def test_add_resource_falls_back_for_shared_source_with_parent(
         )
     )
     service._plan_source_job_target = AsyncMock(
-        return_value=("viking://resources/repo/repo", None, False, False)
+        return_value=("vibe://resources/repo/repo", None, False, False)
     )
     service._enqueue_add_resource_job = AsyncMock(
         return_value=SimpleNamespace(task_id="task-standard")
@@ -2075,13 +2075,13 @@ async def test_add_resource_falls_back_for_shared_source_with_parent(
     result = await service.add_resource(
         path="https://git.example/org/repo.git",
         ctx=ctx,
-        parent="viking://resources/repo",
+        parent="vibe://resources/repo",
     )
 
     assert result == {
         "status": "success",
         "task_id": "task-standard",
-        "root_uri": "viking://resources/repo/repo",
+        "root_uri": "vibe://resources/repo/repo",
         "source_path": "https://git.example/org/repo.git",
     }
     service._connector.create.assert_not_awaited()
@@ -2118,7 +2118,7 @@ async def test_add_resource_rejects_internal_execution_fields(ctx, service, fiel
 
 @pytest.mark.asyncio
 async def test_add_resource_job_executes_frozen_route(ctx, service):
-    target = "viking://resources/repo"
+    target = "vibe://resources/repo"
     service._execute_resource_ingestion = AsyncMock(
         return_value={"status": "success", "root_uri": target}
     )
@@ -2185,7 +2185,7 @@ async def test_connector_import_rejects_target_outside_resources_tree(
         await service.add_resource(
             path="tos://bucket/prefix",
             ctx=ctx,
-            to="viking://user/alice/memories/spec",
+            to="vibe://user/alice/memories/spec",
         )
 
 
@@ -2198,7 +2198,7 @@ async def test_connector_import_rejects_unsupported_args(connector_config, ctx, 
     ):
         with pytest.raises(InvalidArgumentError, match=error) as exc:
             await service.add_resource(
-                path="tos://bucket/prefix", ctx=ctx, to="viking://resources/spec", **arguments
+                path="tos://bucket/prefix", ctx=ctx, to="vibe://resources/spec", **arguments
             )
         assert "ghp-secret" not in str(exc.value)
 
@@ -2220,7 +2220,7 @@ async def test_tos_connector_forwards_tags_and_mode(monkeypatch, connector_confi
         ({"tags": [], "tag_mode": "replace"}, None),
     ):
         await service.add_resource(
-            path="tos://bucket/prefix", ctx=ctx, to="viking://resources/imports", **arguments
+            path="tos://bucket/prefix", ctx=ctx, to="vibe://resources/imports", **arguments
         )
         assert connector_client.submit_doc_add.await_args.kwargs["extra_params"] == expected
 
@@ -2233,7 +2233,7 @@ async def test_connector_finalization_links_reason_memory_on_success(monkeypatch
         on_resource_added=AsyncMock(return_value={"status": "accepted", "task_id": "memory-1"})
     )
     provider = ConnectorDelegate(
-        viking_fs=service._viking_fs,
+        vibe_fs=service._vibe_fs,
         resource_memory_link_service=memory_links,
     )
     task = TaskRecord(
@@ -2241,7 +2241,7 @@ async def test_connector_finalization_links_reason_memory_on_success(monkeypatch
         task_type="connector_import",
         account_id=ctx.account_id,
         user_id=ctx.user.user_id,
-        resource_id="viking://resources/imports",
+        resource_id="vibe://resources/imports",
         meta={
             "request": {
                 "reason": "track quarterly reports",
@@ -2262,7 +2262,7 @@ async def test_connector_finalization_links_reason_memory_on_success(monkeypatch
     assert outcome.result["memory_linking"]["task_id"] == "memory-1"
     link_kwargs = memory_links.on_resource_added.await_args.kwargs
     assert link_kwargs["reason"] == "track quarterly reports"
-    assert link_kwargs["resource_uri"] == "viking://resources/imports"
+    assert link_kwargs["resource_uri"] == "vibe://resources/imports"
 
 
 @pytest.mark.asyncio
@@ -2303,7 +2303,7 @@ async def test_connector_provider_maps_terminal_status(
     monkeypatch.setattr(connector_delegate_module, "ConnectorClient", lambda **_kwargs: client)
 
     with caplog.at_level(logging.WARNING):
-        outcome = await ConnectorDelegate(viking_fs=None).get(
+        outcome = await ConnectorDelegate(vibe_fs=None).get(
             "connector-1",
             {"account_id": ctx.account_id},
             payload={"deadline": time.time() + 1},
@@ -2325,7 +2325,7 @@ async def test_connector_provider_polls_remote_before_deadline_timeout(
     ctx,
 ):
     client = SimpleNamespace(get_task_info=AsyncMock(return_value={"Status": "succeeded"}))
-    provider = ConnectorDelegate(viking_fs=None)
+    provider = ConnectorDelegate(vibe_fs=None)
     monkeypatch.setattr(provider, "_client", lambda _account_id: client)
 
     outcome = await provider.get(
@@ -2346,7 +2346,7 @@ async def test_connector_provider_times_out_after_poll_if_remote_still_active(
     ctx,
 ):
     client = SimpleNamespace(get_task_info=AsyncMock(return_value={"Status": "running"}))
-    provider = ConnectorDelegate(viking_fs=None)
+    provider = ConnectorDelegate(vibe_fs=None)
     monkeypatch.setattr(provider, "_client", lambda _account_id: client)
 
     outcome = await provider.get(
@@ -2377,22 +2377,22 @@ async def test_connector_completion_is_ignored_after_its_task_is_ended(
     owner = {"account_id": ctx.account_id, "user_id": ctx.user.user_id}
     memory_links = SimpleNamespace(on_resource_added=AsyncMock(return_value={"status": "accepted"}))
     provider = ConnectorDelegate(
-        viking_fs=service._viking_fs, resource_memory_link_service=memory_links
+        vibe_fs=service._vibe_fs, resource_memory_link_service=memory_links
     )
     apply_acl = AsyncMock()
-    monkeypatch.setattr(service._viking_fs, "set_acl", apply_acl)
+    monkeypatch.setattr(service._vibe_fs, "set_acl", apply_acl)
     external_tasks = ExternalTaskService()
     external_tasks.register(provider)
     record = await tracker.create(
         "connector_import",
-        resource_id="viking://resources/docs",
+        resource_id="vibe://resources/docs",
         meta={
             "request": {
                 "deadline": time.time() + 60,
                 "timeout_seconds": 60,
                 "reason": "linked",
                 "acl_update": {
-                    "uri": "viking://resources/docs",
+                    "uri": "vibe://resources/docs",
                     "acl": {"acl_mode": "inherit", "entries": []},
                 },
                 "identity": {
@@ -2464,7 +2464,7 @@ async def test_connector_provider_keeps_transient_polling_error_active(
     )
 
     with caplog.at_level(logging.WARNING):
-        provider = ConnectorDelegate(viking_fs=None)
+        provider = ConnectorDelegate(vibe_fs=None)
         monkeypatch.setattr(provider, "_client", lambda _account_id: client)
         first = await provider.get(
             "connector-1",
@@ -2515,7 +2515,7 @@ async def test_connector_provider_logs_http_error_response(
     caplog.set_level(logging.INFO, logger=logger.name)
     monkeypatch.setattr(logger, "handlers", [*logger.handlers, caplog.handler])
 
-    provider = ConnectorDelegate(viking_fs=None)
+    provider = ConnectorDelegate(vibe_fs=None)
     monkeypatch.setattr(provider, "_client", lambda _account_id: client)
     snapshot = await provider.get(
         "connector-1",
@@ -2540,7 +2540,7 @@ async def test_connector_provider_shutdown_preserves_task(
         raise asyncio.CancelledError
 
     client = SimpleNamespace(get_task_info=AsyncMock(side_effect=cancelled_poll))
-    provider = ConnectorDelegate(viking_fs=None)
+    provider = ConnectorDelegate(vibe_fs=None)
     monkeypatch.setattr(provider, "_client", lambda _account_id: client)
 
     with pytest.raises(asyncio.CancelledError):
@@ -2573,7 +2573,7 @@ async def test_declared_add_type_routes_generic_type_to_connector(
         path="https://example.feishu.cn/wiki/space-home",
         ctx=ctx,
         add_type="feishu",
-        to="viking://resources/kb/feishu",
+        to="vibe://resources/kb/feishu",
         args={"space_id": "spc1", "auth_config": {"app_secret": "s3cret"}},
     )
 
@@ -2582,7 +2582,7 @@ async def test_declared_add_type_routes_generic_type_to_connector(
         add_type="feishu",
         api_key="secret",
         tos_path=None,
-        to="viking://resources/kb/feishu",
+        to="vibe://resources/kb/feishu",
         include_child=True,
         param_config={
             "space_id": "spc1",
@@ -2635,7 +2635,7 @@ async def test_confluence_uses_oauth_ref_only_when_present(
         path="https://example.atlassian.net/wiki/spaces/ENG/pages/123/Page",
         ctx=ctx,
         add_type="confluence",
-        to="viking://resources/kb/confluence",
+        to="vibe://resources/kb/confluence",
         args=args,
     )
 
@@ -2660,7 +2660,7 @@ def test_declared_add_type_requires_enabled_and_allowed(connector_config, ctx, s
             "https://example.feishu.cn/wiki/x",
             ctx=ctx,
             declared_add_type="feishu",
-            to="viking://resources/x",
+            to="vibe://resources/x",
         )
     # Connector disabled entirely.
     connector_config.enable = False
@@ -2670,7 +2670,7 @@ def test_declared_add_type_requires_enabled_and_allowed(connector_config, ctx, s
             "https://example.feishu.cn/wiki/x",
             ctx=ctx,
             declared_add_type="feishu",
-            to="viking://resources/x",
+            to="vibe://resources/x",
         )
 
 
@@ -2682,7 +2682,7 @@ def test_declared_add_type_rejects_probe_mismatch(connector_config, ctx, service
             "tos://bucket/x",
             ctx=ctx,
             declared_add_type="feishu",
-            to="viking://resources/x",
+            to="vibe://resources/x",
         )
     # Registry declared type on a path that probes differently (or not at all).
     with pytest.raises(InvalidArgumentError, match="does not match the source path"):
@@ -2690,14 +2690,14 @@ def test_declared_add_type_rejects_probe_mismatch(connector_config, ctx, service
             "https://not-a-repo.example/page",
             ctx=ctx,
             declared_add_type="git",
-            to="viking://resources/x",
+            to="vibe://resources/x",
         )
     with pytest.raises(InvalidArgumentError, match="does not match the source path"):
         service._connector.should_delegate(
             _GIT_REPO_PREFIX + "org/repo",
             ctx=ctx,
             declared_add_type="tos",
-            to="viking://resources/x",
+            to="vibe://resources/x",
         )
 
 
@@ -2709,7 +2709,7 @@ def test_declared_add_type_never_degrades(connector_config, ctx, service):
             _GIT_REPO_PREFIX + "org/repo",
             ctx=ctx,
             declared_add_type="git",
-            to="viking://resources/x",
+            to="vibe://resources/x",
             wait=True,
         )
     # Same for an unsupported top-level param on a generic declared type.
@@ -2719,7 +2719,7 @@ def test_declared_add_type_never_degrades(connector_config, ctx, service):
             "https://example.feishu.cn/wiki/x",
             ctx=ctx,
             declared_add_type="feishu",
-            to="viking://resources/x",
+            to="vibe://resources/x",
             instruction="summarize",
         )
 
@@ -2731,7 +2731,7 @@ def test_declared_git_rejects_abbreviated_commit(connector_config, ctx, service)
             _GIT_REPO_PREFIX + "org/repo",
             ctx=ctx,
             declared_add_type="git",
-            to="viking://resources/x",
+            to="vibe://resources/x",
             connector_args={"commit": "abc1234"},
         )
 
@@ -2743,7 +2743,7 @@ def test_declared_add_type_rejects_non_mapping_auth_config(connector_config, ctx
             "https://example.feishu.cn/wiki/x",
             ctx=ctx,
             declared_add_type="feishu",
-            to="viking://resources/x",
+            to="vibe://resources/x",
             connector_args={"auth_config": "not-a-dict"},
         )
 
@@ -2757,7 +2757,7 @@ def test_declared_git_keeps_args_whitelist(connector_config, ctx, service):
             _GIT_REPO_PREFIX + "org/repo",
             ctx=ctx,
             declared_add_type="git",
-            to="viking://resources/x",
+            to="vibe://resources/x",
             connector_args={"depth": 1},
         )
 
@@ -2807,7 +2807,7 @@ async def test_project_oauth_dispatch_and_watch_replay(
             path=path,
             ctx=ctx,
             add_type=restored_type,
-            to="viking://resources/kb/project",
+            to="vibe://resources/kb/project",
             args=restored_args,
         )
         request = client.submit_doc_add.call_args.kwargs
@@ -2819,7 +2819,7 @@ async def test_project_oauth_dispatch_and_watch_replay(
     fetch.side_effect = InvalidArgumentError("OAuth unavailable")
     with pytest.raises(InvalidArgumentError, match="OAuth unavailable"):
         await service.add_resource(
-            path=path, ctx=ctx, add_type=add_type, to="viking://resources/kb/project", args=args
+            path=path, ctx=ctx, add_type=add_type, to="vibe://resources/kb/project", args=args
         )
     assert client.submit_doc_add.await_count == 2
 
@@ -2941,7 +2941,7 @@ async def test_dingtalk_import_resolves_managed_credential_reference(
         path=_DINGTALK_URL,
         ctx=ctx,
         add_type="dingtalk",
-        to="viking://resources/docs",
+        to="vibe://resources/docs",
         args={"binding_version": 3},
         connector_auth_config={"vibeking_credential_ref": _dingtalk_credential_ref()},
     )
@@ -2975,7 +2975,7 @@ async def test_dingtalk_import_checks_space_before_resolving_credential(
         "path": _DINGTALK_URL,
         "ctx": ctx,
         "add_type": "dingtalk",
-        "to": "viking://resources/docs",
+        "to": "vibe://resources/docs",
         "args": {"binding_version": 3},
         "connector_auth_config": {
             "vibeking_credential_ref": _dingtalk_credential_ref(ov_account_id=space)
@@ -3029,7 +3029,7 @@ async def test_dingtalk_watch_replays_reference_and_reresolves_each_round(
             path=_DINGTALK_URL,
             ctx=ctx,
             add_type=add_type,
-            to="viking://resources/docs",
+            to="vibe://resources/docs",
             args=restored_args,
             connector_auth_config=restored_ref,
         )
@@ -3052,7 +3052,7 @@ async def test_managed_reference_without_connector_route_is_rejected(
         await service.add_resource(
             path="https://example.com/page",
             ctx=ctx,
-            to="viking://resources/docs",
+            to="vibe://resources/docs",
             connector_auth_config={"vibeking_credential_ref": _dingtalk_credential_ref()},
         )
     client.submit_doc_add.assert_not_awaited()
@@ -3072,7 +3072,7 @@ async def test_dingtalk_registry_type_rejects_managed_reference(
         await service.add_resource(
             path=_GIT_REPO_PREFIX + "org/repo",
             ctx=ctx,
-            to="viking://resources/repo",
+            to="vibe://resources/repo",
             add_type="git",
             connector_auth_config={"vibeking_credential_ref": _dingtalk_credential_ref()},
         )

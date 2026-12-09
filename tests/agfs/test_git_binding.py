@@ -1,7 +1,7 @@
 """End-to-end tests for the git_commit/git_restore/git_show PyO3 bindings.
 
 These tests exercise the binding through ragfs_python.RAGFSBindingClient
-directly so they don't require the higher-level VikingFS layer.
+directly so they don't require the higher-level VibeFS layer.
 """
 
 import shutil

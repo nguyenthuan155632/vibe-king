@@ -1,6 +1,6 @@
 import type { TerminalCommandSuggestion } from '#/features/workbench/filesystem/lib/types'
 
-export const ROOT_URI = 'viking://'
+export const ROOT_URI = 'vibe://'
 
 // Keep legacy storage keys so the page rename preserves saved layout and sessions.
 export const FILESYSTEM_LEFT_WIDTH_STORAGE_KEY =

@@ -98,7 +98,7 @@ class TestSchemaModelGenerator:
                 )
             ],
             filename_template="{{ case_name }}.md",
-            directory="viking://user/{{ user_space }}/memories/cases",
+            directory="vibe://user/{{ user_space }}/memories/cases",
             peer_enabled=False,
         )
         role_scope = type("RoleScope", (), {"peer_ids": ["web-visitor-alice"]})()
@@ -276,7 +276,7 @@ class TestSchemaModelGenerator:
             memory_type="events",
             operation_mode="add_only",
             filename_template="{{ event_name }}.md",
-            directory="viking://user/{{ user_space }}/memories/events",
+            directory="vibe://user/{{ user_space }}/memories/events",
             fields=[
                 MemoryField(
                     name="event_name",
@@ -301,7 +301,7 @@ class TestSchemaModelGenerator:
             memory_type="trajectories",
             operation_mode="add_only",
             filename_template="{{ trajectory_name }}.md",
-            directory="viking://user/{{ user_space }}/memories/trajectories",
+            directory="vibe://user/{{ user_space }}/memories/trajectories",
             fields=[],
         )
 

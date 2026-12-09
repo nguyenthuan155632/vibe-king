@@ -1,14 +1,14 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""Tests for the explicit Viking URI contract."""
+"""Tests for the explicit Vibe URI contract."""
 
 import pytest
 
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 
-class TestVikingURIExplicitFormat:
-    """VikingURI only accepts explicit ``viking://`` values."""
+class TestVibeURIExplicitFormat:
+    """VibeURI only accepts explicit ``vibe://`` values."""
 
     @pytest.mark.parametrize(
         "value",
@@ -21,58 +21,58 @@ class TestVikingURIExplicitFormat:
         ],
     )
     def test_path_input_is_rejected(self, value: str):
-        with pytest.raises(ValueError, match="must start with 'viking://'"):
-            VikingURI(value)
+        with pytest.raises(ValueError, match="must start with 'vibe://'"):
+            VibeURI(value)
 
     def test_full_format_unchanged(self):
-        uri = VikingURI("viking://resources/my_project")
-        assert uri.uri == "viking://resources/my_project"
+        uri = VibeURI("vibe://resources/my_project")
+        assert uri.uri == "vibe://resources/my_project"
 
     def test_full_root(self):
-        uri = VikingURI("viking://")
+        uri = VibeURI("vibe://")
         assert uri.scope == ""
 
     def test_join(self):
-        joined = VikingURI("viking://resources").join("my_project")
-        assert joined.uri == "viking://resources/my_project"
+        joined = VibeURI("vibe://resources").join("my_project")
+        assert joined.uri == "vibe://resources/my_project"
 
     def test_parent(self):
-        parent = VikingURI("viking://user/alice/memories/preferences").parent
+        parent = VibeURI("vibe://user/alice/memories/preferences").parent
         assert parent is not None
-        assert parent.uri == "viking://user/alice/memories"
+        assert parent.uri == "vibe://user/alice/memories"
 
     def test_is_valid_rejects_path_input(self):
-        assert not VikingURI.is_valid("/resources")
-        assert not VikingURI.is_valid("user/memories")
+        assert not VibeURI.is_valid("/resources")
+        assert not VibeURI.is_valid("user/memories")
 
     def test_invalid_scope_still_rejected(self):
         with pytest.raises(ValueError, match="Invalid scope"):
-            VikingURI("viking://invalid_scope/foo")
+            VibeURI("vibe://invalid_scope/foo")
 
     def test_home_alias_is_parsable(self):
-        """'viking://~' should parse with the home alias scope."""
-        uri = VikingURI("viking://~")
-        assert uri.uri == "viking://~"
+        """'vibe://~' should parse with the home alias scope."""
+        uri = VibeURI("vibe://~")
+        assert uri.uri == "vibe://~"
         assert uri.scope == "~"
 
     def test_home_alias_with_suffix_is_parsable(self):
-        """'viking://~/notes' keeps the alias scope and its suffix."""
-        uri = VikingURI("viking://~/notes")
-        assert uri.uri == "viking://~/notes"
+        """'vibe://~/notes' keeps the alias scope and its suffix."""
+        uri = VibeURI("vibe://~/notes")
+        assert uri.uri == "vibe://~/notes"
         assert uri.scope == "~"
         assert uri.full_path == "~/notes"
 
     def test_system_scope_is_parsable_public_and_listable(self):
-        uri = VikingURI("viking://system/memory")
+        uri = VibeURI("vibe://system/memory")
         assert uri.scope == "system"
-        assert VikingURI.build("system", "memory") == uri.uri
-        assert "system" in VikingURI.PUBLIC_SCOPES
-        assert "system" in VikingURI.LISTABLE_SCOPES
+        assert VibeURI.build("system", "memory") == uri.uri
+        assert "system" in VibeURI.PUBLIC_SCOPES
+        assert "system" in VibeURI.LISTABLE_SCOPES
 
     def test_invalid_scope_error_copy_hides_home_alias(self):
         """The parser's own scope enumeration never advertises the alias."""
         with pytest.raises(ValueError, match="Invalid scope") as exc_info:
-            VikingURI("viking://invalid_scope/foo")
+            VibeURI("vibe://invalid_scope/foo")
         message = str(exc_info.value)
         assert "Must be one of:" in message
         assert "~" not in message.split("Must be one of:", 1)[1]
@@ -80,19 +80,19 @@ class TestVikingURIExplicitFormat:
     def test_build_rejects_home_alias_scope(self):
         """build() must never mint an alias URI: responses stay canonical."""
         with pytest.raises(ValueError, match="Invalid scope"):
-            VikingURI.build("~")
+            VibeURI.build("~")
         with pytest.raises(ValueError, match="Invalid scope"):
-            VikingURI.build("~", "notes")
-        assert VikingURI.build("user", "alice") == "viking://user/alice"
+            VibeURI.build("~", "notes")
+        assert VibeURI.build("user", "alice") == "vibe://user/alice"
 
     @pytest.mark.parametrize(
         "value,scope",
         [
-            ("viking://resources", "resources"),
-            ("viking://user", "user"),
-            ("viking://queue", "queue"),
-            ("viking://temp", "temp"),
+            ("vibe://resources", "resources"),
+            ("vibe://user", "user"),
+            ("vibe://queue", "queue"),
+            ("vibe://temp", "temp"),
         ],
     )
     def test_explicit_scopes(self, value: str, scope: str):
-        assert VikingURI(value).scope == scope
+        assert VibeURI(value).scope == scope

@@ -14,25 +14,25 @@ def _ctx(account_id: str = "acct", user_id: str = "alice") -> RequestContext:
 
 
 def test_transfer_scope_includes_chunks_but_not_sibling_prefixes():
-    source = "viking://resources/src.md"
+    source = "vibe://resources/src.md"
 
     assert vector_migration.uri_in_transfer_scope(source, source, recursive=False)
     assert vector_migration.uri_in_transfer_scope(f"{source}#chunk_0001", source, recursive=False)
     assert not vector_migration.uri_in_transfer_scope(
-        "viking://resources/src.md.backup", source, recursive=True
+        "vibe://resources/src.md.backup", source, recursive=True
     )
     assert not vector_migration.uri_in_transfer_scope(
-        "viking://resources/src.md/child", source, recursive=False
+        "vibe://resources/src.md/child", source, recursive=False
     )
     assert vector_migration.uri_in_transfer_scope(
-        "viking://resources/src.md/child", source, recursive=True
+        "vibe://resources/src.md/child", source, recursive=True
     )
 
 
 def test_rewrite_vector_record_for_copy_preserves_payload_and_resets_metadata():
     record = {
         "id": "old-id",
-        "uri": "viking://user/alice/memories/src.md#chunk_1",
+        "uri": "vibe://user/alice/memories/src.md#chunk_1",
         "level": 2,
         "vector": [0.1, 0.2],
         "sparse_vector": {"7": 0.8},
@@ -47,14 +47,14 @@ def test_rewrite_vector_record_for_copy_preserves_payload_and_resets_metadata():
 
     result = vector_migration.rewrite_vector_record(
         record,
-        source_uri="viking://user/alice/memories/src.md",
-        target_uri="viking://user/alice/memories/dst.md",
+        source_uri="vibe://user/alice/memories/src.md",
+        target_uri="vibe://user/alice/memories/dst.md",
         ctx=_ctx(),
         mode="copy",
         timestamp=123,
     )
 
-    assert result["uri"] == "viking://user/alice/memories/dst.md#chunk_1"
+    assert result["uri"] == "vibe://user/alice/memories/dst.md#chunk_1"
     assert result["id"] != "old-id"
     assert result["vector"] == [0.1, 0.2]
     assert result["sparse_vector"] == {"7": 0.8}
@@ -70,7 +70,7 @@ def test_rewrite_vector_record_for_copy_preserves_payload_and_resets_metadata():
 def test_rewrite_vector_record_for_move_preserves_metadata(level):
     record = {
         "id": "old-id",
-        "uri": "viking://resources/src",
+        "uri": "vibe://resources/src",
         "level": level,
         "vector": [0.1],
         "created_at": 10,
@@ -80,14 +80,14 @@ def test_rewrite_vector_record_for_move_preserves_metadata(level):
 
     result = vector_migration.rewrite_vector_record(
         record,
-        source_uri="viking://resources/src",
-        target_uri="viking://resources/dst",
+        source_uri="vibe://resources/src",
+        target_uri="vibe://resources/dst",
         ctx=_ctx(),
         mode="move",
         timestamp=123,
     )
 
-    assert result["uri"] == "viking://resources/dst"
+    assert result["uri"] == "vibe://resources/dst"
     assert result["id"] != "old-id"
     assert result["created_at"] == 10
     assert result["updated_at"] == 11
@@ -98,15 +98,15 @@ def test_rewrite_vector_record_for_move_preserves_metadata(level):
 def test_rewrite_vector_record_updates_generated_l1_uri_references(mode):
     record = {
         "id": "old-id",
-        "uri": "viking://resources/业务域",
+        "uri": "vibe://resources/业务域",
         "level": 1,
         "vector": [0.1],
-        "abstract": "[chapter](viking://resources/业务域/章节.md)",
+        "abstract": "[chapter](vibe://resources/业务域/章节.md)",
         "content": """---
-directory: viking://resources/业务域/
+directory: vibe://resources/业务域/
 ---
 
-[chapter](viking://resources/%E4%B8%9A%E5%8A%A1%E5%9F%9F/%E7%AB%A0%E8%8A%82.md)
+[chapter](vibe://resources/%E4%B8%9A%E5%8A%A1%E5%9F%9F/%E7%AB%A0%E8%8A%82.md)
 """,
         "created_at": 10,
         "updated_at": 11,
@@ -115,14 +115,14 @@ directory: viking://resources/业务域/
 
     result = vector_migration.rewrite_vector_record(
         record,
-        source_uri="viking://resources/业务域",
-        target_uri="viking://resources/归档域",
+        source_uri="vibe://resources/业务域",
+        target_uri="vibe://resources/归档域",
         ctx=_ctx(),
         mode=mode,
         timestamp=123,
     )
 
-    assert result["abstract"] == "[chapter](viking://resources/归档域/章节.md)"
+    assert result["abstract"] == "[chapter](vibe://resources/归档域/章节.md)"
     content_doc = parse_abstract_overview(result["content"])
-    assert content_doc.metadata["directory"] == "viking://resources/归档域/"
-    assert content_doc.body.strip() == "[chapter](viking://resources/归档域/章节.md)"
+    assert content_doc.metadata["directory"] == "vibe://resources/归档域/"
+    assert content_doc.body.strip() == "[chapter](vibe://resources/归档域/章节.md)"

@@ -40,9 +40,9 @@ logger = get_logger(__name__)
 
 
 class ContentWriteProcessor(DequeueHandlerBase):
-    def __init__(self, viking_fs: Any, vikingdb: Any = None) -> None:
-        self._viking_fs = viking_fs
-        self._vikingdb = vikingdb
+    def __init__(self, vibe_fs: Any, vectordb: Any = None) -> None:
+        self._vibe_fs = vibe_fs
+        self._vectordb = vectordb
 
     @staticmethod
     def _ctx(msg: ContentWriteMsg) -> RequestContext:
@@ -88,14 +88,14 @@ class ContentWriteProcessor(DequeueHandlerBase):
             # including RNFV file plans; generated parent sidecars are not targets.
             return [
                 {
-                    "path": self._viking_fs._uri_to_path(uri, ctx=ctx),
+                    "path": self._vibe_fs._uri_to_path(uri, ctx=ctx),
                     "kind": "exact",
                 }
                 for uri in uris
             ]
 
         return await adopt_or_reacquire(
-            self._viking_fs._async_agfs, msg.lock_handoff, ctx=ctx, fallback_requests=requests
+            self._vibe_fs._async_agfs, msg.lock_handoff, ctx=ctx, fallback_requests=requests
         )
 
     async def _requeue_lock_handoff(self, msg: ContentWriteMsg, exc: Exception) -> bool:
@@ -119,7 +119,7 @@ class ContentWriteProcessor(DequeueHandlerBase):
         if msg.lock_handoff is None:
             return
 
-        lock_guard = PathLockGuard(self._viking_fs._async_agfs)
+        lock_guard = PathLockGuard(self._vibe_fs._async_agfs)
         await lock_guard.abandon(msg.lock_handoff)
 
     async def on_cancelled(self, data: Optional[Dict[str, Any]]) -> ProcessResult:
@@ -179,7 +179,7 @@ class ContentWriteProcessor(DequeueHandlerBase):
             account_id=ctx.account_id,
             user_id=ctx.user.user_id,
         )
-        lock_guard = PathLockGuard(self._viking_fs._async_agfs)
+        lock_guard = PathLockGuard(self._vibe_fs._async_agfs)
         if not dispatch_complete or (
             msg.lock_scope == "descendants" and msg.lock_handoff is not None
         ):
@@ -287,7 +287,7 @@ class ContentWriteProcessor(DequeueHandlerBase):
             if msg.operation == "ensure_directory_index":
                 from vibeking.server.dependencies import get_service
 
-                stat = await self._viking_fs.stat(msg.resource_id, ctx=ctx, skip_count=True)
+                stat = await self._vibe_fs.stat(msg.resource_id, ctx=ctx, skip_count=True)
                 if not stat.get("isDir"):
                     raise VibeKingError(
                         f"Directory index target is not a directory: {msg.resource_id}",
@@ -370,7 +370,7 @@ class ContentWriteProcessor(DequeueHandlerBase):
 
         from vibeking.storage.content_write import ContentWriteCoordinator
 
-        coordinator = ContentWriteCoordinator(self._viking_fs, self._vikingdb)
+        coordinator = ContentWriteCoordinator(self._vibe_fs, self._vectordb)
         if kind == "plan":
             plan = ContextUpdatePlan.from_dict(refresh["plan"])
             work = await commit_and_enqueue_plan(

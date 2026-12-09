@@ -391,7 +391,7 @@ def _is_excluded_rel_path(rel_path: str) -> bool:
 
 
 async def read_target_file_snapshot(
-    viking_fs: Any,
+    vibe_fs: Any,
     target_uri: str,
     *,
     ctx: Any,
@@ -403,10 +403,10 @@ async def read_target_file_snapshot(
     we cannot see must not be interpreted as absent (which would drive deletion).
     """
     if root_is_file:
-        stat = await viking_fs.stat(target_uri, ctx=ctx, skip_count=True)
+        stat = await vibe_fs.stat(target_uri, ctx=ctx, skip_count=True)
         return {"": FormalEntry(is_dir=bool(stat.get("isDir")))}, True
 
-    entries = await viking_fs.tree(
+    entries = await vibe_fs.tree(
         target_uri,
         output="original",
         show_all_hidden=True,
@@ -553,8 +553,8 @@ async def prepare_artifact_inventory(
 
 async def build_rnfv_snapshot(
     *,
-    viking_fs: Any,
-    vikingdb: Any,
+    vibe_fs: Any,
+    vectordb: Any,
     store: Any,
     artifact_ref: Any,
     target_uri: str,
@@ -590,7 +590,7 @@ async def build_rnfv_snapshot(
         if not target_preexisting:
             return {}, True
         return await read_target_file_snapshot(
-            viking_fs, target_uri, ctx=ctx, root_is_file=root_is_file
+            vibe_fs, target_uri, ctx=ctx, root_is_file=root_is_file
         )
 
     projection = request.required_vector_fields()
@@ -629,7 +629,7 @@ async def build_rnfv_snapshot(
                 node_uri = f"{base}/{path}" if path else base
                 expected_levels.setdefault(node_uri, set()).update({0, 1} if entry.is_dir else {2})
         inventory = await _read_incremental_vector_inventory(
-            vikingdb,
+            vectordb,
             target_uri=target_uri,
             ctx=ctx,
             projection=projection,
@@ -666,7 +666,7 @@ async def build_rnfv_snapshot(
 
 
 async def _read_incremental_vector_inventory(
-    vikingdb: Any,
+    vectordb: Any,
     *,
     target_uri: str,
     ctx: Any,
@@ -675,7 +675,7 @@ async def _read_incremental_vector_inventory(
     expected_levels: Mapping[str, set[int]],
 ) -> Dict[str, Dict[str, Any]]:
     """Read the lightweight V snapshot used to build RNFV."""
-    return await vikingdb.get_incremental_inventory_under_uri(
+    return await vectordb.get_incremental_inventory_under_uri(
         target_uri,
         ctx=ctx,
         output_fields=sorted(projection),

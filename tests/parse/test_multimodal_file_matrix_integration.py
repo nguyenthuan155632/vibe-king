@@ -287,7 +287,7 @@ async def ov_client():
 @pytest.mark.parametrize("case", MULTIMODAL_CASES, ids=lambda case: case.pytest_id)
 @pytest.mark.asyncio(loop_scope="module")
 async def test_multimodal_file_is_supported(case: MultimodalCase, ov_client):
-    target_uri = f"viking://resources/multimodal-{RUN_ID}-{case.row:02d}-{case.label}"
+    target_uri = f"vibe://resources/multimodal-{RUN_ID}-{case.row:02d}-{case.label}"
 
     result = await ov_client.add_resource(path=case.url, to=target_uri, wait=True)
 

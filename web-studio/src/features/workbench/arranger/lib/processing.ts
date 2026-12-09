@@ -8,7 +8,7 @@ import {
 } from '#/shared/api/ov-client'
 import { isActiveTaskStatus } from '#/features/workbench/tasks/lib/task-record'
 
-import { isWithinRoot, normalizeVikingUri } from './uri'
+import { isWithinRoot, normalizeVibeUri } from './uri'
 
 type ProcessingTask = {
   status: string
@@ -41,8 +41,8 @@ function relatedTaskUri(task: ProcessingTask, source: string): string | null {
       ? [task.meta?.request?.to, ...(task.meta?.request?.from ?? [])]
       : [task.resource_id]
   for (const uri of candidates) {
-    if (typeof uri !== 'string' || !uri.startsWith('viking://')) continue
-    const normalized = normalizeVikingUri(uri)
+    if (typeof uri !== 'string' || !uri.startsWith('vibe://')) continue
+    const normalized = normalizeVibeUri(uri)
     if (isWithinRoot(normalized, source) || isWithinRoot(source, normalized)) {
       return normalized
     }
@@ -146,7 +146,7 @@ async function findLockedUri(source: string): Promise<string | null> {
       ) {
         throw invalidProcessingStatus()
       }
-      if (entry.isLocked) return normalizeVikingUri(entry.uri)
+      if (entry.isLocked) return normalizeVibeUri(entry.uri)
     }
     if (!response.data.has_more) return null
     if (!entries.length) throw invalidProcessingStatus()
@@ -156,7 +156,7 @@ async function findLockedUri(source: string): Promise<string | null> {
 
 /** Reject active processing before a transfer makes any changes. */
 export async function assertResourceIdle(uri: string): Promise<void> {
-  const source = normalizeVikingUri(uri)
+  const source = normalizeVibeUri(uri)
   let processingUri: string | null
   try {
     processingUri =

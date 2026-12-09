@@ -127,10 +127,10 @@ class ConnectorDelegate:
     def __init__(
         self,
         *,
-        viking_fs: Any,
+        vibe_fs: Any,
         resource_memory_link_service: Any = None,
     ) -> None:
-        self._viking_fs = viking_fs
+        self._vibe_fs = vibe_fs
         self._resource_memory_link_service = resource_memory_link_service
         self._watch_credential_encryptor: Any = None
 
@@ -138,7 +138,7 @@ class ConnectorDelegate:
     _WATCH_PLAINTEXT_AUTH_PROVIDER = WATCH_PLAINTEXT_AUTH_PROVIDER
 
     def _watch_encryptor(self) -> Any:
-        encryptor = getattr(self._viking_fs, "_encryptor", None)
+        encryptor = getattr(self._vibe_fs, "_encryptor", None)
         if encryptor is None:
             if self._watch_credential_encryptor is None:
                 self._watch_credential_encryptor = build_credential_encryptor(
@@ -434,8 +434,8 @@ class ConnectorDelegate:
             unsupported.append("missing exact 'to' target")
         elif not _is_resource_target(to):
             unsupported.append(
-                "to outside a resources tree (viking://resources/... or "
-                "viking://user/<user_id>/resources/...)"
+                "to outside a resources tree (vibe://resources/... or "
+                "vibe://user/<user_id>/resources/...)"
             )
         if instruction:
             unsupported.append("instruction")
@@ -561,7 +561,7 @@ class ConnectorDelegate:
             # Match the native pipeline default: unless create_parent=true is
             # given, the parent of the exact target must pre-exist.
             parent_uri, _, _ = task_resource_id.rpartition("/")
-            if parent_uri.startswith("viking://") and not await self._viking_fs.exists(
+            if parent_uri.startswith("vibe://") and not await self._vibe_fs.exists(
                 parent_uri, ctx
             ):
                 raise InvalidArgumentError(
@@ -962,7 +962,7 @@ class ConnectorDelegate:
         if snapshot.status == "completed":
             if request["acl_update"] is not None:
                 update = AclUpdate.model_validate(request["acl_update"])
-                await self._viking_fs.set_acl(
+                await self._vibe_fs.set_acl(
                     update.uri, update.acl.entries, ctx=ctx, acl_mode=update.acl.acl_mode
                 )
             if request["reason"].strip() and self._resource_memory_link_service is not None:

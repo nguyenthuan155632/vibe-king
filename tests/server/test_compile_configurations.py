@@ -37,16 +37,16 @@ from vibeking_cli.exceptions import (
 )
 from vibeking_cli.session.user_id import UserIdentifier
 
-SOURCE = "viking://resources/source"
-TARGET = "viking://resources/wiki_output"
-SKILL = "viking://system/compile/example-skills/llm-wiki"
+SOURCE = "vibe://resources/source"
+TARGET = "vibe://resources/wiki_output"
+SKILL = "vibe://system/compile/example-skills/llm-wiki"
 INPUTS = {"from": [SOURCE], "to": TARGET, "skill": SKILL}
 SAVED_INPUTS = {**INPUTS, "compile_name": "研发周报"}
 
 
 async def test_compile_source_directory_limit(service, app, client, monkeypatch):
     ctx, _ = await prepare(service, app, monkeypatch)
-    sources = [f"viking://user/{ctx.user.user_id}/resources/s{i}" for i in range(100)]
+    sources = [f"vibe://user/{ctx.user.user_id}/resources/s{i}" for i in range(100)]
     stat = AsyncMock(side_effect=lambda uri, *a, **kw: {"isDir": not uri.endswith("/SKILL.md")})
     monkeypatch.setattr(service.fs, "stat", stat)
 
@@ -57,12 +57,12 @@ async def test_compile_source_directory_limit(service, app, client, monkeypatch)
     stat.assert_not_awaited()
 
     response = await client.post(
-        path, json={**SAVED_INPUTS, "from": [*sources, "viking://~/resources/s0/"]}
+        path, json={**SAVED_INPUTS, "from": [*sources, "vibe://~/resources/s0/"]}
     )
     assert response.status_code == 200, response.text
 
 
-@pytest.mark.parametrize("source", ["viking://resources", "viking://user/"])
+@pytest.mark.parametrize("source", ["vibe://resources", "vibe://user/"])
 @pytest.mark.parametrize("saved", [False, True])
 async def test_compile_rejects_root_sources(service, app, client, monkeypatch, source, saved):
     """Reject a namespace root in any source position and suggest concrete directories."""
@@ -76,8 +76,8 @@ async def test_compile_rejects_root_sources(service, app, client, monkeypatch, s
 
     assert response.status_code == 400, response.text
     assert response.json()["error"]["message"] == (
-        "Compile --from rejects viking://resources and viking://user. Use a "
-        "subdirectory such as viking://resources/test or viking://user/default/resources."
+        "Compile --from rejects vibe://resources and vibe://user. Use a "
+        "subdirectory such as vibe://resources/test or vibe://user/default/resources."
     )
 
 
@@ -147,7 +147,7 @@ async def test_compile_runtime_424_is_non_retryable(service, monkeypatch, body):
             id="server-owned-controls",
         ),
         pytest.param(
-            {"to": "viking://~/memories", "skill": "memory", "args": {"owner_user_id": "alice"}},
+            {"to": "vibe://~/memories", "skill": "memory", "args": {"owner_user_id": "alice"}},
             {(): "value_error"},
             "args.owner_user_id requires compile_name",
             id="memory-owner",
@@ -220,15 +220,15 @@ async def prepare(service, app, monkeypatch):
     ctx = RequestContext(user=service.user, role=Role.USER, api_key="compile-key")
     app.dependency_overrides[get_request_context] = lambda: ctx
     admin = RequestContext(user=service.user, role=Role.ADMIN)
-    await service.viking_fs.write_file(f"{SOURCE}/source.md", "source", ctx=admin)
-    await service.viking_fs.write_file(f"{TARGET}/page.md", "original", ctx=admin)
+    await service.vibe_fs.write_file(f"{SOURCE}/source.md", "source", ctx=admin)
+    await service.vibe_fs.write_file(f"{TARGET}/page.md", "original", ctx=admin)
     monkeypatch.setattr(
         "vibeking.storage.queuefs.get_queue_manager", lambda: SimpleNamespace(enqueue=AsyncMock())
     )
     monkeypatch.setattr(service.fs, "ensure_compile_target", AsyncMock())
     monkeypatch.setattr(service.fs, "finalize_compile_directories", AsyncMock())
     # The test queue is a no-op; mark fixture sources indexed for the empty-source precheck.
-    stat = service.viking_fs.stat
+    stat = service.vibe_fs.stat
 
     async def indexed_stat(uri, *args, **kwargs):
         result = await stat(uri, *args, **kwargs)
@@ -236,20 +236,20 @@ async def prepare(service, app, monkeypatch):
             result["count"] = result.get("count") or 1
         return result
 
-    monkeypatch.setattr(service.viking_fs, "stat", indexed_stat)
+    monkeypatch.setattr(service.vibe_fs, "stat", indexed_stat)
     monkeypatch.setattr(
-        service.viking_fs, "_schedule_restore_reindex_for_paths", AsyncMock(return_value=None)
+        service.vibe_fs, "_schedule_restore_reindex_for_paths", AsyncMock(return_value=None)
     )
     monkeypatch.setattr(service.compile._config, "base_url", "http://localhost:1")
     runtime = SimpleNamespace(status="completed", calls=[])
 
     async def generate(body, **kwargs):
         runtime.calls.append(body["payload"])
-        await service.viking_fs.write_file(
+        await service.vibe_fs.write_file(
             f"{TARGET}/page.md", f"generated {len(runtime.calls)}", ctx=admin
         )
         if runtime.status == "failed":
-            await service.viking_fs.write_file(f"{TARGET}/partial.md", "unfinished", ctx=admin)
+            await service.vibe_fs.write_file(f"{TARGET}/partial.md", "unfinished", ctx=admin)
         return CompileSessionAccepted(session_id="runtime-task")
 
     runtime.create = generate
@@ -410,7 +410,7 @@ async def test_named_configuration_conflicts_and_lookup_permissions(
     assert response.status_code == 404, response.text
     app.dependency_overrides[get_request_context] = lambda: ctx
     monkeypatch.setattr(
-        service.viking_fs, "_ensure_access", AsyncMock(side_effect=PermissionDeniedError("denied"))
+        service.vibe_fs, "_ensure_access", AsyncMock(side_effect=PermissionDeniedError("denied"))
     )
     response = await client.post("/api/v1/compile", json={"compile_name": name})
     assert response.status_code == 403, response.text
@@ -481,7 +481,7 @@ async def test_update_config_revalidates_target_against_locked_state(
     assert (await client.post("/api/v1/compile/create", json=SAVED_INPUTS)).status_code == 200
     store = service.compile.lifecycle.store
     scope = (ctx.account_id, ctx.user.user_id, name)
-    await store.update_config(*scope, {"to": "viking://resources/wiki_output_next"})
+    await store.update_config(*scope, {"to": "vibe://resources/wiki_output_next"})
     stale = await store.get(*scope)
     stale["to"] = TARGET
 
@@ -505,7 +505,7 @@ async def test_update_config_allows_owner_when_target_access_is_revoked(
     await prepare(service, app, monkeypatch)
     assert (await client.post("/api/v1/compile/create", json=SAVED_INPUTS)).status_code == 200
     denied = AsyncMock(side_effect=PermissionDeniedError("revoked"))
-    monkeypatch.setattr(service.viking_fs, "_ensure_access", denied)
+    monkeypatch.setattr(service.vibe_fs, "_ensure_access", denied)
     body = {key: value for key, value in SAVED_INPUTS.items() if key != "to"}
     response = await client.post(
         "/api/v1/compile/config/update", json={**body, "auto_update": False}
@@ -569,8 +569,8 @@ async def test_delegated_execution_owner_actor_and_retries(
         },
     }
     runtime.create = AsyncMock(wraps=runtime.create)
-    commit = AsyncMock(wraps=service.viking_fs.commit)
-    monkeypatch.setattr(service.viking_fs, "commit", commit)
+    commit = AsyncMock(wraps=service.vibe_fs.commit)
+    monkeypatch.setattr(service.vibe_fs, "commit", commit)
     headers = {"Idempotency-Key": "compile-delegated-owner"}
 
     response = await client.post("/api/v1/compile", json=payload, headers=headers)
@@ -722,7 +722,7 @@ async def test_configuration_list_metadata_and_cross_user_paging(
     store = service.compile.lifecycle.store
     # Alice owns a configuration whose output is in Bob's private directory.
     for owner in ("alice", "bob"):
-        record = new_record({**INPUTS, "to": "viking://user/bob/resources/wiki"})
+        record = new_record({**INPUTS, "to": "vibe://user/bob/resources/wiki"})
         await store.create(ctx.account_id, owner, record, compile_name="team_compile")
     await store.create("foreign-account", "alice", new_record(INPUTS), compile_name="team_compile")
     async with store.edit(ctx.account_id, "alice", "team_compile") as record:
@@ -765,7 +765,7 @@ async def test_compile_admission_rejects_invalid_inputs_before_publication(
 ):
     ctx, runtime = await prepare(service, app, monkeypatch)
     inputs = SAVED_INPUTS if endpoint.endswith("/create") else INPUTS
-    for target in (SOURCE, f"{SOURCE}/child", "viking://~/memories/experiences/project/"):
+    for target in (SOURCE, f"{SOURCE}/child", "vibe://~/memories/experiences/project/"):
         response = await client.post(endpoint, json={**inputs, "to": target})
         assert response.status_code == 400, response.text
     service.fs.ensure_compile_target.assert_not_awaited()
@@ -797,8 +797,8 @@ async def test_configuration_runs_full_isolation_and_failure_recovery(
     runtime_client = service.compile._client
     ctx, runtime = await prepare(service, app, monkeypatch)
     ctx.role, ctx.group_ids = Role(role), ("reviewers",)
-    commit = AsyncMock(wraps=service.viking_fs.commit)
-    monkeypatch.setattr(service.viking_fs, "commit", commit)
+    commit = AsyncMock(wraps=service.vibe_fs.commit)
+    monkeypatch.setattr(service.vibe_fs, "commit", commit)
     monkeypatch.setattr(service.fs, "ensure_compile_target", AsyncMock(wraps=ensure_target))
     service.fs.finalize_compile_directories.return_value = False
     owner = {"account_id": ctx.account_id, "user_id": ctx.user.user_id}
@@ -814,7 +814,7 @@ async def test_configuration_runs_full_isolation_and_failure_recovery(
     compile_name = created.json()["result"]["compile_name"]
     state = await store.get(ctx.account_id, ctx.user.user_id, compile_name)
     assert state["to"] == TARGET
-    assert not await service.viking_fs.exists(inputs["to"], ctx=ctx)
+    assert not await service.vibe_fs.exists(inputs["to"], ctx=ctx)
     created_at = state["task_first_create_time"]
     assert create_started_at <= created_at <= create_finished_at
     assert state["last_run_time"] is None
@@ -891,7 +891,7 @@ async def test_configuration_runs_full_isolation_and_failure_recovery(
     assert len(runtime.calls) == 1
 
     added_source = SOURCE + "-added"
-    await service.viking_fs.write_file(f"{added_source}/source.md", "source", ctx=ctx)
+    await service.vibe_fs.write_file(f"{added_source}/source.md", "source", ctx=ctx)
     update = CompileConfigUpdate(**inputs, auto_update=False)
     for sources in ([SOURCE, added_source], [SOURCE]):
         update.from_ = sources
@@ -909,7 +909,7 @@ async def test_configuration_runs_full_isolation_and_failure_recovery(
     assert state["last_run_time"] == noop.created_at
     assert state["last_triggered_slot"] is None
 
-    await service.viking_fs.write_file(f"{SOURCE}/source.md", "updated", ctx=ctx)
+    await service.vibe_fs.write_file(f"{SOURCE}/source.md", "updated", ctx=ctx)
     incremental = await execute({"compile_name": compile_name}, "compile-updated-source")
     assert incremental.status == "completed", incremental.error
     assert runtime.calls[-1]["args"]["changes"]["execution"]["mode"] == "incremental"
@@ -934,7 +934,7 @@ async def test_configuration_runs_full_isolation_and_failure_recovery(
     assert repeated_full.task_id == full.task_id and len(runtime.calls) == submissions
 
     preserved = await service.fs.read(f"{TARGET}/page.md", ctx)
-    await service.viking_fs.write_file(f"{SOURCE}/source.md", "another update", ctx=ctx)
+    await service.vibe_fs.write_file(f"{SOURCE}/source.md", "another update", ctx=ctx)
     runtime.status = "failed"
     failed = await execute({"compile_name": compile_name}, "compile-failed-execution")
     assert failed.status == "failed"
@@ -942,7 +942,7 @@ async def test_configuration_runs_full_isolation_and_failure_recovery(
     assert after_failure["progress"] == state_before_full["progress"]
     assert after_failure["last_run_time"] == failed.created_at
     assert await service.fs.read(f"{TARGET}/page.md", ctx) == preserved
-    assert not await service.viking_fs.exists(f"{TARGET}/partial.md", ctx=ctx)
+    assert not await service.vibe_fs.exists(f"{TARGET}/partial.md", ctx=ctx)
     failed_run = await store.get_run(ctx.account_id, ctx.user.user_id, compile_name, failed.task_id)
     assert failed_run["meta"]["finish_snapshot"] is not None
 
@@ -958,10 +958,10 @@ async def test_configuration_runs_full_isolation_and_failure_recovery(
 
     # Output history distinguishes the frozen run from later edits to this file and other files.
     uri = f"{TARGET}/page.md"
-    await service.viking_fs.write_file(uri, "manual update", ctx=ctx)
+    await service.vibe_fs.write_file(uri, "manual update", ctx=ctx)
     changed = await service.fs.commit(message="edit output", paths=[uri], ctx=ctx)
     unrelated = f"{TARGET}/other.md"
-    await service.viking_fs.write_file(unrelated, "other file", ctx=ctx)
+    await service.vibe_fs.write_file(unrelated, "other file", ctx=ctx)
     await service.fs.commit(message="edit other file", paths=[unrelated], ctx=ctx)
     response = await client.get(
         f"/api/v1/compile/runs/{first.task_id}/outputs", params={"compile_name": compile_name}
@@ -1119,16 +1119,16 @@ async def test_configuration_update_preserves_times_and_retry_payload(service, a
     async with store.edit(ctx.account_id, ctx.user.user_id, compile_name) as record:
         record["progress"] = {"source_commit": "old-success"}
     source = SOURCE + "-updated"
-    await service.viking_fs.write_file(f"{source}/source.md", "source", ctx=ctx)
-    stat = AsyncMock(wraps=service.viking_fs.stat)
-    monkeypatch.setattr(service.viking_fs, "stat", stat)
+    await service.vibe_fs.write_file(f"{source}/source.md", "source", ctx=ctx)
+    stat = AsyncMock(wraps=service.vibe_fs.stat)
+    monkeypatch.setattr(service.vibe_fs, "stat", stat)
     await service.compile.update_config(
         CompileConfigUpdate.model_validate(
             {
                 "compile_name": compile_name,
                 "from": [SOURCE, source],
                 "to": TARGET,
-                "skill": "viking://system/compile/example-skills/daily-report",
+                "skill": "vibe://system/compile/example-skills/daily-report",
                 "instruction": "changed",
                 "auto_update": False,
                 "updated_by": "bob",
@@ -1145,21 +1145,21 @@ async def test_configuration_update_preserves_times_and_retry_payload(service, a
     assert "conflict_num" not in updated
     assert updated["to"] == TARGET
     assert updated["from"] == [SOURCE, source]
-    assert updated["skill"] == "viking://system/compile/example-skills/daily-report"
+    assert updated["skill"] == "vibe://system/compile/example-skills/daily-report"
     # Only the added source is revalidated; the unchanged source is reused.
     checked = [call.args[0] for call in stat.await_args_list if call.args]
     assert source in checked and SOURCE not in checked
     changed = CompileConfigUpdate.model_validate(
         {**INPUTS, "compile_name": compile_name, "auto_update": False}
     )
-    changed.to = "viking://resources/new-target"
+    changed.to = "vibe://resources/new-target"
     await service.compile.update_config(changed, ctx)
     switched = await store.get(ctx.account_id, ctx.user.user_id, compile_name)
-    assert switched["to"] == "viking://resources/new-target"
+    assert switched["to"] == "vibe://resources/new-target"
     # A different output directory invalidates the incremental baseline.
     assert switched["progress"] == {}
     assert any(
-        call.args[0] == "viking://resources/new-target"
+        call.args[0] == "vibe://resources/new-target"
         for call in service.fs.ensure_compile_target.await_args_list
     )
     # Invocation timestamps are still preserved across the target switch.
@@ -1254,7 +1254,7 @@ async def test_owned_run_metadata_and_output_permissions(service, app, client, m
     task = await compiler.create(
         CompileRequest(compile_name=name), connection={"api_key": ctx.api_key}, ctx=ctx
     )
-    monkeypatch.setattr(service.viking_fs, "_can_access_many", AsyncMock(return_value={}))
+    monkeypatch.setattr(service.vibe_fs, "_can_access_many", AsyncMock(return_value={}))
 
     config = await compiler.get_config(name, ctx)
     run = await compiler.get_run(name, task.task_id, ctx)
@@ -1322,4 +1322,4 @@ async def test_failed_tag_enqueue_releases_compile_target(service, monkeypatch):
     with pytest.raises(OSError, match="queue unavailable"):
         await service.fs.ensure_compile_target(TARGET, ctx)
     requests, _ = service.fs._compile_target_lock_scope(TARGET, ctx)
-    assert not await service.viking_fs._async_agfs.pathlock_is_locked(requests[0]["path"])
+    assert not await service.vibe_fs._async_agfs.pathlock_is_locked(requests[0]["path"])

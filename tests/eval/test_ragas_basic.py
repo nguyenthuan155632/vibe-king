@@ -63,13 +63,13 @@ def test_pipeline_query_consumes_http_result_and_generates_answer():
             return {
                 "memories": [
                     {
-                        "uri": "viking://user/memories/profile.md",
+                        "uri": "vibe://user/memories/profile.md",
                         "overview": "Profile overview",
                     }
                 ],
                 "resources": [
                     {
-                        "uri": "viking://resources/guide.md",
+                        "uri": "vibe://resources/guide.md",
                         "abstract": "Guide abstract",
                     }
                 ],
@@ -88,8 +88,8 @@ def test_pipeline_query_consumes_http_result_and_generates_answer():
 
     assert result["contexts"] == ["Profile overview", "Guide abstract"]
     assert result["retrieved_uris"] == [
-        "viking://user/memories/profile.md",
-        "viking://resources/guide.md",
+        "vibe://user/memories/profile.md",
+        "vibe://resources/guide.md",
     ]
     assert result["answer"] == "Generated answer"
 

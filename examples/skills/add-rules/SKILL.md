@@ -38,7 +38,7 @@ VibeKing Rules, then verify the task result and saved Rules.
            "sources": [
                "/local/path/policy.md",
                "https://example.org/policy.md",
-               "viking://resources/team-policy",
+               "vibe://resources/team-policy",
            ]
        },
    )
@@ -58,7 +58,7 @@ VibeKing Rules, then verify the task result and saved Rules.
    {
      "instruction": "Compile the supplied policy into durable Rules.",
      "sources": [
-       {"resource_uri": "viking://resources/team-policy"},
+       {"resource_uri": "vibe://resources/team-policy"},
        {"path": "https://example.org/policy.md"},
        {"temp_file_id": "tmp_xxx", "source_name": "policy.md"}
      ]

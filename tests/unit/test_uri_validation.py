@@ -1,27 +1,27 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
 
-"""Tests for common Viking URI boundary validation."""
+"""Tests for common Vibe URI boundary validation."""
 
 import pytest
 
-from vibeking.core.uri_validation import validate_viking_uri
+from vibeking.core.uri_validation import validate_vibe_uri
 from vibeking_cli.exceptions import InvalidURIError
 
 
 @pytest.mark.parametrize(
     "uri",
     [
-        "viking://resources/docs",
-        "viking://agent/skills/demo/SKILL.md",
-        "viking://system/memory",
-        "viking://",
-        "viking://~",
-        "viking://~/memories/x",
+        "vibe://resources/docs",
+        "vibe://agent/skills/demo/SKILL.md",
+        "vibe://system/memory",
+        "vibe://",
+        "vibe://~",
+        "vibe://~/memories/x",
     ],
 )
-def test_validate_viking_uri_accepts_supported_forms(uri: str):
-    assert validate_viking_uri(uri) == uri.strip()
+def test_validate_vibe_uri_accepts_supported_forms(uri: str):
+    assert validate_vibe_uri(uri) == uri.strip()
 
 
 @pytest.mark.parametrize(
@@ -29,35 +29,35 @@ def test_validate_viking_uri_accepts_supported_forms(uri: str):
     [
         "",
         "   ",
-        "viking:/resources/docs",
+        "vibe:/resources/docs",
         "resources/docs",
         "/resources/docs",
         "s3://bucket/key",
         "https://example.com/doc.md",
-        "viking://unsupported/doc.md",
-        "viking://temp/generated",
-        "viking://queue/tasks",
+        "vibe://unsupported/doc.md",
+        "vibe://temp/generated",
+        "vibe://queue/tasks",
     ],
 )
-def test_validate_viking_uri_rejects_invalid_or_unsupported_forms(uri: str):
+def test_validate_vibe_uri_rejects_invalid_or_unsupported_forms(uri: str):
     with pytest.raises(InvalidURIError):
-        validate_viking_uri(uri)
+        validate_vibe_uri(uri)
 
 
-def test_validate_viking_uri_reports_explicit_scheme_requirement():
+def test_validate_vibe_uri_reports_explicit_scheme_requirement():
     with pytest.raises(InvalidURIError) as exc_info:
-        validate_viking_uri("ssd")
+        validate_vibe_uri("ssd")
 
     message = str(exc_info.value)
-    assert "viking://" in message
+    assert "vibe://" in message
     assert "temp" not in message
     assert "queue" not in message
     assert "frozenset" not in message
 
 
-def test_validate_viking_uri_hides_home_alias_in_public_scope_list():
+def test_validate_vibe_uri_hides_home_alias_in_public_scope_list():
     with pytest.raises(InvalidURIError) as exc_info:
-        validate_viking_uri("viking://temp/generated")
+        validate_vibe_uri("vibe://temp/generated")
 
     reason = exc_info.value.details["reason"]
     scope_list = reason.split("Must be one of:", 1)[1]
@@ -66,18 +66,18 @@ def test_validate_viking_uri_hides_home_alias_in_public_scope_list():
     assert "~" not in scope_list
 
     with pytest.raises(InvalidURIError) as exc_info:
-        validate_viking_uri("viking://", allowed_scopes={"resources"})
+        validate_vibe_uri("vibe://", allowed_scopes={"resources"})
 
     reason = exc_info.value.details["reason"]
     assert reason.startswith("URI must include one of:")
     assert "~" not in reason
 
 
-def test_validate_viking_uri_supports_internal_and_operation_scopes():
-    assert validate_viking_uri("viking://temp/generated", allow_internal=True)
+def test_validate_vibe_uri_supports_internal_and_operation_scopes():
+    assert validate_vibe_uri("vibe://temp/generated", allow_internal=True)
 
     with pytest.raises(InvalidURIError) as exc_info:
-        validate_viking_uri("viking://user/memories", allowed_scopes={"resources"})
+        validate_vibe_uri("vibe://user/memories", allowed_scopes={"resources"})
 
     message = str(exc_info.value)
     assert "resources" in message
@@ -86,24 +86,24 @@ def test_validate_viking_uri_supports_internal_and_operation_scopes():
     assert "queue" not in message
 
     with pytest.raises(InvalidURIError, match="Invalid scope"):
-        validate_viking_uri(
-            "viking://invalid_scope/doc",
+        validate_vibe_uri(
+            "vibe://invalid_scope/doc",
             allowed_scopes={"invalid_scope"},
         )
 
 
-def test_validate_viking_uri_hides_home_alias_for_unknown_scopes():
+def test_validate_vibe_uri_hides_home_alias_for_unknown_scopes():
     # Unknown scopes fail at the parser, whose message also enumerates scopes.
     with pytest.raises(InvalidURIError) as exc_info:
-        validate_viking_uri("viking://bogus/x")
+        validate_vibe_uri("vibe://bogus/x")
 
     reason = exc_info.value.details["reason"]
     assert "~" not in reason.split("Must be one of:", 1)[1]
 
 
-def test_validate_viking_uri_rejects_home_alias_for_restricted_scopes():
+def test_validate_vibe_uri_rejects_home_alias_for_restricted_scopes():
     with pytest.raises(InvalidURIError) as exc_info:
-        validate_viking_uri("viking://~", allowed_scopes={"resources"})
+        validate_vibe_uri("vibe://~", allowed_scopes={"resources"})
 
     reason = exc_info.value.details["reason"]
     assert reason.startswith("Invalid scope '~'")

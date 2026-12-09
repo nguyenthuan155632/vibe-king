@@ -229,7 +229,7 @@ export async function fetchSessionMemoryDiffs(
 
   const sessionUri =
     session.uri?.replace(/\/+$/, '') ||
-    `viking://user/${session.user.user_id}/sessions/${session.session_id}`
+    `vibe://user/${session.user.user_id}/sessions/${session.session_id}`
   const archiveIds = Array.from(
     { length: commitCount },
     (_, index) => `archive_${String(index + 1).padStart(3, '0')}`,

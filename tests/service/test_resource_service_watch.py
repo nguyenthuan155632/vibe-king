@@ -51,7 +51,7 @@ class MockResourceProcessor:
 
     async def process_resource(self, **kwargs):
         self.calls.append(kwargs)
-        root_uri = kwargs.get("to") or "viking://resources/test"
+        root_uri = kwargs.get("to") or "vibe://resources/test"
         return {
             "root_uri": root_uri,
             "_post_process": {"root_uri": root_uri},
@@ -75,8 +75,8 @@ class MockSkillProcessor:
         return {"status": "ok"}
 
 
-class MockVikingDB:
-    """Mock VikingDBManager for testing."""
+class MockVectorDB:
+    """Mock VectorDBManager for testing."""
 
     pass
 
@@ -173,15 +173,15 @@ async def resource_service(
 ) -> AsyncGenerator[ResourceService, None]:
     """Create ResourceService instance with watch support."""
     service = ResourceService(
-        vikingdb=MockVikingDB(),
-        viking_fs=watch_vfs,
+        vectordb=MockVectorDB(),
+        vibe_fs=watch_vfs,
         resource_processor=MockResourceProcessor(),
         skill_processor=MockSkillProcessor(),
         runtime_config_manager=runtime_config_manager,
     )
     service._watch_manager = WatchManager(
         watch_manager.store,
-        viking_fs=watch_manager.locks._fs,
+        vibe_fs=watch_manager.locks._fs,
         resource_service=service,
         runtime_config_manager=runtime_config_manager,
     )
@@ -212,7 +212,7 @@ class TestWatchTaskCreation:
         self, resource_service: ResourceService, request_context: RequestContext
     ):
         """Test creating a watch task when watch_interval > 0."""
-        to_uri = "viking://resources/test_resource"
+        to_uri = "vibe://resources/test_resource"
 
         result = await resource_service.add_resource(
             path="/test/path",
@@ -255,12 +255,12 @@ class TestWatchTaskCreation:
             watch_interval=30.0,
         )
 
-        assert result["root_uri"] == "viking://resources/test"
+        assert result["root_uri"] == "vibe://resources/test"
 
-        task = await get_task_by_uri(resource_service, "viking://resources/test", request_context)
+        task = await get_task_by_uri(resource_service, "vibe://resources/test", request_context)
         assert task is not None
         assert task.path == "/test/path"
-        assert task.to_uri == "viking://resources/test"
+        assert task.to_uri == "vibe://resources/test"
         assert task.parent_uri is None
         assert task.watch_interval == 30.0
 
@@ -279,7 +279,7 @@ class TestWatchTaskCreation:
         result = await resource_service.add_resource(
             path="/test/path",
             ctx=request_context,
-            to="viking://resources/tagged_resource",
+            to="vibe://resources/tagged_resource",
             wait=True,
             tags=["team=search"],
             tag_mode="append",
@@ -317,7 +317,7 @@ class TestWatchTaskCreation:
         tags,
         tag_mode,
     ):
-        to_uri = "viking://resources/watch_tag_policy"
+        to_uri = "vibe://resources/watch_tag_policy"
         await resource_service._execute_resource_ingestion(
             path="https://example.org/doc",
             ctx=request_context,
@@ -331,7 +331,7 @@ class TestWatchTaskCreation:
 
         task = await get_task_by_uri(resource_service, to_uri, request_context)
         assert task is not None
-        resource_service._viking_fs = watch_vfs
+        resource_service._vibe_fs = watch_vfs
         await run_watch_now(monkeypatch, resource_service, watch_vfs, task)
         message = resource_service._enqueue_add_resource_job.await_args.args[0]
         assert message.tags == tags and message.tag_mode == tag_mode
@@ -350,7 +350,7 @@ class TestWatchTaskCreation:
 
         async def fake_finish_prepared_resource(*args, **kwargs):
             finish_calls.append({"args": args, "kwargs": kwargs})
-            return {"root_uri": "viking://resources/queued"}
+            return {"root_uri": "vibe://resources/queued"}
 
         monkeypatch.setattr(ContentWriteCoordinator, "set_tags", fake_set_tags)
         resource_service._resource_processor.finish_prepared_resource = AsyncMock(
@@ -359,7 +359,7 @@ class TestWatchTaskCreation:
 
         msg = AddResourceMsg(
             task_id="task-1",
-            root_uri="viking://resources/queued",
+            root_uri="vibe://resources/queued",
             account_id=request_context.account_id,
             user_id=request_context.user.user_id,
             role=str(request_context.role),
@@ -385,7 +385,7 @@ class TestWatchTaskCreation:
     async def test_non_positive_interval_creates_no_watch(
         self, resource_service: ResourceService, request_context: RequestContext
     ):
-        to_uri = "viking://resources/no_watch"
+        to_uri = "vibe://resources/no_watch"
 
         result = await resource_service.add_resource(
             path="/test/path",
@@ -434,7 +434,7 @@ class TestAddResourceArgs:
             resource_service_module.load_feishu_app_credentials,
         )
         disable_task_tracker(monkeypatch)
-        to_uri = "viking://resources/feishu_user_watch"
+        to_uri = "vibe://resources/feishu_user_watch"
         resource_service._plan_source_job_target = AsyncMock(
             return_value=(to_uri, None, False, False)
         )
@@ -638,7 +638,7 @@ class TestAddResourceArgs:
 
         resource_service._runtime_config_manager = SimpleNamespace(resolve_account=resolve_account)
         disable_task_tracker(monkeypatch)
-        to_uri = "viking://resources/feishu-account-watch"
+        to_uri = "vibe://resources/feishu-account-watch"
         resource_service._plan_source_job_target = AsyncMock(
             return_value=(to_uri, None, False, False)
         )
@@ -670,9 +670,9 @@ class TestAddResourceArgs:
     @pytest.mark.parametrize(
         ("target", "is_active"),
         [
-            ({"to": "viking://resources/feishu"}, False),
-            ({"parent": "viking://resources"}, False),
-            ({"to": "viking://resources/feishu"}, True),
+            ({"to": "vibe://resources/feishu"}, False),
+            ({"parent": "vibe://resources"}, False),
+            ({"to": "vibe://resources/feishu"}, True),
         ],
     )
     async def test_native_feishu_watch_is_registered_before_response(
@@ -683,7 +683,7 @@ class TestAddResourceArgs:
         target,
         is_active,
     ):
-        to_uri = "viking://resources/feishu"
+        to_uri = "vibe://resources/feishu"
         resource_service._plan_source_job_target = AsyncMock(
             return_value=(to_uri, None, False, False)
         )
@@ -724,7 +724,7 @@ class TestAddResourceArgs:
         resource_service: ResourceService,
         request_context: RequestContext,
     ):
-        to_uri = "viking://resources/failed_feishu"
+        to_uri = "vibe://resources/failed_feishu"
 
         async def fail_preflight(_self, _source, *, feishu_access_token=None, **_kwargs):
             raise RuntimeError("preflight unavailable")
@@ -755,7 +755,7 @@ class TestAddResourceArgs:
             await resource_service.add_resource(
                 path="/test/path",
                 ctx=request_context,
-                parent="viking://resources",
+                parent="vibe://resources",
                 watch_interval=30,
                 is_active=False,
             )
@@ -782,9 +782,9 @@ class TestAddResourceArgs:
     @pytest.mark.parametrize(
         ("target", "is_active"),
         [
-            ({"to": "viking://resources/git_private_watch"}, True),
-            ({"to": "viking://resources/git_private_watch"}, False),
-            ({"parent": "viking://resources"}, False),
+            ({"to": "vibe://resources/git_private_watch"}, True),
+            ({"to": "vibe://resources/git_private_watch"}, False),
+            ({"parent": "vibe://resources"}, False),
         ],
     )
     async def test_git_token_watch_stores_private_auth_state(
@@ -798,7 +798,7 @@ class TestAddResourceArgs:
         monkeypatch.setattr(resource_service_module, "is_git_repo_url", lambda _path: True)
         disable_task_tracker(monkeypatch)
         repo_url = "https://git.example/org/private.git"
-        to_uri = "viking://resources/git_private_watch"
+        to_uri = "vibe://resources/git_private_watch"
         resource_service._preflight_git_source = AsyncMock(
             return_value=SimpleNamespace(
                 source_name="private",
@@ -901,13 +901,13 @@ async def native_watch_submission(monkeypatch, resource_service, watch_store, wa
     """Real Task creation, queue consumer and Watch settlement with a stub parser."""
     tracker = TaskTracker(PersistentTaskStore(_FakeAgfs()))
     manager = WatchManager(
-        watch_store, viking_fs=watch_vfs, tracker=tracker, resource_service=resource_service
+        watch_store, vibe_fs=watch_vfs, tracker=tracker, resource_service=resource_service
     )
     scheduler = WatchRuntime(manager, leader_enabled=False)
     await scheduler.start()
     resource_service._watch_manager = manager
     resource_service._watch_runtime = scheduler
-    resource_service._viking_fs = watch_vfs
+    resource_service._vibe_fs = watch_vfs
     resource_service._enqueue_add_resource_job = ResourceService._enqueue_add_resource_job.__get__(
         resource_service
     )
@@ -932,7 +932,7 @@ async def test_first_native_submission_registers_actual_task_before_enqueue(
     tracker = native_watch_submission.tracker
     scheduler = service._watch_runtime
     manager = scheduler.watch_manager
-    to_uri = "viking://resources/first-native"
+    to_uri = "vibe://resources/first-native"
 
     async def enqueue(_name, message):
         watch = await get_task_by_uri(service, message["root_uri"], request_context)
@@ -969,7 +969,7 @@ async def test_native_task_runs_after_submission_and_settles_after_work(
     service = native_watch_submission.service
     tracker = native_watch_submission.tracker
     scheduler = service._watch_runtime
-    to_uri = "viking://resources/accepted-native"
+    to_uri = "vibe://resources/accepted-native"
     owner = {"account_id": request_context.account_id, "user_id": request_context.user.user_id}
     result = await service._execute_resource_ingestion(
         path="https://git.vibeking.invalid/vibe-king.git",
@@ -996,7 +996,7 @@ async def test_native_task_runs_after_submission_and_settles_after_work(
             "meta": {"resolved_head_sha": "a" * 40},
         }
     )
-    processor = AddResourceProcessor(service, QueueManager.ADD_RESOURCE, service._viking_fs)
+    processor = AddResourceProcessor(service, QueueManager.ADD_RESOURCE, service._vibe_fs)
     await asyncio.to_thread(lambda: asyncio.run(processor._process(message, data)))
     service.execute_add_resource_job.assert_awaited_once()
     assert not (await tracker.get(message.task_id, **owner)).is_terminal()
@@ -1036,7 +1036,7 @@ async def test_native_worker_callback_allows_shutdown_with_unfinished_work(
     owner = {"account_id": request_context.account_id, "user_id": request_context.user.user_id}
     await service._execute_resource_ingestion(
         path="https://example.org/doc",
-        to="viking://resources/shutdown-native",
+        to="vibe://resources/shutdown-native",
         ctx=request_context,
         defer_post_processing=True,
         watch_interval=1,
@@ -1048,7 +1048,7 @@ async def test_native_worker_callback_allows_shutdown_with_unfinished_work(
     await tracker.start_work(message.task_id, "queue-work", **owner)
     data[TASK_WORK_ID_FIELD] = "queue-work"
     service.execute_add_resource_job = AsyncMock(return_value={"status": "success"})
-    processor = AddResourceProcessor(service, QueueManager.ADD_RESOURCE, service._viking_fs)
+    processor = AddResourceProcessor(service, QueueManager.ADD_RESOURCE, service._vibe_fs)
     worker_finished = asyncio.Event()
     release_worker = threading.Event()
     service_loop = asyncio.get_running_loop()
@@ -1085,7 +1085,7 @@ async def test_first_native_watch_preserves_failed_task_completion(
 ):
     service = native_watch_submission.service
     tracker = native_watch_submission.tracker
-    to_uri = "viking://resources/failed-completion"
+    to_uri = "vibe://resources/failed-completion"
     await service._execute_resource_ingestion(
         path="https://example.org/doc",
         to=to_uri,
@@ -1103,7 +1103,7 @@ async def test_first_native_watch_preserves_failed_task_completion(
     monkeypatch.setattr(
         tracker, "complete", AsyncMock(side_effect=ConnectionError("Task completion unavailable"))
     )
-    processor = AddResourceProcessor(service, QueueManager.ADD_RESOURCE, service._viking_fs)
+    processor = AddResourceProcessor(service, QueueManager.ADD_RESOURCE, service._vibe_fs)
     await processor._process(message, data)
     task = await tracker.get(
         message.task_id,
@@ -1127,7 +1127,7 @@ class TestWatchTaskConflict:
     ):
         """A target rejects another import, whether or not the source matches."""
         resource_service = native_watch_submission.service
-        to_uri = "viking://resources/conflict_test"
+        to_uri = "vibe://resources/conflict_test"
 
         await resource_service.add_resource(
             path="/test/path1",
@@ -1169,8 +1169,8 @@ class TestWatchTaskConflict:
     ):
         """Only the target decides: one source may be watched into several targets."""
         source = "/test/shared-source"
-        first_to = "viking://resources/shared_source_a"
-        second_to = "viking://resources/shared_source_b"
+        first_to = "vibe://resources/shared_source_a"
+        second_to = "vibe://resources/shared_source_b"
 
         await resource_service.add_resource(
             path=source, ctx=request_context, to=first_to, watch_interval=30.0
@@ -1191,7 +1191,7 @@ class TestWatchTaskConflict:
     async def test_conflict_when_task_exists_but_hidden_by_permission(
         self, resource_service: ResourceService, request_context: RequestContext
     ):
-        to_uri = "viking://resources/cross_user_conflict"
+        to_uri = "vibe://resources/cross_user_conflict"
         other_user_ctx = RequestContext(
             user=UserIdentifier("test_account", "other_user"),
             role=Role.USER,
@@ -1233,7 +1233,7 @@ class TestWatchTaskCancellation:
         self, resource_service: ResourceService, request_context: RequestContext, watch_interval
     ):
         manager = resource_service._watch_manager
-        to_uri = "viking://resources/shared"
+        to_uri = "vibe://resources/shared"
         tasks = [
             await manager.create_task(
                 path=f"tos://bucket/{index}/",
@@ -1263,7 +1263,7 @@ class TestWatchTaskCancellation:
     async def test_non_positive_interval_pauses_an_existing_watch(
         self, resource_service: ResourceService, request_context: RequestContext, watch_interval
     ):
-        to_uri = "viking://resources/cancel_test"
+        to_uri = "vibe://resources/cancel_test"
         manager = resource_service._get_watch_manager()
         task = await manager.create_task(
             path="https://git.vibeking.invalid/vibe-king.git",
@@ -1304,7 +1304,7 @@ class TestWatchTaskCancellation:
         self, resource_service: ResourceService, request_context: RequestContext
     ):
         manager = resource_service._get_watch_manager()
-        to_uri = "viking://resources/connector-target"
+        to_uri = "vibe://resources/connector-target"
         source = "tos://bucket/remote-docs/"
         watch = await manager.create_task(
             path=source,
@@ -1336,7 +1336,7 @@ class TestWatchTaskUpdate:
         self, resource_service: ResourceService, request_context: RequestContext
     ):
         """Test updating watch task parameters."""
-        to_uri = "viking://resources/update_test"
+        to_uri = "vibe://resources/update_test"
 
         await resource_service.add_resource(
             path="/test/path1",
@@ -1404,7 +1404,7 @@ class TestResourceProcessingIndependence:
         monkeypatch.setattr(
             store, "create_task", AsyncMock(side_effect=OSError("watch store down"))
         )
-        to_uri = "viking://resources/test"
+        to_uri = "vibe://resources/test"
 
         with pytest.raises(OSError, match="watch store down"):
             await service.add_resource(
@@ -1441,7 +1441,7 @@ async def test_external_feishu_auth_survives_queue_and_multiple_watches(
     )
     request_context.api_key = "external-api-key"
     if encrypted:
-        resource_service._viking_fs._encryptor = SimpleNamespace(
+        resource_service._vibe_fs._encryptor = SimpleNamespace(
             encrypt=AsyncMock(side_effect=lambda _account, data: b"OVE1" + data[::-1]),
             decrypt=AsyncMock(side_effect=lambda _account, data: data[4:][::-1]),
         )
@@ -1484,7 +1484,7 @@ async def test_external_feishu_auth_survives_queue_and_multiple_watches(
     )
     tasks = []
     for index in range(2):
-        to = f"viking://resources/external-{index}"
+        to = f"vibe://resources/external-{index}"
         resource_service._plan_source_job_target = AsyncMock(return_value=(to, None, False, False))
         await resource_service.add_resource(
             path=f"https://example.feishu.cn/docx/doc-{index}",
@@ -1552,7 +1552,7 @@ async def test_external_feishu_requires_endpoint(monkeypatch, resource_service, 
         await resource_service.add_resource(
             path="https://example.feishu.cn/docx/doc",
             ctx=request_context,
-            to="viking://resources/test",
+            to="vibe://resources/test",
             args={auth.OAUTH_REF_ARG: reference},
         )
 
@@ -1565,7 +1565,7 @@ async def test_processing_error_creates_no_watch(resource_service, request_conte
     )
     result = await resource_service._execute_resource_ingestion(
         path="https://example.org/test",
-        to="viking://resources/test",
+        to="vibe://resources/test",
         ctx=request_context,
         defer_post_processing=True,
         watch_interval=1,
@@ -1602,13 +1602,13 @@ async def test_enqueue_failure_uses_task_as_authority(
     with pytest.raises(RuntimeError, match="queue down"):
         await resource_service._execute_resource_ingestion(
             path="https://example.org/test",
-            to="viking://resources/test",
+            to="vibe://resources/test",
             ctx=request_context,
             defer_post_processing=True,
             watch_interval=1,
             task_id="first-run",
         )
-    watch = await get_task_by_uri(resource_service, "viking://resources/test", request_context)
+    watch = await get_task_by_uri(resource_service, "vibe://resources/test", request_context)
     if committed_task:
         state = await manager.store.get_state(watch.task_id)
         assert state.current_run_id is None

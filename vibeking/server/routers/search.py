@@ -13,7 +13,7 @@ from vibeking.core.item_search import validate_item_search_request
 from vibeking.core.path_variables import resolve_path_variables
 from vibeking.core.retrieval_types import SearchType
 from vibeking.core.search_args import validate_search_args
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.retrieve.context_assembler import (
     CATEGORY_KEYS,
     DEFAULT_LIMIT,
@@ -36,7 +36,7 @@ from vibeking.server.identity import RequestContext
 from vibeking.server.models import Response
 from vibeking.server.telemetry import run_operation
 from vibeking.telemetry import TelemetryRequest
-from vibeking.utils.image_search import is_viking_uri
+from vibeking.utils.image_search import is_vibe_uri
 from vibeking.utils.search_filters import (
     SearchContextTypeInput,
     _resolve_levels,
@@ -104,12 +104,12 @@ def _resolve_uri_or_uris(uri: Union[str, List[str]], ctx: RequestContext) -> Uni
         return _resolve_uri_list(uri, ctx)
     if not uri:
         return ""
-    return validate_request_viking_uri(resolve_path_variables(uri), ctx)
+    return validate_request_vibe_uri(resolve_path_variables(uri), ctx)
 
 
 def _resolve_uri_list(uris: Sequence[str], ctx: RequestContext) -> list[str]:
     scopes = [uris] if isinstance(uris, str) else uris
-    return [validate_request_viking_uri(resolve_path_variables(uri), ctx) for uri in scopes]
+    return [validate_request_vibe_uri(resolve_path_variables(uri), ctx) for uri in scopes]
 
 
 def _resolve_image_url(
@@ -120,8 +120,8 @@ def _resolve_image_url(
     if not image_url:
         return image_url
     resolved = resolve_path_variables(image_url)
-    if is_viking_uri(resolved):
-        return validate_request_viking_uri(resolved, ctx, field_name="image_url")
+    if is_vibe_uri(resolved):
+        return validate_request_vibe_uri(resolved, ctx, field_name="image_url")
     return resolved
 
 
@@ -402,7 +402,7 @@ class GlobRequest(BaseModel):
     """Request model for glob."""
 
     pattern: str
-    uri: PatternSearchURI = "viking://"
+    uri: PatternSearchURI = "vibe://"
     node_limit: Optional[int] = 256
     extra_fields: Optional[list[str]] = None
     tags: Optional[List[str]] = None
@@ -635,7 +635,7 @@ async def grep(
     resolved_scopes = _resolve_uri_list(request.uri, _ctx)
     resolved_exclude_uri = None
     if request.exclude_uri:
-        resolved_exclude_uri = validate_request_viking_uri(
+        resolved_exclude_uri = validate_request_vibe_uri(
             resolve_path_variables(request.exclude_uri), _ctx, field_name="exclude_uri"
         )
     result = await service.fs.grep(

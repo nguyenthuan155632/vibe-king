@@ -41,7 +41,7 @@ from vibeking.server.user_config import (
     read_user_privacy,
     resolve_user_privacy,
 )
-from vibeking.storage.viking_fs import LS_ALL_NODES, VikingFS
+from vibeking.storage.vibe_fs import LS_ALL_NODES, VibeFS
 from vibeking.utils.time_utils import get_current_timestamp
 from vibeking_cli.exceptions import AlreadyExistsError, InvalidArgumentError, NotFoundError
 from vibeking_cli.utils import get_logger
@@ -63,9 +63,9 @@ _ENROLL_LOCK_DIR = "privacy_enroll"
 class UserPrivacyConfigService:
     """Manage user-scoped privacy configs with version history."""
 
-    def __init__(self, viking_fs: VikingFS):
-        self._viking_fs = viking_fs
-        self._data_policies = UserDataPolicyService(viking_fs)
+    def __init__(self, vibe_fs: VibeFS):
+        self._vibe_fs = vibe_fs
+        self._data_policies = UserDataPolicyService(vibe_fs)
 
     @property
     def data_policies(self) -> UserDataPolicyService:
@@ -94,7 +94,7 @@ class UserPrivacyConfigService:
 
     async def _read_credential_revision(self, ctx: RequestContext) -> Optional[str]:
         try:
-            content = await self._viking_fs.read_file(self._credential_revision_uri(ctx), ctx=ctx)
+            content = await self._vibe_fs.read_file(self._credential_revision_uri(ctx), ctx=ctx)
             revision = json.loads(content).get("revision")
         except (NotFoundError, FileNotFoundError, ValueError, AttributeError):
             return None
@@ -104,7 +104,7 @@ class UserPrivacyConfigService:
         self, ctx: RequestContext, lease: Optional[dict[str, Any]]
     ) -> str:
         revision = secrets.token_hex(16)
-        await self._viking_fs.write_file(
+        await self._vibe_fs.write_file(
             self._credential_revision_uri(ctx),
             json.dumps({"revision": revision}),
             ctx=ctx,
@@ -116,7 +116,7 @@ class UserPrivacyConfigService:
         """Return the current user's effective privacy settings."""
         from vibeking.server.dependencies import get_server_config
 
-        override = await read_user_privacy(self._viking_fs, ctx)
+        override = await read_user_privacy(self._vibe_fs, ctx)
         server_config = get_server_config()
         defaults = server_config.user_config_defaults.privacy if server_config is not None else None
         return resolve_user_privacy(override, defaults)
@@ -131,7 +131,7 @@ class UserPrivacyConfigService:
         return canonical_user_root(ctx)
 
     def _user_space(self, ctx: RequestContext) -> str:
-        return self._user_root(ctx)[len("viking://user/") :]
+        return self._user_root(ctx)[len("vibe://user/") :]
 
     def get_config_root(self, ctx: RequestContext, category: str, target_key: str) -> str:
         return config_root_uri(self._user_space(ctx), category, target_key)
@@ -140,7 +140,7 @@ class UserPrivacyConfigService:
         try:
             # A Skill update may retain an empty directory solely for its
             # lock. Only persisted configuration makes the target readable.
-            await self._viking_fs.stat(
+            await self._vibe_fs.stat(
                 current_uri(self._user_space(ctx), category, target_key),
                 ctx=ctx,
                 skip_count=True,
@@ -173,7 +173,7 @@ class UserPrivacyConfigService:
                 # rollback. Its final cleanup removes the root if left empty.
                 await self._clear_contents(ctx, category, target_key, lease)
             else:
-                await self._viking_fs.rm(root_uri, recursive=True, ctx=ctx, lease_ref=lease)
+                await self._vibe_fs.rm(root_uri, recursive=True, ctx=ctx, lease_ref=lease)
             await self._bump_credential_revision(ctx, category)
             return True
 
@@ -188,8 +188,8 @@ class UserPrivacyConfigService:
         root = self.get_config_root(ctx, category, target_key)
         for name in (".meta.json", "current.json", "history"):
             uri = f"{root}/{name}"
-            if await self._viking_fs.exists(uri, ctx=ctx):
-                await self._viking_fs.rm(
+            if await self._vibe_fs.exists(uri, ctx=ctx):
+                await self._vibe_fs.rm(
                     uri, recursive=name == "history", ctx=ctx, lease_ref=lease_ref
                 )
 
@@ -201,8 +201,8 @@ class UserPrivacyConfigService:
         lease_ref: Optional[dict[str, Any]] = None,
     ) -> None:
         root_uri = self.get_config_root(ctx, category, target_key)
-        await self._viking_fs.mkdir(root_uri, exist_ok=True, ctx=ctx, lease_ref=lease_ref)
-        await self._viking_fs.mkdir(
+        await self._vibe_fs.mkdir(root_uri, exist_ok=True, ctx=ctx, lease_ref=lease_ref)
+        await self._vibe_fs.mkdir(
             history_dir_uri(self._user_space(ctx), category, target_key),
             exist_ok=True,
             ctx=ctx,
@@ -241,8 +241,8 @@ class UserPrivacyConfigService:
         self, ctx: RequestContext, uri: str
     ) -> AsyncIterator[Optional[dict[str, Any]]]:
         """Wait for a short exclusive lock on one file; concurrent writers would otherwise fail."""
-        uri_to_path = getattr(self._viking_fs, "_uri_to_path", None)
-        agfs = getattr(self._viking_fs, "_async_agfs", None)
+        uri_to_path = getattr(self._vibe_fs, "_uri_to_path", None)
+        agfs = getattr(self._vibe_fs, "_async_agfs", None)
         acquire = getattr(agfs, "pathlock_acquire_exact", None)
         release = getattr(agfs, "pathlock_release", None)
         if not callable(uri_to_path) or not callable(acquire) or not callable(release):
@@ -263,8 +263,8 @@ class UserPrivacyConfigService:
         owner_lease_ref: Optional[dict[str, Any]] = None,
         wait_for_lock: bool = True,
     ) -> AsyncIterator[Optional[dict[str, Any]]]:
-        uri_to_path = getattr(self._viking_fs, "_uri_to_path", None)
-        agfs = getattr(self._viking_fs, "_async_agfs", None)
+        uri_to_path = getattr(self._vibe_fs, "_uri_to_path", None)
+        agfs = getattr(self._vibe_fs, "_async_agfs", None)
         acquire = getattr(agfs, "pathlock_acquire_tree", None)
         release = getattr(agfs, "pathlock_release", None)
         if not callable(uri_to_path) or not callable(acquire) or not callable(release):
@@ -284,7 +284,7 @@ class UserPrivacyConfigService:
         self, ctx: RequestContext, category: str, target_key: str
     ) -> Optional[UserPrivacyConfigMeta]:
         try:
-            content = await self._viking_fs.read_file(
+            content = await self._vibe_fs.read_file(
                 meta_uri(self._user_space(ctx), category, target_key), ctx=ctx
             )
         except (NotFoundError, FileNotFoundError):
@@ -300,7 +300,7 @@ class UserPrivacyConfigService:
         lease_ref: Optional[dict[str, Any]] = None,
     ) -> None:
         meta.updated_at = get_current_timestamp()
-        await self._viking_fs.write_file(
+        await self._vibe_fs.write_file(
             meta_uri(self._user_space(ctx), category, target_key),
             json.dumps(meta.to_dict(), ensure_ascii=False),
             ctx=ctx,
@@ -311,7 +311,7 @@ class UserPrivacyConfigService:
         self, ctx: RequestContext, category: str, target_key: str
     ) -> Optional[UserPrivacyConfigVersion]:
         try:
-            content = await self._viking_fs.read_file(
+            content = await self._vibe_fs.read_file(
                 current_uri(self._user_space(ctx), category, target_key), ctx=ctx
             )
         except (NotFoundError, FileNotFoundError):
@@ -322,7 +322,7 @@ class UserPrivacyConfigService:
         self, ctx: RequestContext, category: str, target_key: str, version: int
     ) -> Optional[UserPrivacyConfigVersion]:
         try:
-            content = await self._viking_fs.read_file(
+            content = await self._vibe_fs.read_file(
                 version_uri(self._user_space(ctx), category, target_key, version), ctx=ctx
             )
         except (NotFoundError, FileNotFoundError):
@@ -332,7 +332,7 @@ class UserPrivacyConfigService:
     async def list_categories(self, ctx: RequestContext) -> list[str]:
         uri = f"{self._user_root(ctx)}/privacy"
         try:
-            entries = await self._viking_fs.ls(uri, ctx=ctx)
+            entries = await self._vibe_fs.ls(uri, ctx=ctx)
         except (NotFoundError, FileNotFoundError):
             return []
         return sorted(entry["name"] for entry in entries if entry.get("name"))
@@ -343,14 +343,14 @@ class UserPrivacyConfigService:
         try:
             # Every target: the matchers are built from this list, and one left
             # out would stay unreplaced. ``auto`` grows past the default page.
-            entries = await self._viking_fs.ls(uri, ctx=ctx, node_limit=LS_ALL_NODES)
+            entries = await self._vibe_fs.ls(uri, ctx=ctx, node_limit=LS_ALL_NODES)
         except (NotFoundError, FileNotFoundError):
             return []
         return sorted(entry["name"] for entry in entries if entry.get("name"))
 
     async def list_versions(self, ctx: RequestContext, category: str, target_key: str) -> list[int]:
         try:
-            entries = await self._viking_fs.ls(
+            entries = await self._vibe_fs.ls(
                 history_dir_uri(self._user_space(ctx), category, target_key),
                 ctx=ctx,
                 node_limit=LS_ALL_NODES,
@@ -616,13 +616,13 @@ class UserPrivacyConfigService:
             change_reason=change_reason,
         )
 
-        await self._viking_fs.write_file(
+        await self._vibe_fs.write_file(
             version_uri(self._user_space(ctx), category, target_key, version_number),
             json.dumps(version.to_dict(), ensure_ascii=False),
             ctx=ctx,
             lease_ref=lease_ref,
         )
-        await self._viking_fs.write_file(
+        await self._vibe_fs.write_file(
             current_uri(self._user_space(ctx), category, target_key),
             json.dumps(version.to_dict(), ensure_ascii=False),
             ctx=ctx,
@@ -664,7 +664,7 @@ class UserPrivacyConfigService:
             if meta is None or snapshot is None:
                 raise NotFoundError(f"{category}/{target_key}/versions/{version}", "privacy config")
 
-            await self._viking_fs.write_file(
+            await self._vibe_fs.write_file(
                 current_uri(self._user_space(ctx), category, target_key),
                 json.dumps(snapshot.to_dict(), ensure_ascii=False),
                 ctx=ctx,
@@ -704,7 +704,7 @@ class UserPrivacyConfigService:
             values = dict(current.values)
             values.pop(field)
             if not values:
-                await self._viking_fs.rm(
+                await self._vibe_fs.rm(
                     self.get_config_root(ctx, category, target_key),
                     recursive=True,
                     ctx=ctx,
@@ -730,13 +730,13 @@ class UserPrivacyConfigService:
                 change_reason=f"delete field: {field}",
             )
             serialized = json.dumps(snapshot.to_dict(), ensure_ascii=False)
-            await self._viking_fs.write_file(
+            await self._vibe_fs.write_file(
                 version_uri(self._user_space(ctx), category, target_key, version_number),
                 serialized,
                 ctx=ctx,
                 lease_ref=lease,
             )
-            await self._viking_fs.write_file(
+            await self._vibe_fs.write_file(
                 current_uri(self._user_space(ctx), category, target_key),
                 serialized,
                 ctx=ctx,

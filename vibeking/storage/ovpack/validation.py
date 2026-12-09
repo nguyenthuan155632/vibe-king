@@ -15,7 +15,7 @@ from vibeking.storage.ovpack.format import (
     OVPACK_INDEX_RECORDS_PATH,
     OVPACK_IO_CHUNK_SIZE,
     OVPACK_MANIFEST_ZIP_LEAF,
-    get_viking_rel_path_from_zip,
+    get_vibe_rel_path_from_zip,
     internal_zip_path,
     is_content_zip_path,
     is_internal_zip_path,
@@ -123,7 +123,7 @@ def _zip_file_members_by_path(
                 details={"path": safe_zip_path},
             )
 
-        rel_path = get_viking_rel_path_from_zip(safe_zip_path)
+        rel_path = get_vibe_rel_path_from_zip(safe_zip_path)
         if rel_path in files:
             raise InvalidArgumentError(
                 "Duplicate ovpack file entry",
@@ -153,7 +153,7 @@ def _zip_directory_members_by_path(infolist: list[zipfile.ZipInfo], base_name: s
                 details={"path": safe_zip_path},
             )
 
-        rel_path = get_viking_rel_path_from_zip(stripped_zip_path)
+        rel_path = get_vibe_rel_path_from_zip(stripped_zip_path)
         if rel_path in directories:
             raise InvalidArgumentError(
                 "Duplicate ovpack directory entry",
@@ -549,10 +549,10 @@ def validated_import_members(
             )
 
         kind = "directory" if safe_zip_path.endswith("/") else "file"
-        rel_path = get_viking_rel_path_from_zip(
+        rel_path = get_vibe_rel_path_from_zip(
             safe_zip_path.rstrip("/") if kind == "directory" else safe_zip_path
         )
-        if root_uri == "viking://" and rel_path == "":
+        if root_uri == "vibe://" and rel_path == "":
             members.append((info, safe_zip_path, kind, rel_path))
             continue
         target_uri = join_uri(root_uri, rel_path)

@@ -11,7 +11,7 @@ Obtain the target directory URI, the installed MCP name, and the capabilities th
 Reuse information already available in the conversation. Ask only for missing inputs, preferably all at once.
 Accept natural-language requirements without expecting the user to know tool names, parameter schemas, or node counts.
 
-Use a complete VibeKing URI for the target directory, such as `viking://resources/live-contexts`.
+Use a complete VibeKing URI for the target directory, such as `vibe://resources/live-contexts`.
 Use the directory specified by the user. If they provide only a local path or an ambiguous short path, first confirm the target URI.
 The MCP name is a service name registered in the current OV environment, not a connection URL or token.
 Use the current `ov` connection and identity. Do not switch configurations, register services, or request connection credentials.

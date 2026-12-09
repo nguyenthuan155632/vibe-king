@@ -25,7 +25,7 @@ def _config():
 
 class _Schema:
     stage = "user"
-    directory = "viking://{user_space}/memories"
+    directory = "vibe://{user_space}/memories"
     operation_mode = "upsert"
 
     def filename_has_variables(self):
@@ -40,7 +40,7 @@ class _IsolationHandler:
         return SimpleNamespace(user_ids=["u"], peer_ids=[])
 
     def render_schema_directories(self, schema):
-        return ["viking://u/memories"]
+        return ["vibe://u/memories"]
 
 
 @pytest.mark.asyncio
@@ -56,7 +56,7 @@ async def test_prefetch_search_topn_reaches_configured_value(monkeypatch):
 
     async def fake_search_files(query, search_uris=None, limit=5):
         captured["limit"] = limit
-        return [f"viking://u/memories/f{i}.md" for i in range(limit)]
+        return [f"vibe://u/memories/f{i}.md" for i in range(limit)]
 
     captured = {}
     read_uris = []

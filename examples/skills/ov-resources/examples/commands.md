@@ -14,66 +14,66 @@ ov add-resource https://example.com/guide.md
 
 # Git repository with watch
 ov add-resource https://git.vibeking.invalid/vibe-king \
-  --to "viking://resources/repos/VibeKing" \
+  --to "vibe://resources/repos/VibeKing" \
   --watch-interval 60
 
 # To specific location with wait
-ov add-resource ./docs --to "viking://resources/docs/" --wait
+ov add-resource ./docs --to "vibe://resources/docs/" --wait
 
 # Auto-create parent path
-ov add-resource ./guide.md -p "viking://resources/docs/{calendar:today}"
+ov add-resource ./guide.md -p "vibe://resources/docs/{calendar:today}"
 ```
 
 ## Browsing Resources
 
 ```bash
 # List top-level resources
-ov ls viking://resources/
+ov ls vibe://resources/
 
 # Recursive listing
-ov ls viking://resources/my-project/ --recursive
+ov ls vibe://resources/my-project/ --recursive
 
 # Tree view (limited depth)
-ov tree viking://resources/my-project/ --level-limit 3
+ov tree vibe://resources/my-project/ --level-limit 3
 
 # Simple path list
-ov ls viking://resources/ --simple
+ov ls vibe://resources/ --simple
 
 # File stats
-ov stat viking://resources/docs/api.md
+ov stat vibe://resources/docs/api.md
 ```
 
 ## Reading Content
 
 ```bash
 # Full content
-ov read viking://resources/docs/api.md
+ov read vibe://resources/docs/api.md
 
 # With line range
-ov read viking://resources/docs/api.md --offset 10 --limit 20
+ov read vibe://resources/docs/api.md --offset 10 --limit 20
 
 # Abstract (directory)
-ov abstract viking://resources/docs/
+ov abstract vibe://resources/docs/
 
 # Overview (directory)
-ov overview viking://resources/docs/
+ov overview vibe://resources/docs/
 ```
 
 ## Writing Content
 
 ```bash
 # Replace existing file
-ov write viking://resources/docs/api.md \
+ov write vibe://resources/docs/api.md \
   --content "# Updated\n\nNew content." \
   --wait
 
 # Create new file
-ov write viking://resources/docs/new.md \
+ov write vibe://resources/docs/new.md \
   --content "# New doc" \
   --mode create
 
 # Append to existing
-ov write viking://resources/docs/notes.md \
+ov write vibe://resources/docs/notes.md \
   --content "\nNew line." \
   --mode append
 ```
@@ -82,30 +82,30 @@ ov write viking://resources/docs/notes.md \
 
 ```bash
 # Create directory
-ov mkdir viking://resources/new-project/
+ov mkdir vibe://resources/new-project/
 
 # Create with description
-ov mkdir viking://resources/new-project/ --description "Project docs"
+ov mkdir vibe://resources/new-project/ --description "Project docs"
 
 # Move
-ov mv viking://resources/old-name/ viking://resources/new-name/
+ov mv vibe://resources/old-name/ vibe://resources/new-name/
 
 # Remove file
-ov rm viking://resources/docs/old.md
+ov rm vibe://resources/docs/old.md
 
 # Remove directory recursively
-ov rm viking://resources/old-project/ --recursive
+ov rm vibe://resources/old-project/ --recursive
 ```
 
 ## Searching Resources
 
 ```bash
 # Grep content
-ov grep "TODO" --uri viking://resources/ --ignore-case
+ov grep "TODO" --uri vibe://resources/ --ignore-case
 
 # Glob files
-ov glob "**/*.md" --uri viking://resources/
-ov glob "**/*.py" --uri viking://resources/
+ov glob "**/*.md" --uri vibe://resources/
+ov glob "**/*.py" --uri vibe://resources/
 ```
 
 ## Watch Task Management
@@ -115,24 +115,24 @@ ov glob "**/*.py" --uri viking://resources/
 ov task watch ls --active-only
 
 # Inspect a watch
-ov task watch show viking://resources/guide.md
+ov task watch show vibe://resources/guide.md
 
 # Pause / resume
-ov task watch pause viking://resources/guide.md
-ov task watch resume viking://resources/guide.md
+ov task watch pause vibe://resources/guide.md
+ov task watch resume vibe://resources/guide.md
 
 # Update interval
-ov task watch update viking://resources/guide.md --interval 30
+ov task watch update vibe://resources/guide.md --interval 30
 
 # Trigger immediate refresh
-ov task watch trigger viking://resources/guide.md
+ov task watch trigger vibe://resources/guide.md
 
 # Remove watch
-ov task watch rm viking://resources/guide.md
+ov task watch rm vibe://resources/guide.md
 
 # Cancel via add-resource
 ov add-resource https://example.com/guide.md \
-  --to "viking://resources/guide.md" \
+  --to "vibe://resources/guide.md" \
   --watch-interval 0
 ```
 
@@ -140,10 +140,10 @@ ov add-resource https://example.com/guide.md \
 
 ```bash
 # Export
-ov export viking://resources/my-project/ ./backups/my-project.ovpack
+ov export vibe://resources/my-project/ ./backups/my-project.ovpack
 
 # Import
-ov import ./backups/my-project.ovpack viking://resources/imported/
+ov import ./backups/my-project.ovpack vibe://resources/imported/
 
 # Backup all public scopes
 ov backup ./backups/vibeking.ovpack
@@ -159,7 +159,7 @@ ov restore ./backups/vibeking.ovpack --on-conflict overwrite
 ov find "how to handle API rate limits"
 
 # Find within specific scope
-ov find "authentication flow" --uri "viking://resources/my-project"
+ov find "authentication flow" --uri "vibe://resources/my-project"
 
 # Find with time filter
 ov find "invoice" --after 7d --time-field created_at
@@ -174,7 +174,7 @@ ov search "best practices" --session-id abc123
 ov search "how to implement OAuth 2.0"
 
 # Combined: search then read
-ov find "authentication" --uri "viking://resources/project-A"
-ov overview viking://resources/project-A/backend
-ov read viking://resources/project-A/backend/auth.md
+ov find "authentication" --uri "vibe://resources/project-A"
+ov overview vibe://resources/project-A/backend
+ov read vibe://resources/project-A/backend/auth.md
 ```

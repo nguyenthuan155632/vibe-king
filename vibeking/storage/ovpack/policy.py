@@ -16,7 +16,7 @@ from vibeking.storage.ovpack.format import (
     validate_ovpack_rel_path,
 )
 from vibeking_cli.exceptions import InvalidArgumentError
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 OVPACK_SCOPES = ("resources", "user", "agent")
 STRUCTURED_IMPORT_SCOPES = frozenset({"user"})
@@ -45,8 +45,8 @@ def _scope_relative_path(uri: str) -> str:
 
 
 def validate_public_scope(uri: str, *, operation: str, allow_root: bool = False) -> None:
-    parsed = VikingURI(uri)
-    if parsed.uri == "viking://":
+    parsed = VibeURI(uri)
+    if parsed.uri == "vibe://":
         if allow_root:
             return
         raise InvalidArgumentError(f"ovpack {operation} is not supported for root URI")
@@ -93,12 +93,12 @@ def is_backup_package(manifest: dict[str, Any]) -> bool:
     return (
         isinstance(root, dict)
         and root.get("package_type") == OVPACK_BACKUP_TYPE
-        and manifest_root_uri(manifest) == "viking://"
+        and manifest_root_uri(manifest) == "vibe://"
     )
 
 
 def is_top_level_scope_package(manifest: dict[str, Any]) -> bool:
-    return manifest_root_uri(manifest) in {f"viking://{scope}" for scope in OVPACK_SCOPES}
+    return manifest_root_uri(manifest) in {f"vibe://{scope}" for scope in OVPACK_SCOPES}
 
 
 def resolve_import_root_uri(parent: str, base_name: str, manifest: dict[str, Any]) -> str:
@@ -108,27 +108,27 @@ def resolve_import_root_uri(parent: str, base_name: str, manifest: dict[str, Any
             details={"root": base_name, "parent": parent},
         )
 
-    if parent == "viking://":
+    if parent == "vibe://":
         if not is_top_level_scope_package(manifest):
             raise InvalidArgumentError(
-                "Only top-level scope ovpack packages can be imported to viking://",
+                "Only top-level scope ovpack packages can be imported to vibe://",
                 details={"root": base_name},
             )
         return manifest_root_uri(manifest)
 
     if is_top_level_scope_package(manifest):
         raise InvalidArgumentError(
-            "Top-level scope ovpack packages must be imported to viking://",
+            "Top-level scope ovpack packages must be imported to vibe://",
             details={"root": base_name, "parent": parent},
         )
     return join_uri(parent, base_name)
 
 
-def _parse_import_uri(uri: str, *, field: str) -> VikingURI:
+def _parse_import_uri(uri: str, *, field: str) -> VibeURI:
     if not uri:
         raise InvalidArgumentError(f"Missing ovpack {field}")
     try:
-        return VikingURI(uri)
+        return VibeURI(uri)
     except ValueError as exc:
         raise InvalidArgumentError(f"Invalid ovpack {field}", details={field: uri}) from exc
 

@@ -27,7 +27,7 @@ async def test_directory_generation_uses_the_same_summary_for_l0_and_l1():
     full_abstract = f"{first_sentence} It covers configuration and deployment."
     complete = AsyncMock(return_value=full_abstract)
     result = await generate_directory_semantics(
-        "viking://resources/product docs",
+        "vibe://resources/product docs",
         {
             "guide #1.md": {"kind": "file", "summary": "Getting started."},
             "api": {"kind": "directory", "summary": "API references."},
@@ -41,7 +41,7 @@ async def test_directory_generation_uses_the_same_summary_for_l0_and_l1():
     )
     assert result.abstract == first_sentence
     assert f"\n\n{full_abstract}\n\n" in result.overview
-    assert "viking://resources/product%20docs/guide%20%231.md" in result.overview
+    assert "vibe://resources/product%20docs/guide%20%231.md" in result.overview
     assert result.overview.index("[api]") < result.overview.index("[guide #1.md]")
     assert "Only some entries are listed" in result.overview
     assert "Access guide" in result.overview
@@ -55,7 +55,7 @@ async def test_directory_generation_uses_the_same_summary_for_l0_and_l1():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("origin", ["user_edit", "preset", "existing_preset"])
 async def test_manual_l0_survives_generation_and_rejects_public_metadata_changes(origin):
-    uri = "viking://resources/docs"
+    uri = "vibe://resources/docs"
     if origin == "user_edit":
         raw = render_abstract_overview(ContextLevel.ABSTRACT, uri, "Generated description.")
         manual_raw = prepare_abstract_overview_write(
@@ -63,7 +63,7 @@ async def test_manual_l0_survives_generation_and_rejects_public_metadata_changes
         )
     else:
         metadata = {
-            "generated_by": {"component": "VikingFS.write_context", "trigger": "context_write"}
+            "generated_by": {"component": "VibeFS.write_context", "trigger": "context_write"}
         }
         if origin == "preset":
             metadata["maintenance"] = "manual"
@@ -89,7 +89,7 @@ async def test_manual_l0_survives_generation_and_rejects_public_metadata_changes
     assert "new.md" in result.overview
     fs = _FakeFS({f"{uri}/.abstract.md": manual_raw})
     await write_abstract_overview(
-        viking_fs=fs,
+        vibe_fs=fs,
         dir_uri=uri,
         abstract="Must not overwrite manual text.",
         overview=result.overview,
@@ -125,7 +125,7 @@ async def test_overview_truncates_an_overlong_summary_and_keeps_the_access_guide
     ).strip()
     config = SemanticConfig(abstract_max_chars=len(abstract))
     result = await generate_directory_semantics(
-        "viking://resources/docs",
+        "vibe://resources/docs",
         {
             "api.py": {"kind": "file", "summary": "x" * 12_000},
             "readme.md": {"kind": "file", "summary": "Getting started."},
@@ -153,7 +153,7 @@ async def test_overview_truncates_an_overlong_summary_and_keeps_the_access_guide
 async def test_empty_directory_skips_model_and_renders_navigation():
     complete = AsyncMock()
     result = await generate_directory_semantics(
-        "viking://resources/empty",
+        "vibe://resources/empty",
         {},
         previous=None,
         total_entries=0,
@@ -177,7 +177,7 @@ async def test_generation_failure_uses_a_placeholder(response):
         else AsyncMock(return_value=response)
     )
     result = await generate_directory_semantics(
-        "viking://resources/docs",
+        "vibe://resources/docs",
         {"a.md": {"kind": "file", "summary": "Summary."}},
         previous=None,
         total_entries=1,

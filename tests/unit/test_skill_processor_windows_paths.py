@@ -70,27 +70,27 @@ async def test_write_auxiliary_files_normalizes_windows_separators(tmp_path):
     aux_file = base_path / "scripts\\check_bounding_boxes.py"
     aux_file.write_text("print('ok')", encoding="utf-8")
 
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         write_file=AsyncMock(),
         write_file_bytes=AsyncMock(),
     )
-    processor = SkillProcessor(vikingdb=None)
+    processor = SkillProcessor(vectordb=None)
 
     await processor._write_auxiliary_files(
-        viking_fs,
+        vibe_fs,
         [aux_file],
         base_path,
-        "viking://user/default/skills/pdf",
+        "vibe://user/default/skills/pdf",
         ctx=None,
     )
 
-    viking_fs.write_file.assert_awaited_once_with(
-        "viking://user/default/skills/pdf/scripts/check_bounding_boxes.py",
+    vibe_fs.write_file.assert_awaited_once_with(
+        "vibe://user/default/skills/pdf/scripts/check_bounding_boxes.py",
         "print('ok')",
         ctx=None,
         lease_ref=None,
     )
-    viking_fs.write_file_bytes.assert_not_awaited()
+    vibe_fs.write_file_bytes.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -101,24 +101,24 @@ async def test_write_auxiliary_files_preserves_posix_separators(tmp_path):
     aux_file = scripts_dir / "check_bounding_boxes.py"
     aux_file.write_text("print('ok')", encoding="utf-8")
 
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         write_file=AsyncMock(),
         write_file_bytes=AsyncMock(),
     )
-    processor = SkillProcessor(vikingdb=None)
+    processor = SkillProcessor(vectordb=None)
 
     await processor._write_auxiliary_files(
-        viking_fs,
+        vibe_fs,
         [aux_file],
         base_path,
-        "viking://user/default/skills/pdf",
+        "vibe://user/default/skills/pdf",
         ctx=None,
     )
 
-    viking_fs.write_file.assert_awaited_once_with(
-        "viking://user/default/skills/pdf/scripts/check_bounding_boxes.py",
+    vibe_fs.write_file.assert_awaited_once_with(
+        "vibe://user/default/skills/pdf/scripts/check_bounding_boxes.py",
         "print('ok')",
         ctx=None,
         lease_ref=None,
     )
-    viking_fs.write_file_bytes.assert_not_awaited()
+    vibe_fs.write_file_bytes.assert_not_awaited()

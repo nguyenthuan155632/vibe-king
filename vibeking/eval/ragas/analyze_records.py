@@ -9,7 +9,7 @@ Analyzes recorded IO operations to provide insights into performance metrics.
 Usage:
     uv run analyze_records.py --record_file ./records/io_recorder_20260214.jsonl
     uv run analyze_records.py --record_file ./records/io_recorder_20260214.jsonl --fs
-    uv run analyze_records.py --record_file ./records/io_recorder_20260214.jsonl --vikingdb
+    uv run analyze_records.py --record_file ./records/io_recorder_20260214.jsonl --vectordb
     uv run analyze_records.py --record_file ./records/io_recorder_20260214.jsonl --io-type fs --operation read
 """
 
@@ -41,8 +41,8 @@ Examples:
   # Only analyze FS operations
   uv run analyze_records.py --record_file ./records/io_recorder_20260214.jsonl --fs
 
-  # Only analyze VikingDB operations
-  uv run analyze_records.py --record_file ./records/io_recorder_20260214.jsonl --vikingdb
+  # Only analyze VectorDB operations
+  uv run analyze_records.py --record_file ./records/io_recorder_20260214.jsonl --vectordb
 
   # Filter by operation type
   uv run analyze_records.py --record_file ./records/io_recorder_20260214.jsonl --io-type fs --operation read
@@ -61,17 +61,17 @@ Examples:
     parser.add_argument(
         "--fs",
         action="store_true",
-        help="Only analyze FS operations (default: both FS and VikingDB)",
+        help="Only analyze FS operations (default: both FS and VectorDB)",
     )
     parser.add_argument(
-        "--vikingdb",
+        "--vectordb",
         action="store_true",
-        help="Only analyze VikingDB operations (default: both FS and VikingDB)",
+        help="Only analyze VectorDB operations (default: both FS and VectorDB)",
     )
     parser.add_argument(
         "--io-type",
         type=str,
-        choices=["fs", "vikingdb"],
+        choices=["fs", "vectordb"],
         default=None,
         help="Filter by IO type",
     )
@@ -101,10 +101,10 @@ Examples:
         return 1
 
     io_type = args.io_type
-    if args.fs and not args.vikingdb:
+    if args.fs and not args.vectordb:
         io_type = "fs"
-    elif args.vikingdb and not args.fs:
-        io_type = "vikingdb"
+    elif args.vectordb and not args.fs:
+        io_type = "vectordb"
 
     stats = analyze_records(
         record_file=str(record_file),

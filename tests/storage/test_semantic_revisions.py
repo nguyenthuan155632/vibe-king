@@ -34,7 +34,7 @@ def queue(tmp_path):
 
 
 def message():
-    uri = "viking://resources/docs"
+    uri = "vibe://resources/docs"
     return SemanticMsg(
         uri=uri,
         context_type="resource",

@@ -20,7 +20,7 @@ def snapshot_service():
             pathlock_reacquire_batch=AsyncMock(return_value={"owner_id": "target"}),
             pathlock_release=AsyncMock(),
         ),
-        _uri_to_path=lambda uri, ctx: f"/local/{ctx.account_id}/{uri.removeprefix('viking://')}",
+        _uri_to_path=lambda uri, ctx: f"/local/{ctx.account_id}/{uri.removeprefix('vibe://')}",
         _get_vector_store=lambda: store,
         _ensure_access=AsyncMock(),
         commit=AsyncMock(return_value={"commit_oid": "b" * 40, "result": "created"}),
@@ -30,7 +30,7 @@ def snapshot_service():
         stat=AsyncMock(return_value={"isDir": True}),
         mkdir=AsyncMock(),
     )
-    service = FSService(viking_fs=vfs)
+    service = FSService(vibe_fs=vfs)
     service._directory_has_compile_tag = AsyncMock(return_value=False)
     ctx = RequestContext(user=UserIdentifier("account", "user"), role=Role.USER)
     return service, vfs, ctx
@@ -38,7 +38,7 @@ def snapshot_service():
 
 async def test_snapshot_uses_content_lease(snapshot_service):
     service, vfs, ctx = snapshot_service
-    root = "viking://user/user/resources/output"
+    root = "vibe://user/user/resources/output"
     uri = f"{root}/nested/file.md"
     write = AsyncMock(return_value=b"written")
     lease = {"owner": "content"}
@@ -59,7 +59,7 @@ async def test_snapshot_failure_is_returned_after_write(snapshot_service):
 
     with pytest.raises(OSError, match="snapshot failed"):
         await service._snapshot_write(
-            ["viking://resources/output/file.md"], ctx=ctx, lease_ref={}, write=write
+            ["vibe://resources/output/file.md"], ctx=ctx, lease_ref={}, write=write
         )
     write.assert_awaited_once()
 
@@ -69,7 +69,7 @@ async def test_native_versions_page_without_global_metadata_access(snapshot_serv
     cursor = "a" * 40
     vfs.log.return_value = [{"oid": cursor}, {"oid": "b" * 40}, {"oid": "c" * 40}]
 
-    result = await service.file_versions("viking://resources/file.md", ctx, limit=1, before=cursor)
+    result = await service.file_versions("vibe://resources/file.md", ctx, limit=1, before=cursor)
 
     assert result["versions"] == [{"oid": "b" * 40}]
     assert result["next_before_snapshot"] == "b" * 40
@@ -90,7 +90,7 @@ async def test_file_restore_rechecks_commit_under_content_lock(
     snapshot_service, stale, state, count
 ):
     service, vfs, ctx = snapshot_service
-    uri = "viking://resources/ordinary.md"
+    uri = "vibe://resources/ordinary.md"
     current = "c" if stale == "commit" else "a"
     vfs.log.side_effect = [[{"oid": "a" * 40}], [{"oid": current * 40}]]
     write = AsyncMock()
@@ -125,7 +125,7 @@ async def test_file_restore_dry_run_does_not_write(snapshot_service):
     service, vfs, ctx = snapshot_service
     service.write = AsyncMock()
     result = await service.restore_file_version(
-        "viking://resources/ordinary.md", "f" * 40, "a" * 40, ctx, dry_run=True
+        "vibe://resources/ordinary.md", "f" * 40, "a" * 40, ctx, dry_run=True
     )
     assert result["result"] == "dry_run"
     service.write.assert_not_awaited()
@@ -139,7 +139,7 @@ async def test_file_restore_rejects_invalid_conflict_state(snapshot_service, dry
     service.write = AsyncMock()
     with pytest.raises(InvalidArgumentError):
         await service.restore_file_version(
-            "viking://resources/page.md", "f" * 40, None, ctx, dry_run=dry_run
+            "vibe://resources/page.md", "f" * 40, None, ctx, dry_run=dry_run
         )
     service.write.assert_not_awaited()
     vfs.commit.assert_not_awaited()
@@ -148,7 +148,7 @@ async def test_file_restore_rejects_invalid_conflict_state(snapshot_service, dry
 @pytest.mark.parametrize("kind", ["missing", "directory", "file"])
 async def test_ensure_compile_target_preserves_existing_directory(snapshot_service, kind):
     service, vfs, ctx = snapshot_service
-    uri = "viking://resources/output"
+    uri = "vibe://resources/output"
     if kind == "missing":
         vfs.stat.side_effect = FileNotFoundError(uri)
     else:
@@ -203,7 +203,7 @@ async def test_compile_target_nesting_uses_directory_tags(
             [
                 {
                     "id": "node",
-                    "uri": f"viking://resources/parent{relative}",
+                    "uri": f"vibe://resources/parent{relative}",
                     "account_id": "account",
                     "context_type": "resource",
                     "level": level,
@@ -218,10 +218,10 @@ async def test_compile_target_nesting_uses_directory_tags(
             with pytest.raises(
                 InvalidArgumentError, match="already a Compile target.*Choose another"
             ):
-                await service.ensure_compile_target("viking://resources/parent/output", ctx)
+                await service.ensure_compile_target("vibe://resources/parent/output", ctx)
             vfs.mkdir.assert_not_awaited()
         else:
-            await service._validate_compile_target_nesting("viking://resources/parent/output", ctx)
+            await service._validate_compile_target_nesting("vibe://resources/parent/output", ctx)
     finally:
         await store.close()
 
@@ -234,7 +234,7 @@ async def test_compile_target_query_failure_prevents_writes(snapshot_service, su
     store.scroll.side_effect = [([], None)] * successful_queries + [OSError("index unavailable")]
 
     with pytest.raises(OSError, match="index unavailable"):
-        await service.ensure_compile_target("viking://resources/output", ctx)
+        await service.ensure_compile_target("vibe://resources/output", ctx)
 
     assert all(call.kwargs["ctx"] is ctx for call in store.scroll.await_args_list)
     vfs.mkdir.assert_not_awaited()

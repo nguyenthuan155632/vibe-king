@@ -35,7 +35,7 @@ from vibeking.resource.watch_types import (
     WatchTask,
 )
 from vibeking_cli.exceptions import ConflictError, InvalidArgumentError
-from tests.utils.watch_fixtures import local_viking_fs, reserve_watch
+from tests.utils.watch_fixtures import local_vibe_fs, reserve_watch
 
 MYSQL_PARAMS = os.environ.get("VIBEKING_WATCH_MYSQL_PARAMS")
 POSTGRES_PARAMS = os.environ.get("VIBEKING_WATCH_POSTGRES_PARAMS")
@@ -60,7 +60,7 @@ async def make_store(request, tmp_path):
     created: list[WatchStore] = []
     cleanup = None
     if request.param == "file":
-        viking_fs = local_viking_fs(tmp_path / "agfs")
+        vibe_fs = local_vibe_fs(tmp_path / "agfs")
     elif request.param == "sqlite":
         params = {
             "path": str(tmp_path / "watch.db"),
@@ -131,7 +131,7 @@ async def make_store(request, tmp_path):
         if request.param == "file":
             if created:
                 return created[0]
-            store: WatchStore = FileWatchStore(viking_fs)
+            store: WatchStore = FileWatchStore(vibe_fs)
         else:
             cls = {
                 "mysql": MySQLWatchStore,
@@ -159,7 +159,7 @@ async def store(make_store):
     return await make_store()
 
 
-async def create(store, uri="viking://resources/a", *, initial_run_id=None, due=False, **values):
+async def create(store, uri="vibe://resources/a", *, initial_run_id=None, due=False, **values):
     values.setdefault("account_id", ACCOUNT)
     values.setdefault("user_id", "user-a")
     values.setdefault("path", "https://example.org/doc")
@@ -176,9 +176,9 @@ async def create(store, uri="viking://resources/a", *, initial_run_id=None, due=
 async def test_sql_duplicate_watch_id_reports_conflict_without_overwriting(store):
     task = await create(store, task_id="duplicate-id")
     with pytest.raises(ConflictError, match="already exists"):
-        await create(store, "viking://resources/other", task_id=task.task_id)
+        await create(store, "vibe://resources/other", task_id=task.task_id)
     assert (await store.get_task(task.task_id)).to_uri == task.to_uri
-    await create(store, "viking://resources/other", task_id="new-id")
+    await create(store, "vibe://resources/other", task_id="new-id")
 
 
 @pytest.mark.parametrize("violation", ["not_null", "check"])
@@ -193,7 +193,7 @@ async def test_sql_create_preserves_nonduplicate_constraint_error(store, violati
     task = WatchTask(
         task_id="invalid-id",
         path="https://example.org/doc",
-        to_uri="viking://resources/invalid",
+        to_uri="vibe://resources/invalid",
         account_id=ACCOUNT,
         user_id=OWNER.user_id,
     )
@@ -237,7 +237,7 @@ async def test_list_pages_return_public_fields_and_stable_ties(make_store):
     tasks = [
         await create(
             first,
-            f"viking://resources/page-{index}",
+            f"vibe://resources/page-{index}",
             task_id=f"page-{index}",
             created_at=timestamp if index < 4 else timestamp + timedelta(seconds=1),
             auth_state=CONNECTOR_AUTH,
@@ -249,7 +249,7 @@ async def test_list_pages_return_public_fields_and_stable_ties(make_store):
         for index in range(5)
     ]
     deleted = await create(
-        first, "viking://resources/deleted", initial_run_id="deleted-run", created_at=timestamp
+        first, "vibe://resources/deleted", initial_run_id="deleted-run", created_at=timestamp
     )
     await first.delete_task(deleted.task_id, OWNER)
     seen = []
@@ -273,11 +273,11 @@ async def test_list_pages_return_public_fields_and_stable_ties(make_store):
 async def test_list_cursor_survives_deleted_boundary_and_newer_insert(store):
     timestamp = datetime(2026, 7, 24, 10)
     for task_id in ("a", "b", "c", "d"):
-        await create(store, f"viking://resources/{task_id}", task_id=task_id, created_at=timestamp)
+        await create(store, f"vibe://resources/{task_id}", task_id=task_id, created_at=timestamp)
     first = await store.list_tasks_page(OWNER, limit=2)
     assert [task["task_id"] for task in first.tasks] == ["d", "c"]
     await store.delete_task("c", OWNER)
-    await create(store, "viking://resources/e", task_id="e", created_at=timestamp)
+    await create(store, "vibe://resources/e", task_id="e", created_at=timestamp)
     second = await store.list_tasks_page(OWNER, limit=2, cursor=first.next_cursor)
     assert [task["task_id"] for task in second.tasks] == ["b", "a"]
     assert second.total == 4
@@ -286,10 +286,10 @@ async def test_list_cursor_survives_deleted_boundary_and_newer_insert(store):
 
 @pytest.mark.asyncio
 async def test_list_pages_enforce_identity_filters_and_cursor_scope(store):
-    active = await create(store, "viking://resources/active")
-    await create(store, "viking://resources/paused", is_active=False)
-    await create(store, "viking://resources/other-user", user_id="other")
-    await create(store, "viking://resources/other-account", account_id="other")
+    active = await create(store, "vibe://resources/active")
+    await create(store, "vibe://resources/paused", is_active=False)
+    await create(store, "vibe://resources/other-user", user_id="other")
+    await create(store, "vibe://resources/other-account", account_id="other")
     page = await store.list_tasks_page(OWNER, active_only=True, limit=1)
     assert page.tasks == [active.to_dict()]
     assert page.total == 1
@@ -408,7 +408,7 @@ async def test_candidate_freezes_current_parameters_only_when_occupied(store):
         task.task_id, None, WatchRunResult(status="completed"), started_at=run.started_at
     )
 
-    moved_uri = "viking://resources/moved"
+    moved_uri = "vibe://resources/moved"
     await store.move(account_id=ACCOUNT, from_uri=task.to_uri, to_uri=moved_uri)
     assert await store.begin_run(candidate, manual=True) is None
     await store.move(account_id=ACCOUNT, from_uri=moved_uri, to_uri=task.to_uri)
@@ -418,7 +418,7 @@ async def test_candidate_freezes_current_parameters_only_when_occupied(store):
 
 @pytest.mark.asyncio
 async def test_reservation_requires_due_enabled_and_unmoved_target(store):
-    not_due = await create(store, "viking://resources/later")
+    not_due = await create(store, "vibe://resources/later")
     task = await create(store, due=True)
 
     assert (
@@ -430,7 +430,7 @@ async def test_reservation_requires_due_enabled_and_unmoved_target(store):
             store,
             task.task_id,
             run_id="moved",
-            target_uri="viking://resources/moved",
+            target_uri="vibe://resources/moved",
             manual=True,
         )
         is None
@@ -450,14 +450,14 @@ async def test_reservation_requires_due_enabled_and_unmoved_target(store):
 
 @pytest.mark.asyncio
 async def test_deactivate_idle_skips_occupied_and_moved_watches(store):
-    occupied = await create(store, "viking://resources/busy", initial_run_id="run-1")
+    occupied = await create(store, "vibe://resources/busy", initial_run_id="run-1")
     task = await create(store, due=True)
 
     assert not await store.deactivate_idle(
         occupied.task_id, target_uri=occupied.to_uri, error="gone"
     )
     assert not await store.deactivate_idle(
-        task.task_id, target_uri="viking://resources/moved", error="gone"
+        task.task_id, target_uri="vibe://resources/moved", error="gone"
     )
     assert await store.deactivate_idle(task.task_id, target_uri=task.to_uri, error="gone")
 
@@ -574,9 +574,9 @@ async def test_occupied_tombstone_is_hidden_and_purged_on_settlement(store):
 
 @pytest.mark.asyncio
 async def test_delete_tasks_returns_runs_to_release(store):
-    idle = await create(store, "viking://resources/idle")
-    busy = await create(store, "viking://resources/busy", initial_run_id="run-1")
-    other = await create(store, "viking://resources/other", user_id="user-b")
+    idle = await create(store, "vibe://resources/idle")
+    busy = await create(store, "vibe://resources/busy", initial_run_id="run-1")
+    other = await create(store, "vibe://resources/other", user_id="user-b")
 
     running = await store.delete_tasks(ACCOUNT, "user-a")
 
@@ -592,10 +592,10 @@ async def test_delete_tasks_returns_runs_to_release(store):
 @pytest.mark.parametrize(
     ("target", "uris", "expected"),
     [
-        ("viking://resources/a/b", ["viking://resources/a"], True),
-        ("viking://resources/a/b", ["viking://resources/a/b/c.md"], True),
-        ("viking://resources/a/b", ["viking://resources/a/bc"], False),
-        ("viking://resources/a_b", ["viking://resources/a%b"], False),
+        ("vibe://resources/a/b", ["vibe://resources/a"], True),
+        ("vibe://resources/a/b", ["vibe://resources/a/b/c.md"], True),
+        ("vibe://resources/a/b", ["vibe://resources/a/bc"], False),
+        ("vibe://resources/a_b", ["vibe://resources/a%b"], False),
     ],
 )
 async def test_running_overlap_uses_path_boundaries(store, target, uris, expected):
@@ -607,7 +607,7 @@ async def test_running_overlap_uses_path_boundaries(store, target, uris, expecte
 
 @pytest.mark.asyncio
 async def test_scan_pages_do_not_lose_due_or_running_watches(store):
-    tasks = [await create(store, f"viking://resources/{i}", due=True) for i in range(3)]
+    tasks = [await create(store, f"vibe://resources/{i}", due=True) for i in range(3)]
     due = await store.due_candidates(2)
     remaining = await store.due_candidates(2, offset=2)
     assert [candidate.task_id for candidate in due + remaining] == [task.task_id for task in tasks]
@@ -657,61 +657,61 @@ async def test_sql_running_scan_does_not_decrypt_private_state(make_store):
 
 @pytest.mark.asyncio
 async def test_move_escapes_nothing_and_respects_boundaries(store):
-    exact = await create(store, "viking://resources/a_b")
-    child = await create(store, "viking://resources/a_b/c")
-    lookalike = await create(store, "viking://resources/aXb")
-    sibling = await create(store, "viking://resources/a_bc")
+    exact = await create(store, "vibe://resources/a_b")
+    child = await create(store, "vibe://resources/a_b/c")
+    lookalike = await create(store, "vibe://resources/aXb")
+    sibling = await create(store, "vibe://resources/a_bc")
 
     moved = await store.move(
         account_id=ACCOUNT,
-        from_uri="viking://resources/a_b",
-        to_uri="viking://resources/z",
+        from_uri="vibe://resources/a_b",
+        to_uri="vibe://resources/z",
     )
 
     assert set(moved.task_ids) == {exact.task_id, child.task_id}
-    assert (await store.get_task(child.task_id)).to_uri == "viking://resources/z/c"
-    assert (await store.get_task(lookalike.task_id)).to_uri == "viking://resources/aXb"
-    assert (await store.get_task(sibling.task_id)).to_uri == "viking://resources/a_bc"
+    assert (await store.get_task(child.task_id)).to_uri == "vibe://resources/z/c"
+    assert (await store.get_task(lookalike.task_id)).to_uri == "vibe://resources/aXb"
+    assert (await store.get_task(sibling.task_id)).to_uri == "vibe://resources/a_bc"
 
 
 @pytest.mark.asyncio
 async def test_move_with_task_ids_is_exact_and_reversible(store):
-    root = await create(store, "viking://resources/source")
-    child = await create(store, "viking://resources/source/child")
+    root = await create(store, "vibe://resources/source")
+    child = await create(store, "vibe://resources/source/child")
 
     moved = await store.move(
         account_id=ACCOUNT,
-        from_uri="viking://resources/source",
-        to_uri="viking://resources/target",
+        from_uri="vibe://resources/source",
+        to_uri="vibe://resources/target",
         task_ids=[child.task_id],
     )
     assert moved.task_ids == (child.task_id,)
-    assert (await store.get_task(root.task_id)).to_uri == "viking://resources/source"
-    assert (await store.get_task(child.task_id)).to_uri == "viking://resources/target/child"
+    assert (await store.get_task(root.task_id)).to_uri == "vibe://resources/source"
+    assert (await store.get_task(child.task_id)).to_uri == "vibe://resources/target/child"
 
     restored = await store.move(
         account_id=ACCOUNT,
-        from_uri="viking://resources/target",
-        to_uri="viking://resources/source",
+        from_uri="vibe://resources/target",
+        to_uri="vibe://resources/source",
         task_ids=moved.task_ids,
     )
     assert restored.task_ids == moved.task_ids
-    assert (await store.get_task(child.task_id)).to_uri == "viking://resources/source/child"
+    assert (await store.get_task(child.task_id)).to_uri == "vibe://resources/source/child"
 
 
 @pytest.mark.asyncio
 async def test_move_rejects_incomplete_explicit_task_selection(store):
-    task = await create(store, "viking://resources/source")
+    task = await create(store, "vibe://resources/source")
 
     with pytest.raises(ConflictError, match="source changed"):
         await store.move(
             account_id=ACCOUNT,
-            from_uri="viking://resources/source",
-            to_uri="viking://resources/target",
+            from_uri="vibe://resources/source",
+            to_uri="vibe://resources/target",
             task_ids=[task.task_id, "missing"],
         )
 
-    assert (await store.get_task(task.task_id)).to_uri == "viking://resources/source"
+    assert (await store.get_task(task.task_id)).to_uri == "vibe://resources/source"
 
 
 @pytest.mark.asyncio
@@ -757,7 +757,7 @@ class TestFileRecovery:
             WatchTask(
                 task_id=f"bulk-{index}",
                 path="https://example.org/doc",
-                to_uri=f"viking://resources/bulk/{index}",
+                to_uri=f"vibe://resources/bulk/{index}",
                 account_id=ACCOUNT,
                 user_id="user-a",
                 is_active=False,
@@ -809,20 +809,20 @@ class TestFileRecovery:
         assert (await settled.get_task(task.task_id)).source_checkpoint == {"cursor": "next"}
         moved = await settled.move(
             account_id=ACCOUNT,
-            from_uri="viking://resources/bulk",
-            to_uri="viking://resources/moved",
+            from_uri="vibe://resources/bulk",
+            to_uri="vibe://resources/moved",
         )
         assert len(moved.task_ids) == 1001
         after_move = FileWatchStore(watch_vfs)
         await after_move.initialize()
-        assert (await after_move.get_task("bulk-1000")).to_uri == "viking://resources/moved/1000"
+        assert (await after_move.get_task("bulk-1000")).to_uri == "vibe://resources/moved/1000"
 
     @pytest.mark.asyncio
     async def test_legacy_file_normalizes_active_paused_and_deleted_watches(self, watch_vfs):
         created = datetime.now() - timedelta(hours=1)
         legacy = {
             "path": "https://example.org/doc",
-            "to_uri": "viking://resources/doc",
+            "to_uri": "vibe://resources/doc",
             "created_at": created.isoformat(),
             "watch_interval": 5,
         }
@@ -835,7 +835,7 @@ class TestFileRecovery:
                         {
                             **legacy,
                             "task_id": "paused",
-                            "to_uri": "viking://resources/paused",
+                            "to_uri": "vibe://resources/paused",
                             "is_active": False,
                             "next_execution_time": created.isoformat(),
                             "current_run_id": "old-task",
@@ -845,7 +845,7 @@ class TestFileRecovery:
                         {
                             **legacy,
                             "task_id": "deleted",
-                            "to_uri": "viking://resources/deleted",
+                            "to_uri": "vibe://resources/deleted",
                             "deleted": True,
                             "current_run_id": "deleted-task",
                             "run_started_at": 1.0,
@@ -887,7 +887,7 @@ class TestFileRecovery:
         connector_states = {"cursor": "x" * sanitizer.max_content_bytes}
         retained = await create(
             watch_store,
-            "viking://resources/retained",
+            "vibe://resources/retained",
             connector_states=connector_states,
         )
         task = await create(watch_store, initial_run_id="run-1")
@@ -908,7 +908,7 @@ class TestFileRecovery:
 
     @pytest.mark.asyncio
     async def test_can_persist_under_the_resources_tree_lock(self, watch_vfs, watch_manager):
-        async with watch_manager.locks.tree("default", "viking://resources"):
+        async with watch_manager.locks.tree("default", "vibe://resources"):
             task = await create(watch_manager.store, initial_run_id="run-1")
             await watch_manager.finish_run(
                 task.task_id, "run-1", WatchRunResult(status="completed")

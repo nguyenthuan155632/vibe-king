@@ -1099,7 +1099,7 @@ class SQLWatchStore(WatchStore):
             uri[:i]
             for uri in uris
             for i, ch in enumerate(uri)
-            if ch == "/" and i > len("viking://")
+            if ch == "/" and i > len("vibe://")
         }
         overlaps = [self._prefix(uri) for uri in uris]
         if ancestors:

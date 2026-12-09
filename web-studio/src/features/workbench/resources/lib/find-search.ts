@@ -1,15 +1,15 @@
 import type { GroupedFindResult } from '#/shared/api/retrieval'
 import { parseOkfSidecarMarkdown } from '#/shared/lib/okf-markdown'
-import { retrievalResultNameFromUri } from '#/shared/lib/viking-uri'
+import { retrievalResultNameFromUri } from '#/shared/lib/vibe-uri'
 
 import {
   normalizeDirUri,
   normalizeFileUri,
   parentUri,
-} from '#/shared/lib/viking-fs'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+} from '#/shared/lib/vibe-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 
-const VIKING_URI_PREFIX = 'viking://'
+const VIBE_URI_PREFIX = 'vibe://'
 
 export type ResourceSearchSpec =
   | {
@@ -24,8 +24,8 @@ export type ResourceSearchSpec =
     }
 
 function rootUriForPathSearch(query: string): string {
-  if (query === VIKING_URI_PREFIX) {
-    return VIKING_URI_PREFIX
+  if (query === VIBE_URI_PREFIX) {
+    return VIBE_URI_PREFIX
   }
   if (query.endsWith('/')) {
     return normalizeDirUri(query)
@@ -33,25 +33,25 @@ function rootUriForPathSearch(query: string): string {
   return parentUri(normalizeFileUri(query))
 }
 
-export function isVikingPathSearchQuery(query: string): boolean {
-  return query.trimStart().toLowerCase().startsWith(VIKING_URI_PREFIX)
+export function isVibePathSearchQuery(query: string): boolean {
+  return query.trimStart().toLowerCase().startsWith(VIBE_URI_PREFIX)
 }
 
-export function normalizeVikingPathSearchQuery(query: string): string {
+export function normalizeVibePathSearchQuery(query: string): string {
   const trimmed = query.trim()
-  if (!isVikingPathSearchQuery(trimmed)) {
+  if (!isVibePathSearchQuery(trimmed)) {
     return ''
   }
 
-  const path = trimmed.slice(VIKING_URI_PREFIX.length)
+  const path = trimmed.slice(VIBE_URI_PREFIX.length)
   const hasTrailingSlash = path.endsWith('/')
   const normalizedPath = path.split('/').filter(Boolean).join('/')
 
   if (!normalizedPath) {
-    return VIKING_URI_PREFIX
+    return VIBE_URI_PREFIX
   }
 
-  return `${VIKING_URI_PREFIX}${normalizedPath}${hasTrailingSlash ? '/' : ''}`
+  return `${VIBE_URI_PREFIX}${normalizedPath}${hasTrailingSlash ? '/' : ''}`
 }
 
 export function getResourceSearchSpec(
@@ -63,8 +63,8 @@ export function getResourceSearchSpec(
     return null
   }
 
-  if (isVikingPathSearchQuery(trimmed)) {
-    const normalizedQuery = normalizeVikingPathSearchQuery(trimmed)
+  if (isVibePathSearchQuery(trimmed)) {
+    const normalizedQuery = normalizeVibePathSearchQuery(trimmed)
     return {
       mode: 'path',
       query: normalizedQuery,
@@ -80,7 +80,7 @@ export function getResourceSearchSpec(
 }
 
 export function matchesResourceSearch(
-  entry: VikingFsEntry,
+  entry: VibeFsEntry,
   spec: ResourceSearchSpec,
 ): boolean {
   if (!entry.uri.startsWith(spec.rootUri)) {
@@ -100,9 +100,9 @@ export function matchesResourceSearch(
 }
 
 export function filterResourceSearchEntries(
-  entries: Array<VikingFsEntry>,
+  entries: Array<VibeFsEntry>,
   spec: ResourceSearchSpec | null,
-): Array<VikingFsEntry> {
+): Array<VibeFsEntry> {
   if (!spec) {
     return []
   }
@@ -120,7 +120,7 @@ export function normalizeGlobPattern(pattern: string): string {
 
 export function retrievalItemsToEntries(
   result: GroupedFindResult | undefined,
-): Array<VikingFsEntry> {
+): Array<VibeFsEntry> {
   if (!result) return []
   const items = [...result.resources, ...result.memories, ...result.skills]
   return items.map((item) => ({
@@ -142,13 +142,13 @@ export function retrievalItemsToEntries(
 }
 
 export function resourceEntryAbstractForDisplay(
-  entry: Pick<VikingFsEntry, 'abstract' | 'isDir' | 'uri'>,
+  entry: Pick<VibeFsEntry, 'abstract' | 'isDir' | 'uri'>,
 ): string {
   const content = entry.abstract.trim()
   if (!content || !entry.isDir) return content
 
   const looksLikeGeneratedSidecar =
-    /^---\r?\ndirectory:\s*viking:\/\//.test(content) &&
+    /^---\r?\ndirectory:\s*vibe:\/\//.test(content) &&
     /\r?\ngenerated_by:/.test(content)
   if (!looksLikeGeneratedSidecar) return content
 

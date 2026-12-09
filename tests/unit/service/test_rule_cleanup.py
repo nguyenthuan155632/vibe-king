@@ -6,7 +6,7 @@ import pytest
 
 from vibeking.server.identity import Role
 from vibeking.service.rule_cleanup import RuleCleanupScheduler
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.utils.config.rules_config import RulesConfig
 from tests.utils.mock_agfs import MockLocalAGFS
 
@@ -31,7 +31,7 @@ async def test_rule_cleanup_scheduler_scans_only_existing_rule_libraries(tmp_pat
 
     scheduler = RuleCleanupScheduler(
         SimpleNamespace(cleanup_archived_rules=cleanup),
-        VikingFS(agfs=agfs),
+        VibeFS(agfs=agfs),
         RulesConfig(),
         sleep=sleep,
     )

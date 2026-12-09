@@ -3,7 +3,7 @@
 """Storage-layer exceptions."""
 
 
-class VikingDBException(Exception):
+class VectorDBException(Exception):
     """Base exception for vector-store operations."""
 
     def __init__(
@@ -25,8 +25,8 @@ class VikingDBException(Exception):
         self.action = action
 
 
-class StorageException(VikingDBException):
-    """Legacy alias for VikingDBException for backward compatibility."""
+class StorageException(VectorDBException):
+    """Legacy alias for VectorDBException for backward compatibility."""
 
 
 class CollectionNotFoundError(StorageException):
@@ -57,7 +57,7 @@ class EmbeddingRebuildRequiredError(StorageException):
     """Raised when existing vector data is incompatible with current embedding config."""
 
 
-class LockError(VikingDBException):
+class LockError(VectorDBException):
     """Raised when a lock operation fails."""
 
 

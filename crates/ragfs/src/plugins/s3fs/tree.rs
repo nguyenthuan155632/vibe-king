@@ -362,7 +362,7 @@ mod tests {
 
     /// Regression test: when the query root has ancestor directories, those
     /// ancestors must NOT leak into the tree result. Reproduces the bug where
-    /// `ov tree viking://resources/resource_xxx` showed parent entries such as
+    /// `ov tree vibe://resources/resource_xxx` showed parent entries such as
     /// `tenant_xxx` and `tenant_xxx/resources`.
     #[test]
     fn test_build_tree_entries_no_ancestor_leak() {

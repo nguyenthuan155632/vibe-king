@@ -68,10 +68,10 @@ describe('retrieval search state', () => {
   it('derives memory type labels without leaking file extensions', () => {
     expect(
       memoryTypeFromUri(
-        'viking://user/default/memories/trajectories/.abstract.md',
+        'vibe://user/default/memories/trajectories/.abstract.md',
       ),
     ).toBe('TRAJECTORIES')
-    expect(memoryTypeFromUri('viking://user/default/memories/profile.md')).toBe(
+    expect(memoryTypeFromUri('vibe://user/default/memories/profile.md')).toBe(
       'PROFILE',
     )
   })

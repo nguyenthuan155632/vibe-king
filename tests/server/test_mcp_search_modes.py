@@ -26,7 +26,7 @@ CONTEXT_ONLY_ARGS = {
     "detail": "full",
     "detail_by_category": {"events": "full"},
     "dedup_turns": 3,
-    "exclude_uris": ["viking://user/test_user/memories/secret.md"],
+    "exclude_uris": ["vibe://user/test_user/memories/secret.md"],
     "peer_scope": "actor",
     "other_peer_penalty": 0.5,
     "other_peer_penalties": {"events": 0.5},
@@ -107,7 +107,7 @@ async def test_list_mode_forwards_keyword_search_and_args():
 
 @pytest.mark.asyncio
 async def test_context_mode_applies_valid_context_only_arguments(monkeypatch):
-    root = "viking://user/test_user/memories/preferences"
+    root = "vibe://user/test_user/memories/preferences"
     kept = f"{root}/kept.md"
     excluded = f"{root}/excluded.md"
     hits = [
@@ -139,7 +139,7 @@ async def test_context_mode_applies_valid_context_only_arguments(monkeypatch):
             "max_tokens": 256,
             "quotas": {"preferences": 2},
             "detail_by_category": {"preferences": "overview"},
-            "exclude_uris": ["viking://~/memories/preferences/excluded.md"],
+            "exclude_uris": ["vibe://~/memories/preferences/excluded.md"],
             "peer_scope": "actor",
         },
     )
@@ -161,7 +161,7 @@ async def test_context_mode_still_refuses_list_only_arguments():
 
     with pytest.raises(InvalidArgumentError, match="target_uri.*not supported in mode='context'"):
         await mcp_endpoint.search(
-            query="anything", mode="context", target_uri="viking://user/test_user"
+            query="anything", mode="context", target_uri="vibe://user/test_user"
         )
 
 

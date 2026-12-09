@@ -33,7 +33,7 @@ export const DEFAULT_TRAJECTORY_PAGE_SIZE = 20
 /** Build the experiences directory URI for a given user id. */
 export function buildExperiencesUri(userId: string): string {
   const normalized = userId.trim() || 'default'
-  return `viking://user/${encodeURIComponent(normalized)}/${EXPERIENCES_DIRECTORY}`
+  return `vibe://user/${encodeURIComponent(normalized)}/${EXPERIENCES_DIRECTORY}`
 }
 
 /** Extract a display name from an experience URI (`exchange.md` -> `exchange`). */

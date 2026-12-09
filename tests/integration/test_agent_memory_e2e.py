@@ -280,8 +280,8 @@ class TestAgentMemoryE2E:
         if initialized is None or not tracer.is_enabled():
             pytest.fail("failed to initialize tracer; please check server.observability.traces")
 
-        trajectories_dir = "viking://user/alice/memories/trajectories"
-        experiences_dir = "viking://user/alice/memories/experiences"
+        trajectories_dir = "vibe://user/alice/memories/trajectories"
+        experiences_dir = "vibe://user/alice/memories/experiences"
 
         service = None
         try:

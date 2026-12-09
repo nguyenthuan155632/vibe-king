@@ -1,7 +1,7 @@
 # vibe-king
 
 A local context database for AI agents. It keeps knowledge, memory and skills in
-one virtual filesystem under `viking://`, with summaries and semantic search (RAG).
+one virtual filesystem under `vibe://`, with summaries and semantic search (RAG).
 
 The code is Python, Rust, C++ and TypeScript. The Python package is `vibeking`.
 

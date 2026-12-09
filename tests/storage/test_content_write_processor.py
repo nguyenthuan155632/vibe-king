@@ -30,7 +30,7 @@ async def test_content_write_processor_recovers_checkpoint(monkeypatch, operatio
         "content_write",
         account_id=ctx.account_id,
         user_id=ctx.user.user_id,
-        resource_id="viking://resources/output",
+        resource_id="vibe://resources/output",
     )
     await tracker.start(task.task_id, account_id=ctx.account_id, user_id=ctx.user.user_id)
     await tracker.register_work(
@@ -44,7 +44,7 @@ async def test_content_write_processor_recovers_checkpoint(monkeypatch, operatio
         task_id=task.task_id,
         _task_work_id="root-work-1",
         operation=operation,
-        resource_id="viking://resources/output",
+        resource_id="vibe://resources/output",
         result={"overview_status": "queued", "vector_status": "queued"},
         refresh={"kind": "none", "indexed_levels": [0]},
         account_id=ctx.account_id,
@@ -97,7 +97,7 @@ async def test_compile_tag_retry_preserves_work_and_progress(monkeypatch, pendin
     monkeypatch.setattr(tag_module, "get_queue_manager", lambda: manager)
     monkeypatch.setattr(tag_module, "sleep", AsyncMock())
     payload = {
-        "uri": "viking://resources/output",
+        "uri": "vibe://resources/output",
         "account_id": "account",
         "user_id": "user",
         "task_id": "tag-task",
@@ -134,7 +134,7 @@ async def test_compile_tag_requeues_and_reacquires_stale_lease(monkeypatch):
     monkeypatch.setattr(tag_module, "get_queue_manager", lambda: manager)
     monkeypatch.setattr(tag_module, "sleep", AsyncMock(side_effect=[None, None]))
     payload = {
-        "uri": "viking://resources/output",
+        "uri": "vibe://resources/output",
         "account_id": "account",
         "user_id": "user",
         "task_id": "tag-task",

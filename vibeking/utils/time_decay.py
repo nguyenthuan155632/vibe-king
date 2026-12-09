@@ -17,7 +17,7 @@ from vibeking.utils.time_utils import parse_iso_datetime
 # ov.conf or ovcli.conf.
 EVENT_TIME_DECAY_SCALE = "7d"
 EVENT_TIME_DECAY_DECAY = 0.5
-# Match VikingDB's date_time duration limit: 3000 years of 365 days.
+# Match VectorDB's date_time duration limit: 3000 years of 365 days.
 MAX_DURATION_MS = 3000 * 365 * 24 * 60 * 60 * 1000
 
 _DURATION_RE = re.compile(r"^(0|[0-9]+[mhd])$")

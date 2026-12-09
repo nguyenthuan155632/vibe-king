@@ -205,7 +205,7 @@ describe('AddResourceForm watch options', () => {
 
     expect(uploadMocks.startRemote).toHaveBeenCalledWith({
       commonBody: expect.objectContaining({
-        parent: 'viking://resources/',
+        parent: 'vibe://resources/',
         watch_interval: 60,
       }),
       onAccepted: undefined,
@@ -516,7 +516,7 @@ describe('AddResourceForm watch options', () => {
     })
     fireEvent.click(screen.getByRole('radio', { name: 'destination.exact' }))
     fireEvent.change(screen.getByLabelText('targetUri'), {
-      target: { value: 'viking://resources/guides/guide.pdf' },
+      target: { value: 'vibe://resources/guides/guide.pdf' },
     })
     fireEvent.click(screen.getByText('advancedOptions'))
     fireEvent.change(screen.getByLabelText('tags'), {
@@ -529,7 +529,7 @@ describe('AddResourceForm watch options', () => {
         processing_mode: 'semantic_and_vectors',
         tag_mode: 'replace',
         tags: ['team=docs', 'env=test'],
-        to: 'viking://resources/guides/guide.pdf',
+        to: 'vibe://resources/guides/guide.pdf',
         wait: false,
       }),
       onAccepted: undefined,
@@ -559,7 +559,7 @@ describe('AddResourceForm watch options', () => {
       target: { value: 'tos://bucket/docs' },
     })
     fireEvent.change(screen.getByLabelText('targetUri'), {
-      target: { value: 'viking://resources/custom' },
+      target: { value: 'vibe://resources/custom' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'startProcessing' }))
 
@@ -569,7 +569,7 @@ describe('AddResourceForm watch options', () => {
         directly_upload_media: true,
         processing_mode: 'semantic_and_vectors',
         strict: false,
-        to: 'viking://resources/custom',
+        to: 'vibe://resources/custom',
         wait: false,
       }),
       onAccepted: undefined,

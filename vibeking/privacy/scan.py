@@ -110,11 +110,11 @@ async def _scan_privacy_content(
     files: list[dict[str, Any]] = []
     truncated = False
     try:
-        stat = await service.viking_fs.stat(root, ctx=ctx, skip_count=True)
+        stat = await service.vibe_fs.stat(root, ctx=ctx, skip_count=True)
     except (NotFoundError, FileNotFoundError):
         raise NotFoundError(root, "privacy scan target") from None
     if stat.get("isDir", stat.get("is_dir", False)):
-        entries = await service.viking_fs.tree(
+        entries = await service.vibe_fs.tree(
             root,
             output="original",
             show_all_hidden=True,
@@ -122,7 +122,7 @@ async def _scan_privacy_content(
             level_limit=None,
             ctx=ctx,
         )
-        # VikingFS does not expose a has_more bit on this internal tree call.
+        # VibeFS does not expose a has_more bit on this internal tree call.
         # Treat an exactly full page conservatively as truncated.
         truncated = len(entries) >= node_limit
         files.extend(
@@ -166,7 +166,7 @@ async def _scan_privacy_content(
         size = _entry_size(entry)
         if size is None:
             try:
-                file_stat = await service.viking_fs.stat(file_uri, ctx=ctx, skip_count=True)
+                file_stat = await service.vibe_fs.stat(file_uri, ctx=ctx, skip_count=True)
                 size = _entry_size(file_stat)
             except (NotFoundError, FileNotFoundError):
                 skip("not_found")
@@ -192,7 +192,7 @@ async def _scan_privacy_content(
                     break
                 await asyncio.sleep(delay)
         try:
-            raw = await service.viking_fs.read_file_bytes(
+            raw = await service.vibe_fs.read_file_bytes(
                 file_uri,
                 ctx=ctx,
                 max_bytes=PRIVACY_SCAN_MAX_FILE_BYTES,
@@ -287,14 +287,14 @@ async def _scan_privacy_content(
             else:
                 classification = classify_uri(file_uri)
                 if classification.is_skill:
-                    path = service.viking_fs._uri_to_path(file_uri, ctx=ctx)
-                    lease = await service.viking_fs._async_agfs.pathlock_acquire_exact(path)
+                    path = service.vibe_fs._uri_to_path(file_uri, ctx=ctx)
+                    lease = await service.vibe_fs._async_agfs.pathlock_acquire_exact(path)
                     try:
-                        await service.viking_fs.write_file(
+                        await service.vibe_fs.write_file(
                             file_uri, result.content, ctx=ctx, lease_ref=lease
                         )
                     finally:
-                        await service.viking_fs._async_agfs.pathlock_release(lease)
+                        await service.vibe_fs._async_agfs.pathlock_release(lease)
                     parts = file_uri.split("/skills/", 1)
                     skill_name = parts[1].split("/", 1)[0] if len(parts) == 2 else ""
                     if skill_name:

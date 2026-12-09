@@ -30,7 +30,7 @@ async def restore_skill_content(
 ) -> str:
     restorer = PrivacyRestorer(privacy, ctx, category="skill", target_key=skill_name)
     restored = await restorer.restore_content(
-        content, uri=f"viking://agent/skills/{skill_name}/SKILL.md"
+        content, uri=f"vibe://agent/skills/{skill_name}/SKILL.md"
     )
     current = await restorer.get_current("skill", skill_name)
     values = current.values if current else {}

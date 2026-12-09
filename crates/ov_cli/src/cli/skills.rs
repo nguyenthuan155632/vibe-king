@@ -20,7 +20,7 @@ pub(crate) struct SkillAddArgs {
     /// Skip confirmation prompt
     #[arg(short = 'y', long = "yes")]
     pub(crate) yes: bool,
-    /// Parent skill root URI (e.g. viking://agent/skills); defaults to user-private skills
+    /// Parent skill root URI (e.g. vibe://agent/skills); defaults to user-private skills
     #[arg(short = 'p', long = "parent-auto-create", value_name = "uri")]
     pub(crate) parent: Option<String>,
     #[command(flatten)]
@@ -103,7 +103,7 @@ pub(crate) enum SkillCommands {
         /// Include full SKILL.md content (legacy alias for --level 2)
         #[arg(long, hide = true)]
         content: bool,
-        /// Resolve the skill under a specific root URI (e.g. viking://agent/skills)
+        /// Resolve the skill under a specific root URI (e.g. vibe://agent/skills)
         #[arg(short = 'p', long = "uri", value_name = "uri")]
         parent: Option<String>,
     },
@@ -118,7 +118,7 @@ pub(crate) enum SkillCommands {
         /// Skip confirmation prompt
         #[arg(short = 'y', long = "yes")]
         yes: bool,
-        /// Resolve the skill under a specific root URI (e.g. viking://agent/skills)
+        /// Resolve the skill under a specific root URI (e.g. vibe://agent/skills)
         #[arg(short = 'p', long = "parent-auto-create", value_name = "uri")]
         parent: Option<String>,
     },
@@ -134,7 +134,7 @@ pub(crate) enum SkillCommands {
         /// Skip confirmation prompt
         #[arg(short = 'y', long = "yes")]
         yes: bool,
-        /// Resolve the skill under a specific root URI (e.g. viking://agent/skills)
+        /// Resolve the skill under a specific root URI (e.g. vibe://agent/skills)
         #[arg(short = 'p', long = "parent-auto-create", value_name = "uri")]
         parent: Option<String>,
     },

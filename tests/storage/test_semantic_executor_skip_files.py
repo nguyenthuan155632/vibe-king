@@ -19,7 +19,7 @@ def _semantic_config(monkeypatch):
     )
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(self, tree):
         self._tree = tree
         self.writes = []
@@ -38,10 +38,10 @@ class _FakeVikingFS:
         return None
 
     def _uri_to_path(self, uri, ctx=None):
-        return uri.replace("viking://", "/local/acc1/")
+        return uri.replace("vibe://", "/local/acc1/")
 
 
-class _UnlistableRootVikingFS(_FakeVikingFS):
+class _UnlistableRootVibeFS(_FakeVibeFS):
     def __init__(self, *, fail_sidecar_write, list_error):
         super().__init__({})
         self.fail_sidecar_write = fail_sidecar_write
@@ -108,7 +108,7 @@ class _FakeProcessor:
 @pytest.mark.asyncio
 async def test_messages_jsonl_excluded_from_summary(monkeypatch):
     """messages.jsonl should be skipped by _list_dir and never summarized."""
-    root_uri = "viking://user/user1/sessions/test-session"
+    root_uri = "vibe://user/user1/sessions/test-session"
     tree = {
         root_uri: [
             {"name": "messages.jsonl", "isDir": False},
@@ -116,9 +116,9 @@ async def test_messages_jsonl_excluded_from_summary(monkeypatch):
             {"name": "document.pdf", "isDir": False},
         ],
     }
-    fake_fs = _FakeVikingFS(tree)
+    fake_fs = _FakeVibeFS(tree)
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor()
@@ -141,7 +141,7 @@ async def test_messages_jsonl_excluded_from_summary(monkeypatch):
 @pytest.mark.asyncio
 async def test_messages_jsonl_excluded_in_subdirectory(monkeypatch):
     """messages.jsonl in a subdirectory should also be skipped."""
-    root_uri = "viking://user/user1/sessions/test-session"
+    root_uri = "vibe://user/user1/sessions/test-session"
     tree = {
         root_uri: [
             {"name": "subdir", "isDir": True},
@@ -151,9 +151,9 @@ async def test_messages_jsonl_excluded_in_subdirectory(monkeypatch):
             {"name": "data.csv", "isDir": False},
         ],
     }
-    fake_fs = _FakeVikingFS(tree)
+    fake_fs = _FakeVibeFS(tree)
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor()
@@ -177,13 +177,13 @@ async def test_messages_jsonl_excluded_in_subdirectory(monkeypatch):
 async def test_unlistable_semantic_root_is_not_materialized_as_directory(
     monkeypatch, fail_sidecar_write, list_error
 ):
-    root_uri = "viking://user/user1/memories/profile.md"
-    fake_fs = _UnlistableRootVikingFS(
+    root_uri = "vibe://user/user1/memories/profile.md"
+    fake_fs = _UnlistableRootVibeFS(
         fail_sidecar_write=fail_sidecar_write,
         list_error=list_error,
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor()
@@ -206,10 +206,10 @@ async def test_unlistable_semantic_root_is_not_materialized_as_directory(
 
 @pytest.mark.asyncio
 async def test_empty_semantic_directory_still_receives_sidecars(monkeypatch):
-    root_uri = "viking://user/user1/memories/empty"
-    fake_fs = _FakeVikingFS({root_uri: []})
+    root_uri = "vibe://user/user1/memories/empty"
+    fake_fs = _FakeVibeFS({root_uri: []})
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor()

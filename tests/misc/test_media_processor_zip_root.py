@@ -20,8 +20,8 @@ from vibeking.parse.parsers.base_parser import BaseParser
 from vibeking.parse.parsers.zip_parser import ZipParser
 
 
-class _FakeVikingFS:
-    """Minimal in-memory VikingFS for ZipParser + DirectoryParser + TreeBuilder."""
+class _FakeVibeFS:
+    """Minimal in-memory VibeFS for ZipParser + DirectoryParser + TreeBuilder."""
 
     def __init__(self):
         self.dirs: List[str] = []
@@ -52,7 +52,7 @@ class _FakeVikingFS:
     async def read_file(self, uri: str, **_: Any) -> str:
         return self.files.get(uri, b"").decode("utf-8")
 
-    async def glob(self, pattern: str, uri: str = "viking://", **_: Any) -> Dict[str, Any]:
+    async def glob(self, pattern: str, uri: str = "vibe://", **_: Any) -> Dict[str, Any]:
         prefix = uri.rstrip("/") + "/"
         matches = []
         for key in self.files:
@@ -110,7 +110,7 @@ class _FakeVikingFS:
 
     def create_temp_uri(self) -> str:
         self._temp_counter += 1
-        uri = f"viking://temp/ov_zip_root_test_{self._temp_counter}"
+        uri = f"vibe://temp/ov_zip_root_test_{self._temp_counter}"
         return uri
 
 
@@ -253,7 +253,7 @@ async def test_zip_dotted_source_name_matches_dotted_root_collapses(tmp_path: Pa
 
     Regression: ``Path("v1.2").stem`` is "v1", so a stem-only comparison
     would treat the names as different and wrap ``v1.2/`` inside another
-    ``v1.2/`` layer, producing ``viking://resources/v1.2/v1.2/...``.
+    ``v1.2/`` layer, producing ``vibe://resources/v1.2/v1.2/...``.
     """
     zip_path = tmp_path / "v1.2.zip"
     with zipfile.ZipFile(zip_path, "w") as zf:
@@ -278,9 +278,9 @@ async def test_zip_distinct_source_name_final_root_uri_keeps_wrapper(tmp_path: P
     """End-to-end: source_name="access" + zip "access-dns/..." keeps the
     outer ``access`` directory in the final ``root_uri``.
 
-    Drives the real DirectoryParser against a fake VikingFS, then runs
+    Drives the real DirectoryParser against a fake VibeFS, then runs
     ``TreeBuilder.finalize_from_temp`` on its temp output and asserts the
-    final URI is ``viking://resources/access`` with ``access-dns`` still
+    final URI is ``vibe://resources/access`` with ``access-dns`` still
     living underneath it.
     """
     from vibeking.parse.tree_builder import TreeBuilder
@@ -291,10 +291,10 @@ async def test_zip_distinct_source_name_final_root_uri_keeps_wrapper(tmp_path: P
     with zipfile.ZipFile(zip_path, "w") as zf:
         zf.writestr("access-dns/readme.md", "# dns\n")
 
-    fs = _FakeVikingFS()
+    fs = _FakeVibeFS()
     parser = ZipParser()
 
-    with patch.object(BaseParser, "_get_viking_fs", return_value=fs):
+    with patch.object(BaseParser, "_get_vibe_fs", return_value=fs):
         result = await parser.parse(zip_path, instruction="", source_name="access")
 
     assert result.temp_dir_path is not None
@@ -304,21 +304,21 @@ async def test_zip_distinct_source_name_final_root_uri_keeps_wrapper(tmp_path: P
 
     builder = TreeBuilder()
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    with patch("vibeking.parse.tree_builder.get_viking_fs", return_value=fs):
+    with patch("vibeking.parse.tree_builder.get_vibe_fs", return_value=fs):
         tree = await builder.finalize_from_temp(
             temp_dir_path=result.temp_dir_path,
             ctx=ctx,
             scope="resources",
         )
 
-    assert tree.root.uri == "viking://resources/access"
+    assert tree.root.uri == "vibe://resources/access"
     assert tree.root.temp_uri.endswith("/access")
 
 
 @pytest.mark.asyncio
 async def test_zip_matching_source_name_final_root_uri_collapses(tmp_path: Path):
     """End-to-end: source_name="tt_b.zip" + zip "tt_b/..." collapses to
-    ``viking://resources/tt_b`` (no doubled wrapper)."""
+    ``vibe://resources/tt_b`` (no doubled wrapper)."""
     from vibeking.parse.tree_builder import TreeBuilder
     from vibeking.server.identity import RequestContext, Role
     from vibeking_cli.session.user_id import UserIdentifier
@@ -327,10 +327,10 @@ async def test_zip_matching_source_name_final_root_uri_collapses(tmp_path: Path)
     with zipfile.ZipFile(zip_path, "w") as zf:
         zf.writestr("tt_b/bb/readme.md", "# hello\n")
 
-    fs = _FakeVikingFS()
+    fs = _FakeVibeFS()
     parser = ZipParser()
 
-    with patch.object(BaseParser, "_get_viking_fs", return_value=fs):
+    with patch.object(BaseParser, "_get_vibe_fs", return_value=fs):
         result = await parser.parse(zip_path, instruction="", source_name="tt_b.zip")
 
     assert result.temp_dir_path is not None
@@ -339,11 +339,11 @@ async def test_zip_matching_source_name_final_root_uri_collapses(tmp_path: Path)
 
     builder = TreeBuilder()
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    with patch("vibeking.parse.tree_builder.get_viking_fs", return_value=fs):
+    with patch("vibeking.parse.tree_builder.get_vibe_fs", return_value=fs):
         tree = await builder.finalize_from_temp(
             temp_dir_path=result.temp_dir_path,
             ctx=ctx,
             scope="resources",
         )
 
-    assert tree.root.uri == "viking://resources/tt_b"
+    assert tree.root.uri == "vibe://resources/tt_b"

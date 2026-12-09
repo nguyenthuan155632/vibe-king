@@ -239,7 +239,7 @@ async def test_queue_auth_failure_cleanup_and_prepared_results(
     msg = AddResourceMsg(
         task_id="task",
         path="https://example.feishu.cn/docx/doc",
-        root_uri="viking://resources/reserved",
+        root_uri="vibe://resources/reserved",
         account_id="ov",
         user_id="alice",
         role="user",

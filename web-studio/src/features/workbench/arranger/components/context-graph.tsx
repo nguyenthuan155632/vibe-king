@@ -20,7 +20,7 @@ import type { LucideIcon } from 'lucide-react'
 
 import '@xyflow/react/dist/style.css'
 
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 import { cn } from '#/shared/lib/utils'
 import type { LiveContextMount } from '../lib/model'
 import {
@@ -28,11 +28,11 @@ import {
   getLiveMountStatus,
   mountStatusStyles,
 } from '../lib/mount-status'
-import { normalizeVikingUri, parentVikingUri } from '../lib/uri'
+import { normalizeVibeUri, parentVibeUri } from '../lib/uri'
 import { DirectoryMountWarning } from './mount-status'
 
 type GraphData = {
-  entry: VikingFsEntry
+  entry: VibeFsEntry
   expanded: boolean
   liveMount?: LiveContextMount
   hasAbnormalMounts: boolean
@@ -41,12 +41,12 @@ type GraphData = {
 }
 
 type ContextGraphProps = {
-  entries: VikingFsEntry[]
+  entries: VibeFsEntry[]
   expanded: Set<string>
   liveMounts: Map<string, LiveContextMount>
-  onSelect: (entry: VikingFsEntry) => void
+  onSelect: (entry: VibeFsEntry) => void
   onToggle: (uri: string) => void
-  root: VikingFsEntry
+  root: VibeFsEntry
   selectedUri?: string
 }
 
@@ -137,13 +137,13 @@ export function ContextGraph({
     graph.setGraph({ rankdir: 'LR', nodesep: 24, ranksep: 64 })
     const allEntries = [root, ...entries]
     for (const entry of allEntries) {
-      graph.setNode(normalizeVikingUri(entry.uri), { height: 44, width: 176 })
+      graph.setNode(normalizeVibeUri(entry.uri), { height: 44, width: 176 })
     }
     const nextEdges = entries
-      .filter((entry) => graph.hasNode(parentVikingUri(entry.uri)))
+      .filter((entry) => graph.hasNode(parentVibeUri(entry.uri)))
       .map((entry) => {
-        const source = parentVikingUri(entry.uri)
-        const target = normalizeVikingUri(entry.uri)
+        const source = parentVibeUri(entry.uri)
+        const target = normalizeVibeUri(entry.uri)
         graph.setEdge(source, target)
         return {
           id: `${source}->${target}`,
@@ -156,7 +156,7 @@ export function ContextGraph({
     return {
       edges: nextEdges,
       nodes: allEntries.map((entry) => {
-        const id = normalizeVikingUri(entry.uri)
+        const id = normalizeVibeUri(entry.uri)
         const position = graph.node(id) as { x: number; y: number }
         return {
           id,
@@ -171,7 +171,7 @@ export function ContextGraph({
           position: { x: position.x - 88, y: position.y - 22 },
           selected:
             selectedUri !== undefined &&
-            normalizeVikingUri(entry.uri) === normalizeVikingUri(selectedUri),
+            normalizeVibeUri(entry.uri) === normalizeVibeUri(selectedUri),
           type: 'resource',
         }
       }),

@@ -30,17 +30,17 @@ import {
   useResourceUpload,
 } from '#/features/workbench/resources/hooks/use-resource-upload'
 import {
-  useInvalidateVikingFs,
-  useVikingFsList,
-} from '#/features/workbench/resources/hooks/viking-fm'
+  useInvalidateVibeFs,
+  useVibeFsList,
+} from '#/features/workbench/resources/hooks/vibe-fm'
 import { fetchFsStat } from '#/features/workbench/resources/lib/api'
 import {
   fileNameFromUri,
   normalizeDirUri,
   normalizeFileUri,
   parentUri,
-} from '#/shared/lib/viking-fs'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+} from '#/shared/lib/vibe-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 import { copyTextToClipboard } from '#/shared/lib/clipboard'
 import { Button } from '#/shared/ui/button'
 import {
@@ -81,7 +81,7 @@ import {
 import type { ResourceOpenHandler } from '#/features/workbench/filesystem/lib/types'
 import {
   clampNumber,
-  cleanVikingUri,
+  cleanVibeUri,
   createEntryFromUri,
   getAncestorUris,
   isDirectoryLevelFile,
@@ -120,7 +120,7 @@ function FilesystemWorkbench() {
   )
 
   const [currentUri, setCurrentUri] = useState(initialCurrentUri)
-  const [selectedFile, setSelectedFile] = useState<VikingFsEntry | null>(() =>
+  const [selectedFile, setSelectedFile] = useState<VibeFsEntry | null>(() =>
     search.file && !isDirectoryLevelFile(search.file)
       ? createEntryFromUri(search.file, false)
       : createEntryFromUri(initialCurrentUri, true),
@@ -192,7 +192,7 @@ function FilesystemWorkbench() {
   leftWidthRef.current = leftWidth
   rightWidthRef.current = rightWidth
 
-  const listQuery = useVikingFsList(currentUri, {
+  const listQuery = useVibeFsList(currentUri, {
     output: 'agent',
     showAllHidden: true,
     nodeLimit: 500,
@@ -204,7 +204,7 @@ function FilesystemWorkbench() {
     refreshTasks,
     tasks,
   } = useResourceUpload()
-  const { invalidateAll, invalidateList } = useInvalidateVikingFs()
+  const { invalidateAll, invalidateList } = useInvalidateVibeFs()
 
   const syncSearch = useCallback(
     (next: {
@@ -274,7 +274,7 @@ function FilesystemWorkbench() {
 
   const revealResource = useCallback(
     async (rawUri: string) => {
-      const cleaned = cleanVikingUri(rawUri)
+      const cleaned = cleanVibeUri(rawUri)
       if (!cleaned) return
 
       setOpeningUri(cleaned)
@@ -330,7 +330,7 @@ function FilesystemWorkbench() {
   )
 
   const handleSelectDirectory = useCallback(
-    (entry: VikingFsEntry) => {
+    (entry: VibeFsEntry) => {
       const normalized = normalizeDirUri(entry.uri)
       setCurrentUri(normalized)
       setSelectedFile({ ...entry, isDir: true, uri: normalized })
@@ -343,7 +343,7 @@ function FilesystemWorkbench() {
   )
 
   const handleSelectFile = useCallback(
-    (entry: VikingFsEntry) => {
+    (entry: VibeFsEntry) => {
       const normalized = normalizeFileUri(entry.uri)
       if (isDirectoryLevelFile(normalized)) {
         const dirUri = normalizeDirUri(parentUri(normalized))
@@ -441,8 +441,8 @@ function FilesystemWorkbench() {
   const canManageSelectedUri = selectedUri !== ROOT_URI
   const canDeleteSelectedUri =
     canUseLocalTools &&
-    selectedUri.replace(/\/$/, '').startsWith('viking://resources/')
-  const canTransferSelectedUri = transferUri.startsWith('viking://resources/')
+    selectedUri.replace(/\/$/, '').startsWith('vibe://resources/')
+  const canTransferSelectedUri = transferUri.startsWith('vibe://resources/')
   const displayUri =
     selectedUri === ROOT_URI ? selectedUri : selectedUri.replace(/\/$/, '')
   const entries = visibleContextEntries(listQuery.data?.entries ?? [])
@@ -617,7 +617,7 @@ function FilesystemWorkbench() {
             </Button>
             {canUseLocalTools &&
               selectedIsDirectory &&
-              /^viking:\/\/(?:resources(?:\/|$)|user\/[^/]+\/resources(?:\/|$))/.test(
+              /^vibe:\/\/(?:resources(?:\/|$)|user\/[^/]+\/resources(?:\/|$))/.test(
                 selectedUri,
               ) && (
                 <Button
@@ -926,7 +926,7 @@ function FilesystemActionPanel({
   sessionId,
 }: {
   currentUri: string
-  entries: VikingFsEntry[]
+  entries: VibeFsEntry[]
   onCollapse: () => void
   onOpenResource: ResourceOpenHandler
   onSessionChange: (sessionId: string) => void
@@ -982,7 +982,7 @@ function FilesystemMobileActionScreen({
   sessionId,
 }: {
   currentUri: string
-  entries: VikingFsEntry[]
+  entries: VibeFsEntry[]
   onClose: () => void
   onOpenResource: ResourceOpenHandler
   onSessionChange: (sessionId: string) => void
@@ -1057,7 +1057,7 @@ function FilesystemActionContent({
   toolbarContainer,
 }: {
   currentUri: string
-  entries: VikingFsEntry[]
+  entries: VibeFsEntry[]
   onOpenResource: ResourceOpenHandler
   onSessionChange: (sessionId: string) => void
   openingUri: string | null

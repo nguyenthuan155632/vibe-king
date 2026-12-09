@@ -2,13 +2,13 @@
  * Session-start profile injection helper.
  *
  * Builds a <user-profile> + <available-memories> (+ <available-skills>) block from
- *   viking://user/<space>/memories/profile.md
- *   viking://user/<space>/memories/preferences/   (ls with abstracts)
- *   viking://user/<space>/memories/entities/      (ls with abstracts)
+ *   vibe://user/<space>/memories/profile.md
+ *   vibe://user/<space>/memories/preferences/   (ls with abstracts)
+ *   vibe://user/<space>/memories/entities/      (ls with abstracts)
  *   GET /api/v1/skills                            (own + account-shared skills)
  *
  * With an actorPeerId the same three paths under
- * viking://user/<space>/peers/<peer>/memories/ are read too, and each section
+ * vibe://user/<space>/peers/<peer>/memories/ are read too, and each section
  * lists the user root first, then the peer root, under one shared budget.
  *
  * Budget enforced via the CJK-aware estimateTokens() below — codepoint >=
@@ -45,7 +45,7 @@ async function resolveUserSpace(fetchJSON, actorPeerId = "") {
   }
 
   const lsRes = await fetchJSON(
-    `/api/v1/fs/ls?uri=${encodeURIComponent("viking://user")}&output=original`,
+    `/api/v1/fs/ls?uri=${encodeURIComponent("vibe://user")}&output=original`,
     {},
     { actorPeerId },
   );
@@ -303,7 +303,7 @@ function dedupeProfileLines(peerProfile, userProfile) {
   return hasContent ? kept.join("\n").trim() : null;
 }
 
-const AGENT_SKILLS_ROOT = "viking://agent/skills";
+const AGENT_SKILLS_ROOT = "vibe://agent/skills";
 // The server caps each skill root at node_limit, so the two roots together
 // can return twice this many; the token budget below decides what fits.
 const SKILL_CATALOG_NODE_LIMIT = 200;
@@ -459,8 +459,8 @@ export async function buildProfileBlock(fetchJSON, totalBudgetTokens, actorPeerI
   // Profile, preferences and entities carry no message range, so extraction
   // writes the user's own facts to the user root even inside a peer session:
   // with an actor peer both roots hold memories, and both are read.
-  const roots = [`viking://user/${space}/memories`];
-  if (actorPeerId && !userOnly) roots.push(`viking://user/${space}/peers/${actorPeerId}/memories`);
+  const roots = [`vibe://user/${space}/memories`];
+  if (actorPeerId && !userOnly) roots.push(`vibe://user/${space}/peers/${actorPeerId}/memories`);
   const scopes = roots.map((root) => ({
     profileUri: `${root}/profile.md`,
     prefUri: `${root}/preferences`,

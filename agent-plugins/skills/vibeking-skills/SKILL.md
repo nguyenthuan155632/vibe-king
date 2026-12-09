@@ -2,7 +2,7 @@
 name: vibeking-skills
 description: >
   Find, use, create, install, share, update, and migrate agent skills stored in
-  VibeKing (viking://~/skills and viking://agent/skills). Use it when a
+  VibeKing (vibe://~/skills and vibe://agent/skills). Use it when a
   search result, or the session's <available-skills> list where the harness
   injects one, names a skill that fits the task; when a task looks like one a
   stored skill would cover; when the user asks to write, save, install, or share a skill from
@@ -20,12 +20,12 @@ saved there reaches every harness and machine connected to the same account.
 Each skill is a directory holding `SKILL.md` plus optional helper files
 (`scripts/`, `references/`, ...):
 
-- `viking://~/skills/<name>/` — the user's own skills (`viking://~` expands to
-  `viking://user/<user_id>`).
-- `viking://agent/skills/<name>/` — skills shared with the whole account.
+- `vibe://~/skills/<name>/` — the user's own skills (`vibe://~` expands to
+  `vibe://user/<user_id>`).
+- `vibe://agent/skills/<name>/` — skills shared with the whole account.
 
 The tools may carry a harness prefix (`mcp__vibeking__add_skill`,
-`vibeking_add_skill`); they are the same tools. `viking://` URIs are database
+`vibeking_add_skill`); they are the same tools. `vibe://` URIs are database
 paths: never pass them to local file tools or shell commands.
 
 ## Find a skill
@@ -40,8 +40,8 @@ paths: never pass them to local file tools or shell commands.
    does not prove the skill is absent.
 3. `search(query=..., mode="context")` mixes relevant skills into the context
    digest; entries of type `skills` are skills.
-4. `tree(uri="viking://~/skills", level_limit=1, include_abstract=true)`, and
-   the same for `viking://agent/skills`, prints the full catalog with
+4. `tree(uri="vibe://~/skills", level_limit=1, include_abstract=true)`, and
+   the same for `vibe://agent/skills`, prints the full catalog with
    descriptions. `list` shows names only.
 
 ## Use a skill
@@ -88,7 +88,7 @@ when the `ov` CLI is installed, otherwise tell the user.
      under `metadata:` or it is dropped.
 2. Check the name on the target root with
    `read(uri="<root>/<name>/SKILL.md")`, where `<root>` is
-   `viking://~/skills`, or `viking://agent/skills` when sharing. If it
+   `vibe://~/skills`, or `vibe://agent/skills` when sharing. If it
    exists, `add_skill` replaces it without asking: show the user what would
    change and install only after they confirm, or pick another name.
 3. `add_skill(data="<the full SKILL.md text>")`. It goes to the user's own
@@ -97,7 +97,7 @@ when the `ov` CLI is installed, otherwise tell the user.
 
 To change a skill, `read` its SKILL.md, edit the text, and pass the whole new
 text to `add_skill` under the root the skill came from. For a shared skill
-that means `target_uri="viking://agent/skills"`, and only after the user
+that means `target_uri="vibe://agent/skills"`, and only after the user
 confirms an account-wide change; without it, `add_skill` creates a private
 copy that shadows the shared one. Do not use `write` or `edit` on skill
 files: they refuse the user's skills subtree and would bypass installation
@@ -119,11 +119,11 @@ version dropped.
   archive. The response lists the installed URIs; nothing else to call. A
   skill that is only a SKILL.md can go through `data=` instead.
 - **`ov` CLI**, when installed: `ov skills add <path or URL>` (`-l` lists,
-  `-s a,b` selects, `-p viking://agent/skills` shares, `-y` skips the prompt).
+  `-s a,b` selects, `-p vibe://agent/skills` shares, `-y` skips the prompt).
 
 ## Share with the account
 
-Pass `target_uri="viking://agent/skills"` to `add_skill`. Do this only when the
+Pass `target_uri="vibe://agent/skills"` to `add_skill`. Do this only when the
 user asks for a team- or account-wide skill: everyone on the account sees it.
 
 ## Delete a skill
@@ -169,7 +169,7 @@ of that skill.
    `user-invocable`, `context`, `model`): VibeKing drops them, which can
    change how the skill behaves. The rest are portable.
 3. **Confirm.** Show a table of name, path, verdict, one-line reason, and
-   target (`viking://~/skills` unless the user wants sharing). The user may
+   target (`vibe://~/skills` unless the user wants sharing). The user may
    flip any verdict. Upload only what they approve.
 4. **Upload.** A skill that is only a SKILL.md goes through
    `add_skill(data=...)`; a folder with helper files goes through the zip
@@ -178,7 +178,7 @@ of that skill.
    requires `name` and `description` in the frontmatter; when a local skill
    lacks them, fix a copy in a temporary folder (the name is the folder
    name), never the user's own file.
-5. **Verify.** `tree(uri="viking://~/skills", level_limit=1, include_abstract=true)`
+5. **Verify.** `tree(uri="vibe://~/skills", level_limit=1, include_abstract=true)`
    should list every uploaded name. Then `remember` which skills were migrated
    and which were skipped, so a later session does not ask again.
 6. **Keep the local copies** unless the user asks to remove them; a local
@@ -195,5 +195,5 @@ of that skill.
 - If the server has no `add_skill` tool (an older VibeKing), use
   `ov skills add` when the CLI is installed; otherwise tell the user the server
   needs an upgrade. Do not fall back to `write`, `edit`, or `add_resource`:
-  under the user's own root they are refused, and under `viking://agent/skills`
+  under the user's own root they are refused, and under `vibe://agent/skills`
   a write lands as an ordinary file that never goes through installation.

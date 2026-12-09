@@ -44,7 +44,7 @@ def test_generic_write_accepts_complete_template_with_editable_changes(registry,
     data["description"] += "\nAccount instructions."
 
     normalize_account_memory_template_write(
-        f"viking://system/memory/memory_templates/custom/{memory_type}.yaml",
+        f"vibe://system/memory/memory_templates/custom/{memory_type}.yaml",
         yaml.safe_dump(data),
         "replace",
         registry=registry,
@@ -58,7 +58,7 @@ def test_generic_write_rejects_locked_field_change(registry, memory_type):
 
     with pytest.raises(InvalidArgumentError, match="filename_template is locked"):
         normalize_account_memory_template_write(
-            f"viking://system/memory/memory_templates/custom/{memory_type}.yaml",
+            f"vibe://system/memory/memory_templates/custom/{memory_type}.yaml",
             yaml.safe_dump(data),
             "replace",
             registry=registry,
@@ -68,7 +68,7 @@ def test_generic_write_rejects_locked_field_change(registry, memory_type):
 def test_generic_write_requires_complete_template(registry):
     with pytest.raises(InvalidArgumentError, match="complete deployment template"):
         normalize_account_memory_template_write(
-            "viking://system/memory/memory_templates/custom/profile.yaml",
+            "vibe://system/memory/memory_templates/custom/profile.yaml",
             yaml.safe_dump({"memory_type": "profile", "description": "Account profile"}),
             "replace",
             registry=registry,
@@ -80,7 +80,7 @@ def test_generic_write_rejects_append_for_managed_template(registry):
 
     with pytest.raises(InvalidArgumentError, match="append is not supported"):
         normalize_account_memory_template_write(
-            "viking://system/memory/memory_templates/custom/profile.yaml",
+            "vibe://system/memory/memory_templates/custom/profile.yaml",
             yaml.safe_dump(data),
             "append",
             registry=registry,
@@ -95,7 +95,7 @@ def test_generic_write_rejects_registered_noneditable_template(registry):
 
     with pytest.raises(InvalidArgumentError, match="not editable"):
         normalize_account_memory_template_write(
-            "viking://system/memory/memory_templates/custom/private.yaml",
+            "vibe://system/memory/memory_templates/custom/private.yaml",
             "arbitrary",
             "replace",
             registry=private_registry,
@@ -105,8 +105,8 @@ def test_generic_write_rejects_registered_noneditable_template(registry):
 @pytest.mark.parametrize(
     "uri",
     [
-        "viking://system/memory/memory_templates/custom/customer-defined.yaml",
-        "viking://system/memory/memory_templates/custom/team/profile.yaml",
+        "vibe://system/memory/memory_templates/custom/customer-defined.yaml",
+        "vibe://system/memory/memory_templates/custom/team/profile.yaml",
     ],
 )
 def test_generic_write_keeps_unmanaged_custom_files_unrestricted(registry, uri):
@@ -122,7 +122,7 @@ def test_generic_write_roundtrip_replaces_server_timestamp(registry):
     data["_updated_at"] = "forged"
 
     normalized = normalize_account_memory_template_write(
-        "viking://system/memory/memory_templates/custom/profile.yaml",
+        "vibe://system/memory/memory_templates/custom/profile.yaml",
         yaml.safe_dump(data),
         "replace",
         registry=registry,
@@ -136,11 +136,11 @@ def test_generic_write_roundtrip_replaces_server_timestamp(registry):
 def test_transfer_rejects_registered_template_target_only(registry):
     with pytest.raises(InvalidArgumentError, match="must be updated through write"):
         validate_account_memory_template_transfer(
-            "viking://system/memory/memory_templates/custom/profile.yaml",
+            "vibe://system/memory/memory_templates/custom/profile.yaml",
             registry=registry,
         )
 
     validate_account_memory_template_transfer(
-        "viking://system/memory/memory_templates/custom/customer-defined.yaml",
+        "vibe://system/memory/memory_templates/custom/customer-defined.yaml",
         registry=registry,
     )

@@ -102,7 +102,7 @@ test("skill experience hook injects matching experience memories", async () => {
           status: "ok",
           result: {
             memories: [{
-              uri: "viking://user/default/memories/experiences/demo-skill.md",
+              uri: "vibe://user/default/memories/experiences/demo-skill.md",
               score: 0.88,
               abstract: "Use the demo skill after checking prerequisites.",
             }],
@@ -130,7 +130,7 @@ test("skill experience hook injects matching experience memories", async () => {
     });
 
     assert.equal(requests.length, 1);
-    assert.equal(requests[0].target_uri, "viking://~/memories/experiences");
+    assert.equal(requests[0].target_uri, "vibe://~/memories/experiences");
     assert.equal(requests[0].limit, 3);
   } finally {
     await rm(tmp, { recursive: true, force: true });

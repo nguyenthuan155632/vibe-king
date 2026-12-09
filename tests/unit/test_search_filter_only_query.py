@@ -11,7 +11,7 @@ happens to produce.
 import pytest
 
 from vibeking.service.search_service import _validate_query
-from vibeking.storage.viking_fs._base import (
+from vibeking.storage.vibe_fs._base import (
     _ensure_filter_present,
     build_matched_context_from_record,
     is_filter_only_query,
@@ -23,20 +23,20 @@ TAG_FILTER = {"op": "must", "field": "search_tags", "conds": ["legacy_memory_id=
 
 
 async def test_empty_query_with_filter_is_accepted(service, request_context):
-    root = "viking://resources/filter-lookup"
+    root = "vibe://resources/filter-lookup"
     matching = f"{root}/matching.md"
     for uri, tag in (
         (matching, "legacy_memory_id=mem-1"),
         (f"{root}/other.md", "legacy_memory_id=mem-2"),
     ):
-        await service.vikingdb_manager.upsert(
+        await service.vectordb_manager.upsert(
             {
                 "uri": uri,
                 "parent_uri": root,
                 "context_type": "resource",
                 "level": 2,
                 "abstract": "Identical body.",
-                "vector": [0.1] * service.vikingdb_manager.vector_dim,
+                "vector": [0.1] * service.vectordb_manager.vector_dim,
                 "search_tags": [tag],
             },
             ctx=request_context,
@@ -96,7 +96,7 @@ def test_ensure_filter_present_accepts_filter():
 def test_matched_context_from_record_keeps_tags_and_zero_score():
     matched = build_matched_context_from_record(
         {
-            "uri": "viking://user/default/memories/s/a.md",
+            "uri": "vibe://user/default/memories/s/a.md",
             "context_type": "memory",
             "level": 2,
             "abstract": "an abstract",
@@ -104,7 +104,7 @@ def test_matched_context_from_record_keeps_tags_and_zero_score():
             "search_tags": ["legacy_memory_id=mem-1"],
         }
     )
-    assert matched.uri == "viking://user/default/memories/s/a.md"
+    assert matched.uri == "vibe://user/default/memories/s/a.md"
     assert matched.context_type == ContextType.MEMORY
     assert matched.search_tags == ["legacy_memory_id=mem-1"]
     # No similarity ranking took place, so the score must not be fabricated.
@@ -118,7 +118,7 @@ def test_matched_context_from_record_without_uri_is_dropped():
 
 def test_matched_context_from_record_falls_back_on_unknown_type():
     matched = build_matched_context_from_record(
-        {"uri": "viking://user/default/resources/a.md", "context_type": "not-a-type"}
+        {"uri": "vibe://user/default/resources/a.md", "context_type": "not-a-type"}
     )
     assert matched.context_type == ContextType.RESOURCE
 
@@ -126,13 +126,13 @@ def test_matched_context_from_record_falls_back_on_unknown_type():
 def test_matched_context_keeps_level_zero():
     """Level 0 (a directory abstract) must survive, not collapse to the default."""
     matched = build_matched_context_from_record(
-        {"uri": "viking://user/default/memories/s", "context_type": "memory", "level": 0}
+        {"uri": "vibe://user/default/memories/s", "context_type": "memory", "level": 0}
     )
     assert matched.level == 0
 
 
 def test_matched_context_defaults_level_when_absent():
     matched = build_matched_context_from_record(
-        {"uri": "viking://user/default/memories/s/a.md", "context_type": "memory"}
+        {"uri": "vibe://user/default/memories/s/a.md", "context_type": "memory"}
     )
     assert matched.level == 2

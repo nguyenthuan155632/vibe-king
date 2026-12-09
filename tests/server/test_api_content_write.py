@@ -46,7 +46,7 @@ async def test_write_allows_existing_semantic_sidecar_but_rejects_relations(
     assert overview_resp.status_code == 200
     assert overview_resp.json()["result"]["vector_status"] == "complete"
     ctx = RequestContext(user=service.user, role=Role.ROOT)
-    records = await service.vikingdb_manager.get_strict(
+    records = await service.vectordb_manager.get_strict(
         [vector_record_id(ctx.account_id, uri, level=1)], ctx=ctx
     )
     assert "new content" in records[0]["abstract"]
@@ -166,7 +166,7 @@ async def test_single_write_bypasses_tasks_and_queues(
     monkeypatch.setattr(
         "vibeking.storage.content_write.enqueue_directory_refresh", parent_refresh
     )
-    uri = "viking://resources/inline/example.md"
+    uri = "vibe://resources/inline/example.md"
     content = "An inline write about a blue telescope."
     response = await client.post(
         "/api/v1/content/write",
@@ -187,8 +187,8 @@ async def test_single_write_bypasses_tasks_and_queues(
         == ("deferred" if defer_processing else "complete")
     )
     ctx = RequestContext(user=service.user, role=Role.ROOT)
-    assert await service.viking_fs.read_file(uri, ctx=ctx) == content
-    record = await service.vikingdb_manager.fetch_by_uri(uri, ctx=ctx)
+    assert await service.vibe_fs.read_file(uri, ctx=ctx) == content
+    record = await service.vectordb_manager.fetch_by_uri(uri, ctx=ctx)
     if defer_processing:
         assert not record
         parent_refresh.assert_not_awaited()
@@ -221,7 +221,7 @@ async def test_inline_write_observes_worker_breaker(client, service, monkeypatch
     response = await client.post(
         "/api/v1/content/write",
         json={
-            "uri": "viking://resources/inline/shared.md",
+            "uri": "vibe://resources/inline/shared.md",
             "content": "shared state",
             "wait": True,
         },
@@ -243,7 +243,7 @@ async def test_inline_write_observes_worker_breaker(client, service, monkeypatch
     quota_response = await client.post(
         "/api/v1/content/write",
         json={
-            "uri": "viking://resources/inline/shared.md",
+            "uri": "vibe://resources/inline/shared.md",
             "content": "shared state",
             "wait": True,
         },
@@ -274,7 +274,7 @@ async def test_inline_index_failure_preserves_content_and_allows_retry(
             code="AuthenticationError",
         )
 
-    uri = "viking://resources/inline/retry.md"
+    uri = "vibe://resources/inline/retry.md"
     request = {"uri": uri, "content": "An entry about telescopes.", "wait": True}
     with monkeypatch.context() as patch:
         patch.setattr(SemanticProcessor, "_vectorize_single_file", fail_index)
@@ -288,10 +288,10 @@ async def test_inline_index_failure_preserves_content_and_allows_retry(
     assert auth_error["code"] == "UNAUTHENTICATED"
     assert auth_error["details"]["errors"][0]["code"] == "UNAUTHENTICATED"
     ctx = RequestContext(user=service.user, role=Role.ROOT)
-    assert await service.viking_fs.read_file(uri, ctx=ctx) == request["content"]
+    assert await service.vibe_fs.read_file(uri, ctx=ctx) == request["content"]
     response = await client.post("/api/v1/content/write", json=request)
     assert response.status_code == 200, response.text
-    record = await service.vikingdb_manager.fetch_by_uri(uri, ctx=ctx)
+    record = await service.vectordb_manager.fetch_by_uri(uri, ctx=ctx)
     assert record and record["abstract"]
 
 
@@ -351,7 +351,7 @@ async def test_write_rejects_removed_semantic_flags(client_with_resource):
 
 
 async def test_api_create_overwrites_the_same_file_and_updates_persisted_tags(client):
-    uri = "viking://resources/write-contract/page.md"
+    uri = "vibe://resources/write-contract/page.md"
 
     for options, text, tags in (
         (
@@ -388,7 +388,7 @@ async def test_api_create_mode_invalid_extension_400(client):
     resp = await client.post(
         "/api/v1/content/write",
         json={
-            "uri": "viking://user/default/memories/test.exe",
+            "uri": "vibe://user/default/memories/test.exe",
             "content": "malicious content",
             "mode": "create",
             "wait": True,
@@ -405,7 +405,7 @@ async def test_api_create_mode_empty_content_success(client):
     resp = await client.post(
         "/api/v1/content/write",
         json={
-            "uri": "viking://user/default/memories/empty.md",
+            "uri": "vibe://user/default/memories/empty.md",
             "content": "",
             "mode": "create",
             "wait": True,
@@ -477,13 +477,13 @@ async def test_tag_updates_preserve_content_and_isolate_batch_failures(
 
     ctx = RequestContext(user=service.user, role=Role.USER)
     foreign_ctx = RequestContext(user=UserIdentifier(ctx.account_id, "other_user"), role=Role.USER)
-    root = f"viking://user/{ctx.user.user_id}/resources/tag-contract"
+    root = f"vibe://user/{ctx.user.user_id}/resources/tag-contract"
     file_uri = f"{root}/a.md"
     unindexed = f"{root}/unindexed.md"
     missing = f"{root}/missing.md"
-    foreign = "viking://user/other_user/resources/tag-contract/private.md"
+    foreign = "vibe://user/other_user/resources/tag-contract/private.md"
     for uri, owner in [(file_uri, ctx), (unindexed, ctx), (foreign, foreign_ctx)]:
-        await service.viking_fs.write_file(uri, "original content", ctx=owner)
+        await service.vibe_fs.write_file(uri, "original content", ctx=owner)
     timestamp = get_current_timestamp()
     record_ids = []
     for uri, level, owner in [
@@ -494,7 +494,7 @@ async def test_tag_updates_preserve_content_and_isolate_batch_failures(
     ]:
         record_id = vector_record_id(ctx.account_id, uri, level)
         record_ids.append(record_id)
-        await service.vikingdb_manager.upsert(
+        await service.vectordb_manager.upsert(
             {
                 "id": record_id,
                 "uri": uri,
@@ -503,14 +503,14 @@ async def test_tag_updates_preserve_content_and_isolate_batch_failures(
                 "abstract": "original summary",
                 "created_at": timestamp,
                 "updated_at": timestamp,
-                "vector": [0.1] * service.vikingdb_manager.vector_dim,
+                "vector": [0.1] * service.vectordb_manager.vector_dim,
                 "search_tags": ["team=search", "used_count=5", "last_used_at=123"]
                 + (["default", "bad="] if uri == file_uri else []),
             },
             ctx=owner,
         )
     root_ctx = RequestContext(user=service.user, role=Role.ROOT)
-    before = await service.vikingdb_manager.get_strict(record_ids, ctx=root_ctx)
+    before = await service.vectordb_manager.get_strict(record_ids, ctx=root_ctx)
     monkeypatch.setitem(app.dependency_overrides, get_request_context, lambda: ctx)
     attrs = await client.get("/api/v1/fs/attrs", params={"uri": file_uri})
     assert attrs.status_code == 200, attrs.text
@@ -556,7 +556,7 @@ async def test_tag_updates_preserve_content_and_isolate_batch_failures(
         (missing, "NOT_FOUND"),
         ("invalid", "INVALID_URI"),
     ]
-    after = await service.vikingdb_manager.get_strict(record_ids, ctx=root_ctx)
+    after = await service.vectordb_manager.get_strict(record_ids, ctx=root_ctx)
     for record, original in zip(after, before, strict=True):
         if record["uri"] == foreign:
             assert record == original
@@ -585,6 +585,6 @@ async def test_tag_updates_preserve_content_and_isolate_batch_failures(
     )
     assert rejected.status_code == 400, rejected.text
     assert rejected.json()["error"]["code"] == "INVALID_ARGUMENT"
-    assert await service.vikingdb_manager.get_strict(record_ids, ctx=root_ctx) == after
+    assert await service.vectordb_manager.get_strict(record_ids, ctx=root_ctx) == after
     for uri, owner in [(file_uri, ctx), (unindexed, ctx), (foreign, foreign_ctx)]:
-        assert await service.viking_fs.read_file(uri, ctx=owner) == "original content"
+        assert await service.vibe_fs.read_file(uri, ctx=owner) == "original content"

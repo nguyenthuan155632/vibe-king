@@ -100,12 +100,12 @@ from vibeking.storage.resource_rnfv import (
 )
 from vibeking.storage.resource_target import AgfsResourceTarget
 from vibeking.storage.vector_ids import vector_record_id
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking.telemetry import get_current_telemetry
 from vibeking.utils.content_hash import content_md5
 from vibeking.utils.embedding_utils import vectorize_directory_meta
 from vibeking.utils.ingest_options import IngestOptions
-from vibeking.utils.path_safety import normalize_storage_target_uri, validate_safe_viking_uri_path
+from vibeking.utils.path_safety import normalize_storage_target_uri, validate_safe_vibe_uri_path
 from vibeking.utils.summarizer import FileRefreshRequest, Summarizer
 from vibeking.utils.tags import (
     merge_search_tags,
@@ -119,7 +119,7 @@ from vibeking_cli.exceptions import (
     NotFoundError,
     VibeKingError,
 )
-from vibeking_cli.utils import VikingURI
+from vibeking_cli.utils import VibeURI
 from vibeking_cli.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -238,15 +238,15 @@ class ContentWriteCoordinator:
 
     def __init__(
         self,
-        viking_fs: VikingFS,
-        vikingdb: Any = None,
+        vibe_fs: VibeFS,
+        vectordb: Any = None,
         privacy_sanitizer: PrivacySanitizer | None = None,
         commit_content: Callable[..., Awaitable[Any]] | None = None,
         commit_batch: Callable[..., Awaitable[None]] | None = None,
         semantic_processor: SemanticProcessor | None = None,
     ):
-        self._viking_fs = viking_fs
-        self._vikingdb = vikingdb
+        self._vibe_fs = vibe_fs
+        self._vectordb = vectordb
         self._privacy_sanitizer = privacy_sanitizer
         self._content_commit = commit_content
         self._batch_commit = commit_batch
@@ -550,7 +550,7 @@ class ContentWriteCoordinator:
             self._validate_uri_path(uri, field_name="uri")
         )
         self._ensure_content_write_policy(normalized_uri)
-        await self._viking_fs._ensure_access(normalized_uri, ctx, action=AclAction.WRITE)
+        await self._vibe_fs._ensure_access(normalized_uri, ctx, action=AclAction.WRITE)
         namespace_policy = namespace_policy_for_uri(normalized_uri)
         if (
             namespace_policy.processing_mode is NamespaceProcessingMode.FILE_ONLY
@@ -568,7 +568,7 @@ class ContentWriteCoordinator:
         if acl is not None:
             ingest_options = replace(
                 ingest_options,
-                acl_update=await self._viking_fs.prepare_acl_update(normalized_uri, acl, ctx),
+                acl_update=await self._vibe_fs.prepare_acl_update(normalized_uri, acl, ctx),
             )
         if defer_processing and ingest_options != IngestOptions():
             raise InvalidArgumentError("defer_processing does not support tags or ACL updates")
@@ -585,7 +585,7 @@ class ContentWriteCoordinator:
 
         context_type = context_type_for_uri(normalized_uri)
         if namespace_policy.processing_mode is NamespaceProcessingMode.FILE_ONLY:
-            parent = VikingURI(normalized_uri).parent
+            parent = VibeURI(normalized_uri).parent
             root_uri = parent.uri if parent is not None else normalized_uri
             return await self._write_file_only(
                 uri=normalized_uri,
@@ -778,17 +778,17 @@ class ContentWriteCoordinator:
         file_only = root_policy.processing_mode is NamespaceProcessingMode.FILE_ONLY
 
         target_paths = [
-            self._viking_fs._uri_to_path(operation["uri"], ctx=ctx)
+            self._vibe_fs._uri_to_path(operation["uri"], ctx=ctx)
             for operation in normalized_operations
         ]
         try:
-            lease = await self._viking_fs._async_agfs.pathlock_acquire_exact_batch(target_paths)
+            lease = await self._vibe_fs._async_agfs.pathlock_acquire_exact_batch(target_paths)
         except LockAcquisitionError as exc:
             raise ResourceBusyError(
                 f"resource is busy and cannot be written now: {normalized_root}",
                 uri=normalized_root,
             ) from exc
-        lock_guard = PathLockGuard(self._viking_fs._async_agfs, lease)
+        lock_guard = PathLockGuard(self._vibe_fs._async_agfs, lease)
 
         created: list[str] = []
         updated: list[str] = []
@@ -832,7 +832,7 @@ class ContentWriteCoordinator:
                     if expected is not None:
                         if not exists:
                             raise ConflictError(f"Expected content no longer exists: {uri}")
-                        current = await self._viking_fs.read_file_bytes(uri, ctx=ctx)
+                        current = await self._vibe_fs.read_file_bytes(uri, ctx=ctx)
                         if hashlib.sha256(current).hexdigest() != expected:
                             raise ConflictError(f"Content revision changed: {uri}")
                         desired = operation["content"]
@@ -865,7 +865,7 @@ class ContentWriteCoordinator:
                         and uri.lower().endswith(".md")
                     ):
                         continue
-                    previous_content = await self._viking_fs.read_file(uri, ctx=ctx)
+                    previous_content = await self._vibe_fs.read_file(uri, ctx=ctx)
                     edited = operation["content"]
                     edited_bytes = edited.encode("utf-8") if isinstance(edited, str) else edited
                     (
@@ -939,7 +939,7 @@ class ContentWriteCoordinator:
                             file_md5s[uri] = content_md5(final_content)
                         options = operation["ingest_options"]
                         if options.acl_update:
-                            await self._viking_fs.acl_manager.apply_indexed_update(
+                            await self._vibe_fs.acl_manager.apply_indexed_update(
                                 options.acl_update, ctx
                             )
                     except Exception as exc:
@@ -948,7 +948,7 @@ class ContentWriteCoordinator:
                     if existed:
                         updated.append(uri)
                         if is_abstract_overview_uri(uri):
-                            parent = VikingURI(uri).parent
+                            parent = VibeURI(uri).parent
                             if parent is not None:
                                 # Sidecars represent directory L0/L1 records. If
                                 # multiple sidecar writes share a directory, the
@@ -1096,7 +1096,7 @@ class ContentWriteCoordinator:
 
     def _validate_uri_path(self, uri: str, *, field_name: str) -> str:
         try:
-            return validate_safe_viking_uri_path(uri)
+            return validate_safe_vibe_uri_path(uri)
         except ValueError as exc:
             raise InvalidArgumentError(f"invalid {field_name}: {exc}") from exc
 
@@ -1129,7 +1129,7 @@ class ContentWriteCoordinator:
             )
         ):
             raise InvalidArgumentError("batch-write root must be inside a resource directory")
-        await self._viking_fs._ensure_access(root_uri, ctx, action=AclAction.WRITE)
+        await self._vibe_fs._ensure_access(root_uri, ctx, action=AclAction.WRITE)
         stat = await self._safe_stat(root_uri, ctx=ctx)
         if not stat.get("isDir"):
             raise InvalidArgumentError(
@@ -1163,7 +1163,7 @@ class ContentWriteCoordinator:
                     f"batch-write target has a different context type: {uri}"
                 )
             self._ensure_content_write_policy(uri)
-            await self._viking_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
+            await self._vibe_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
             namespace_policy = namespace_policy_for_uri(uri)
             if (
                 namespace_policy.processing_mode is NamespaceProcessingMode.FILE_ONLY
@@ -1254,7 +1254,7 @@ class ContentWriteCoordinator:
                     raise InvalidArgumentError(f"ACL is not supported for namespace: {uri}")
                 ingest_options = replace(
                     ingest_options,
-                    acl_update=await self._viking_fs.prepare_acl_update(uri, acl, ctx),
+                    acl_update=await self._vibe_fs.prepare_acl_update(uri, acl, ctx),
                 )
             normalized.append(
                 {
@@ -1294,11 +1294,11 @@ class ContentWriteCoordinator:
                 )
                 continue
 
-            parent = VikingURI(uri).parent.uri
+            parent = VibeURI(uri).parent.uri
             memory_directories[parent] += 1
             requested = await MemoryUpdater.refresh_file_embedding(
-                viking_fs=self._viking_fs,
-                vikingdb=self._vikingdb,
+                vibe_fs=self._vibe_fs,
+                vectordb=self._vectordb,
                 uri=uri,
                 memory_type=MemoryUpdater.memory_type_from_uri(uri),
                 ctx=ctx,
@@ -1409,7 +1409,7 @@ class ContentWriteCoordinator:
             normalized_tags = normalize_search_tags(tags, discard_invalid=True)
         if not namespace_policy_for_uri(normalized_uri).supports_tags:
             raise InvalidArgumentError(f"tags are not supported for namespace: {normalized_uri}")
-        await self._viking_fs._ensure_access(normalized_uri, ctx, action=AclAction.WRITE)
+        await self._vibe_fs._ensure_access(normalized_uri, ctx, action=AclAction.WRITE)
         stat = await self._safe_stat(normalized_uri, ctx=ctx)
         context_type = context_type_for_uri(normalized_uri)
         root_uri = await self._resolve_root_uri(normalized_uri, ctx=ctx)
@@ -1535,9 +1535,9 @@ class ContentWriteCoordinator:
         if not resource_pending:
             return {}
 
-        vector_store = self._vikingdb
+        vector_store = self._vectordb
         if vector_store is None:
-            get_vector_store = getattr(self._viking_fs, "_get_vector_store", None)
+            get_vector_store = getattr(self._vibe_fs, "_get_vector_store", None)
             vector_store = get_vector_store() if callable(get_vector_store) else None
         if vector_store is None or not hasattr(vector_store, "get_incremental_inventory_by_uris"):
             return {}
@@ -1572,7 +1572,7 @@ class ContentWriteCoordinator:
             uri = operation["uri"]
             existing_raw: str | bytes | None = None
             if write_mode == "append" and existed:
-                existing_raw = await self._viking_fs.read_file(uri, ctx=ctx)
+                existing_raw = await self._vibe_fs.read_file(uri, ctx=ctx)
             final_bytes = await self._render_final_bytes(
                 uri,
                 operation["content"],
@@ -1625,14 +1625,14 @@ class ContentWriteCoordinator:
         artifact_ref = _InlineArtifactRef(uri)
         inventory = make_inline_file_inventory(final_bytes)
         target = AgfsResourceTarget(
-            viking_fs=self._viking_fs,
+            vibe_fs=self._vibe_fs,
             root_uri=uri,
             ctx=ctx,
             lease_ref=lease,
         )
         rnfv = await build_rnfv_snapshot(
-            viking_fs=self._viking_fs,
-            vikingdb=vector_store,
+            vibe_fs=self._vibe_fs,
+            vectordb=vector_store,
             store=store,
             artifact_ref=artifact_ref,
             target_uri=uri,
@@ -1664,7 +1664,7 @@ class ContentWriteCoordinator:
                 store=store,
                 artifact_ref=artifact_ref,
                 target=target,
-                vikingdb=vector_store,
+                vectordb=vector_store,
                 context_type=context_type_for_uri(uri),
                 is_code_repo=False,
                 account_id=ctx.account_id,
@@ -1877,9 +1877,9 @@ class ContentWriteCoordinator:
                 root_task_factory=root_task_factory,
             )
 
-        lock_path = self._viking_fs._uri_to_path(uri, ctx=ctx)
+        lock_path = self._vibe_fs._uri_to_path(uri, ctx=ctx)
         try:
-            lease = await self._viking_fs._async_agfs.pathlock_acquire_exact(lock_path)
+            lease = await self._vibe_fs._async_agfs.pathlock_acquire_exact(lock_path)
         except LockAcquisitionError as exc:
             raise ResourceBusyError(
                 f"resource is busy and cannot be written now: {uri}",
@@ -1888,7 +1888,7 @@ class ContentWriteCoordinator:
 
         ingest_options = ingest_options or IngestOptions()
         lock_settled = False
-        lock_guard = PathLockGuard(self._viking_fs._async_agfs, lease)
+        lock_guard = PathLockGuard(self._vibe_fs._async_agfs, lease)
         try:
             target_state = await self._classify_locked_write_target(uri, ctx=ctx)
             target_preexisting = target_state.preexisting
@@ -1902,7 +1902,7 @@ class ContentWriteCoordinator:
                 and target_preexisting
             )
             if (mode == "append" or resolve_conflicts) and target_preexisting:
-                previous_content = await self._viking_fs.read_file(uri, ctx=ctx)
+                previous_content = await self._vibe_fs.read_file(uri, ctx=ctx)
             if resolve_conflicts:
                 edited_bytes = content.encode("utf-8") if isinstance(content, str) else content
                 resolved_bytes, ingest_options, conflict_tags = self._resolve_conflict_edit(
@@ -1930,7 +1930,7 @@ class ContentWriteCoordinator:
                 # This write owns the complete new-file state. Do not read or
                 # inherit an orphan V record when locked F is absent.
                 vector_inventory={} if not target_preexisting else None,
-                vector_store=self._vikingdb,
+                vector_store=self._vectordb,
                 request_intent=request,
                 ctx=ctx,
                 lease=lease,
@@ -1954,7 +1954,7 @@ class ContentWriteCoordinator:
                 prepared.plan.direct_index_actions or prepared.plan.file_refresh is not None
             )
             if ingest_options.acl_update:
-                await self._viking_fs.acl_manager.apply_indexed_update(
+                await self._vibe_fs.acl_manager.apply_indexed_update(
                     ingest_options.acl_update, ctx
                 )
 
@@ -1987,7 +1987,7 @@ class ContentWriteCoordinator:
                             write_embedding=index.inline_embedding_writer,
                         )
                     if refresh_file := prepared.plan.file_refresh:
-                        parent = VikingURI(uri).parent
+                        parent = VibeURI(uri).parent
                         if parent is None:
                             raise ValueError(f"File has no parent: {uri}")
                         await index.refresh_file(
@@ -2117,11 +2117,11 @@ class ContentWriteCoordinator:
         root_task_factory: Callable[[], Awaitable[Any]] | None = None,
     ) -> Dict[str, Any]:
         """Re-embed a manually edited L0/L1 sidecar body without LLM regeneration."""
-        lock_path = self._viking_fs._uri_to_path(uri, ctx=ctx)
-        lock_guard = PathLockGuard(self._viking_fs._async_agfs)
+        lock_path = self._vibe_fs._uri_to_path(uri, ctx=ctx)
+        lock_guard = PathLockGuard(self._vibe_fs._async_agfs)
         try:
             lease = await lock_guard.acquire(
-                lambda: self._viking_fs._async_agfs.pathlock_acquire_exact(lock_path)
+                lambda: self._vibe_fs._async_agfs.pathlock_acquire_exact(lock_path)
             )
         except LockAcquisitionError as exc:
             raise ResourceBusyError(
@@ -2136,7 +2136,7 @@ class ContentWriteCoordinator:
             # Preserve the public invariant that generated sidecars cannot be
             # materialized, while keeping the state check inside the exact lock.
             await self._classify_locked_write_target(uri, ctx=ctx)
-            previous_content = await self._viking_fs.read_file(uri, ctx=ctx)
+            previous_content = await self._vibe_fs.read_file(uri, ctx=ctx)
             await self._commit_content(
                 [uri],
                 lease,
@@ -2209,7 +2209,7 @@ class ContentWriteCoordinator:
     ) -> bool:
         """Re-index a manually edited L0/L1 body without regenerating it."""
 
-        parent = VikingURI(uri).parent
+        parent = VibeURI(uri).parent
         if parent is None:
             return False
         await self._vectorize_semantic_directory(
@@ -2232,7 +2232,7 @@ class ContentWriteCoordinator:
 
         async def read_if_exists(uri: str) -> Optional[str]:
             try:
-                return await self._viking_fs.read_file(uri, ctx=ctx)
+                return await self._vibe_fs.read_file(uri, ctx=ctx)
             except Exception as exc:
                 if self._is_not_found(exc):
                     return None
@@ -2302,11 +2302,11 @@ class ContentWriteCoordinator:
         root_task_factory: Callable[[], Awaitable[Any]] | None = None,
         defer_processing: bool = False,
     ) -> Dict[str, Any]:
-        lock_path = self._viking_fs._uri_to_path(uri, ctx=ctx)
-        lock_guard = PathLockGuard(self._viking_fs._async_agfs)
+        lock_path = self._vibe_fs._uri_to_path(uri, ctx=ctx)
+        lock_guard = PathLockGuard(self._vibe_fs._async_agfs)
         try:
             lease = await lock_guard.acquire(
-                lambda: self._viking_fs._async_agfs.pathlock_acquire_exact(lock_path)
+                lambda: self._vibe_fs._async_agfs.pathlock_acquire_exact(lock_path)
             )
         except LockAcquisitionError as exc:
             raise ResourceBusyError(
@@ -2378,7 +2378,7 @@ class ContentWriteCoordinator:
         self, uri: str, *, ctx: RequestContext, allow_not_found: bool = False
     ) -> Dict[str, Any]:
         try:
-            return await self._viking_fs.stat(uri, ctx=ctx, skip_count=True)
+            return await self._vibe_fs.stat(uri, ctx=ctx, skip_count=True)
         except Exception as exc:
             if self._is_not_found(exc):
                 if allow_not_found:
@@ -2496,21 +2496,21 @@ class ContentWriteCoordinator:
             # to the same explicit materialization state as single-file write.
             is_new_file = mode == "create"
         if is_abstract_overview_uri(uri) and existing_raw is None:
-            existing_raw = await self._viking_fs.read_file(uri, ctx=ctx)
+            existing_raw = await self._vibe_fs.read_file(uri, ctx=ctx)
         elif (
             context_type_for_uri(uri) == "memory"
             and not is_new_file
             and mode in {"replace", "append"}
             and existing_raw is None
         ):
-            existing_raw = await self._viking_fs.read_file(uri, ctx=ctx)
+            existing_raw = await self._vibe_fs.read_file(uri, ctx=ctx)
         elif (
             context_type_for_uri(uri) != "memory"
             and not is_abstract_overview_uri(uri)
             and mode == "append"
             and existing_raw is None
         ):
-            existing_raw = await self._viking_fs.read_file(uri, ctx=ctx)
+            existing_raw = await self._vibe_fs.read_file(uri, ctx=ctx)
         final_bytes = await self._render_final_bytes(
             uri,
             content,
@@ -2519,13 +2519,13 @@ class ContentWriteCoordinator:
             is_new_file=is_new_file,
             ctx=ctx,
         )
-        await self._viking_fs.write_file_bytes(uri, final_bytes, ctx=ctx, lease_ref=lease_ref)
+        await self._vibe_fs.write_file_bytes(uri, final_bytes, ctx=ctx, lease_ref=lease_ref)
         return final_bytes
 
     async def _load_file_abstracts(self, uris: list[str], *, ctx: RequestContext) -> dict[str, str]:
-        vector_store = self._vikingdb
+        vector_store = self._vectordb
         if vector_store is None:
-            get_vector_store = getattr(self._viking_fs, "_get_vector_store", None)
+            get_vector_store = getattr(self._vibe_fs, "_get_vector_store", None)
             vector_store = get_vector_store() if callable(get_vector_store) else None
         if vector_store is None or not uris:
             return {}
@@ -2559,8 +2559,8 @@ class ContentWriteCoordinator:
         ingest_options: IngestOptions | None = None,
     ) -> tuple[str, bool]:
         embedding_requested = await MemoryUpdater.refresh_file_embedding(
-            viking_fs=self._viking_fs,
-            vikingdb=self._vikingdb,
+            vibe_fs=self._vibe_fs,
+            vectordb=self._vectordb,
             uri=uri,
             memory_type=MemoryUpdater.memory_type_from_uri(root_uri),
             ctx=ctx,
@@ -2595,11 +2595,11 @@ class ContentWriteCoordinator:
         root_operation: str = "content_write",
         root_task_factory: Callable[[], Awaitable[Any]] | None = None,
     ) -> Dict[str, Any]:
-        lock_path = self._viking_fs._uri_to_path(uri, ctx=ctx)
-        lock_guard = PathLockGuard(self._viking_fs._async_agfs)
+        lock_path = self._vibe_fs._uri_to_path(uri, ctx=ctx)
+        lock_guard = PathLockGuard(self._vibe_fs._async_agfs)
         try:
             lease = await lock_guard.acquire(
-                lambda: self._viking_fs._async_agfs.pathlock_acquire_exact(lock_path)
+                lambda: self._vibe_fs._async_agfs.pathlock_acquire_exact(lock_path)
             )
         except LockAcquisitionError as exc:
             raise ResourceBusyError(
@@ -2638,8 +2638,8 @@ class ContentWriteCoordinator:
             if root_task_factory is None:
                 index = self._require_semantic_processor()
                 written = await MemoryUpdater.refresh_file_embedding(
-                    viking_fs=self._viking_fs,
-                    vikingdb=self._vikingdb,
+                    vibe_fs=self._vibe_fs,
+                    vectordb=self._vectordb,
                     uri=uri,
                     memory_type=MemoryUpdater.memory_type_from_uri(root_uri),
                     ctx=ctx,
@@ -2690,10 +2690,10 @@ class ContentWriteCoordinator:
             if lock_guard.lease is not None:
                 await lock_guard.close()
 
-    def _vikingdb_has_queue(self) -> bool:
-        if not self._vikingdb:
+    def _vectordb_has_queue(self) -> bool:
+        if not self._vectordb:
             return False
-        return bool(getattr(self._vikingdb, "has_queue_manager", False))
+        return bool(getattr(self._vectordb, "has_queue_manager", False))
 
     async def _set_single_uri_tags(
         self,
@@ -2710,12 +2710,12 @@ class ContentWriteCoordinator:
         target_uri = uri
         levels: list[int] | None = None
         if uri.endswith("/.abstract.md"):
-            parent = VikingURI(uri).parent
+            parent = VibeURI(uri).parent
             if parent is not None:
                 target_uri = parent.uri.rstrip("/")
                 levels = [0]
         elif uri.endswith("/.overview.md"):
-            parent = VikingURI(uri).parent
+            parent = VibeURI(uri).parent
             if parent is not None:
                 target_uri = parent.uri.rstrip("/")
                 levels = [1]
@@ -2764,7 +2764,7 @@ class ContentWriteCoordinator:
         if not updated_targets:
             raise NotFoundError(uri, "semantic file")
 
-        await self._viking_fs._ensure_access_many(
+        await self._vibe_fs._ensure_access_many(
             [str(target["uri"]) for target in updated_targets],
             ctx,
             action=AclAction.WRITE,
@@ -2807,7 +2807,7 @@ class ContentWriteCoordinator:
         if not recursive:
             return [{"uri": uri.rstrip("/"), "levels": [0, 1]}]
 
-        entries = await self._viking_fs.tree(
+        entries = await self._vibe_fs.tree(
             uri,
             ctx=ctx,
             output="original",
@@ -2829,11 +2829,11 @@ class ContentWriteCoordinator:
             if entry.get("isDir"):
                 directory_levels.setdefault(normalized_uri, set()).update({0, 1})
             elif normalized_uri.endswith("/.abstract.md"):
-                parent = VikingURI(normalized_uri).parent
+                parent = VibeURI(normalized_uri).parent
                 if parent is not None:
                     directory_levels.setdefault(parent.uri.rstrip("/"), set()).add(0)
             elif normalized_uri.endswith("/.overview.md"):
-                parent = VikingURI(normalized_uri).parent
+                parent = VibeURI(normalized_uri).parent
                 if parent is not None:
                     directory_levels.setdefault(parent.uri.rstrip("/"), set()).add(1)
             else:
@@ -2851,7 +2851,7 @@ class ContentWriteCoordinator:
         ctx: RequestContext,
         levels: list[int] | None = None,
     ) -> list[str]:
-        store = self._viking_fs._get_vector_store()
+        store = self._vibe_fs._get_vector_store()
         if not store:
             raise RuntimeError("Vector store not initialized. Call VibeKing.initialize() first.")
         if levels:
@@ -2877,7 +2877,7 @@ class ContentWriteCoordinator:
         anchor_to_parent: bool = False,
         validate_storage: bool = True,
     ) -> str:
-        parsed = VikingURI(uri)
+        parsed = VibeURI(uri)
         parts = [part for part in parsed.full_path.split("/") if part]
         if not parts:
             raise InvalidArgumentError(f"invalid write uri: {uri}")
@@ -2901,7 +2901,7 @@ class ContentWriteCoordinator:
                     if parent is not None:
                         root_uri = parent.uri
                 else:
-                    root_uri = VikingURI.build("resources", parts[1])
+                    root_uri = VibeURI.build("resources", parts[1])
         elif parts[0] == "user":
             if "resources" in parts:
                 resources_idx = parts.index("resources")
@@ -2914,7 +2914,7 @@ class ContentWriteCoordinator:
                     if parent is not None:
                         root_uri = parent.uri
                 else:
-                    root_uri = VikingURI.build(*parts[: resources_idx + 2])
+                    root_uri = VibeURI.build(*parts[: resources_idx + 2])
             elif "memories" in parts:
                 memories_idx = parts.index("memories")
                 if len(parts) <= memories_idx + 1:
@@ -2926,10 +2926,10 @@ class ContentWriteCoordinator:
                     if parent is not None:
                         root_uri = parent.uri
                 else:
-                    root_uri = VikingURI.build(*parts[: memories_idx + 2])
+                    root_uri = VibeURI.build(*parts[: memories_idx + 2])
             else:
                 # Plain files directly under the user root are allowed (e.g. a
-                # persona file at viking://user/<user>/persona.md); the managed
+                # persona file at vibe://user/<user>/persona.md); the managed
                 # subtrees (skills/, peers/, privacy/, sessions/) are not.
                 if len(parts) <= 2 or parts[2] in _USER_MANAGED_SUBTREES:
                     raise InvalidArgumentError(
@@ -2943,7 +2943,7 @@ class ContentWriteCoordinator:
         if validate_storage:
             stat = await self._safe_stat(root_uri, ctx=ctx, allow_not_found=_allow_not_found)
             if stat.get("not_found") or not stat.get("isDir"):
-                parent = VikingURI(uri).parent
+                parent = VibeURI(uri).parent
                 if parent is None:
                     raise InvalidArgumentError(f"could not resolve write root for {uri}")
                 root_uri = parent.uri

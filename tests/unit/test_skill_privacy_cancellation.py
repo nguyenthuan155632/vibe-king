@@ -17,7 +17,7 @@ from vibeking_cli.session.user_id import UserIdentifier
 
 @pytest.fixture
 def processing():
-    processor = SkillProcessor(vikingdb=None)
+    processor = SkillProcessor(vectordb=None)
     processor.apply_skill_privacy = AsyncMock()
     processor._write_skill_content = AsyncMock()
     processor._write_auxiliary_files = AsyncMock()

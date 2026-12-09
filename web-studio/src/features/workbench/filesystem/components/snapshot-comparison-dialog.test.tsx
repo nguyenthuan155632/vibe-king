@@ -59,7 +59,7 @@ it('compares on selection and ignores a stale response', async () => {
   render(
     <SnapshotComparisonDialog
       onClose={vi.fn()}
-      uri="viking://resources/note.md"
+      uri="vibe://resources/note.md"
     />,
   )
   await waitFor(() =>
@@ -96,7 +96,7 @@ it('shows the latest current content diff without another click', async () => {
   render(
     <SnapshotComparisonDialog
       onClose={vi.fn()}
-      uri="viking://resources/note.md"
+      uri="vibe://resources/note.md"
     />,
   )
   expect(await screen.findByText('current comparison')).toBeTruthy()

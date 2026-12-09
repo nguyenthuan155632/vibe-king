@@ -73,7 +73,7 @@ class TestContentWrite:
 
 class TestContentReindex:
     def test_reindex(self):
-        reindex_pack = f"viking://~/resources/reindex_{uuid.uuid4().hex[:6]}"
+        reindex_pack = f"vibe://~/resources/reindex_{uuid.uuid4().hex[:6]}"
         with tempfile.NamedTemporaryFile(suffix=".txt", delete=False, mode="w") as f:
             f.write("# Reindex Test\n\nThis is an independent resource for reindex testing.")
             temp_path = f.name

@@ -36,7 +36,7 @@ it('separates configuration credentials from resource data credentials and patch
   const api = createResourceAclApi(connection, false)
   expect(await api.getEnabled()).toBe(true)
   await api.setEnabled(false)
-  await api.get('viking://resources/project')
+  await api.get('vibe://resources/project')
   expect(requests.map((request) => request.headers.get('X-API-Key'))).toEqual([
     'control-key',
     'control-key',
@@ -51,9 +51,9 @@ it('separates configuration credentials from resource data credentials and patch
 it('uses an authenticated account-admin control key for ACL without changing the browsing identity', async () => {
   const requests = transport({})
   const api = createResourceAclApi(connection, false, true)
-  await api.get('viking://resources/project')
-  await api.listDirectory('viking://resources/project/')
-  await api.change('viking://resources/project', {
+  await api.get('vibe://resources/project')
+  await api.listDirectory('vibe://resources/project/')
+  await api.change('vibe://resources/project', {
     kind: 'grant',
     principal: 'user:bob',
     level: 'read',
@@ -69,16 +69,16 @@ it('uses an authenticated account-admin control key for ACL without changing the
 it('preserves trusted identity and makes targeted grants without replacing other entries', async () => {
   const requests = transport({})
   const api = createResourceAclApi({ ...connection, apiKey: '' }, true)
-  await api.change('viking://resources/project', {
+  await api.change('vibe://resources/project', {
     kind: 'grant',
     principal: 'group:engineering',
     level: 'write',
   })
-  await api.change('viking://resources/project', {
+  await api.change('vibe://resources/project', {
     kind: 'revoke',
     principal: 'user:bob',
   })
-  await api.change('viking://resources/project', {
+  await api.change('vibe://resources/project', {
     kind: 'mode',
     mode: 'restricted',
   })
@@ -86,40 +86,40 @@ it('preserves trusted identity and makes targeted grants without replacing other
   expect(requests[0].headers.get('X-VibeKing-Account')).toBe('acme')
   expect(requests[0].url).toContain('/acl/grant')
   expect(JSON.parse(requests[0].data)).toEqual({
-    uri: 'viking://resources/project',
+    uri: 'vibe://resources/project',
     principal: 'group:engineering',
     level: 'write',
   })
   expect(requests[1].url).toContain('/acl/revoke')
   expect(JSON.parse(requests[2].data)).toEqual({
-    uri: 'viking://resources/project',
+    uri: 'vibe://resources/project',
     acl_mode: 'restricted',
   })
 })
 it('clears a directory ACL through the reset endpoint', async () => {
   const requests = transport({})
   const api = createResourceAclApi(connection, false, true)
-  await api.change('viking://resources/project', { kind: 'reset' })
+  await api.change('vibe://resources/project', { kind: 'reset' })
   expect(requests[0].method).toBe('delete')
   expect(requests[0].url).toContain('/api/v1/acl')
   expect(
     new URL(requests[0].url!, 'http://localhost').searchParams.get('uri'),
-  ).toBe('viking://resources/project')
+  ).toBe('vibe://resources/project')
 })
 it('offers ACL only on concrete shared resources', () => {
   for (const uri of [
-    'viking://resources/a',
-    'viking://resources/a/file.md',
-    'viking://resources/a/',
+    'vibe://resources/a',
+    'vibe://resources/a/file.md',
+    'vibe://resources/a/',
   ])
     expect(isSharedAclTarget(uri)).toBe(true)
   for (const uri of [
-    'viking://resources',
-    'viking://resources/',
-    'viking://user/alice/resources/a',
-    'viking://resources/../user/alice',
-    'viking://resources//a',
-    'viking://',
+    'vibe://resources',
+    'vibe://resources/',
+    'vibe://user/alice/resources/a',
+    'vibe://resources/../user/alice',
+    'vibe://resources//a',
+    'vibe://',
   ])
     expect(isSharedAclTarget(uri)).toBe(false)
 })

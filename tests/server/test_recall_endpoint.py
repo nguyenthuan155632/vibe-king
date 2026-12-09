@@ -97,7 +97,7 @@ async def test_recall_endpoint_assembles_context_and_signals_deprecation(
             return _FakeFindResult(
                 [
                     _memory(
-                        "viking://user/default/memories/events/launch.md",
+                        "vibe://user/default/memories/events/launch.md",
                         0.91,
                         "Launch decision",
                     )
@@ -107,7 +107,7 @@ async def test_recall_endpoint_assembles_context_and_signals_deprecation(
             return _FakeFindResult(
                 [
                     _memory(
-                        "viking://user/default/memories/entities/vibeking.md",
+                        "vibe://user/default/memories/entities/vibeking.md",
                         0.82,
                         "VibeKing project",
                     )
@@ -154,8 +154,8 @@ async def test_recall_excludes_profile_and_duplicate_hits(
 ):
     async def fake_find(**kwargs):
         del kwargs
-        duplicate = _memory("viking://user/default/memories/events/dup.md", 0.8, "same")
-        profile = _memory("viking://user/default/memories/profile.md", 0.99, "profile")
+        duplicate = _memory("vibe://user/default/memories/events/dup.md", 0.8, "same")
+        profile = _memory("vibe://user/default/memories/profile.md", 0.99, "profile")
         return _FakeFindResult([profile, duplicate, duplicate])
 
     async def fake_read(uri, **kwargs):
@@ -171,5 +171,5 @@ async def test_recall_excludes_profile_and_duplicate_hits(
 
     assert response.status_code == 200
     assert [entry["uri"] for entry in response.json()["result"]["entries"]] == [
-        "viking://user/default/memories/events/dup.md"
+        "vibe://user/default/memories/events/dup.md"
     ]

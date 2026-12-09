@@ -10,7 +10,7 @@ before each Prometheus scrape (`/metrics`).
 The registered collectors are intentionally split into two categories:
 - Per-scrape refresh (no TTL): cheap, purely in-process reads (e.g., queue counters).
 - TTL/SWR protected: collectors that may touch slower or less reliable subsystems
-  (e.g., service/model probes, vikingdb state, aggregated model usage).
+  (e.g., service/model probes, vectordb state, aggregated model usage).
 
 If you add a new collector:
 - Prefer low cardinality labels.
@@ -40,13 +40,13 @@ from vibeking.metrics.collectors import (
     ServiceProbeCollector,
     StorageProbeCollector,
     TaskTrackerCollector,
-    VikingDBCollector,
+    VectorDBCollector,
 )
 from vibeking.metrics.datasources.encryption import EncryptionProbeDataSource
 from vibeking.metrics.datasources.model_usage import ModelUsageDataSource
 from vibeking.metrics.datasources.observer_state import (
     ObserverStateDataSource,
-    VikingDBStateDataSource,
+    VectorDBStateDataSource,
 )
 from vibeking.metrics.datasources.probes import (
     AsyncSystemProbeDataSource,
@@ -86,7 +86,7 @@ def create_default_collector_manager(*, app=None, service=None) -> CollectorMana
     manager.register(ObserverStateCollector(data_source=ObserverStateDataSource(service=service)))
     manager.register(RagfsMetricCollector(data_source=RagfsMetricDataSource(service=service)))
     if cluster_vectors:
-        manager.register(VikingDBCollector(data_source=VikingDBStateDataSource(service=service)))
+        manager.register(VectorDBCollector(data_source=VectorDBStateDataSource(service=service)))
     manager.register(
         ModelUsageCollector(
             data_source=ModelUsageDataSource(config_provider=get_vibeking_config, service=service)

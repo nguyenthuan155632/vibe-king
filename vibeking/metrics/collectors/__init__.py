@@ -29,8 +29,8 @@ from .retrieval_backend_probe import RetrievalBackendProbeCollector
 from .service_probe import ServiceProbeCollector
 from .storage_probe import StorageProbeCollector
 from .task_tracker import TaskTrackerCollector
-from .vikingdb import VikingDBCollector
-from .vikingdb_operations import VikingDBOperationCollector
+from .vectordb import VectorDBCollector
+from .vectordb_operations import VectorDBOperationCollector
 from .vlm import VLMCollector
 
 __all__ = [
@@ -49,8 +49,8 @@ __all__ = [
     "QueueDurationCollector",
     "RerankCollector",
     "RagfsMetricCollector",
-    "VikingDBCollector",
-    "VikingDBOperationCollector",
+    "VectorDBCollector",
+    "VectorDBOperationCollector",
     "ObserverHealthCollector",
     "TaskTrackerCollector",
     "ModelUsageCollector",

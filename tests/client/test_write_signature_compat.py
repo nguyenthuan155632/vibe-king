@@ -10,16 +10,16 @@ from vibeking_sdk.client import (
 
 def test_async_http_client_core_methods_allow_positional_options():
     inspect.signature(AsyncHTTPClient.add_resource).bind_partial(
-        object(), "source.md", "viking://resources/", None, True, 60, {}
+        object(), "source.md", "vibe://resources/", None, True, 60, {}
     )
     inspect.signature(AsyncHTTPClient.find).bind_partial(
-        object(), "query", "viking://resources/", 5, {"level": [1]}
+        object(), "query", "vibe://resources/", 5, {"level": [1]}
     )
     inspect.signature(AsyncHTTPClient.search).bind_partial(
-        object(), "query", "session-1", "viking://resources/", 5, {}
+        object(), "query", "session-1", "vibe://resources/", 5, {}
     )
     inspect.signature(AsyncHTTPClient.write).bind_partial(
-        object(), "viking://resources/demo.md", "updated", "append", True, 60, {}
+        object(), "vibe://resources/demo.md", "updated", "append", True, 60, {}
     )
     inspect.signature(AsyncHTTPClient.add_message).bind_partial(
         object(), "session-1", "user", "hello", None, {}
@@ -27,16 +27,16 @@ def test_async_http_client_core_methods_allow_positional_options():
 
 def test_sync_http_client_core_methods_allow_positional_options():
     inspect.signature(SyncHTTPClient.add_resource).bind_partial(
-        object(), "source.md", "viking://resources/", None, True, 60, {}
+        object(), "source.md", "vibe://resources/", None, True, 60, {}
     )
     inspect.signature(SyncHTTPClient.find).bind_partial(
-        object(), "query", "viking://resources/", 5, {"level": [1]}
+        object(), "query", "vibe://resources/", 5, {"level": [1]}
     )
     inspect.signature(SyncHTTPClient.search).bind_partial(
-        object(), "query", "session-1", "viking://resources/", 5, {}
+        object(), "query", "session-1", "vibe://resources/", 5, {}
     )
     inspect.signature(SyncHTTPClient.write).bind_partial(
-        object(), "viking://resources/demo.md", "updated", "append", True, 60, {}
+        object(), "vibe://resources/demo.md", "updated", "append", True, 60, {}
     )
     inspect.signature(SyncHTTPClient.add_message).bind_partial(
         object(), "session-1", "user", "hello", None, {}

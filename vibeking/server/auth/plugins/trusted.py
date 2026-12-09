@@ -255,7 +255,7 @@ class TrustedAuthPlugin(AuthPlugin):
     async def initialize(self, app, service, config) -> None:
         manager = build_api_key_manager(
             root_key=config.root_api_key,
-            viking_fs=service.viking_fs,
+            vibe_fs=service.vibe_fs,
             api_key_hashing_enabled=config.api_key_hashing_enabled,
             service_name=app.state.service_name,
             account_store_provider=config.account_store.provider,

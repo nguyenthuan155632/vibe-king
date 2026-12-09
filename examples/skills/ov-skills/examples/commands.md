@@ -1,6 +1,6 @@
 # Common `ov skills` Command Patterns
 
-`list`, `find`, and `show` take `-p`/`--uri <root>`; `add`, `update`, and `remove` take `-p`/`--parent-auto-create <root>`. The root is `viking://~/skills` (private) or `viking://agent/skills` (shared with the account). Every command accepts the global `-o json` for JSON output.
+`list`, `find`, and `show` take `-p`/`--uri <root>`; `add`, `update`, and `remove` take `-p`/`--parent-auto-create <root>`. The root is `vibe://~/skills` (private) or `vibe://agent/skills` (shared with the account). Every command accepts the global `-o json` for JSON output.
 
 ## Listing Skills
 
@@ -9,7 +9,7 @@
 ov skills list
 
 # List only the skills shared with the account
-ov skills list -p viking://agent/skills
+ov skills list -p vibe://agent/skills
 
 # Cap the number of entries (default 1000)
 ov skills list -n 50
@@ -31,7 +31,7 @@ ov skills find "video generation" --level 0
 ov skills find "API design" -n 5 --threshold 0.3
 
 # Search only your private skills
-ov skills find "API design" -p viking://~/skills
+ov skills find "API design" -p vibe://~/skills
 ```
 
 ## Adding Skills
@@ -46,7 +46,7 @@ ov skills add ./skills/my-skill
 ov skills add ./skills/my-skill --wait
 
 # Share the skill with the account instead of keeping it private
-ov skills add ./skills/my-skill -p viking://agent/skills
+ov skills add ./skills/my-skill -p vibe://agent/skills
 
 # List skills available in a directory without installing
 ov skills add ./skills --list
@@ -124,7 +124,7 @@ ov skills show video-generate --source
 ov skills show video-generate --files --source
 
 # Show the shared copy as JSON
-ov skills show video-generate -p viking://agent/skills --format json
+ov skills show video-generate -p vibe://agent/skills --format json
 ```
 
 ## Updating Skills
@@ -146,7 +146,7 @@ ov skills update --yes
 ov skills update video-generate --wait --yes
 
 # Update the shared copy
-ov skills update video-generate -p viking://agent/skills --yes
+ov skills update video-generate -p vibe://agent/skills --yes
 ```
 
 ### Update Behavior by Source
@@ -166,7 +166,7 @@ ov skills remove video-generate
 ov skills remove video-generate --yes
 
 # Remove the shared copy
-ov skills remove video-generate -p viking://agent/skills --yes
+ov skills remove video-generate -p vibe://agent/skills --yes
 
 # Interactive selection (no name provided; needs a terminal)
 ov skills remove

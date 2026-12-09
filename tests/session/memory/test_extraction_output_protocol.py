@@ -34,7 +34,7 @@ def _preference_schema(*, operation_mode: str = "upsert") -> MemoryTypeSchema:
     return MemoryTypeSchema(
         memory_type="preferences",
         description="User preferences",
-        directory="viking://user/{{ user_space }}/memories/preferences",
+        directory="vibe://user/{{ user_space }}/memories/preferences",
         filename_template="{{ topic }}.md",
         operation_mode=operation_mode,
         fields=[
@@ -61,7 +61,7 @@ def _project_schema() -> MemoryTypeSchema:
     return MemoryTypeSchema(
         memory_type="projects",
         description="Projects",
-        directory="viking://user/{{ user_space }}/memories/projects",
+        directory="vibe://user/{{ user_space }}/memories/projects",
         filename_template="{{ name }}.md",
         fields=[
             MemoryField(
@@ -82,7 +82,7 @@ def _renameable_entity_schema() -> MemoryTypeSchema:
     return MemoryTypeSchema(
         memory_type="entities",
         description="Entities",
-        directory="viking://user/{{ user_space }}/memories/entities",
+        directory="vibe://user/{{ user_space }}/memories/entities",
         filename_template="{{ category }}/{{ name }}.md",
         fields=[
             MemoryField(
@@ -108,7 +108,7 @@ def _profile_schema() -> MemoryTypeSchema:
     return MemoryTypeSchema(
         memory_type="profile",
         description="User profile",
-        directory="viking://user/{{ user_space }}/memories",
+        directory="vibe://user/{{ user_space }}/memories",
         filename_template="profile.md",
         fields=[
             MemoryField(
@@ -190,7 +190,7 @@ def test_json_protocol_preserves_stable_parser_and_empty_contract():
 
 
 def test_python_contract_and_bindings_expose_only_selected_schema_fields():
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     body = 'Use Vim\n  Keep "quotes", tabs\tand 中文; literal \\n.'
     context = _context(
         [_preference_schema()],
@@ -220,7 +220,7 @@ def test_python_contract_and_bindings_expose_only_selected_schema_fields():
 
 
 def test_python_update_preserves_unchanged_mutable_identity_fields():
-    uri = "viking://user/alice/memories/entities/person/阿珍.md"
+    uri = "vibe://user/alice/memories/entities/person/阿珍.md"
     file = MemoryFile(
         uri=uri,
         memory_type="entities",
@@ -376,7 +376,7 @@ async def test_default_python_extract_loop_passes_language_to_field_descriptions
     vlm = SimpleNamespace(
         model="test-model", get_completion_async=AsyncMock(return_value="sdk.commit()")
     )
-    loop = ExtractLoop(vlm=vlm, viking_fs=MagicMock(), context_provider=provider, max_iterations=1)
+    loop = ExtractLoop(vlm=vlm, vibe_fs=MagicMock(), context_provider=provider, max_iterations=1)
     empty = ResolvedOperations(upsert_operations=[], delete_file_contents=[], errors=[])
     loop.resolve_operations = AsyncMock(return_value=(empty, []))
     loop._check_unread_existing_files = AsyncMock(return_value={})
@@ -439,7 +439,7 @@ def test_json_protocol_preserves_tool_result_context_shape():
         context,
         call_id="call-1",
         tool_name="read",
-        params={"uri": "viking://user/alice/memories/preferences/editor.md"},
+        params={"uri": "vibe://user/alice/memories/preferences/editor.md"},
         result=result,
         source="tool call",
     )
@@ -450,7 +450,7 @@ def test_json_protocol_preserves_tool_result_context_shape():
             "content": json.dumps(
                 {
                     "tool_call_name": "read",
-                    "args": {"uri": "viking://user/alice/memories/preferences/editor.md"},
+                    "args": {"uri": "vibe://user/alice/memories/preferences/editor.md"},
                     "result": result,
                 },
                 ensure_ascii=False,
@@ -460,8 +460,8 @@ def test_json_protocol_preserves_tool_result_context_shape():
 
 
 def test_python_protocol_renders_search_result_as_read_tool_comment():
-    uri_a = "viking://user/alice/memories/entities/person/tim.md"
-    uri_b = "viking://user/alice/memories/entities/person/maria.md"
+    uri_a = "vibe://user/alice/memories/entities/person/tim.md"
+    uri_b = "vibe://user/alice/memories/entities/person/maria.md"
     context = _context([_preference_schema()])
     protocol = create_extraction_output_protocol("python")
 
@@ -506,7 +506,7 @@ def test_python_protocol_renders_empty_search_result_as_comment():
 
 
 def test_python_protocol_search_comment_omits_read_tool_when_unavailable():
-    uri = "viking://user/alice/memories/entities/person/tim.md"
+    uri = "vibe://user/alice/memories/entities/person/tim.md"
     # eager_prefetch preloads everything and exposes no tools to the model.
     context = _context([_preference_schema()], available_tools=())
     protocol = create_extraction_output_protocol("python")
@@ -528,7 +528,7 @@ def test_python_protocol_search_comment_omits_read_tool_when_unavailable():
 
 
 def test_python_protocol_renders_read_result_directly_as_existing_binding():
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "Use Vim\nKeep plugins small", 2)],
@@ -588,8 +588,8 @@ def test_python_protocol_renders_read_result_directly_as_existing_binding():
 
 
 def test_python_protocol_converts_prefetch_tool_messages_without_duplicating_read_content():
-    uri = "viking://user/alice/memories/preferences/editor.md"
-    source_uri = "viking://user/alice/memories/trajectories/source.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
+    source_uri = "vibe://user/alice/memories/trajectories/source.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "Use Vim", 2)],
@@ -756,7 +756,7 @@ def _kebab_schema() -> MemoryTypeSchema:
     return MemoryTypeSchema(
         memory_type="project-notes",
         description="Project notes",
-        directory="viking://user/{{ user_space }}/memories/project-notes",
+        directory="vibe://user/{{ user_space }}/memories/project-notes",
         filename_template="{{ project_name }}.md",
         fields=[
             MemoryField(
@@ -810,7 +810,7 @@ sdk.commit()
 
 def test_python_edits_aliased_field_on_existing_object():
     existing = MemoryFile(
-        uri="viking://user/alice/memories/project-notes/atlas.md",
+        uri="vibe://user/alice/memories/project-notes/atlas.md",
         memory_type="project-notes",
         content="",
         extra_fields={
@@ -847,7 +847,7 @@ def _schema_named(memory_type: str, field_names: list[str]) -> MemoryTypeSchema:
     return MemoryTypeSchema(
         memory_type=memory_type,
         description=memory_type,
-        directory=f"viking://user/{{{{ user_space }}}}/memories/{memory_type}",
+        directory=f"vibe://user/{{{{ user_space }}}}/memories/{memory_type}",
         filename_template="{{ name }}.md",
         fields=[
             MemoryField(name=name, field_type=FieldType.STRING, merge_op=MergeOp.PATCH)
@@ -928,7 +928,7 @@ def test_python_rejects_invalid_program_containing_fenced_example(ending, wrappe
 def test_memory_schema_identity_fields_follow_scope_and_uri_template():
     entities = MemoryTypeSchema(
         memory_type="entities",
-        directory="viking://user/{{ user_space }}/memories/entities",
+        directory="vibe://user/{{ user_space }}/memories/entities",
         filename_template="{{ category|lower }}/{{ name|lower }}.md",
         fields=[
             MemoryField(name="category", field_type=FieldType.STRING),
@@ -938,7 +938,7 @@ def test_memory_schema_identity_fields_follow_scope_and_uri_template():
     )
     preferences = MemoryTypeSchema(
         memory_type="preferences",
-        directory="viking://user/{{ user_space }}/memories/preferences",
+        directory="vibe://user/{{ user_space }}/memories/preferences",
         filename_template="{{ user }}/{{ topic }}.md",
         fields=[
             MemoryField(name="user", field_type=FieldType.STRING),
@@ -958,7 +958,7 @@ def test_memory_schema_identity_fields_ignore_jinja_token_collisions():
     # as identity fields. Only `ranges` and `event_name` are real references.
     events = MemoryTypeSchema(
         memory_type="events",
-        directory="viking://user/{{ user_space }}/memories/events",
+        directory="vibe://user/{{ user_space }}/memories/events",
         filename_template="{{ extract_context.get_year(ranges) }}/{{ event_name }}.md",
         fields=[
             MemoryField(name="event_name", field_type=FieldType.STRING),
@@ -1138,7 +1138,7 @@ sdk.commit()
 
 def test_python_create_avoids_existing_page_id_collisions():
     context = _context([_preference_schema()])
-    context.page_id_map.register_new_page_id("viking://existing/100.md", 100)
+    context.page_id_map.register_new_page_id("vibe://existing/100.md", 100)
     protocol = create_extraction_output_protocol("python")
 
     operations, error = protocol.parse(
@@ -1173,7 +1173,7 @@ def test_python_protocol_includes_dynamic_peer_id_field():
 def test_python_existing_binding_exposes_but_does_not_update_dynamic_peer_id():
     schema = _preference_schema()
     memory_file = _existing_preference(
-        "viking://user/alice/peers/bob/memories/preferences/editor.md",
+        "vibe://user/alice/peers/bob/memories/preferences/editor.md",
         "editor",
         "Use Vim",
     )
@@ -1199,7 +1199,7 @@ def test_python_existing_binding_exposes_but_does_not_update_dynamic_peer_id():
 
 
 def test_python_existing_updates_emit_patch_blocks_and_accumulate_sum_delta():
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "Use Vim\nDark theme\nTabs", 10)],
@@ -1237,7 +1237,7 @@ sdk.commit()
 
 
 def test_python_patch_preserves_unescaped_markers_in_blocks():
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "<<<<<<< literal", 0)],
@@ -1259,7 +1259,7 @@ sdk.commit()
 
 
 def test_python_field_edit_chain_emits_blocks_in_order():
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "Use Vim\nDark theme", 0)],
@@ -1341,7 +1341,7 @@ def test_python_builtin_content_edit_accepts_replace_but_keeps_update_guidance(m
         [schema],
         files=[
             MemoryFile(
-                uri=f"viking://user/alice/memories/{memory_type}/one.md",
+                uri=f"vibe://user/alice/memories/{memory_type}/one.md",
                 memory_type=memory_type,
                 content="old text",
                 extra_fields=(
@@ -1375,7 +1375,7 @@ def test_python_builtin_content_edit_accepts_replace_but_keeps_update_guidance(m
 
 
 def test_python_field_update_replaces_whole_field():
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "Use Vim\nDark theme", 0)],
@@ -1400,7 +1400,7 @@ def test_python_field_edit_emits_block_even_when_search_absent():
     # Matching/rejection is now the shared validation path's job (json parity),
     # so parse() succeeds and just emits the block; a bad snippet no longer fails
     # the whole program at compile time.
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "Use Vim", 0)],
@@ -1422,7 +1422,7 @@ sdk.commit()
 
 
 def test_python_unknown_field_is_silently_ignored():
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "Use Vim", 0)],
@@ -1443,7 +1443,7 @@ def test_python_unknown_field_is_silently_ignored():
 
 
 def test_python_unknown_field_does_not_block_sibling_updates():
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "Use Vim", 0)],
@@ -1473,7 +1473,7 @@ sdk.commit()
 def test_python_field_edit_emits_block_regardless_of_uniqueness():
     # Uniqueness enforcement now lives in the shared validation path, so parse()
     # just emits the block; matching (and any non-unique rejection) happens later.
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "Use Vim\nUse Vim", 0)],
@@ -1499,7 +1499,7 @@ def test_python_field_edit_emits_block_regardless_of_uniqueness():
     ],
 )
 def test_python_field_edit_and_drop_are_standalone_statements(operation: str):
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "Use Vim\nDark theme")],
@@ -1515,12 +1515,12 @@ def test_python_field_edit_and_drop_are_standalone_statements(operation: str):
 
 def test_python_delete_replacement_and_links_compile_with_page_id_remapping():
     duplicate = _existing_preference(
-        "viking://user/alice/memories/preferences/duplicate.md",
+        "vibe://user/alice/memories/preferences/duplicate.md",
         "duplicate",
         "duplicate content",
     )
     project = MemoryFile(
-        uri="viking://user/alice/memories/projects/vibeking.md",
+        uri="vibe://user/alice/memories/projects/vibeking.md",
         memory_type="projects",
         content="Memory platform",
         extra_fields={"name": "vibeking"},
@@ -1563,10 +1563,10 @@ sdk.commit()
 
 def test_python_update_after_delete_restores_object_and_delete_after_update_discards_update():
     first = _existing_preference(
-        "viking://user/alice/memories/preferences/first.md", "first", "old one"
+        "vibe://user/alice/memories/preferences/first.md", "first", "old one"
     )
     second = _existing_preference(
-        "viking://user/alice/memories/preferences/second.md", "second", "old two"
+        "vibe://user/alice/memories/preferences/second.md", "second", "old two"
     )
     context = _context([_preference_schema()], files=[first, second])
     protocol = create_extraction_output_protocol("python")
@@ -1666,7 +1666,7 @@ def test_python_rejects_invalid_or_unsafe_programs(program: str, message: str):
 
 def test_python_rejects_delete_for_add_only_schema():
     memory_file = _existing_preference(
-        "viking://user/alice/memories/preferences/editor.md", "editor", "Use Vim"
+        "vibe://user/alice/memories/preferences/editor.md", "editor", "Use Vim"
     )
     context = _context([_preference_schema(operation_mode="add_only")], files=[memory_file])
     protocol = create_extraction_output_protocol("python")
@@ -1680,7 +1680,7 @@ def test_python_rejects_delete_for_add_only_schema():
 
 def test_python_rejects_add_only_delete_when_another_schema_enables_deletes():
     memory_file = _existing_preference(
-        "viking://user/alice/memories/preferences/editor.md", "editor", "Use Vim"
+        "vibe://user/alice/memories/preferences/editor.md", "editor", "Use Vim"
     )
     context = _context(
         [_preference_schema(operation_mode="add_only"), _project_schema()],
@@ -1724,7 +1724,7 @@ def test_python_accepts_trace_style_explanation_around_program():
         [_preference_schema()],
         files=[
             _existing_preference(
-                "viking://user/alice/memories/preferences/editor.md",
+                "vibe://user/alice/memories/preferences/editor.md",
                 "editor",
                 "Use Vim",
             )
@@ -1751,8 +1751,8 @@ The program above applies the requested update.""",
 @pytest.mark.parametrize(
     ("call", "error_fragment"),
     [
-        ("sdk.read('viking://user/alice/memories/preferences/editor.md')", "sdk.read()"),
-        ("read('viking://user/alice/memories/preferences/editor.md')", "function 'read'"),
+        ("sdk.read('vibe://user/alice/memories/preferences/editor.md')", "sdk.read()"),
+        ("read('vibe://user/alice/memories/preferences/editor.md')", "function 'read'"),
         ("sdk.search('editor')", "sdk.search()"),
         ("search('editor')", "function 'search'"),
     ],
@@ -1777,7 +1777,7 @@ def test_python_read_search_errors_keep_native_tools_available_for_retry(
 
 
 def test_python_sdk_read_error_takes_priority_over_reassigning_existing_binding():
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "Use Vim")],
@@ -1793,7 +1793,7 @@ def test_python_sdk_read_error_takes_priority_over_reassigning_existing_binding(
 
 
 def test_python_object_read_error_keeps_native_tools_available_for_retry():
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "Use Vim")],
@@ -1871,7 +1871,7 @@ def test_python_accepts_update_only_program_with_markdown_content():
     # A valid program that only uses obj.update() (no literal "sdk." token) and
     # embeds Markdown bullets in a triple-quoted string must not be mistaken for
     # bare Markdown just because a comment starts with "# " and bullets appear.
-    uri = "viking://user/alice/memories/preferences/editor.md"
+    uri = "vibe://user/alice/memories/preferences/editor.md"
     context = _context(
         [_preference_schema()],
         files=[_existing_preference(uri, "editor", "# Editor\n- Use Vim")],

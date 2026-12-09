@@ -5,7 +5,7 @@
 Provides observability API for monitoring component status.
 Mirrors SDK's client.observer API:
 - /api/v1/observer/queue - Queue status
-- /api/v1/observer/vikingdb - VikingDB status
+- /api/v1/observer/vectordb - VectorDB status
 - /api/v1/observer/models - Models status (VLM, Embedding, Rerank)
 - /api/v1/observer/system - System overall status
 """
@@ -60,16 +60,16 @@ async def observer_queue(
     return Response(status="ok", result=_component_to_dict(component))
 
 
-@router.get("/vikingdb")
-async def observer_vikingdb(
+@router.get("/vectordb")
+async def observer_vectordb(
     ctx: RequestContext = Depends(get_request_context),
     format: Literal["table", "json"] = Query(
         "table", description="Observer status representation format"
     ),
 ):
-    """Get VikingDB status."""
+    """Get VectorDB status."""
     service = get_service()
-    component = await service.debug.observer.account_vikingdb(ctx, format=format)
+    component = await service.debug.observer.account_vectordb(ctx, format=format)
     return Response(status="ok", result=_component_to_dict(component))
 
 

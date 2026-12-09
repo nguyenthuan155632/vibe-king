@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Post-commit image URI rewriting for VibeKing.
 
-Scans markdown files in VikingFS after source commit and rewrites local
-image references to viking:// URIs, driven by the ``.image_mappings.json``
+Scans markdown files in VibeFS after source commit and rewrites local
+image references to vibe:// URIs, driven by the ``.image_mappings.json``
 sidecars that ``_ingest_local_images`` writes at each document root (the
 images themselves are stored next to the markdown file referencing them).
 """
@@ -17,13 +17,13 @@ from urllib.parse import quote, unquote
 
 from vibeking.observability.log_safety import safe_path_for_log, safe_uri_for_log
 from vibeking.server.identity import RequestContext
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking_cli.utils import get_logger
 
 logger = get_logger(__name__)
 
 _IMAGE_PATTERN = re.compile(r"!\[([^\]]*)\]\(((?:[^()]|\([^()]*\))+)\)")
-_REMOTE_PREFIXES = ("http://", "https://", "viking://", "data:", "ftp://")
+_REMOTE_PREFIXES = ("http://", "https://", "vibe://", "data:", "ftp://")
 
 # Sidecar written by MarkdownParser._ingest_local_images at each document root,
 # consumed (and deleted) here. Shared so merge/sync code can recognize it.
@@ -234,7 +234,7 @@ def _protected_ranges(content: str):
 
 
 async def _discover_mappings(
-    viking_fs,
+    vibe_fs,
     root_prefix: str,
     md_uris: list,
     ctx: Optional[RequestContext] = None,
@@ -262,7 +262,7 @@ async def _discover_mappings(
     found: Dict[str, Dict[str, Dict[str, str]]] = {}
     for d in candidates:
         try:
-            content = await viking_fs.read_file(f"{d}/{IMAGE_MAPPINGS_FILENAME}", ctx=ctx)
+            content = await vibe_fs.read_file(f"{d}/{IMAGE_MAPPINGS_FILENAME}", ctx=ctx)
             found[d] = json.loads(content)
         except Exception:
             continue
@@ -274,21 +274,21 @@ async def rewrite_image_uris(
     ctx: Optional[RequestContext] = None,
     lease_ref: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, int]:
-    """Rewrite local image references in markdown files to viking:// URIs.
+    """Rewrite local image references in markdown files to vibe:// URIs.
 
-    After ``persist_temp_tree`` copies content to the final VikingFS location,
+    After ``persist_temp_tree`` copies content to the final VibeFS location,
     this function scans all ``.md`` files under *root_uri* for image references
     recorded in the ``.image_mappings.json`` sidecars written by
     ``_ingest_local_images`` (one per document root, holding
     ``{rel_md_path -> {original_path -> image_filename}}``), and replaces each
-    recorded path with the full viking:// URI of the image stored next to the
+    recorded path with the full vibe:// URI of the image stored next to the
     referencing markdown file. Each sidecar is interpreted in the coordinate
     system of the directory holding it, so both single-file ingest (sidecar at
     the resource root) and directory ingest (sidecar per document subdirectory)
     are covered.
 
     Args:
-        root_uri: The final VikingFS root URI (e.g. ``viking://resources/doc``)
+        root_uri: The final VibeFS root URI (e.g. ``vibe://resources/doc``)
         ctx: Optional request context for permissions
         lease_ref: Optional lease reference held by the caller. When the caller
             already owns a TREE lock over *root_uri*, forwarding it lets the
@@ -297,18 +297,18 @@ async def rewrite_image_uris(
     Returns:
         Dict with ``files_processed`` and ``references_rewritten`` counts.
     """
-    viking_fs = get_viking_fs()
+    vibe_fs = get_vibe_fs()
 
     root_prefix = root_uri.rstrip("/")
 
     # Find all .md files recursively
-    glob_result = await viking_fs.glob("**/*.md", uri=root_uri, ctx=ctx)
+    glob_result = await vibe_fs.glob("**/*.md", uri=root_uri, ctx=ctx)
     md_uris = glob_result.get("matches", [])
 
     if not md_uris:
         return {"files_processed": 0, "references_rewritten": 0}
 
-    mappings_by_dir = await _discover_mappings(viking_fs, root_prefix, md_uris, ctx)
+    mappings_by_dir = await _discover_mappings(vibe_fs, root_prefix, md_uris, ctx)
 
     files_processed = 0
     references_rewritten = 0
@@ -333,7 +333,7 @@ async def rewrite_image_uris(
         # Build the set of available images that sit beside this markdown file
         available_images: Set[str] = set()
         try:
-            entries = await viking_fs.ls(md_dir, ctx=ctx)
+            entries = await vibe_fs.ls(md_dir, ctx=ctx)
             available_images = {
                 e["name"] for e in entries if not e.get("isDir") and not e["name"].startswith(".")
             }
@@ -341,7 +341,7 @@ async def rewrite_image_uris(
             logger.debug("Image directory listing failed path=%s", safe_uri_for_log(md_dir))
 
         try:
-            content = await viking_fs.read_file(md_uri, ctx=ctx)
+            content = await vibe_fs.read_file(md_uri, ctx=ctx)
         except Exception:
             failed_files += 1
             logger.debug("Markdown read failed; skipping target=%s", safe_uri_for_log(md_uri))
@@ -353,7 +353,7 @@ async def rewrite_image_uris(
 
         if rewrite_count > 0:
             try:
-                await viking_fs.write_file(
+                await vibe_fs.write_file(
                     md_uri,
                     new_content,
                     ctx=ctx,
@@ -373,7 +373,7 @@ async def rewrite_image_uris(
     # Clean up mapping sidecars — no longer needed after rewrite
     for map_dir in mappings_by_dir:
         try:
-            await viking_fs.rm(
+            await vibe_fs.rm(
                 f"{map_dir}/{IMAGE_MAPPINGS_FILENAME}",
                 ctx=ctx,
                 lease_ref=lease_ref,
@@ -416,7 +416,7 @@ def _rewrite_content(
     mappings = path_to_image_name or {}
 
     def _mapped_uri(path: str) -> Optional[str]:
-        """viking:// URI for *path* if the mapping covers it, else None."""
+        """vibe:// URI for *path* if the mapping covers it, else None."""
         image_name = mappings.get(path)
         if image_name and image_name in available_images:
             return f"{image_dir}/{quote(image_name, safe='')}"

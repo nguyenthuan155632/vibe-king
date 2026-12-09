@@ -12,7 +12,7 @@ from vibeking.core.namespace_policy import (
 )
 from vibeking.server.identity import RequestContext, Role
 from vibeking.service.task_tracker_concurrency import run_to_completion
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking.system_assets import BUILTIN_SEMANTIC_TEMPLATES_DIR
 from vibeking.system_assets.sync import SYSTEM_ASSET_MANIFEST_PATH, SystemAssetSynchronizer
 from vibeking_cli.session.user_id import UserIdentifier
@@ -23,7 +23,7 @@ class _FakeAGFS:
     def __init__(self, files=None):
         self.directories = set()
         self.files = {
-            "/local/acme/" + uri.removeprefix("viking://"): content
+            "/local/acme/" + uri.removeprefix("vibe://"): content
             for uri, content in (files or {}).items()
         }
         self.writes = []
@@ -87,7 +87,7 @@ async def test_system_asset_sync_converges_managed_roots_without_touching_custom
     reference_target = f"{SYSTEM_EXAMPLE_SKILLS_ROOT}/demo/references/guide.bin"
     memory_target = f"{SYSTEM_MEMORY_BUILTIN_ROOT}/profile.yaml"
     semantic_targets = {
-        f"viking://system/semantic/templates/builtin/{name}": content
+        f"vibe://system/semantic/templates/builtin/{name}": content
         for name, content in semantic_assets.items()
     }
     stale_target = f"{SYSTEM_EXAMPLE_SKILLS_ROOT}/retired/SKILL.md"
@@ -100,13 +100,13 @@ async def test_system_asset_sync_converges_managed_roots_without_touching_custom
             custom_target: b"custom",
         }
     )
-    viking_fs = VikingFS(agfs=agfs)
-    synchronizer = SystemAssetSynchronizer(viking_fs=viking_fs, assets_dir=tmp_path)
+    vibe_fs = VibeFS(agfs=agfs)
+    synchronizer = SystemAssetSynchronizer(vibe_fs=vibe_fs, assets_dir=tmp_path)
     ctx = RequestContext(
         user=UserIdentifier("acme", "admin"), role=Role(Role.ADMIN), actor_peer_id="peer"
     )
     paths = {
-        uri: viking_fs._uri_to_path(uri, ctx=ctx)
+        uri: vibe_fs._uri_to_path(uri, ctx=ctx)
         for uri in (
             compile_target,
             reference_target,
@@ -120,9 +120,9 @@ async def test_system_asset_sync_converges_managed_roots_without_touching_custom
     assert await synchronizer.sync(ctx, lease_ref={"lease_ref": "account-init"}) == 4
     assert agfs.sync_locks == 0
     assert all(
-        viking_fs._uri_to_path(uri, ctx=ctx) in agfs.directories for uri in SYSTEM_FIXED_DIRECTORIES
+        vibe_fs._uri_to_path(uri, ctx=ctx) in agfs.directories for uri in SYSTEM_FIXED_DIRECTORIES
     )
-    assert viking_fs._uri_to_path(SYSTEM_COMPILE_GLOBAL_ROOT, ctx=ctx) not in agfs.directories
+    assert vibe_fs._uri_to_path(SYSTEM_COMPILE_GLOBAL_ROOT, ctx=ctx) not in agfs.directories
     assert sorted(agfs.writes) == sorted(
         paths[uri] for uri in (reference_target, memory_target, *semantic_targets)
     )
@@ -141,7 +141,7 @@ async def test_system_asset_sync_converges_managed_roots_without_touching_custom
     previous_digest = synchronizer.manifest_digest
     compile_source.write_bytes(b"updated skill")
     write_system_assets_manifest(tmp_path)
-    updated = SystemAssetSynchronizer(viking_fs=viking_fs, assets_dir=tmp_path)
+    updated = SystemAssetSynchronizer(vibe_fs=vibe_fs, assets_dir=tmp_path)
     assert updated.manifest_digest != previous_digest
     assert await updated.sync(ctx) == 1
     assert agfs.files[paths[compile_target]] == b"updated skill"
@@ -158,18 +158,18 @@ def concurrent_asset_sync(tmp_path):
     for index in range(9):
         (source / f"{index}.md").write_bytes(b"packaged")
     agfs = _FakeAGFS({f"{SYSTEM_EXAMPLE_SKILLS_ROOT}/demo/0.md": b"packaged"})
-    viking_fs = VikingFS(agfs=agfs)
-    synchronizer = SystemAssetSynchronizer(viking_fs=viking_fs, assets_dir=tmp_path)
+    vibe_fs = VibeFS(agfs=agfs)
+    synchronizer = SystemAssetSynchronizer(vibe_fs=vibe_fs, assets_dir=tmp_path)
     ctx = RequestContext(user=UserIdentifier("acme", "admin"), role=Role(Role.ADMIN))
-    return agfs, viking_fs, synchronizer, ctx
+    return agfs, vibe_fs, synchronizer, ctx
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("stage", ["check", "write"])
 async def test_system_asset_sync_bounds_each_io_stage(concurrent_asset_sync, monkeypatch, stage):
-    agfs, viking_fs, synchronizer, ctx = concurrent_asset_sync
+    agfs, vibe_fs, synchronizer, ctx = concurrent_asset_sync
     target, method = (
-        (viking_fs, "read_file_bytes") if stage == "check" else (viking_fs._async_agfs, "write")
+        (vibe_fs, "read_file_bytes") if stage == "check" else (vibe_fs._async_agfs, "write")
     )
     original = getattr(target, method)
     started, release = asyncio.Event(), asyncio.Event()
@@ -210,9 +210,9 @@ async def test_system_asset_sync_bounds_each_io_stage(concurrent_asset_sync, mon
 async def test_system_asset_sync_settles_io_before_unlock(
     concurrent_asset_sync, monkeypatch, stage, cancel
 ):
-    agfs, viking_fs, synchronizer, ctx = concurrent_asset_sync
+    agfs, vibe_fs, synchronizer, ctx = concurrent_asset_sync
     target, method = (
-        (viking_fs, "read_file_bytes") if stage == "check" else (viking_fs._async_agfs, "write")
+        (vibe_fs, "read_file_bytes") if stage == "check" else (vibe_fs._async_agfs, "write")
     )
     original = getattr(target, method)
     started, release, fail = asyncio.Event(), asyncio.Event(), asyncio.Event()
@@ -269,7 +269,7 @@ async def test_system_asset_sync_settles_io_before_unlock(
 async def test_system_asset_sync_rejects_missing_packaged_root(tmp_path):
     (tmp_path / "compile/example-skills").mkdir(parents=True)
     agfs = _FakeAGFS()
-    synchronizer = SystemAssetSynchronizer(viking_fs=VikingFS(agfs=agfs), assets_dir=tmp_path)
+    synchronizer = SystemAssetSynchronizer(vibe_fs=VibeFS(agfs=agfs), assets_dir=tmp_path)
     with pytest.raises(FileNotFoundError, match="memory/memory_templates/builtin"):
         await synchronizer.sync(
             RequestContext(user=UserIdentifier("acme", "admin"), role=Role(Role.ADMIN))

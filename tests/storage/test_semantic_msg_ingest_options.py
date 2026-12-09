@@ -10,10 +10,10 @@ from vibeking.utils.ingest_options import IngestOptions
 
 def test_semantic_msg_serializes_ingest_options():
     update = AclUpdate(
-        uri="viking://resources/demo", acl=AclSpec(acl_mode="restricted", entries=[])
+        uri="vibe://resources/demo", acl=AclSpec(acl_mode="restricted", entries=[])
     )
     msg = SemanticMsg(
-        uri="viking://resources/demo",
+        uri="vibe://resources/demo",
         context_type="resource",
         ingest_options=IngestOptions(
             search_tags=["team=search"], search_tag_mode="append", acl_update=update
@@ -47,7 +47,7 @@ def test_semantic_msg_serializes_ingest_options():
 def test_semantic_msg_reads_legacy_search_tag_fields():
     msg = SemanticMsg.from_dict(
         {
-            "uri": "viking://resources/demo",
+            "uri": "vibe://resources/demo",
             "context_type": "resource",
             "account_id": "default",
             "search_tags": ["team=search"],
@@ -67,7 +67,7 @@ def test_semantic_msg_reads_legacy_search_tag_fields():
 
 def test_semantic_msg_round_trips_deferred_aggregation_flag():
     msg = SemanticMsg(
-        uri="viking://resources/wide",
+        uri="vibe://resources/wide",
         context_type="resource",
         aggregate_directory=False,
     )
@@ -77,7 +77,7 @@ def test_semantic_msg_round_trips_deferred_aggregation_flag():
 
 def test_semantic_msg_round_trips_hierarchical_aggregation_policy():
     msg = SemanticMsg(
-        uri="viking://user/alice/memories",
+        uri="vibe://user/alice/memories",
         context_type="memory",
         propagate_to_parent=False,
     )
@@ -90,16 +90,16 @@ def test_semantic_msg_round_trips_hierarchical_aggregation_policy():
 def test_semantic_msg_rejects_invalid_file_vector_action():
     with pytest.raises(ValueError, match="unsupported file vector action"):
         SemanticMsg(
-            uri="viking://resources/x",
+            uri="vibe://resources/x",
             context_type="resource",
-            file_vector_actions={"viking://resources/x/a.md": "delete"},
+            file_vector_actions={"vibe://resources/x/a.md": "delete"},
         )
 
 
 def test_semantic_msg_roundtrip_preserves_pending_artifact_work():
-    file_uri = "viking://resources/x/a.py"
+    file_uri = "vibe://resources/x/a.py"
     msg = SemanticMsg(
-        uri="viking://resources/x",
+        uri="vibe://resources/x",
         context_type="resource",
         artifact_ref={
             "backend": "local",
@@ -128,10 +128,10 @@ def test_semantic_msg_roundtrip_preserves_pending_artifact_work():
 
 def test_clear_ingest_options_survive_semantic_message_round_trip():
     update = AclUpdate(
-        uri="viking://resources/demo", acl=AclSpec(acl_mode="restricted", entries=[])
+        uri="vibe://resources/demo", acl=AclSpec(acl_mode="restricted", entries=[])
     )
     msg = SemanticMsg(
-        uri="viking://resources/demo",
+        uri="vibe://resources/demo",
         context_type="resource",
         ingest_options=IngestOptions(search_tag_mode="clear", acl_update=update),
     )
@@ -153,7 +153,7 @@ def test_clear_ingest_options_survive_semantic_message_round_trip():
 
 
 def test_semantic_msg_round_trips_per_file_ingest_options():
-    uri = "viking://resources/demo/a.md"
+    uri = "vibe://resources/demo/a.md"
     update = AclUpdate(
         uri=uri,
         acl=AclSpec(
@@ -162,7 +162,7 @@ def test_semantic_msg_round_trips_per_file_ingest_options():
         ),
     )
     msg = SemanticMsg(
-        uri="viking://resources/demo",
+        uri="vibe://resources/demo",
         context_type="resource",
         file_ingest_options={
             uri: IngestOptions(

@@ -398,7 +398,7 @@ fn is_admin_subcommand(token: &str) -> bool {
 fn is_observer_subcommand(token: &str) -> bool {
     matches!(
         token,
-        "queue" | "vikingdb" | "models" | "transaction" | "retrieval" | "filesystem" | "system"
+        "queue" | "vectordb" | "models" | "transaction" | "retrieval" | "filesystem" | "system"
     )
 }
 

@@ -11,7 +11,7 @@ import pytest
 from vibeking.pyagfs.exceptions import AGFSNotFoundError, AGFSTimeoutError
 from vibeking.session import Session
 
-SESSION_URI = "viking://user/acc1/sessions/archive-probe-test"
+SESSION_URI = "vibe://user/acc1/sessions/archive-probe-test"
 
 
 def _session(*, listing=None, listing_error=None, marker_error=None):
@@ -21,7 +21,7 @@ def _session(*, listing=None, listing_error=None, marker_error=None):
         read_file=AsyncMock(return_value=""),
     )
     return Session(
-        viking_fs=cast(Any, fs), session_uri=SESSION_URI, session_id="archive-probe-test"
+        vibe_fs=cast(Any, fs), session_uri=SESSION_URI, session_id="archive-probe-test"
     )
 
 

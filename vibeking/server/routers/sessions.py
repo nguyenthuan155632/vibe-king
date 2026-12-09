@@ -9,7 +9,7 @@ from pydantic import BaseModel, BeforeValidator, Field, StrictBool, field_valida
 
 from vibeking.core.path_variables import resolve_path_variables
 from vibeking.core.peer_id import normalize_peer_id
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.message.part import Part, TextPart, part_from_dict
 from vibeking.server.auth import get_session_request_context
 from vibeking.server.dependencies import get_service
@@ -20,7 +20,7 @@ from vibeking.server.telemetry import run_operation
 from vibeking.session import history
 from vibeking.session.auto_commit_policy import validate_idle_timeout_input
 from vibeking.telemetry import TelemetryRequest
-from vibeking.utils.image_search import is_viking_uri
+from vibeking.utils.image_search import is_vibe_uri
 from vibeking_cli.utils import get_logger
 
 router = APIRouter(prefix="/api/v1/sessions", tags=["sessions"])
@@ -243,20 +243,20 @@ def _part_request_to_part(raw_part: Dict[str, Any], ctx: RequestContext) -> Part
 
     part_copy = dict(raw_part)
     if part_copy.get("type") == "context" and part_copy.get("uri"):
-        part_copy["uri"] = validate_request_viking_uri(
+        part_copy["uri"] = validate_request_vibe_uri(
             resolve_path_variables(part_copy["uri"]), ctx
         )
     if part_copy.get("type") == "tool":
         if part_copy.get("tool_uri"):
-            part_copy["tool_uri"] = validate_request_viking_uri(
+            part_copy["tool_uri"] = validate_request_vibe_uri(
                 resolve_path_variables(part_copy["tool_uri"]), ctx, field_name="tool_uri"
             )
         if part_copy.get("skill_uri"):
-            part_copy["skill_uri"] = validate_request_viking_uri(
+            part_copy["skill_uri"] = validate_request_vibe_uri(
                 resolve_path_variables(part_copy["skill_uri"]), ctx, field_name="skill_uri"
             )
         if part_copy.get("tool_output_storage_uri"):
-            part_copy["tool_output_storage_uri"] = validate_request_viking_uri(
+            part_copy["tool_output_storage_uri"] = validate_request_vibe_uri(
                 resolve_path_variables(part_copy["tool_output_storage_uri"]),
                 ctx,
                 field_name="tool_output_storage_uri",
@@ -266,8 +266,8 @@ def _part_request_to_part(raw_part: Dict[str, Any], ctx: RequestContext) -> Part
         if isinstance(image_url, dict) and "url" in image_url:
             image_url = dict(image_url)
             resolved_url = resolve_path_variables(image_url["url"])
-            if is_viking_uri(resolved_url):
-                resolved_url = validate_request_viking_uri(
+            if is_vibe_uri(resolved_url):
+                resolved_url = validate_request_vibe_uri(
                     resolved_url, ctx, field_name="image_url"
                 )
             image_url["url"] = resolved_url
@@ -275,8 +275,8 @@ def _part_request_to_part(raw_part: Dict[str, Any], ctx: RequestContext) -> Part
         elif isinstance(image_url, str):
             resolved_url = resolve_path_variables(image_url)
             part_copy["image_url"] = (
-                validate_request_viking_uri(resolved_url, ctx, field_name="image_url")
-                if is_viking_uri(resolved_url)
+                validate_request_vibe_uri(resolved_url, ctx, field_name="image_url")
+                if is_vibe_uri(resolved_url)
                 else resolved_url
             )
     try:
@@ -841,7 +841,7 @@ async def add_message(
     2. Parts mode: provide `parts` array for full Part support
        Example: {"role": "assistant", "parts": [
            {"type": "text", "text": "Here's the answer"},
-           {"type": "context", "uri": "viking://resources/doc.md", "abstract": "..."}
+           {"type": "context", "uri": "vibe://resources/doc.md", "abstract": "..."}
        ]}
 
     If both `content` and `parts` are provided, `parts` takes precedence.

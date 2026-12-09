@@ -23,7 +23,7 @@ const api = vi.hoisted(() => ({
   fetchFsStat: vi.fn(),
 }))
 vi.mock('#/features/workbench/compile/lib/api', () => ({
-  BUILTIN_SKILLS_ROOT: 'viking://system/compile/example-skills',
+  BUILTIN_SKILLS_ROOT: 'vibe://system/compile/example-skills',
   fetchCompileSkills: api.fetchCompileSkills,
 }))
 vi.mock('#/features/workbench/resources/lib/api', () => ({
@@ -68,8 +68,8 @@ it('opens file materials in preview and directory materials in the explorer', as
   }))
   const page = mount(
     <>
-      <ContextLink uri="viking://resources/folder/report.md" resolveFile />
-      <ContextLink uri="viking://resources/folder" resolveFile />
+      <ContextLink uri="vibe://resources/folder/report.md" resolveFile />
+      <ContextLink uri="vibe://resources/folder" resolveFile />
     </>,
   )
   await waitFor(() => {
@@ -79,26 +79,26 @@ it('opens file materials in preview and directory materials in the explorer', as
     )
     expect(link.pathname).toBe('/filesystem')
     expect(link.searchParams.get('file')).toBe(
-      'viking://resources/folder/report.md',
+      'vibe://resources/folder/report.md',
     )
   })
   const directory = new URL(
     page.getByRole('link', { name: 'folder' }).getAttribute('href')!,
     'http://localhost',
   )
-  expect(directory.searchParams.get('uri')).toBe('viking://resources/folder')
+  expect(directory.searchParams.get('uri')).toBe('vibe://resources/folder')
   expect(directory.searchParams.has('file')).toBe(false)
 })
 
 function SkillLink() {
   const name = useCompileSkillName()
-  const uri = 'viking://agent/skills/digest/'
+  const uri = 'vibe://agent/skills/digest/'
   return <ContextLink uri={uri}>{name(uri)}</ContextLink>
 }
 
 it('uses the skill display name and keeps its original URI for navigation', async () => {
   api.fetchCompileSkills.mockResolvedValue([
-    { uri: 'viking://agent/skills/digest', name: 'Discussion digest' },
+    { uri: 'vibe://agent/skills/digest', name: 'Discussion digest' },
   ])
   const page = mount(<SkillLink />)
   const link = await page.findByRole('link', { name: 'Discussion digest' })
@@ -106,7 +106,7 @@ it('uses the skill display name and keeps its original URI for navigation', asyn
     new URL(link.getAttribute('href')!, 'http://localhost').searchParams.get(
       'uri',
     ),
-  ).toBe('viking://agent/skills/digest/')
+  ).toBe('vibe://agent/skills/digest/')
 })
 
 it('keeps a readable, usable link when skill metadata is unavailable', async () => {
@@ -122,7 +122,7 @@ it('withholds navigation until file metadata resolves', async () => {
       resolve = done
     }),
   )
-  const uri = 'viking://resources/folder/report.md'
+  const uri = 'vibe://resources/folder/report.md'
   const page = mount(<ContextLink uri={uri} resolveFile />)
   expect(page.queryByRole('link')).toBeNull()
   expect(
@@ -133,7 +133,7 @@ it('withholds navigation until file metadata resolves', async () => {
   await act(async () => resolve({ isDir: false }))
   const link = await page.findByRole('link', { name: 'report.md' })
   const target = new URL(link.getAttribute('href')!, 'http://localhost')
-  expect(target.searchParams.get('uri')).toBe('viking://resources/folder/')
+  expect(target.searchParams.get('uri')).toBe('vibe://resources/folder/')
   expect(target.searchParams.get('file')).toBe(uri)
 })
 
@@ -147,7 +147,7 @@ it('offers retry after metadata failure without exposing a directory link', asyn
           resolve = done
         }),
     )
-  const uri = 'viking://resources/folder/report.md'
+  const uri = 'vibe://resources/folder/report.md'
   const page = mount(<ContextLink uri={uri} resolveFile />)
   const retry = await page.findByRole('button', { name: `retry: ${uri}` })
   expect(page.queryByRole('link')).toBeNull()
@@ -166,7 +166,7 @@ it('offers retry after metadata failure without exposing a directory link', asyn
 })
 
 it('keeps known directory links immediately available without requesting metadata', () => {
-  const page = mount(<ContextLink uri="viking://resources/output" />)
+  const page = mount(<ContextLink uri="vibe://resources/output" />)
   expect(page.getByRole('link', { name: 'output' })).toBeTruthy()
   expect(api.fetchFsStat).not.toHaveBeenCalled()
 })

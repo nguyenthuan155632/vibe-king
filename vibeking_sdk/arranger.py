@@ -16,7 +16,7 @@ from enum import Enum
 from typing import Any, Dict, Iterable, Mapping, Optional, Sequence, Tuple, Union
 
 from ._utils import run_async
-from .client import AsyncHTTPClient, SyncHTTPClient, VikingURI
+from .client import AsyncHTTPClient, SyncHTTPClient, VibeURI
 from .errors import FailedPreconditionError, NotFoundError
 from .options import MCPToolMount
 
@@ -27,7 +27,7 @@ _RESERVED_TAG_KEYS = frozenset({_OWNER_TAG_KEY, _KIND_TAG_KEY, _SPEC_TAG_KEY})
 _OWNER_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 _USER_ID_RE = re.compile(r"^[a-zA-Z0-9_.@-]+$")
 _TOOL_URI_RE = re.compile(
-    r"^viking://(?:agent|user/[^/]+)/tools/(?P<server>[^/]+)/(?P<tool>[^/]+)\.json$"
+    r"^vibe://(?:agent|user/[^/]+)/tools/(?P<server>[^/]+)/(?P<tool>[^/]+)\.json$"
 )
 
 
@@ -143,9 +143,9 @@ class ContextApplyResult:
 
 
 def _is_context_resource_root(uri: str) -> bool:
-    if not uri.startswith("viking://"):
+    if not uri.startswith("vibe://"):
         return False
-    parts = uri[len("viking://") :].split("/")
+    parts = uri[len("vibe://") :].split("/")
     if any(part in {"", ".", ".."} for part in parts):
         return False
     if parts[:1] == ["resources"]:
@@ -163,7 +163,7 @@ class _ContextArrangerBase:
         self,
         client: Union[AsyncHTTPClient, SyncHTTPClient],
         name: str,
-        root_uri: str = "viking://resources",
+        root_uri: str = "vibe://resources",
         *,
         max_managed_resources: int = 10_000,
     ):
@@ -180,11 +180,11 @@ class _ContextArrangerBase:
             client._async_client if isinstance(client, SyncHTTPClient) else client
         )
         self.name = normalized_name
-        self.root_uri = VikingURI.normalize(root_uri).rstrip("/")
+        self.root_uri = VibeURI.normalize(root_uri).rstrip("/")
         if not _is_context_resource_root(self.root_uri):
             raise ValueError(
-                "Context project root_uri must be within viking://resources or "
-                "viking://user/<user_id>/resources"
+                "Context project root_uri must be within vibe://resources or "
+                "vibe://user/<user_id>/resources"
             )
         self.max_managed_resources = max_managed_resources
         self._resources: Dict[str, LiveContext] = {}
@@ -209,13 +209,13 @@ class _ContextArrangerBase:
         tags: Sequence[str] = (),
     ) -> "_ContextArrangerBase":
         uri = self._resolve_uri(path)
-        normalized_tool_uri = VikingURI.normalize(tool_uri)
+        normalized_tool_uri = VibeURI.normalize(tool_uri)
         if not uri.endswith(".md"):
             raise ValueError("Live context path must end with .md")
         if not _TOOL_URI_RE.fullmatch(normalized_tool_uri):
             raise ValueError(
-                "tool_uri must match viking://agent/tools/<server>/<tool>.json "
-                "or viking://user/<user_id>/tools/<server>/<tool>.json"
+                "tool_uri must match vibe://agent/tools/<server>/<tool>.json "
+                "or vibe://user/<user_id>/tools/<server>/<tool>.json"
             )
         if not title.strip():
             raise ValueError("Live context title must not be empty")
@@ -242,8 +242,8 @@ class _ContextArrangerBase:
         value = path.strip()
         if not value:
             raise ValueError("Context resource path must not be empty")
-        if value.startswith("viking://"):
-            uri = VikingURI.normalize(value).rstrip("/")
+        if value.startswith("vibe://"):
+            uri = VibeURI.normalize(value).rstrip("/")
         else:
             parts = value.strip("/").split("/")
             if any(part in {"", ".", ".."} for part in parts):
@@ -276,7 +276,7 @@ class _ContextArrangerBase:
                 continue
             uri = entry.get("uri")
             if isinstance(uri, str):
-                result[VikingURI.normalize(uri)] = entry
+                result[VibeURI.normalize(uri)] = entry
         return result
 
     async def _exists(self, uri: str) -> bool:
@@ -312,10 +312,10 @@ class _ContextArrangerBase:
         for mount in mounts:
             if not isinstance(mount, dict):
                 continue
-            if VikingURI.normalize(str(mount.get("node_uri", ""))) != resource.uri:
+            if VibeURI.normalize(str(mount.get("node_uri", ""))) != resource.uri:
                 continue
             return (
-                VikingURI.normalize(str(mount.get("tool_uri", ""))) == resource.tool_uri
+                VibeURI.normalize(str(mount.get("tool_uri", ""))) == resource.tool_uri
                 and mount.get("arguments", {}) == resource.arguments
             )
         return False

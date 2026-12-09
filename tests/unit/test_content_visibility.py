@@ -5,7 +5,7 @@ import pytest
 
 from vibeking.session.memory.utils.content_visibility import visible_content
 
-MEMORY_URI = "viking://user/default/memories/notes/private.md"
+MEMORY_URI = "vibe://user/default/memories/notes/private.md"
 
 
 @pytest.mark.parametrize(
@@ -39,7 +39,7 @@ def test_visible_content_preserves_non_reserved_or_non_trailing_comments(raw_con
 def test_visible_content_preserves_reserved_comment_outside_memory_namespace():
     raw_content = 'visible <!-- MEMORY_FIELDS {"example":true} -->'
 
-    assert visible_content(raw_content, uri="viking://resources/example.md") == raw_content
+    assert visible_content(raw_content, uri="vibe://resources/example.md") == raw_content
 
 
 def test_visible_content_strips_repeated_memory_fields_trailers():

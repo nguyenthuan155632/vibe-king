@@ -44,14 +44,14 @@ def _build_split_operations(delete_replacements=None):
     (event -> source); both neighbors mirror those records in their own
     frontmatter, exactly like the reporter's snapshot evidence.
     """
-    source_uri = "viking://user/u/memories/preferences/Evan/hobby_preferences.md"
+    source_uri = "vibe://user/u/memories/preferences/Evan/hobby_preferences.md"
     new_uris = [
-        "viking://user/u/memories/preferences/Evan/hobby_part_1.md",
-        "viking://user/u/memories/preferences/Evan/hobby_part_2.md",
-        "viking://user/u/memories/preferences/Evan/hobby_part_3.md",
+        "vibe://user/u/memories/preferences/Evan/hobby_part_1.md",
+        "vibe://user/u/memories/preferences/Evan/hobby_part_2.md",
+        "vibe://user/u/memories/preferences/Evan/hobby_part_3.md",
     ]
-    profile_uri = "viking://user/u/memories/profile.md"
-    event_uri = "viking://user/u/memories/events/2026/01/02/audit.md"
+    profile_uri = "vibe://user/u/memories/profile.md"
+    event_uri = "vibe://user/u/memories/events/2026/01/02/audit.md"
 
     source_file = MemoryFile(
         uri=source_uri,
@@ -85,16 +85,16 @@ def _build_split_operations(delete_replacements=None):
     for uri, file_content in zip(new_uris, new_files, strict=False):
         files[uri] = MemoryFileUtils.write(file_content)
 
-    mock_viking_fs = MagicMock()
-    mock_viking_fs.read_file = AsyncMock(side_effect=lambda uri, ctx=None: files[uri])
+    mock_vibe_fs = MagicMock()
+    mock_vibe_fs.read_file = AsyncMock(side_effect=lambda uri, ctx=None: files[uri])
 
     async def write_file(uri, content, ctx=None, **kwargs):
         files[uri] = content
 
-    mock_viking_fs.write_file = AsyncMock(side_effect=write_file)
+    mock_vibe_fs.write_file = AsyncMock(side_effect=write_file)
 
     updater = MemoryUpdater(registry=MagicMock())
-    updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+    updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
     updater._apply_upsert = AsyncMock(return_value=None)
     updater._apply_delete = AsyncMock()
     updater._vectorize_memories = AsyncMock()
@@ -174,10 +174,10 @@ def _build_replacement_operations(delete_replacements, deleted_uris_with_links=N
     deleted files carry those relations (the chained case keeps them only on
     the chain head, since the intermediate file holds nothing new).
     """
-    source_uri = "viking://user/u/memories/preferences/Evan/hobby_preferences.md"
-    final_uri = "viking://user/u/memories/preferences/Evan/hobby_final.md"
-    profile_uri = "viking://user/u/memories/profile.md"
-    event_uri = "viking://user/u/memories/events/2026/01/02/audit.md"
+    source_uri = "vibe://user/u/memories/preferences/Evan/hobby_preferences.md"
+    final_uri = "vibe://user/u/memories/preferences/Evan/hobby_final.md"
+    profile_uri = "vibe://user/u/memories/profile.md"
+    event_uri = "vibe://user/u/memories/events/2026/01/02/audit.md"
 
     deleted_uris = [source_uri, *delete_replacements]
     deleted_uris = [uri for uri in dict.fromkeys(deleted_uris) if uri != final_uri]
@@ -220,16 +220,16 @@ def _build_replacement_operations(delete_replacements, deleted_uris_with_links=N
         deleted_files.append(deleted_file)
         files[uri] = MemoryFileUtils.write(deleted_file)
 
-    mock_viking_fs = MagicMock()
-    mock_viking_fs.read_file = AsyncMock(side_effect=lambda uri, ctx=None: files[uri])
+    mock_vibe_fs = MagicMock()
+    mock_vibe_fs.read_file = AsyncMock(side_effect=lambda uri, ctx=None: files[uri])
 
     async def write_file(uri, content, ctx=None, **kwargs):
         files[uri] = content
 
-    mock_viking_fs.write_file = AsyncMock(side_effect=write_file)
+    mock_vibe_fs.write_file = AsyncMock(side_effect=write_file)
 
     updater = MemoryUpdater(registry=MagicMock())
-    updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+    updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
     updater._apply_upsert = AsyncMock(return_value=None)
     updater._apply_delete = AsyncMock()
     updater._vectorize_memories = AsyncMock()
@@ -264,7 +264,7 @@ async def test_direct_replacement_inherits_links_on_terminal_target():
         event_uri,
     ) = _build_replacement_operations(
         {
-            "viking://user/u/memories/preferences/Evan/hobby_preferences.md": "viking://user/u/memories/preferences/Evan/hobby_final.md"
+            "vibe://user/u/memories/preferences/Evan/hobby_preferences.md": "vibe://user/u/memories/preferences/Evan/hobby_final.md"
         }
     )
 
@@ -292,8 +292,8 @@ async def test_chained_replacement_inherits_links_on_terminal_target():
     terminal resolution F, not the immediate target M: M is itself deleted, so
     grouping under it silently drops S's forward link and backlink (review
     regression on 2026-10-12)."""
-    source_uri = "viking://user/u/memories/preferences/Evan/hobby_preferences.md"
-    intermediate_uri = "viking://user/u/memories/preferences/Evan/hobby_intermediate.md"
+    source_uri = "vibe://user/u/memories/preferences/Evan/hobby_preferences.md"
+    intermediate_uri = "vibe://user/u/memories/preferences/Evan/hobby_intermediate.md"
     (
         updater,
         operations,
@@ -304,7 +304,7 @@ async def test_chained_replacement_inherits_links_on_terminal_target():
     ) = _build_replacement_operations(
         {
             source_uri: intermediate_uri,
-            intermediate_uri: "viking://user/u/memories/preferences/Evan/hobby_final.md",
+            intermediate_uri: "vibe://user/u/memories/preferences/Evan/hobby_final.md",
         },
         deleted_uris_with_links={source_uri},
     )
@@ -331,7 +331,7 @@ async def test_chained_replacement_inherits_links_on_terminal_target():
 @pytest.mark.asyncio
 async def test_replacement_and_delete_keep_only_live_links():
     """A replacement preserves live relations and drops links to deleted files."""
-    source_uri = "viking://user/u/memories/preferences/Evan/hobby_preferences.md"
+    source_uri = "vibe://user/u/memories/preferences/Evan/hobby_preferences.md"
     (
         updater,
         operations,
@@ -340,7 +340,7 @@ async def test_replacement_and_delete_keep_only_live_links():
         profile_uri,
         event_uri,
     ) = _build_replacement_operations(
-        {source_uri: "viking://user/u/memories/preferences/Evan/hobby_final.md"}
+        {source_uri: "vibe://user/u/memories/preferences/Evan/hobby_final.md"}
     )
     operations.delete_file_contents.append(
         MemoryFileUtils.read(files[profile_uri], uri=profile_uri)

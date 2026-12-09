@@ -28,7 +28,7 @@ vi.mock('#/shared/api/ov-client/index', () => ({
   postPackImport: mocks.packImport,
 }))
 
-const uri = 'viking://resources/docs/'
+const uri = 'vibe://resources/docs/'
 const signal = new AbortController().signal
 const source = {
   client: { get: mocks.get, post: mocks.post },
@@ -115,7 +115,7 @@ describe('data management API', () => {
       .mockResolvedValueOnce({ data: { result: { content: 'new\n' } } })
     const comparison = await diffSnapshotWithCurrent(
       source,
-      'viking://resources/docs/a.md',
+      'vibe://resources/docs/a.md',
       'saved-oid',
       signal,
     )
@@ -129,7 +129,7 @@ describe('data management API', () => {
       url: '/api/v1/snapshot/show',
       query: {
         target_ref: 'saved-oid',
-        path: 'viking://resources/docs/a.md',
+        path: 'vibe://resources/docs/a.md',
         raw: true,
       },
       responseType: 'blob',
@@ -206,7 +206,7 @@ describe('data management API', () => {
   })
 
   it('compares current content when the saved version lacks the file', async () => {
-    const fileUri = 'viking://resources/docs/a.md'
+    const fileUri = 'vibe://resources/docs/a.md'
     mocks.get
       .mockRejectedValueOnce({
         statusCode: 404,
@@ -241,7 +241,7 @@ describe('data management API', () => {
       data: { result: { temp_file_id: 'temp-1' } },
     })
     mocks.packImport.mockResolvedValue({
-      data: { result: { uri: 'viking://resources/docs/' } },
+      data: { result: { uri: 'vibe://resources/docs/' } },
     })
     await importOvpack(source, uri, file, 'fail', signal)
     expect(mocks.tempUpload).toHaveBeenCalledWith({

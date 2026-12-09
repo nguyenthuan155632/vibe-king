@@ -23,7 +23,7 @@ from vibeking.storage.ovpack.format import (
 )
 from vibeking_cli.exceptions import InvalidArgumentError
 from vibeking_cli.utils.logger import get_logger
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 logger = get_logger(__name__)
 
@@ -102,24 +102,24 @@ async def call_vector_filter(
     return []
 
 
-async def read_text_if_exists(viking_fs, uri: str, ctx: RequestContext) -> str:
+async def read_text_if_exists(vibe_fs, uri: str, ctx: RequestContext) -> str:
     try:
-        if not await viking_fs.exists(uri, ctx=ctx):
+        if not await vibe_fs.exists(uri, ctx=ctx):
             return ""
-        content = await viking_fs.read_file(uri, ctx=ctx)
+        content = await vibe_fs.read_file(uri, ctx=ctx)
         return content.decode("utf-8") if isinstance(content, bytes) else content
     except Exception:
         return ""
 
 
-async def directory_vector_texts(viking_fs, uri: str, ctx: RequestContext) -> dict[int, str]:
-    abstract = await read_text_if_exists(viking_fs, f"{uri}/.abstract.md", ctx)
-    overview = await read_text_if_exists(viking_fs, f"{uri}/.overview.md", ctx)
+async def directory_vector_texts(vibe_fs, uri: str, ctx: RequestContext) -> dict[int, str]:
+    abstract = await read_text_if_exists(vibe_fs, f"{uri}/.abstract.md", ctx)
+    overview = await read_text_if_exists(vibe_fs, f"{uri}/.overview.md", ctx)
     return {0: abstract, 1: overview}
 
 
 async def index_records_for_uri(
-    viking_fs,
+    vibe_fs,
     vector_store,
     uri: str,
     is_dir: bool,
@@ -131,7 +131,7 @@ async def index_records_for_uri(
         return []
     records = await call_vector_filter(vector_store, uri, ctx, include_vectors=include_vectors)
     records_by_level = {record_level(record): record for record in records}
-    texts = await directory_vector_texts(viking_fs, uri, ctx) if is_dir else {}
+    texts = await directory_vector_texts(vibe_fs, uri, ctx) if is_dir else {}
 
     index_records: list[dict[str, Any]] = []
     for level in sorted(records_by_level):
@@ -297,7 +297,7 @@ def build_base_manifest(
     root: dict[str, Any] = {
         "name": base_name,
         "uri": root_uri,
-        "scope": "root" if root_uri == "viking://" else VikingURI(root_uri).scope,
+        "scope": "root" if root_uri == "vibe://" else VibeURI(root_uri).scope,
     }
     if package_type:
         root["package_type"] = package_type

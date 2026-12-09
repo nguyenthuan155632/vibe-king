@@ -43,7 +43,7 @@ async def test_git_commit_posts_to_snapshot_commit(snapshot_transport):
     assert (
         await client.git_commit(
             message="one resource",
-            paths=["viking://resources/a.md"],
+            paths=["vibe://resources/a.md"],
             branch="main",
             author_name="bot",
             author_email="bot@example.com",
@@ -58,7 +58,7 @@ async def test_git_commit_posts_to_snapshot_commit(snapshot_transport):
             "/api/v1/snapshot/commit",
             {
                 "message": "one resource",
-                "paths": ["viking://resources/a.md"],
+                "paths": ["vibe://resources/a.md"],
                 "branch": "main",
                 "author_name": "bot",
                 "author_email": "bot@example.com",
@@ -78,14 +78,14 @@ async def test_git_restore_omits_project_dir_when_none(snapshot_transport):
     assert await client.git_restore(source_commit=spec["source_commit"], dry_run=True) == result
     assert (
         await client.git_restore(
-            project_dir="viking://resources", source_commit=spec["source_commit"], dry_run=True
+            project_dir="vibe://resources", source_commit=spec["source_commit"], dry_run=True
         )
         == result
     )
 
     assert [(r.method, r.url.path, json.loads(r.content)) for r in requests] == [
         ("POST", "/api/v1/snapshot/restore", spec),
-        ("POST", "/api/v1/snapshot/restore", {**spec, "project_dir": "viking://resources"}),
+        ("POST", "/api/v1/snapshot/restore", {**spec, "project_dir": "vibe://resources"}),
     ]
 
 
@@ -101,7 +101,7 @@ async def test_git_show_blob_returns_envelope_from_headers(
     snapshot_transport, snapshot_headers, expected_oid, expected_size
 ):
     client, connect, requests = snapshot_transport
-    uri = "viking://resources/bin.dat"
+    uri = "vibe://resources/bin.dat"
     content = b"\x00\x01\x02"
     client._http = connect(
         httpx.Response(
@@ -123,7 +123,7 @@ async def test_git_show_blob_returns_envelope_from_headers(
 
 async def test_git_diff_gets_with_refs_and_path(snapshot_transport):
     client, connect, requests = snapshot_transport
-    uri = "viking://resources/a.md"
+    uri = "vibe://resources/a.md"
     result = {"change_type": "modified", "diff_text": "@@ -1 +1 @@\n-old\n+new\n"}
     client._http = connect(
         httpx.Response(200, json={"status": "ok", "result": result}),

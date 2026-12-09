@@ -71,24 +71,24 @@ def default_target_directories(
         if ctx.actor_peer_id:
             return _dedupe(
                 [
-                    "viking://resources",
+                    "vibe://resources",
                     f"{user_root}/resources",
                     f"{user_root}/peers/{ctx.actor_peer_id}/resources",
                 ]
             )
-        return ["viking://resources", user_root]
+        return ["vibe://resources", user_root]
     if context_type == ContextType.SKILL:
         return _dedupe([*_default_skill_targets(ctx), AGENT_SKILLS_ROOT])
     if ctx.actor_peer_id:
-        return _dedupe(["viking://resources", *_default_user_root_targets(ctx)])
-    return [user_root, "viking://resources"]
+        return _dedupe(["vibe://resources", *_default_user_root_targets(ctx)])
+    return [user_root, "vibe://resources"]
 
 
 def _dedupe_target_uris(target_uri: Union[str, List[str]]) -> List[str]:
     target_uri_list = [target_uri] if isinstance(target_uri, str) else (target_uri or [])
     target_uris: List[str] = []
     for item in target_uri_list:
-        if not item or item in {"/", "viking://"}:
+        if not item or item in {"/", "vibe://"}:
             continue
         if item not in target_uris:
             target_uris.append(item)

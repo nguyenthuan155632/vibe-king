@@ -33,7 +33,7 @@ export async function validateNewSkill(data: string): Promise<SkillValidation> {
 
 export async function addNewSkill(
   data: string,
-  scope: SkillScope | `viking://${string}`,
+  scope: SkillScope | `vibe://${string}`,
 ): Promise<{ task_id?: string }> {
   return getOvResult<{ task_id?: string }>(
     ovClient.client.post({
@@ -42,9 +42,9 @@ export async function addNewSkill(
         data,
         target_uri:
           scope === 'agent'
-            ? 'viking://agent/skills'
+            ? 'vibe://agent/skills'
             : scope === 'user'
-              ? 'viking://~/skills'
+              ? 'vibe://~/skills'
               : scope,
       },
     }),

@@ -41,7 +41,7 @@ def _build_duplicate_session_skill_operations() -> ResolvedOperations:
                     "content": content,
                 },
                 memory_type="session_skills",
-                uris=["viking://user/default/skills/general-knowledge-flow/SKILL.md"],
+                uris=["vibe://user/default/skills/general-knowledge-flow/SKILL.md"],
             ),
             ResolvedOperation(
                 old_memory_file_content=None,
@@ -51,7 +51,7 @@ def _build_duplicate_session_skill_operations() -> ResolvedOperations:
                     "content": content,
                 },
                 memory_type="session_skills",
-                uris=["viking://user/default/skills/general-knowledge-steps/SKILL.md"],
+                uris=["vibe://user/default/skills/general-knowledge-steps/SKILL.md"],
             ),
         ],
         delete_file_contents=[],
@@ -62,16 +62,16 @@ def _build_duplicate_session_skill_operations() -> ResolvedOperations:
 def test_v3_extraction_response_returns_session_skills():
     result = _v3_extraction_response(
         contexts=[],
-        train_result={"skill_uris": ["viking://user/default/skills/code-review"]},
-        archive_uri="viking://sessions/s1/history/archive_001",
+        train_result={"skill_uris": ["vibe://user/default/skills/code-review"]},
+        archive_uri="vibe://sessions/s1/history/archive_001",
     )
 
     assert result == {
         "contexts": [],
         "session_skills": [
             {
-                "uri": "viking://user/default/skills/code-review",
-                "archive_uri": "viking://sessions/s1/history/archive_001",
+                "uri": "vibe://user/default/skills/code-review",
+                "archive_uri": "vibe://sessions/s1/history/archive_001",
             }
         ],
     }
@@ -87,12 +87,12 @@ def test_session_skill_operations_dedup_duplicate_creates():
 @pytest.mark.asyncio
 async def test_session_skill_context_provider_prefetch_lists_existing_skills():
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    viking_fs = MagicMock()
-    viking_fs.ls = AsyncMock(
+    vibe_fs = MagicMock()
+    vibe_fs.ls = AsyncMock(
         return_value=[
             {
                 "name": "code-review",
-                "uri": "viking://user/default/skills/code-review",
+                "uri": "vibe://user/default/skills/code-review",
                 "isDir": True,
                 "abstract": "name: code-review\ndescription: Review code carefully",
             }
@@ -104,7 +104,7 @@ async def test_session_skill_context_provider_prefetch_lists_existing_skills():
         ],
         latest_archive_overview="",
         ctx=ctx,
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
     )
 
     prefetched = await provider.prefetch()
@@ -137,18 +137,18 @@ async def test_agent_trajectory_context_provider_without_session_skills_prefetch
 @pytest.mark.asyncio
 async def test_agent_trajectory_context_provider_delegates_skill_prefetch_and_read():
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    viking_fs = MagicMock()
-    viking_fs.ls = AsyncMock(
+    vibe_fs = MagicMock()
+    vibe_fs.ls = AsyncMock(
         return_value=[
             {
                 "name": "code-review",
-                "uri": "viking://user/default/skills/code-review",
+                "uri": "vibe://user/default/skills/code-review",
                 "isDir": True,
                 "abstract": "name: code-review\ndescription: Review code carefully",
             }
         ]
     )
-    viking_fs.read_file = AsyncMock(
+    vibe_fs.read_file = AsyncMock(
         return_value="""---
 name: code-review
 description: Review code carefully
@@ -171,13 +171,13 @@ tags:
         include_session_skills=True,
     )
     provider._ctx = ctx
-    provider._viking_fs = viking_fs
+    provider._vibe_fs = vibe_fs
 
     prefetched = await provider.prefetch()
     read_result = await provider.execute_tool(
         SimpleNamespace(
             name="read",
-            arguments={"uri": "viking://user/default/skills/code-review/SKILL.md"},
+            arguments={"uri": "vibe://user/default/skills/code-review/SKILL.md"},
         )
     )
 
@@ -186,10 +186,10 @@ tags:
     assert provider.get_tools() == ["read"]
     assert read_result["name"] == "code-review"
     assert "先读文件" in read_result["content"]
-    assert "viking://user/default/skills/code-review/SKILL.md" in provider.read_file_contents
+    assert "vibe://user/default/skills/code-review/SKILL.md" in provider.read_file_contents
     assert provider._skill_provider.read_file_contents is provider.read_file_contents
     assert provider._skill_provider._ctx is ctx
-    assert provider._skill_provider._viking_fs is viking_fs
+    assert provider._skill_provider._vibe_fs is vibe_fs
     assert provider._skill_provider._extract_context is provider.get_extract_context()
 
 
@@ -199,19 +199,19 @@ async def test_skill_operation_updater_creates_skill_with_session_defaults():
     processor.process_skill = AsyncMock(
         return_value={
             "status": "success",
-            "uri": "viking://user/default/skills/code-review",
-            "root_uri": "viking://user/default/skills/code-review",
+            "uri": "vibe://user/default/skills/code-review",
+            "root_uri": "vibe://user/default/skills/code-review",
         }
     )
     processor.sanitize_skill_privacy = AsyncMock(side_effect=lambda skill_dict, _ctx: skill_dict)
-    viking_fs = MagicMock()
-    viking_fs.read_file = AsyncMock(side_effect=FileNotFoundError())
+    vibe_fs = MagicMock()
+    vibe_fs.read_file = AsyncMock(side_effect=FileNotFoundError())
     updater = SkillOperationUpdater(
         registry=_build_skill_registry(),
         skill_processor=processor,
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
     )
-    uri = "viking://user/default/skills/code-review/SKILL.md"
+    uri = "vibe://user/default/skills/code-review/SKILL.md"
     operations = ResolvedOperations(
         upsert_operations=[
             ResolvedOperation(
@@ -247,7 +247,7 @@ async def test_skill_operation_updater_creates_skill_with_session_defaults():
     assert result.written_uris == [uri]
     assert result.edited_uris == []
     assert result.operation_results[0]["action"] == "create"
-    assert call["target_uri"] == "viking://user/default/skills"
+    assert call["target_uri"] == "vibe://user/default/skills"
 
 
 @pytest.mark.asyncio
@@ -256,18 +256,18 @@ async def test_skill_operation_updater_keeps_a_shared_skill_in_the_shared_root()
     processor.process_skill = AsyncMock(
         return_value={
             "status": "success",
-            "uri": "viking://agent/skills/code-review",
-            "root_uri": "viking://agent/skills/code-review",
+            "uri": "vibe://agent/skills/code-review",
+            "root_uri": "vibe://agent/skills/code-review",
         }
     )
-    viking_fs = MagicMock()
-    viking_fs.read_file = AsyncMock(side_effect=FileNotFoundError())
+    vibe_fs = MagicMock()
+    vibe_fs.read_file = AsyncMock(side_effect=FileNotFoundError())
     updater = SkillOperationUpdater(
         registry=_build_skill_registry(),
         skill_processor=processor,
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
     )
-    uri = "viking://agent/skills/code-review/SKILL.md"
+    uri = "vibe://agent/skills/code-review/SKILL.md"
     operations = ResolvedOperations(
         upsert_operations=[
             ResolvedOperation(
@@ -290,7 +290,7 @@ async def test_skill_operation_updater_keeps_a_shared_skill_in_the_shared_root()
         RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT),
     )
 
-    assert processor.process_skill.await_args.kwargs["target_uri"] == "viking://agent/skills"
+    assert processor.process_skill.await_args.kwargs["target_uri"] == "vibe://agent/skills"
     assert result.written_uris == [uri]
 
 
@@ -308,19 +308,19 @@ tags:
 ## 核心规范
 - 先读文件
 """
-    viking_fs = MagicMock()
-    viking_fs.read_file = AsyncMock(return_value=existing_skill_md)
+    vibe_fs = MagicMock()
+    vibe_fs.read_file = AsyncMock(return_value=existing_skill_md)
 
     processor = MagicMock()
     processor.process_skill = AsyncMock(
-        return_value={"root_uri": "viking://user/default/skills/code-review"}
+        return_value={"root_uri": "vibe://user/default/skills/code-review"}
     )
     updater = SkillOperationUpdater(
         registry=_build_skill_registry(),
         skill_processor=processor,
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
     )
-    uri = "viking://user/default/skills/code-review/SKILL.md"
+    uri = "vibe://user/default/skills/code-review/SKILL.md"
     operations = ResolvedOperations(
         upsert_operations=[
             ResolvedOperation(
@@ -354,7 +354,7 @@ tags:
     assert result.edited_uris == [uri]
     assert result.operation_results[0]["action"] == "update"
     call = processor.process_skill.await_args.kwargs
-    assert call["target_uri"] == "viking://user/default/skills"
+    assert call["target_uri"] == "vibe://user/default/skills"
     assert call["data"]["allowed_tools"] == ["Read"]
     assert call["data"]["tags"] == ["session-derived"]
     assert call["data"]["description"] == "Review code from evidence"
@@ -375,10 +375,10 @@ tags:
 ## 核心规范
 - 先读文件
 """
-    viking_fs = watch_vfs
+    vibe_fs = watch_vfs
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    uri = "viking://user/default/skills/code-review/SKILL.md"
-    await viking_fs.write_file(uri, existing_skill_md, ctx=ctx)
+    uri = "vibe://user/default/skills/code-review/SKILL.md"
+    await vibe_fs.write_file(uri, existing_skill_md, ctx=ctx)
 
     from vibeking.privacy.service import UserPrivacyConfigService
     from vibeking.server.user_config import ResolvedPrivacyConfig
@@ -391,17 +391,17 @@ tags:
         "get_settings",
         AsyncMock(return_value=ResolvedPrivacyConfig(mode="auto")),
     )
-    vikingdb = MagicMock()
-    vikingdb.enqueue_embedding_msg = AsyncMock(return_value=True)
-    processor = SkillProcessor(vikingdb=vikingdb, privacy_config_service=privacy_config_service)
+    vectordb = MagicMock()
+    vectordb.enqueue_embedding_msg = AsyncMock(return_value=True)
+    processor = SkillProcessor(vectordb=vectordb, privacy_config_service=privacy_config_service)
     enqueue = AsyncMock()
     monkeypatch.setattr(processor, "_enqueue_skill_package", enqueue)
     updater = SkillOperationUpdater(
         registry=_build_skill_registry(),
         skill_processor=processor,
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
     )
-    uri = "viking://user/default/skills/code-review/SKILL.md"
+    uri = "vibe://user/default/skills/code-review/SKILL.md"
     operations = ResolvedOperations(
         upsert_operations=[
             ResolvedOperation(
@@ -433,7 +433,7 @@ tags:
     assert result.edited_uris == [uri]
     assert result.operation_results[0]["action"] == "update"
     assert not result.errors
-    written = await viking_fs.read_file(uri, ctx=ctx)
+    written = await vibe_fs.read_file(uri, ctx=ctx)
     current = await privacy_config_service.get_current(ctx, "skill", "code-review")
     assert list(current.values.values()) == [secret]
     assert secret not in written

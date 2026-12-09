@@ -10,16 +10,16 @@ import {
   urisIn,
 } from "./sources";
 
-const EVENT = "viking://user/t/memories/events/2026/10/03/web_version_not_updated_request.md";
-const PREF = "viking://user/t/memories/preferences/me/button_state.md";
-const DOC = "viking://resources/team/release-checklist.md";
+const EVENT = "vibe://user/t/memories/events/2026/10/03/web_version_not_updated_request.md";
+const PREF = "vibe://user/t/memories/preferences/me/button_state.md";
+const DOC = "vibe://resources/team/release-checklist.md";
 
 describe("recall", () => {
   test("memory items and the digest form, without directories or repeats", () => {
     const block = `<vibeking-context>
 <memory uri="${PREF}" score="0.62" detail="abstract">- x</memory>
 <memory uri="${DOC}" score="0.31" detail="uri" />
-<memory uri="viking://resources/" score="0.9" />
+<memory uri="vibe://resources/" score="0.9" />
 </vibeking-context>`;
     expect(parseRecall(block)).toEqual([
       { uri: PREF, score: 0.62 },
@@ -58,9 +58,9 @@ describe("tool calls", () => {
 
   test("output URIs: wrapped CLI lines are joined, scopes and directories dropped", () => {
     const out = `1. memory · score 0.43
-   viking://user/t/memories/events/2026/10/03/web_version
+   vibe://user/t/memories/events/2026/10/03/web_version
    _not_updated_request.md
-   see viking://resources and viking://resources/team/
+   see vibe://resources and vibe://resources/team/
 2. ${DOC}`;
     expect(urisIn(out)).toEqual([EVENT, DOC]);
   });
@@ -74,7 +74,7 @@ describe("one answer", () => {
       lookups: [
         { id: "a", query: "release", opened: [], found: [DOC, EVENT], isError: false },
         { id: "b", query: null, opened: [EVENT], found: [], isError: false },
-        { id: "c", query: "x", opened: [], found: ["viking://resources/other.md"], isError: true },
+        { id: "c", query: "x", opened: [], found: ["vibe://resources/other.md"], isError: true },
       ],
     });
     expect(c.rows.map((r) => r.uri)).toEqual([EVENT, PREF, DOC]);
@@ -85,8 +85,8 @@ describe("one answer", () => {
   });
 
   test("a title with a literal % does not throw", () => {
-    expect(titleOf("viking://resources/docs/50% off.md")).toBe("50% off");
-    expect(titleOf("viking://resources/docs/a%20b.md")).toBe("a b");
+    expect(titleOf("vibe://resources/docs/50% off.md")).toBe("50% off");
+    expect(titleOf("vibe://resources/docs/a%20b.md")).toBe("a b");
   });
 
   test("secrets are redacted", () => {

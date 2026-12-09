@@ -17,7 +17,7 @@ Search prints the lines of that text that hold a match, each addressed by the
 character offset at which the printed text starts; read returns an exact
 character range of it.
 
-Files are read with ``VikingFS.read_file`` under the caller's session context
+Files are read with ``VibeFS.read_file`` under the caller's session context
 (the permission checks of every read path), and every text then goes through
 ``FSService.make_visible``, the read-time visibility step of ``read_visible``.
 Every model-facing string lives in the "Wording" section below.
@@ -625,7 +625,7 @@ async def _read_jsonl(
     """Visible lines of one JSONL file (None for a line too large to check), and whether
     the file lacks a final newline; ([], False) if absent."""
     try:
-        raw = await service.viking_fs.read_file(uri, ctx=ctx)
+        raw = await service.vibe_fs.read_file(uri, ctx=ctx)
     except Exception as exc:
         if isinstance(exc, NotFoundError) or is_storage_not_found(exc):
             return [], False
@@ -644,7 +644,7 @@ async def _read_jsonl(
 
 async def _read_volatile(service: Any, ctx: Any, session_uri: str) -> bool:
     try:
-        meta = json.loads(await service.viking_fs.read_file(f"{session_uri}/.meta.json", ctx=ctx))
+        meta = json.loads(await service.vibe_fs.read_file(f"{session_uri}/.meta.json", ctx=ctx))
     except Exception:
         return False
     return isinstance(meta, dict) and meta.get("retention_mode") == RETENTION_MODE_TURN_BUDGET
@@ -672,7 +672,7 @@ async def _load_scope(service: Any, ctx: Any, sid: str) -> _Scope | str | None:
         # two reads then shows up as duplicates (removed by id), never as a gap.
         live = await _read_jsonl(service, session_ctx, f"{uri}/messages.jsonl", "the live tail")
         try:
-            refs = await ArchiveStore(service.viking_fs, session_ctx, uri).list_refs()
+            refs = await ArchiveStore(service.vibe_fs, session_ctx, uri).list_refs()
             refs.reverse()
         except Exception as exc:
             raise _Unreadable("the archive list") from exc
@@ -758,7 +758,7 @@ async def _load_output(
         return None, T_OUTPUT_UNREADABLE
     uri = f"{scope.session_uri}/tool-results/{tool_result_id}/output.txt"
     try:
-        raw = await service.viking_fs.read_file(uri, ctx=scope.ctx)
+        raw = await service.vibe_fs.read_file(uri, ctx=scope.ctx)
         return await service.fs.make_visible(uri, raw or "", scope.ctx), ""
     except ResourceExhaustedError:
         return None, T_OUTPUT_TOO_LARGE
@@ -1483,7 +1483,7 @@ async def session_history(
     number arguments accept ints or digit strings; anything else is a "Bad arguments" line.
 
     ``service`` is the ``VibeKingService`` (``sessions``, ``fs`` and
-    ``viking_fs`` are used); ``ctx`` is the caller's request context.
+    ``vibe_fs`` are used); ``ctx`` is the caller's request context.
     """
     try:
         result = await _answer(

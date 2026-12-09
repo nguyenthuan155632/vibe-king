@@ -76,7 +76,7 @@ async def test_ranges_match_after_real_compressor_submit(monkeypatch, caption_fa
                     ResolvedOperation(
                         old_memory_file_content=None,
                         memory_type="events",
-                        uris=["viking://user/u/memories/events/test.md"],
+                        uris=["vibe://user/u/memories/events/test.md"],
                         memory_fields={
                             "event_name": "test",
                             "goal": "inspect",
@@ -120,12 +120,12 @@ async def test_ranges_match_after_real_compressor_submit(monkeypatch, caption_fa
         return Orchestrator()
 
     compressor = SessionCompressorV3(
-        vikingdb=None,
+        vectordb=None,
         rollout_analyzer=SimpleNamespace(),
         vlm_resolver=SimpleNamespace(get_vlm=AsyncMock(return_value=FakeVision())),
     )
     compressor._get_or_create_react = orchestrator
-    monkeypatch.setattr("vibeking.session.compressor_v3.get_viking_fs", lambda: SimpleNamespace())
+    monkeypatch.setattr("vibeking.session.compressor_v3.get_vibe_fs", lambda: SimpleNamespace())
     monkeypatch.setattr("vibeking.session.compressor_v3.ensure_agent_file", AsyncMock())
     monkeypatch.setattr(
         "vibeking.session.memory.account_templates.resolve_account_memory_registry",

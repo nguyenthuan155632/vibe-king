@@ -44,13 +44,13 @@ ROOT_KEY = "test-root-key-abcdef1234567890abcdef1234567890"
 
 @pytest.fixture
 def manager_service():
-    return SimpleNamespace(viking_fs=SimpleNamespace(agfs=InMemoryAGFS()))
+    return SimpleNamespace(vibe_fs=SimpleNamespace(agfs=InMemoryAGFS()))
 
 
 @pytest_asyncio.fixture(scope="function")
 async def manager(manager_service):
     """Fresh APIKeyManager instance, loaded."""
-    mgr = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    mgr = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await mgr.load()
     yield mgr
     await mgr.close()
@@ -68,7 +68,7 @@ async def test_frozen_files_persist_merge_and_enforce_per_user_limit(manager, ma
     await manager.create_account("frozen-files", "admin")
     for user_id in ("agent", "bob"):
         await manager.register_user("frozen-files", user_id)
-    peer = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    peer = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await peer.load()
     try:
         await asyncio.gather(
@@ -76,8 +76,8 @@ async def test_frozen_files_persist_merge_and_enforce_per_user_limit(manager, ma
             peer.set_frozen_file("frozen-files", "agent", "skills/A.md", True),
         )
         assert await manager.get_frozen_files("frozen-files", "agent") == (
-            "viking://user/agent/skills/A.md",
-            "viking://user/agent/skills/a.md",
+            "vibe://user/agent/skills/A.md",
+            "vibe://user/agent/skills/a.md",
         )
         for i in range(8):
             await manager.set_frozen_file("frozen-files", "agent", f"memories/{i}.md", True)
@@ -114,7 +114,7 @@ async def test_frozen_file_writers_cannot_exceed_one_user_quota(manager, manager
     await manager.register_user("freeze-race", "alice")
     for i in range(9):
         await manager.set_frozen_file("freeze-race", "alice", f"resources/{i}.md", True)
-    peer = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    peer = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await peer.load()
     try:
         results = await asyncio.gather(
@@ -138,7 +138,7 @@ async def test_frozen_file_reads_use_user_registry_without_account_refresh(
     for user_id in ("alice", "bob"):
         await manager.register_user("freeze-read", user_id)
         await manager.set_frozen_file("freeze-read", user_id, "resources/a.md", True)
-    agfs = manager_service.viking_fs.agfs
+    agfs = manager_service.vibe_fs.agfs
     reads = []
     original_read = agfs.read
 
@@ -148,7 +148,7 @@ async def test_frozen_file_reads_use_user_registry_without_account_refresh(
 
     monkeypatch.setattr(agfs, "read", record_read)
     assert await manager.get_frozen_files("freeze-read", "alice") == (
-        "viking://user/alice/resources/a.md",
+        "vibe://user/alice/resources/a.md",
     )
     assert reads == [USERS_PATH_TEMPLATE.format(account_id="freeze-read")]
     assert "frozen_files" not in original_read("/local/_system/accounts.json").decode()
@@ -168,7 +168,7 @@ async def test_frozen_file_updates_coordinate_with_lifecycle(
     await manager.create_account(account_id, "admin")
     for user_id in ("alice", "bob"):
         await manager.register_user(account_id, user_id)
-    peer = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    peer = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await peer.load()
     entered, release, attempting = asyncio.Event(), asyncio.Event(), asyncio.Event()
     alice_path = USERS_PATH_TEMPLATE.format(account_id=account_id)
@@ -217,7 +217,7 @@ async def test_frozen_file_updates_coordinate_with_lifecycle(
         with pytest.raises(error):
             await manager.set_frozen_file(account_id, "alice", "resources/blocked.md", True)
         assert await peer.get_frozen_files(account_id, "alice") == (
-            "viking://user/alice/resources/a.md",
+            "vibe://user/alice/resources/a.md",
         )
     finally:
         release.set()
@@ -291,7 +291,7 @@ async def test_frozen_metadata_cleanup_failures_keep_deletion_retryable(
         with pytest.raises(OSError, match="injected cleanup failure"):
             await manager.finish_deletion(account_id, user_id, "cleanup")
 
-    peer = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    peer = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await peer.load()
     try:
         assert (await peer.get_deletion(account_id, user_id))["task_id"] == "cleanup"
@@ -307,10 +307,10 @@ async def test_frozen_metadata_cleanup_failures_keep_deletion_retryable(
 @pytest.mark.parametrize(
     "value",
     [
-        ["viking://user/bob/resources/a.md"],
-        ["viking://user/alice/resources/../a.md"],
-        ["viking://user/alice/resources/a.md"] * 11,
-        {"viking://user/alice/resources/a.md": True},
+        ["vibe://user/bob/resources/a.md"],
+        ["vibe://user/alice/resources/../a.md"],
+        ["vibe://user/alice/resources/a.md"] * 11,
+        {"vibe://user/alice/resources/a.md": True},
     ],
 )
 def test_user_frozen_metadata_rejects_corrupt_or_foreign_paths(value):
@@ -320,16 +320,16 @@ def test_user_frozen_metadata_rejects_corrupt_or_foreign_paths(value):
         validate_frozen_files(value, "alice")
 
 
-@pytest.mark.parametrize("content", [None, {}, ["viking://user/bob/resources/a.md"]])
+@pytest.mark.parametrize("content", [None, {}, ["vibe://user/bob/resources/a.md"]])
 async def test_file_frozen_reads_reject_invalid_metadata(manager, manager_service, content):
     from vibeking.server.account_stores.file import USERS_PATH_TEMPLATE
 
     await manager.create_account("freeze-invalid", "admin")
     await manager.register_user("freeze-invalid", "alice")
     path = USERS_PATH_TEMPLATE.format(account_id="freeze-invalid")
-    data = json.loads(manager_service.viking_fs.agfs.read(path))
+    data = json.loads(manager_service.vibe_fs.agfs.read(path))
     data["users"]["alice"]["frozen_files"] = content
-    manager_service.viking_fs.agfs.write(path, json.dumps(data).encode())
+    manager_service.vibe_fs.agfs.write(path, json.dumps(data).encode())
     with pytest.raises(InvalidArgumentError):
         await manager.get_frozen_files("freeze-invalid", "alice")
 
@@ -375,7 +375,7 @@ async def test_account_reads_and_mutations_cross_loops_after_waiter_cancellation
 ):
     acct = _uid()
     await manager.create_account(acct, "admin")
-    agfs = manager_service.viking_fs.agfs
+    agfs = manager_service.vibe_fs.agfs
     entered, release, readers_waiting = threading.Event(), threading.Event(), threading.Event()
     write = agfs.write
 
@@ -431,7 +431,7 @@ async def test_trusted_registration_reports_committed_identities_once(
     acme = _uid()
     globex = _uid()
     identities = {acme: {"alice", "bob"}, globex: {"eve"}}
-    agfs = manager_service.viking_fs.agfs
+    agfs = manager_service.vibe_fs.agfs
     write = agfs.write
 
     def fail_membership_write(path, content, ctx=None):
@@ -496,7 +496,7 @@ async def test_management_writer_preserves_a_trusted_identity_from_another_insta
     other_key = await manager.create_account(other_account, "admin")
     assert original_key[:8] == other_key[:8]
 
-    replica = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    replica = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await replica.load()
 
     await manager.ensure_trusted_identities({acct: {"trusted-user"}})
@@ -511,7 +511,7 @@ async def test_management_writer_preserves_a_trusted_identity_from_another_insta
         await replica.resolve_identity(original_key)
     assert (await replica.resolve_identity(other_key)).account_id == other_account
 
-    verifier = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    verifier = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await verifier.load()
     assert {item["user_id"] for item in await _list_users(verifier, acct)} == {
         "admin",
@@ -529,7 +529,7 @@ async def test_concurrent_management_registration_of_same_user_rejects_second_wr
     """The second stale instance must not replace the first user's key."""
     acct = _uid()
     await manager.create_account(acct, "admin")
-    replica = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    replica = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await replica.load()
 
     first_key = await manager.register_user(acct, "alice")
@@ -537,7 +537,7 @@ async def test_concurrent_management_registration_of_same_user_rejects_second_wr
     with pytest.raises(AlreadyExistsError):
         await replica.register_user(acct, "alice")
 
-    verifier = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    verifier = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await verifier.load()
     assert (await verifier.resolve_identity(first_key)).user_id == "alice"
 
@@ -548,7 +548,7 @@ async def test_management_registration_does_not_replace_a_trusted_user(
     """A stale management writer must reject an identity created by trusted flush."""
     acct = _uid()
     await manager.create_account(acct, "admin")
-    replica = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    replica = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await replica.load()
 
     await manager.ensure_trusted_identities({acct: {"alice"}})
@@ -556,7 +556,7 @@ async def test_management_registration_does_not_replace_a_trusted_user(
     with pytest.raises(AlreadyExistsError):
         await replica.register_user(acct, "alice")
 
-    verifier = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    verifier = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await verifier.load()
     assert await _list_users(verifier, acct, expose_key=False) == [
         {"user_id": "admin", "role": "admin"},
@@ -568,7 +568,7 @@ async def test_management_account_writer_preserves_a_trusted_account_from_anothe
     manager: APIKeyManager, manager_service
 ):
     """A stale account write must retain accounts registered by another instance."""
-    replica = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    replica = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await replica.load()
     trusted_account = _uid()
     managed_account = _uid()
@@ -576,7 +576,7 @@ async def test_management_account_writer_preserves_a_trusted_account_from_anothe
     await manager.ensure_trusted_identities({trusted_account: {"trusted-user"}})
     await replica.create_account(managed_account, "managed-admin")
 
-    verifier = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    verifier = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await verifier.load()
     assert {item["account_id"] for item in await verifier.list_accounts()} >= {
         trusted_account,
@@ -588,7 +588,7 @@ async def test_concurrent_management_creation_of_same_account_rejects_second_wri
     manager: APIKeyManager, manager_service
 ):
     """A stale instance cannot create a second admin for an existing account."""
-    replica = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    replica = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await replica.load()
     account_id = _uid()
 
@@ -597,7 +597,7 @@ async def test_concurrent_management_creation_of_same_account_rejects_second_wri
     with pytest.raises(AlreadyExistsError):
         await replica.create_account(account_id, "bob")
 
-    verifier = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    verifier = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await verifier.load()
     assert (await verifier.resolve_identity(first_key)).user_id == "alice"
     assert await _list_users(verifier, account_id, expose_key=False) == [
@@ -676,7 +676,7 @@ async def test_account_mutation_preserves_registry_when_baseline_is_missing(
     target = _uid()
     if operation == "delete":
         await manager.create_account(target, "bob")
-    agfs = manager_service.viking_fs.agfs
+    agfs = manager_service.vibe_fs.agfs
     read = agfs.read
 
     def missing_registry(path, *args, **kwargs):
@@ -701,7 +701,7 @@ async def test_account_mutation_preserves_registry_when_baseline_is_missing(
     for retried in (False, True):
         if retried:
             await mutate()
-        verifier = build_api_key_manager(ROOT_KEY, manager_service.viking_fs)
+        verifier = build_api_key_manager(ROOT_KEY, manager_service.vibe_fs)
         await verifier.load()
         try:
             assert (await verifier.resolve_identity(key)).account_id == survivor
@@ -813,7 +813,7 @@ async def test_conditional_rotation_checks_persisted_key(manager_service, hashin
     managers = [
         build_api_key_manager(
             root_key=ROOT_KEY,
-            viking_fs=manager_service.viking_fs,
+            vibe_fs=manager_service.vibe_fs,
             api_key_hashing_enabled=hashing,
         )
         for _ in range(2)
@@ -921,7 +921,7 @@ async def test_get_accounts_pagination_and_ordering(manager: APIKeyManager):
 
 async def test_user_and_group_persistence_across_reload(manager_service):
     """Batch membership is atomic, idempotent, durable, and removed with the user."""
-    mgr1 = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    mgr1 = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await mgr1.load()
 
     acct = _uid()
@@ -944,7 +944,7 @@ async def test_user_and_group_persistence_across_reload(manager_service):
     assert await mgr1.get_group_members(acct, group_id) == ["alice", "bob"]
     assert await mgr1.get_groups(acct) == [{"group_id": group_id, "member_count": 2}]
 
-    mgr2 = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    mgr2 = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await mgr2.load()
 
     identity = await mgr2.resolve_identity(key)
@@ -970,7 +970,7 @@ async def test_user_and_group_persistence_across_reload(manager_service):
     assert await mgr2.get_user_group_ids(acct, "alice") == ()
     await mgr2.finish_deletion(acct, "bob", "delete-bob")
 
-    mgr3 = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    mgr3 = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     await mgr3.load()
     assert await mgr3.get_user_group_ids(acct, "bob") == ()
     assert await mgr3.get_group_members(acct, group_id) == []
@@ -1091,10 +1091,10 @@ async def test_missing_identity_fails_authentication_and_management_separately(
 
 
 async def test_explicit_fresh_list_bypasses_watcher_interval(manager_service):
-    writer = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    writer = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     reader = build_api_key_manager(
         root_key=ROOT_KEY,
-        viking_fs=manager_service.viking_fs,
+        vibe_fs=manager_service.vibe_fs,
         account_store_watch_enabled=True,
         account_store_watch_interval_seconds=300,
     )
@@ -1114,10 +1114,10 @@ async def test_explicit_fresh_list_bypasses_watcher_interval(manager_service):
 
 
 async def test_watched_reader_observes_registration_and_deletion(manager_service, monkeypatch):
-    writer = build_api_key_manager(root_key=ROOT_KEY, viking_fs=manager_service.viking_fs)
+    writer = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=manager_service.vibe_fs)
     reader = build_api_key_manager(
         root_key=ROOT_KEY,
-        viking_fs=manager_service.viking_fs,
+        vibe_fs=manager_service.vibe_fs,
         account_store_watch_enabled=True,
         account_store_watch_interval_seconds=0.01,
     )

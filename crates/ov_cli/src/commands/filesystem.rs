@@ -1055,7 +1055,7 @@ mod tests {
     #[test]
     fn profiled_filesystem_message_includes_profile_section() {
         let result = json!({
-            "result": "Directory created: viking://dir",
+            "result": "Directory created: vibe://dir",
             "profile": [
                 "mkdir took 1ms"
             ]
@@ -1067,7 +1067,7 @@ mod tests {
             rendered,
             Some(
                 [
-                    "Directory created: viking://dir",
+                    "Directory created: vibe://dir",
                     "",
                     "profile",
                     "mkdir took 1ms",
@@ -1082,21 +1082,21 @@ mod tests {
     fn ls_table_output_renders_compact_entry_list() {
         let result = json!([
             {
-                "uri": "viking://resources",
+                "uri": "vibe://resources",
                 "size": 0,
                 "isDir": true,
                 "modTime": "2026-05-26",
                 "abstract": "The resources directory is a centralized collection of learning and reference materials focused on cloud architecture, AWS best practices, and technical quick-reference content."
             },
             {
-                "uri": "viking://user/default/memories",
+                "uri": "vibe://user/default/memories",
                 "size": 0,
                 "isDir": true,
                 "modTime": "2026-05-25",
-                "abstract": "# viking://user/default/memories [Directory abstract is not ready]"
+                "abstract": "# vibe://user/default/memories [Directory abstract is not ready]"
             },
             {
-                "uri": "viking://resources/restricted",
+                "uri": "vibe://resources/restricted",
                 "isDir": true,
                 "access": "denied"
             }
@@ -1105,11 +1105,11 @@ mod tests {
         let rendered = strip_ansi(&render_ls_entries_for_table(&result).expect("ls"));
 
         assert!(rendered.contains("1. dir · 2026-05-26"));
-        assert!(rendered.contains("viking://resources"));
+        assert!(rendered.contains("vibe://resources"));
         assert!(rendered.contains("The resources directory is a centralized collection"));
         assert!(rendered.contains("2. dir · 2026-05-25"));
         assert!(rendered.contains("3. dir · permission denied"));
-        assert!(rendered.contains("viking://resources/restricted"));
+        assert!(rendered.contains("vibe://resources/restricted"));
         assert!(!rendered.contains("Directory abstract is not ready"));
         assert!(!rendered.contains("uri  size  isDir"));
         for line in rendered.lines() {
@@ -1125,7 +1125,7 @@ mod tests {
         let _tz = ScopedEnvVar::set("TZ", "Asia/Singapore");
         let result = json!([
             {
-                "uri": "viking://resources/hermes-agent/CONTRIBUTING.md",
+                "uri": "vibe://resources/hermes-agent/CONTRIBUTING.md",
                 "size": 44394,
                 "isDir": false,
                 "modTime": "2026-06-09T07:47:22Z",
@@ -1144,7 +1144,7 @@ mod tests {
         let _tz = ScopedEnvVar::set("TZ", "Asia/Singapore");
         let result = json!([
             {
-                "uri": "viking://resources/hermes-agent/CONTRIBUTING.md",
+                "uri": "vibe://resources/hermes-agent/CONTRIBUTING.md",
                 "size": 44394,
                 "isDir": false,
                 "modTime": "2026-06-10T16:30:17Z",
@@ -1162,15 +1162,15 @@ mod tests {
     fn tree_table_output_renders_indented_tree() {
         let result = json!([
             {
-                "uri": "viking://user/haozhe/memories/entities/sports_event",
+                "uri": "vibe://user/haozhe/memories/entities/sports_event",
                 "size": 0,
                 "isDir": true,
                 "modTime": "2026-05-25",
                 "rel_path": "sports_event",
-                "abstract": "# viking://user/haozhe/memories/entities/sports_event [Directory abstract is not ready]"
+                "abstract": "# vibe://user/haozhe/memories/entities/sports_event [Directory abstract is not ready]"
             },
             {
-                "uri": "viking://user/haozhe/memories/entities/sports_event/2026_fifa_world_cup.md",
+                "uri": "vibe://user/haozhe/memories/entities/sports_event/2026_fifa_world_cup.md",
                 "size": 1304,
                 "isDir": false,
                 "modTime": "2026-05-25",
@@ -1178,7 +1178,7 @@ mod tests {
                 "abstract": ""
             },
             {
-                "uri": "viking://user/haozhe/memories/entities/program",
+                "uri": "vibe://user/haozhe/memories/entities/program",
                 "size": 0,
                 "isDir": true,
                 "modTime": "2026-05-25",
@@ -1187,7 +1187,7 @@ mod tests {
                 "overview": "Detailed program overview"
             },
             {
-                "uri": "viking://user/haozhe/memories/entities/restricted",
+                "uri": "vibe://user/haozhe/memories/entities/restricted",
                 "isDir": true,
                 "rel_path": "restricted",
                 "access": "denied"
@@ -1214,7 +1214,7 @@ mod tests {
     fn tree_table_output_does_not_indent_uri_fallback_like_a_path() {
         let result = json!([
             {
-                "uri": "viking://resources",
+                "uri": "vibe://resources",
                 "size": 0,
                 "isDir": true,
                 "modTime": "2026-05-26",
@@ -1230,7 +1230,7 @@ mod tests {
     #[test]
     fn filesystem_renderers_skip_json_output() {
         let result = json!([
-            {"uri": "viking://resources", "isDir": true}
+            {"uri": "vibe://resources", "isDir": true}
         ]);
 
         assert!(
@@ -1242,7 +1242,7 @@ mod tests {
     #[test]
     fn table_output_appends_more_nodes_hint() {
         let result = json!({
-            "result": [{"uri": "viking://resources/a.md", "isDir": false}],
+            "result": [{"uri": "vibe://resources/a.md", "isDir": false}],
             "has_more": true
         });
 
@@ -1275,8 +1275,8 @@ mod tests {
     fn ls_simple_with_pagination_metadata_renders_one_uri_per_line() {
         let result = json!({
             "result": [
-                "viking://resources/a.md",
-                "viking://resources/b.md"
+                "vibe://resources/a.md",
+                "vibe://resources/b.md"
             ],
             "has_more": true
         });
@@ -1290,7 +1290,7 @@ mod tests {
 
         assert_eq!(
             rendered.as_deref(),
-            Some("viking://resources/a.md\nviking://resources/b.md")
+            Some("vibe://resources/a.md\nvibe://resources/b.md")
         );
     }
 

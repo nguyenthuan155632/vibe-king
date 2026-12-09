@@ -29,7 +29,7 @@ def test_add_resource_request_defaults_processing_mode():
 async def test_add_resource_request_accepts_declared_add_type(client: httpx.AsyncClient):
     response = await client.post(
         "/api/v1/resources",
-        json={"path": "space:home", "add_type": " feishu ", "to": "viking://resources/feishu"},
+        json={"path": "space:home", "add_type": " feishu ", "to": "vibe://resources/feishu"},
     )
 
     assert response.status_code == 400, response.text
@@ -46,8 +46,8 @@ async def test_add_resource_request_accepts_declared_add_type(client: httpx.Asyn
 @pytest.mark.parametrize(
     "target",
     [
-        {"to": "viking://resources/docs"},
-        {"parent": "viking://resources"},
+        {"to": "vibe://resources/docs"},
+        {"parent": "vibe://resources"},
     ],
 )
 def test_add_resource_request_accepts_paused_watch_with_target(target):
@@ -66,7 +66,7 @@ def test_add_resource_request_accepts_paused_watch_with_target(target):
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {"watch_interval": 0, "to": "viking://resources/docs"},
+        {"watch_interval": 0, "to": "vibe://resources/docs"},
         {"watch_interval": 30},
     ],
 )
@@ -100,8 +100,8 @@ def test_add_resource_request_rejects_add_type_with_parent():
         AddResourceRequest(
             path="space:home",
             add_type="feishu",
-            to="viking://resources/feishu",
-            parent="viking://resources/imports",
+            to="vibe://resources/feishu",
+            parent="vibe://resources/imports",
         )
 
 
@@ -237,7 +237,7 @@ async def test_add_resource_vectors_only_indexes_file_without_semantic_sidecars(
 
 
 async def test_add_resource_refresh_applies_tag_intent(client: httpx.AsyncClient, upload_temp_dir):
-    target = "viking://resources/tagged-import"
+    target = "vibe://resources/tagged-import"
     file_uri = f"{target}/plan.md"
     for mode, tags, content, expected in (
         ("replace", ["team=search"], "# Initial plan", {"team=search"}),
@@ -270,7 +270,7 @@ async def test_add_resource_respects_create_parent(
     sample_markdown_file,
     upload_temp_dir,
 ):
-    parent = "viking://resources/create-parent-example"
+    parent = "vibe://resources/create-parent-example"
     payload = {"temp_file_id": sample_markdown_file.name, "parent": parent, "wait": True}
     for options in ({}, {"create_parent": False}):
         denied = await client.post("/api/v1/resources", json={**payload, **options})
@@ -395,7 +395,7 @@ async def test_add_resource_rejects_events_only_telemetry(
 async def test_add_resource_with_to(
     client: httpx.AsyncClient, sample_markdown_file, upload_temp_dir
 ):
-    target = "viking://resources/custom/sample"
+    target = "vibe://resources/custom/sample"
     content = sample_markdown_file.read_text()
     response = await client.post(
         "/api/v1/resources",
@@ -436,7 +436,7 @@ async def test_add_resource_with_resources_root_to_uses_child_uri(
         "/api/v1/resources",
         json={
             "temp_file_id": archive_path.name,
-            "to": "viking://resources/",
+            "to": "vibe://resources/",
             "reason": "test resource root import",
             "wait": True,
         },
@@ -452,7 +452,7 @@ async def test_add_resource_with_resources_root_to_uses_child_uri(
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "ok"
-    assert body["result"]["root_uri"] == "viking://resources/tt_b"
+    assert body["result"]["root_uri"] == "vibe://resources/tt_b"
     root = body["result"]["root_uri"]
     files = await client.get(
         "/api/v1/fs/ls", params={"uri": root, "simple": True, "recursive": True}
@@ -484,7 +484,7 @@ async def test_add_resource_with_home_alias_resources_parent_initializes_root(
         "/api/v1/resources",
         json={
             "temp_file_id": archive_path.name,
-            "parent": "viking://~/resources",
+            "parent": "vibe://~/resources",
             "reason": "test home alias resource parent import",
             "wait": True,
         },
@@ -492,7 +492,7 @@ async def test_add_resource_with_home_alias_resources_parent_initializes_root(
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "ok"
-    assert body["result"]["root_uri"] == "viking://user/default/resources/user_short_docs"
+    assert body["result"]["root_uri"] == "vibe://user/default/resources/user_short_docs"
 
 
 async def test_add_resource_with_peer_resources_root_to_uses_child_uri(
@@ -507,7 +507,7 @@ async def test_add_resource_with_peer_resources_root_to_uses_child_uri(
         "/api/v1/resources",
         json={
             "temp_file_id": archive_path.name,
-            "to": "viking://user/default/peers/alice/resources",
+            "to": "vibe://user/default/peers/alice/resources",
             "reason": "test peer resource root import",
             "wait": True,
         },
@@ -515,7 +515,7 @@ async def test_add_resource_with_peer_resources_root_to_uses_child_uri(
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "ok"
-    assert body["result"]["root_uri"] == "viking://user/default/peers/alice/resources/peer_docs"
+    assert body["result"]["root_uri"] == "vibe://user/default/peers/alice/resources/peer_docs"
 
 
 async def test_add_resource_with_resources_root_to_keeps_single_file_directory(
@@ -530,7 +530,7 @@ async def test_add_resource_with_resources_root_to_keeps_single_file_directory(
         json={
             "temp_file_id": file_path.name,
             "source_name": "aa.txt",
-            "to": "viking://resources",
+            "to": "vibe://resources",
             "reason": "test resource root file import",
             "wait": True,
         },
@@ -538,8 +538,8 @@ async def test_add_resource_with_resources_root_to_keeps_single_file_directory(
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "ok"
-    assert body["result"]["root_uri"] == "viking://resources/aa"
-    read = await client.get("/api/v1/content/read", params={"uri": "viking://resources/aa/aa.md"})
+    assert body["result"]["root_uri"] == "vibe://resources/aa"
+    read = await client.get("/api/v1/content/read", params={"uri": "vibe://resources/aa/aa.md"})
     assert read.status_code == 200, read.text
     assert read.json()["result"].strip() == "hello world"
 
@@ -549,8 +549,8 @@ async def test_add_resource_non_wait_same_name_preserves_both_files(
     upload_temp_dir,
 ):
     files = [
-        ("first.md", "# first", "viking://resources/same"),
-        ("second.md", "# second", "viking://resources/same_1"),
+        ("first.md", "# first", "vibe://resources/same"),
+        ("second.md", "# second", "vibe://resources/same_1"),
     ]
     submitted = []
     for filename, content, root_uri in files:
@@ -681,7 +681,7 @@ async def test_local_index_rejects_item_import_and_allows_ordinary_import(
     client: httpx.AsyncClient, upload_temp_dir
 ):
     content = "# Uploaded resource"
-    target = "viking://resources/sample"
+    target = "vibe://resources/sample"
 
     async def upload_sample():
         uploaded = await client.post(
@@ -728,7 +728,7 @@ async def test_shared_temp_upload_can_be_added_repeatedly(
     temp_file_id = upload_resp.json()["result"]["temp_file_id"]
     assert temp_file_id.startswith("shared_")
 
-    for expected_root in ("viking://resources/shared", "viking://resources/shared_1"):
+    for expected_root in ("vibe://resources/shared", "vibe://resources/shared_1"):
         resp = await client.post(
             "/api/v1/resources",
             json={"temp_file_id": temp_file_id, "wait": True},
@@ -753,7 +753,7 @@ async def test_add_resource_creates_paused_git_watch_and_rejects_shared_upload_w
     repository_path.mkdir()
     (repository_path / "README.md").write_text("# Watched repository\n")
     source = "https://github.com/team/watched.git"
-    target = "viking://resources/watched-repository"
+    target = "vibe://resources/watched-repository"
     revision = "a" * 40
     monkeypatch.setattr(
         "vibeking.utils.network_guard._resolve_host_addresses", lambda _host: {"140.82.121.4"}
@@ -800,7 +800,7 @@ async def test_add_resource_creates_paused_git_watch_and_rejects_shared_upload_w
     )
     assert upload_resp.status_code == 200
     temp_file_id = upload_resp.json()["result"]["temp_file_id"]
-    target_uri = "viking://resources/watched-shared-upload.md"
+    target_uri = "vibe://resources/watched-shared-upload.md"
 
     resp = await client.post(
         "/api/v1/resources",
@@ -838,16 +838,16 @@ async def test_shared_temp_upload_failed_consume_is_retryable(
     )
     assert uploaded.status_code == 200, uploaded.text
     temp_file_id = uploaded.json()["result"]["temp_file_id"]
-    payload = {"temp_file_id": temp_file_id, "to": "viking://resources/retry"}
-    read_bytes = service.viking_fs.read_file_bytes
+    payload = {"temp_file_id": temp_file_id, "to": "vibe://resources/retry"}
+    read_bytes = service.vibe_fs.read_file_bytes
 
     async def fail_shared_read(uri, **kwargs):
-        if uri.startswith("viking://upload/"):
+        if uri.startswith("vibe://upload/"):
             raise OSError("shared content temporarily unavailable")
         return await read_bytes(uri, **kwargs)
 
     with monkeypatch.context() as patch:
-        patch.setattr(service.viking_fs, "read_file_bytes", fail_shared_read)
+        patch.setattr(service.vibe_fs, "read_file_bytes", fail_shared_read)
         submitted = await client.post("/api/v1/resources", json={**payload, "wait": False})
         assert submitted.status_code == 200, submitted.text
         task = await _wait_task_terminal(client, submitted.json()["result"]["task_id"])
@@ -877,7 +877,7 @@ async def test_shared_upload_content_read_rejects_internal_scope(
 
     resp = await client.get(
         "/api/v1/content/read",
-        params={"uri": f"viking://upload/{upload_id}/meta"},
+        params={"uri": f"vibe://upload/{upload_id}/meta"},
     )
     assert resp.status_code == 400
     body = resp.json()

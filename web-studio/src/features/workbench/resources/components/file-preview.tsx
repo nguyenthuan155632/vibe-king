@@ -28,7 +28,7 @@ import type { GetContentDownloadData } from '#/gen/ov-client/types.gen'
 import { getContentDownload, ovClient } from '#/shared/api/ov-client/index'
 import { splitMarkdownFrontmatter } from '#/shared/lib/markdown-frontmatter'
 import { parseOkfSidecarMarkdown } from '#/shared/lib/okf-markdown'
-import { fileNameFromUri } from '#/shared/lib/viking-uri'
+import { fileNameFromUri } from '#/shared/lib/vibe-uri'
 import { Button } from '#/shared/ui/button'
 import { ScrollArea } from '#/shared/ui/scroll-area'
 import type { ContentDownloadQuery } from '@ov-server/api/v1/content'
@@ -37,10 +37,10 @@ import { OkfMetadataPanel } from '#/features/workbench/resources/components/okf-
 import { YamlMetadata } from '#/features/workbench/resources/components/yaml-metadata'
 import { useJsonFormat } from '#/features/workbench/resources/hooks/use-json-format'
 import {
-  useInvalidateVikingFs,
-  useVikingFilePreview,
-  useVikingFsStat,
-} from '#/features/workbench/resources/hooks/viking-fm'
+  useInvalidateVibeFs,
+  useVibeFilePreview,
+  useVibeFsStat,
+} from '#/features/workbench/resources/hooks/vibe-fm'
 import {
   fetchDirectorySidecarContent,
   saveFileContent,
@@ -49,8 +49,8 @@ import {
   formatSize,
   normalizeDirUri,
   normalizeReadContent,
-} from '#/shared/lib/viking-fs'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+} from '#/shared/lib/vibe-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 import type { CodeEditorHandle } from '#/shared/components/code-editor'
 
 const LazyCodeEditor = lazy(() =>
@@ -139,20 +139,20 @@ async function ensureLanguage(lang: string): Promise<void> {
 interface FilePreviewProps {
   readOnly?: boolean
   defaultReadLimit?: number
-  file: VikingFsEntry | null
+  file: VibeFsEntry | null
   hideDirectoryHeader?: boolean
   onClose: () => void
   onNavigate?: (uri: string) => void
   showCloseButton?: boolean
 }
 
-const vikingPrefix = 'viking://'
+const vibePrefix = 'vibe://'
 const markdownSanitizeSchema = {
   ...defaultSchema,
   protocols: {
     ...defaultSchema.protocols,
-    src: [...(defaultSchema.protocols?.src ?? []), 'viking'],
-    href: [...(defaultSchema.protocols?.href ?? []), 'viking'],
+    src: [...(defaultSchema.protocols?.src ?? []), 'vibe'],
+    href: [...(defaultSchema.protocols?.href ?? []), 'vibe'],
   },
 }
 const MarkdownLinkContext = createContext(false)
@@ -212,8 +212,8 @@ type JsonlMessage = {
   toolShape: 'call' | 'none' | 'result'
 }
 
-function toDownloadUrl(vikingUri: string): string {
-  const query: ContentDownloadQuery = { uri: vikingUri }
+function toDownloadUrl(vibeUri: string): string {
+  const query: ContentDownloadQuery = { uri: vibeUri }
   return client.buildUrl({
     baseURL: ovClient.getOptions().baseUrl,
     query,
@@ -263,19 +263,19 @@ function directoryLevelPreview(
   }
 }
 
-function useDirectoryPreview(file: VikingFsEntry | null) {
+function useDirectoryPreview(file: VibeFsEntry | null) {
   const enabled = Boolean(
-    file?.isDir && normalizeDirUri(file.uri) !== 'viking://',
+    file?.isDir && normalizeDirUri(file.uri) !== 'vibe://',
   )
   const abstractQuery = useQuery({
     enabled,
-    queryKey: ['viking-directory-sidecar', file?.uri, 'abstract'],
+    queryKey: ['vibe-directory-sidecar', file?.uri, 'abstract'],
     queryFn: () => fetchDirectorySidecarContent(file!.uri, 'abstract'),
     staleTime: 30_000,
   })
   const overviewQuery = useQuery({
     enabled,
-    queryKey: ['viking-directory-sidecar', file?.uri, 'overview'],
+    queryKey: ['vibe-directory-sidecar', file?.uri, 'overview'],
     queryFn: () => fetchDirectorySidecarContent(file!.uri, 'overview'),
     staleTime: 30_000,
   })
@@ -319,26 +319,26 @@ function useDirectoryPreview(file: VikingFsEntry | null) {
   ])
 }
 
-function dirnameVikingUri(fileUri: string): string {
-  if (fileUri === vikingPrefix) {
-    return vikingPrefix
+function dirnameVibeUri(fileUri: string): string {
+  if (fileUri === vibePrefix) {
+    return vibePrefix
   }
 
   const trimmed = fileUri.endsWith('/') ? fileUri.slice(0, -1) : fileUri
   const idx = trimmed.lastIndexOf('/')
-  if (idx < vikingPrefix.length) {
-    return vikingPrefix
+  if (idx < vibePrefix.length) {
+    return vibePrefix
   }
   return `${trimmed.slice(0, idx + 1)}`
 }
 
 /** Resolve a decoded file path without interpreting literal # or percent signs. */
-function resolveRelativeVikingUri(
+function resolveRelativeVibeUri(
   baseFileUri: string,
   rawPath: string,
 ): string {
-  const baseDir = dirnameVikingUri(baseFileUri)
-  const baseBody = baseDir.slice(vikingPrefix.length, -1)
+  const baseDir = dirnameVibeUri(baseFileUri)
+  const baseBody = baseDir.slice(vibePrefix.length, -1)
 
   const baseSegments = baseBody ? baseBody.split('/').filter(Boolean) : []
   const relativeSegments = rawPath.split('/').filter(Boolean)
@@ -355,14 +355,14 @@ function resolveRelativeVikingUri(
     merged.push(segment)
   }
 
-  const resolved = `${vikingPrefix}${merged.join('/')}`
+  const resolved = `${vibePrefix}${merged.join('/')}`
   return resolved
 }
 
 type MarkdownAssetTarget =
   | { kind: 'external'; value: string }
   | { kind: 'raw'; value: string }
-  | { kind: 'viking'; value: string }
+  | { kind: 'vibe'; value: string }
 
 function safeDecodeUri(value: string): string {
   try {
@@ -388,21 +388,21 @@ function resolveMarkdownAssetTarget(
   // Split URL components before decoding; %23 is literal filename data.
   const decoded = safeDecodeUri(trimmed.split(/[?#]/, 1)[0])
 
-  const vikingUri = decoded.startsWith(vikingPrefix)
+  const vibeUri = decoded.startsWith(vibePrefix)
     ? decoded
-    : resolveRelativeVikingUri(fileUri, decoded)
-  return { kind: 'viking', value: vikingUri }
+    : resolveRelativeVibeUri(fileUri, decoded)
+  return { kind: 'vibe', value: vibeUri }
 }
 
 function resolveMarkdownAssetUrl(target: MarkdownAssetTarget): string {
-  if (target.kind === 'viking') {
+  if (target.kind === 'vibe') {
     return toDownloadUrl(target.value)
   }
   return target.value
 }
 
 function transformDirectoryMarkdownUrl(url: string): string {
-  return url.startsWith(vikingPrefix) ? url : defaultUrlTransform(url)
+  return url.startsWith(vibePrefix) ? url : defaultUrlTransform(url)
 }
 
 function MarkdownLink({
@@ -417,7 +417,7 @@ function MarkdownLink({
   onNavigate?: (uri: string) => void
 }) {
   const target = href ? resolveMarkdownAssetTarget(String(href), fileUri) : null
-  const isInternal = target?.kind === 'viking' && Boolean(onNavigate)
+  const isInternal = target?.kind === 'vibe' && Boolean(onNavigate)
   const resolvedHref = target
     ? isInternal
       ? target.value
@@ -429,7 +429,7 @@ function MarkdownLink({
     <a
       href={resolvedHref}
       onClick={(event) => {
-        if (target?.kind === 'viking' && onNavigate) {
+        if (target?.kind === 'vibe' && onNavigate) {
           event.preventDefault()
           onNavigate(target.value)
         }
@@ -456,7 +456,7 @@ function DirectoryMarkdownLink({
   onNavigate?: (uri: string) => void
 }) {
   const decodedHref = href ? safeDecodeUri(href.trim()) : ''
-  if (!decodedHref.startsWith(vikingPrefix)) {
+  if (!decodedHref.startsWith(vibePrefix)) {
     return <a href={href}>{children}</a>
   }
 
@@ -487,7 +487,7 @@ function MarkdownImage({
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    if (!target || target.kind !== 'viking') {
+    if (!target || target.kind !== 'vibe') {
       return
     }
 
@@ -525,13 +525,13 @@ function MarkdownImage({
   }, [target])
 
   const resolvedSrc =
-    target?.kind === 'viking'
+    target?.kind === 'vibe'
       ? objectUrl || ''
       : target
         ? target.value
         : String(src || '')
 
-  if (target?.kind === 'viking' && !resolvedSrc) {
+  if (target?.kind === 'vibe' && !resolvedSrc) {
     if (failed) {
       return (
         <span className="text-xs text-muted-foreground">
@@ -548,7 +548,7 @@ function MarkdownImage({
       src={resolvedSrc}
       alt={
         alt ||
-        (target?.kind === 'viking' && onNavigate && !insideLink
+        (target?.kind === 'vibe' && onNavigate && !insideLink
           ? fileNameFromUri(target.value)
           : '')
       }
@@ -556,7 +556,7 @@ function MarkdownImage({
       className="max-w-full rounded-md outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
     />
   )
-  if (target?.kind === 'viking' && onNavigate && !insideLink) {
+  if (target?.kind === 'vibe' && onNavigate && !insideLink) {
     return (
       <MarkdownLink href={src} fileUri={fileUri} onNavigate={onNavigate}>
         {image}
@@ -1405,7 +1405,7 @@ export function FilePreview({
   const needsMetadata = Boolean(
     isJsonPath && file && (file.sizeBytes === null || !file.modTime),
   )
-  const statQuery = useVikingFsStat(needsMetadata ? file?.uri : undefined)
+  const statQuery = useVibeFsStat(needsMetadata ? file?.uri : undefined)
   const resolvedFile = useMemo(() => {
     if (!file || !statQuery.data || statQuery.data.uri !== file.uri) {
       return file
@@ -1416,7 +1416,7 @@ export function FilePreview({
     }
   }, [file, statQuery.data])
   const isJsonFile = isJsonPath
-  const previewQuery = useVikingFilePreview(
+  const previewQuery = useVibeFilePreview(
     resolvedFile,
     {
       maxAutoReadBytes: LARGE_FILE_PREVIEW_BYTES,
@@ -1466,7 +1466,7 @@ export function FilePreview({
   const fileUriRef = useRef(file?.uri)
   fileUriRef.current = file?.uri
   const editorRef = useRef<CodeEditorHandle>(null)
-  const { invalidatePreview } = useInvalidateVikingFs()
+  const { invalidatePreview } = useInvalidateVibeFs()
 
   const canEdit =
     !readOnly &&

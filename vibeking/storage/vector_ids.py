@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Deterministic vector record ID generation.
 
-Every vector record in VikingDB has a stable primary key derived from
+Every vector record in VectorDB has a stable primary key derived from
 ``account_id``, the resource ``uri``, and the semantic ``level``:
 
 - Level 0 (directory abstract): seed URI is ``{uri}/.abstract.md``

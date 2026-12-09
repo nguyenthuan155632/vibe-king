@@ -10,7 +10,7 @@ from vibeking.core.namespace import canonical_session_uri
 from vibeking.scheduling.expiry import SESSION_ITEM_TYPE, ItemIdentity
 from vibeking.server.identity import RequestContext, Role
 from vibeking.service.session_service import SessionService
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.exceptions import NotFoundError
 from vibeking_cli.session.user_id import UserIdentifier
 from tests.utils.mock_agfs import MockLocalAGFS
@@ -21,16 +21,16 @@ def session_storage(tmp_path):
     ctx = RequestContext(user=UserIdentifier("acme", "alice"), role=Role.ADMIN)
     agfs = MockLocalAGFS(root_path=tmp_path)
     vector = SimpleNamespace(count=AsyncMock(), delete_uris=AsyncMock())
-    viking_fs = VikingFS(agfs=agfs, vector_store=vector)
-    service = SessionService(viking_fs=viking_fs)
+    vibe_fs = VibeFS(agfs=agfs, vector_store=vector)
+    service = SessionService(vibe_fs=vibe_fs)
     session_id = "delete-session"
     session_uri = canonical_session_uri(ctx, session_id)
-    path = viking_fs._uri_to_path(session_uri, ctx=ctx)
+    path = vibe_fs._uri_to_path(session_uri, ctx=ctx)
     agfs.write(f"{path}/messages.jsonl", "")
     agfs.write(f"{path}/.meta.json", "{}")
-    sibling_path = viking_fs._uri_to_path(canonical_session_uri(ctx, "keep-session"), ctx=ctx)
-    memory_path = viking_fs._uri_to_path(
-        "viking://user/alice/memories/preferences/keep.md", ctx=ctx
+    sibling_path = vibe_fs._uri_to_path(canonical_session_uri(ctx, "keep-session"), ctx=ctx)
+    memory_path = vibe_fs._uri_to_path(
+        "vibe://user/alice/memories/preferences/keep.md", ctx=ctx
     )
     agfs.write(f"{sibling_path}/messages.jsonl", "sibling messages")
     agfs.write(memory_path, "extracted memory")

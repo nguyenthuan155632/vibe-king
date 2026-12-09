@@ -463,13 +463,13 @@ class ResolvedOperations(BaseModel):
 
 
 # ============================================================================
-# Fault Tolerant Base Model (modelled on vikingdb BaseModelCompat)
+# Fault Tolerant Base Model (modelled on vectordb BaseModelCompat)
 # ============================================================================
 
 
 class FaultTolerantBaseModel(BaseModel):
     """
-    BaseModel with automatic fault tolerance before validation, similar to vikingdb's BaseModelCompat.
+    BaseModel with automatic fault tolerance before validation, similar to vectordb's BaseModelCompat.
 
     All fields get type-tolerant handling in model_validator(mode='before'),
     so the model can accept non-standard data produced by an LLM.

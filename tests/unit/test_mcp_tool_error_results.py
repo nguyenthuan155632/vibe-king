@@ -38,7 +38,7 @@ async def _call_tool(name: str, arguments: dict) -> dict:
 
 
 async def test_whole_call_failure_sets_error_result(monkeypatch):
-    uri = "viking://resources/a.md"
+    uri = "vibe://resources/a.md"
     service = SimpleNamespace(
         fs=SimpleNamespace(
             write=AsyncMock(
@@ -88,7 +88,7 @@ async def test_remote_resource_business_failure_sets_error_result(monkeypatch):
     result = await _call_tool(
         "invoke_mcp_tool",
         {
-            "tool_uri": "viking://agent/tools/weather/current.json",
+            "tool_uri": "vibe://agent/tools/weather/current.json",
             "arguments": {"city": "Atlantis"},
         },
     )
@@ -97,7 +97,7 @@ async def test_remote_resource_business_failure_sets_error_result(monkeypatch):
 
 @pytest.mark.parametrize("timeout_seconds", [None, 65.5])
 async def test_invoke_timeout_is_exposed_and_forwarded(monkeypatch, timeout_seconds):
-    uri = "viking://agent/tools/weather/current.json"
+    uri = "vibe://agent/tools/weather/current.json"
     arguments = {"city": "Beijing"}
     native_result = {
         "content": [{"type": "text", "text": "weather result"}],
@@ -131,7 +131,7 @@ async def test_invoke_timeout_is_exposed_and_forwarded(monkeypatch, timeout_seco
     [({}, 60), ({"timeout_seconds": None}, 60), ({"timeout_seconds": 65.5}, 65.5)],
 )
 async def test_service_invoke_default_timeout(monkeypatch, options, expected_timeout):
-    uri = "viking://agent/tools/weather/current.json"
+    uri = "vibe://agent/tools/weather/current.json"
     arguments = {"city": "Beijing"}
     service = MCPService(None)
     server = {"url": "https://mcp.example.com/mcp"}
@@ -198,7 +198,7 @@ async def test_grep_partial_failure_without_matches_stays_partial(monkeypatch):
         "get_service",
         lambda: SimpleNamespace(fs=SimpleNamespace(grep=grep)),
     )
-    arguments = {"uri": "viking://resources", "pattern": ["good", "bad"]}
+    arguments = {"uri": "vibe://resources", "pattern": ["good", "bad"]}
 
     direct_result = await mcp_endpoint.grep(**arguments)
     result = await _call_tool("grep", arguments)

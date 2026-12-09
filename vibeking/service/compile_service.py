@@ -17,7 +17,7 @@ from vibeking.concurrency import bounded_map
 from vibeking.core.identifiers import MAX_IDENTIFIER_LENGTH, validate_user_id
 from vibeking.core.namespace import classify_uri, uri_parts
 from vibeking.core.path_variables import resolve_path_variables
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.observability.log_safety import short_hash
 from vibeking.pyagfs.exceptions import AGFSInternalError
 from vibeking.server.identity import RequestContext, Role
@@ -507,7 +507,7 @@ class CompileService:
 
     def configure_memory_runner(
         self,
-        vikingdb: Any = None,
+        vectordb: Any = None,
         *,
         runtime_config_manager: Any = None,
         vlm_resolver=None,
@@ -515,7 +515,7 @@ class CompileService:
         """Install the in-process memory-consolidation runner for `--skill memory`."""
         self._memory_runner = MemoryCompileRunner(
             self._fs,
-            vikingdb=vikingdb,
+            vectordb=vectordb,
             runtime_config_manager=runtime_config_manager,
             vlm_resolver=vlm_resolver,
         )
@@ -1327,7 +1327,7 @@ class CompileService:
         """Resolve identity-bound URIs and sanitize target whitespace before checks or persistence."""
         sources = list(
             dict.fromkeys(
-                validate_request_viking_uri(
+                validate_request_vibe_uri(
                     resolve_path_variables(source), ctx, field_name=f"from[{index}]"
                 ).rstrip("/")
                 for index, source in enumerate(request.from_)
@@ -1337,17 +1337,17 @@ class CompileService:
             if classify_uri(source).is_system:
                 raise InvalidArgumentError("Compile source must not be in the system namespace")
         skill = request.skill.removesuffix("/SKILL.md")
-        skill = validate_request_viking_uri(
+        skill = validate_request_vibe_uri(
             resolve_path_variables(skill), ctx, field_name="skill"
         ).rstrip("/")
         if not classify_uri(skill).is_skill_root:
             raise InvalidArgumentError(
                 "The input skill is not in a supported location. "
                 "Select a Skill directory or its SKILL.md, "
-                "e.g. viking://user/<user_id>/skills/<skill_name>."
+                "e.g. vibe://user/<user_id>/skills/<skill_name>."
             )
         target = normalize_storage_target_uri(
-            validate_request_viking_uri(resolve_path_variables(request.to), ctx, field_name="to")
+            validate_request_vibe_uri(resolve_path_variables(request.to), ctx, field_name="to")
         )
         self._validate_target(target)
         return request.model_copy(update={"from_": sources, "to": target, "skill": skill})
@@ -1374,10 +1374,10 @@ class CompileService:
             raise InvalidArgumentError(
                 "Compile target must not be inside the user memories/experiences subtree"
             )
-        if {"viking://resources", "viking://user"}.intersection(request.from_):
+        if {"vibe://resources", "vibe://user"}.intersection(request.from_):
             raise InvalidArgumentError(
-                "Compile --from rejects viking://resources and viking://user. Use a "
-                "subdirectory such as viking://resources/test or viking://user/default/resources."
+                "Compile --from rejects vibe://resources and vibe://user. Use a "
+                "subdirectory such as vibe://resources/test or vibe://user/default/resources."
             )
         for uri in request.from_:
             if uri in reuse_sources:

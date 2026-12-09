@@ -55,7 +55,7 @@ def test_inherited_builtin_content_templates_keep_deployment_renderer(memory_typ
 def test_events_default_and_custom_render_real_context(resource_event):
     text = "We agreed to launch on Monday."
     if resource_event:
-        text = "## Resource Addition\nResource URI: viking://resources/guide\n"
+        text = "## Resource Addition\nResource URI: vibe://resources/guide\n"
     context = ExtractContext(
         [
             Message(
@@ -78,13 +78,13 @@ def test_events_default_and_custom_render_real_context(resource_event):
     )
     assert MemoryFileUtils.read(rendered).content == old
     if resource_event:
-        assert "viking://resources/guide" in old
+        assert "vibe://resources/guide" in old
     else:
         assert "2026-09-07" in old and text in old
     custom = "# {{ event_name }}\n{% set body = extract_context.get_resource_event_content(ranges, summary) %}{% if body %}{{ body }}{% else %}## Decision\n{{ summary }}{% endif %}"
     result = render_content_template(custom, "events", values, context)
     assert result.startswith("# launch")
-    assert ("viking://resources/guide" in result) == resource_event
+    assert ("vibe://resources/guide" in result) == resource_event
 
 
 @pytest.mark.parametrize("memory_type", ["events"])
@@ -106,7 +106,7 @@ def test_builtin_body_edits_publish_and_render(memory_type, edit, message_kind):
     # The built-in syntax must pass the sandbox itself, not just inheritance.
     validate_content_template(template, memory_type)
     text = (
-        "## Resource Addition\nResource URI: viking://resources/guide\n"
+        "## Resource Addition\nResource URI: vibe://resources/guide\n"
         if message_kind == "resource"
         else "We agreed to launch on Monday."
     )
@@ -601,7 +601,7 @@ async def test_account_content_template_runtime_failure_preserves_existing_file(
         read_file=AsyncMock(return_value="# Existing body"), write_file=AsyncMock()
     )
     updater = MemoryUpdater(registry=registry)
-    updater._viking_fs = fs
+    updater._vibe_fs = fs
     get_year = Mock(spec=[], return_value="2026")
     with pytest.raises(
         ContentTemplateError, match="invalid_ranges" if changed_ranges else "render_failed"
@@ -609,7 +609,7 @@ async def test_account_content_template_runtime_failure_preserves_existing_file(
         await updater._apply_upsert(
             ResolvedOperation(
                 memory_type="events",
-                uris=["viking://user/alice/memories/events/meeting.md"],
+                uris=["vibe://user/alice/memories/events/meeting.md"],
                 memory_fields={"ranges": "0", "summary": "0-999"},
             ),
             RequestContext(user=UserIdentifier("space_a", "alice"), role=Role.USER),
@@ -634,7 +634,7 @@ async def test_account_content_template_initialization(monkeypatch):
             self.files[uri] = content
 
     fs = FS()
-    monkeypatch.setattr("vibeking.storage.viking_fs.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.vibe_fs.get_vibe_fs", lambda: fs)
     registry = MemoryTypeRegistry()
     schema = registry.get("events")
     schema.filename_template = "events.md"

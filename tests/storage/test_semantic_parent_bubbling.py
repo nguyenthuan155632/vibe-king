@@ -18,7 +18,7 @@ async def test_unchanged_l0_does_not_mark_or_enqueue_parent(monkeypatch):
         "vibeking.storage.queuefs.semantic_processor.enqueue_directory_refresh", submit
     )
     msg = SemanticMsg(
-        uri="viking://resources/root/child",
+        uri="vibe://resources/root/child",
         context_type="resource",
         role=str(Role.USER),
         generation_trigger="resource_ingest",
@@ -36,7 +36,7 @@ async def test_non_recursive_reindex_does_not_bubble_to_parent(monkeypatch):
     )
 
     msg = SemanticMsg(
-        uri="viking://resources/root/child",
+        uri="vibe://resources/root/child",
         context_type="resource",
         recursive=False,
         generation_trigger="reindex",
@@ -50,12 +50,12 @@ async def test_non_recursive_reindex_does_not_bubble_to_parent(monkeypatch):
 @pytest.mark.parametrize(
     ("uri", "context_type"),
     [
-        ("viking://resources", "resource"),
-        ("viking://user/alice", "resource"),
-        ("viking://agent/skills", "skill"),
-        ("viking://agent/skills/demo", "skill"),
-        ("viking://agent/skills/demo/reference", "skill"),
-        ("viking://user/alice/skills/demo/reference", "skill"),
+        ("vibe://resources", "resource"),
+        ("vibe://user/alice", "resource"),
+        ("vibe://agent/skills", "skill"),
+        ("vibe://agent/skills/demo", "skill"),
+        ("vibe://agent/skills/demo/reference", "skill"),
+        ("vibe://user/alice/skills/demo/reference", "skill"),
     ],
 )
 @pytest.mark.asyncio
@@ -77,7 +77,7 @@ async def test_parent_refresh_stops_at_nonsemantic_namespace_root(monkeypatch, u
         ),
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
+        "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
         lambda: SimpleNamespace(),
     )
 
@@ -94,12 +94,12 @@ async def test_parent_refresh_stops_at_nonsemantic_namespace_root(monkeypatch, u
 @pytest.mark.parametrize(
     ("uri", "context_type", "expected_parent"),
     [
-        ("viking://resources/project", "resource", "viking://resources"),
-        ("viking://user/alice/resources", "resource", "viking://user/alice"),
+        ("vibe://resources/project", "resource", "vibe://resources"),
+        ("vibe://user/alice/resources", "resource", "vibe://user/alice"),
         (
-            "viking://agent/skills/demo/reference/nested",
+            "vibe://agent/skills/demo/reference/nested",
             "skill",
-            "viking://agent/skills/demo/reference",
+            "vibe://agent/skills/demo/reference",
         ),
     ],
 )

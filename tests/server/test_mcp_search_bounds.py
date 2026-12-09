@@ -78,7 +78,7 @@ async def test_call_tool_rejects_an_out_of_range_value(name, value):
 
 @pytest.mark.asyncio
 async def test_call_tool_rejects_more_exclusions_than_it_can_apply():
-    too_many = [f"viking://user/u/memories/m{i}.md" for i in range(MAX_EXCLUDE_URIS + 1)]
+    too_many = [f"vibe://user/u/memories/m{i}.md" for i in range(MAX_EXCLUDE_URIS + 1)]
     async with create_connected_server_and_client_session(
         mcp_endpoint.mcp, read_timeout_seconds=timedelta(seconds=5)
     ) as client:

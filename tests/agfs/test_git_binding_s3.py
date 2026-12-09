@@ -195,7 +195,7 @@ def test_health_reports_git_backend_s3(client):
 def test_commit_then_show_roundtrip_s3(client):
     """Write a file, commit it, then show it back and verify bytes match."""
     account = _acct()
-    body = b"hello viking s3 \x00\x01\x02 binary-ish\n"
+    body = b"hello vibe s3 \x00\x01\x02 binary-ish\n"
     _write(client, account, "resources/a.md", body)
 
     resp = client.git_commit(

@@ -9,7 +9,7 @@ from vibeking.metrics.core.base import ReadEnvelope
 from vibeking_cli.utils import run_async
 
 from .base import DomainStatsMetricDataSource, StateMetricDataSource
-from .vikingdb import VikingDBEventDataSource
+from .vectordb import VectorDBEventDataSource
 
 
 class ObserverStateDataSource(DomainStatsMetricDataSource):
@@ -53,58 +53,58 @@ class ObserverStateDataSource(DomainStatsMetricDataSource):
             config = getattr(self._service, "_config", None)
             if config is None or config.storage.vectordb is not None:
                 try:
-                    components[self.normalize_str("vikingdb")] = observer.vikingdb(ctx=None)
+                    components[self.normalize_str("vectordb")] = observer.vectordb(ctx=None)
                 except Exception:
-                    components[self.normalize_str("vikingdb")] = None
+                    components[self.normalize_str("vectordb")] = None
             return self.as_dict(components)
 
         return self.safe_read(_read, default={})
 
 
-class VikingDBStateDataSource(StateMetricDataSource):
+class VectorDBStateDataSource(StateMetricDataSource):
     """
-    Read health and size signals from the active VikingDB manager, when available.
+    Read health and size signals from the active VectorDB manager, when available.
 
     The datasource composes multiple best-effort reads into a single tuple so collectors can emit
-    VikingDB health and vector-count gauges from one normalized snapshot.
+    VectorDB health and vector-count gauges from one normalized snapshot.
     """
 
     def __init__(self, *, service: Any = None) -> None:
-        """Store the optional service object used to resolve the active VikingDB manager."""
+        """Store the optional service object used to resolve the active VectorDB manager."""
         self._service = service
 
-    def read_vikingdb_state(self) -> ReadEnvelope[tuple[str, bool, int]]:
+    def read_vectordb_state(self) -> ReadEnvelope[tuple[str, bool, int]]:
         """
-        Read the collection name, health status, and approximate row count for VikingDB.
+        Read the collection name, health status, and approximate row count for VectorDB.
 
         Returns:
             A tuple of `(collection_name, healthy, count)`. Missing services or failures fall
             back to safe default values so metrics collection remains best-effort.
         """
-        vikingdb = None
+        vectordb = None
         if self._service is not None:
-            vikingdb = getattr(self._service, "_vikingdb_manager", None) or getattr(
-                self._service, "vikingdb", None
+            vectordb = getattr(self._service, "_vectordb_manager", None) or getattr(
+                self._service, "vectordb", None
             )
-        if vikingdb is None:
+        if vectordb is None:
             return ReadEnvelope(
                 ok=False,
                 value=("default", False, 0),
                 error_type="NotAvailable",
-                error_message="vikingdb manager missing",
+                error_message="vectordb manager missing",
             )
 
         collection = self.normalize_str(
-            getattr(vikingdb, "collection_name", "default"), default="default"
+            getattr(vectordb, "collection_name", "default"), default="default"
         )
-        with VikingDBEventDataSource.suppress_operations():
+        with VectorDBEventDataSource.suppress_operations():
             ok_env = self.safe_read_async(
-                lambda: vikingdb.health_check(),
+                lambda: vectordb.health_check(),
                 default=False,
                 runner=run_async,
             )
             count_env = self.safe_read_async(
-                lambda: vikingdb.count(filter=None, ctx=None),
+                lambda: vectordb.count(filter=None, ctx=None),
                 default=0,
                 runner=run_async,
             )

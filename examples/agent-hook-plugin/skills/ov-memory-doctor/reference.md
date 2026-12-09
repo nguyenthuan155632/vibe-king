@@ -99,7 +99,7 @@ Hook log stages worth grepping: `health_check` (connectivity), `push_turns` / `c
 | Path | What |
 |---|---|
 | `~/.vibeking/ov.conf` (or `VIBEKING_CONFIG_FILE`, then `/etc/vibeking/ov.conf`) | The server's config. The doctor checks the copy the integration resolves for plugin-only keys; a server started with another `--config` runs from that file instead. |
-| `<storage.workspace>/` | Data: `viking/` (content), `vectordb/context/` (index), `_system/queue/queue.db`. `storage.workspace` defaults to `./data` relative to the server's cwd. |
+| `<storage.workspace>/` | Data: `vibe/` (content), `vectordb/context/` (index), `_system/queue/queue.db`. `storage.workspace` defaults to `./data` relative to the server's cwd. |
 | `<workspace>/log/vibeking.log` | Only with `log.output: "file"`. Default is stdout (terminal / tmux / nohup file / `journalctl -u vibeking` / `docker logs vibeking`). Time-rotated as `vibeking.log.YYYY-MM-DD`. |
 | docker | Container `vibeking`, image `registry.vibeking.invalid/vibeking`, `~/.vibeking` mounted at `/app/.vibeking` (config, ovcli.conf and data). `docker exec vibeking vibeking-server doctor` works. |
 

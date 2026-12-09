@@ -230,7 +230,7 @@ def global_policy_from_source(
     """Validate and parse policy text that the caller already read.
 
     This helper never touches a filesystem. Callers read the source through the
-    ``VikingFS``-owned AGFS client, passing the account context required by
+    ``VibeFS``-owned AGFS client, passing the account context required by
     encrypted backends, and hand the resulting bytes to this helper. Missing,
     unreadable, invalid and unsupported documents return a fail-closed snapshot
     instead of raising.

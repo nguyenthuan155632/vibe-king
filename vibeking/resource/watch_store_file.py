@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""Watch store kept in ``viking://resources/.watch_tasks.json``.
+"""Watch store kept in ``vibe://resources/.watch_tasks.json``.
 
 The task snapshot is read once at startup and reads are answered from memory.
 Run occupancy belongs to this process and never writes to disk. Task changes
@@ -85,10 +85,10 @@ class FileWatchStore(WatchStore):
     STORAGE_BAK_URI = WATCH_TASK_STORAGE_BAK_URI
     STORAGE_TMP_URI = WATCH_TASK_STORAGE_TMP_URI
 
-    def __init__(self, viking_fs: Any) -> None:
-        if viking_fs is None:
-            raise ValueError("FileWatchStore requires a VikingFS")
-        self._fs = viking_fs
+    def __init__(self, vibe_fs: Any) -> None:
+        if vibe_fs is None:
+            raise ValueError("FileWatchStore requires a VibeFS")
+        self._fs = vibe_fs
         self._rows: dict[str, _Row] = {}
         # (account_id, to_uri) -> live task IDs, and the occupied task IDs.
         self._targets: dict[tuple[str, str], set[str]] = {}

@@ -106,11 +106,11 @@ class TestSnapshotLog:
 
     def test_log_filters_paths(self):
         suffix = uuid.uuid4().hex[:8]
-        base_uri = f"viking://resources/cli_log_paths_{suffix}"
+        base_uri = f"vibe://resources/cli_log_paths_{suffix}"
         target_uri = f"{base_uri}/a.md"
         directory_uri = f"{base_uri}/docs"
         child_uri = f"{directory_uri}/guide.md"
-        unrelated_uri = f"viking://resources/cli_log_paths_other_{suffix}.md"
+        unrelated_uri = f"vibe://resources/cli_log_paths_other_{suffix}.md"
 
         write = _create_file(target_uri, "target")
         assert write["exit_code"] == 0, f"target write failed: {write['stderr'][:300]}"
@@ -288,7 +288,7 @@ class TestSnapshotShow:
 class TestSnapshotRestore:
     def test_restore_dry_run_does_not_mutate(self, test_pack_uri):
         # Capture ls before
-        ls_before = ov(["ls", "viking://resources", "-r", "-o", "json", "-n", "50"], timeout=60)
+        ls_before = ov(["ls", "vibe://resources", "-r", "-o", "json", "-n", "50"], timeout=60)
         assert ls_before["exit_code"] == 0
 
         commit = _commit(f"restore-dry setup {uuid.uuid4().hex[:6]}")
@@ -298,7 +298,7 @@ class TestSnapshotRestore:
                 "snapshot",
                 "restore",
                 oid,
-                "viking://resources",
+                "vibe://resources",
                 "--dry-run",
                 "-o",
                 "json",
@@ -312,7 +312,7 @@ class TestSnapshotRestore:
         assert "diff" in result, f"expected diff in dry-run result, got keys: {list(result.keys())}"
 
         # ls should be unchanged after dry-run
-        ls_after = ov(["ls", "viking://resources", "-r", "-o", "json", "-n", "50"], timeout=60)
+        ls_after = ov(["ls", "vibe://resources", "-r", "-o", "json", "-n", "50"], timeout=60)
         assert ls_after["exit_code"] == 0
         # Compare result lists if both present
         if ls_before["json"] and ls_after["json"]:

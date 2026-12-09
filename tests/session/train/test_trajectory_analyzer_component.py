@@ -113,7 +113,7 @@ class FakeSkillOnlyExtractLoop(FakeExtractLoop):
                             "content": "## Workflow\n- Read the changed files first.",
                         },
                         memory_type="session_skills",
-                        uris=["viking://user/u/skills/code-review/SKILL.md"],
+                        uris=["vibe://user/u/skills/code-review/SKILL.md"],
                         page_id=100,
                     )
                 ],
@@ -125,7 +125,7 @@ class FakeSkillOnlyExtractLoop(FakeExtractLoop):
         )
 
 
-class FakeVikingFS:
+class FakeVibeFS:
     agfs = None
 
     def __init__(self):
@@ -192,7 +192,7 @@ async def test_trajectory_rollout_analyzer_extracts_and_persists_trajectory(monk
 
     _patch_runtime_defaults(monkeypatch)
     FakeExtractLoop.created.clear()
-    fs = FakeVikingFS()
+    fs = FakeVibeFS()
     account_vlm = SimpleNamespace(
         model="account-vlm",
         get_vlm_instance=lambda: SimpleNamespace(model="account-vlm"),
@@ -204,12 +204,12 @@ async def test_trajectory_rollout_analyzer_extracts_and_persists_trajectory(monk
             return account_vlm
 
     monkeypatch.setattr(module, "ExtractLoop", FakeExtractLoop)
-    monkeypatch.setattr(module, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(module, "get_vibe_fs", lambda: fs)
 
-    analyzer = TrajectoryRolloutAnalyzer(viking_fs=fs, vlm_resolver=FakeResolver())
+    analyzer = TrajectoryRolloutAnalyzer(vibe_fs=fs, vlm_resolver=FakeResolver())
     context = TrajectoryAnalyzerContext(
         request_context=RequestContext(user=UserIdentifier("default", "u"), role=Role.USER),
-        source_archive_uri="viking://user/u/sessions/s1/history/archive_001",
+        source_archive_uri="vibe://user/u/sessions/s1/history/archive_001",
     )
 
     rollout = _rollout()
@@ -221,7 +221,7 @@ async def test_trajectory_rollout_analyzer_extracts_and_persists_trajectory(monk
                 ToolPart(
                     tool_id="read-1",
                     tool_name="read",
-                    tool_input={"uris": "viking://~/memories/experiences/exchange.md"},
+                    tool_input={"uris": "vibe://~/memories/experiences/exchange.md"},
                     tool_output="experience body",
                     tool_status="completed",
                 )
@@ -244,11 +244,11 @@ async def test_trajectory_rollout_analyzer_extracts_and_persists_trajectory(monk
     ] == ["trajectories"]
     assert len(fs.writes) == 1
     archive_digest = hashlib.sha256(context.source_archive_uri.encode("utf-8")).hexdigest()[:16]
-    expected_uri = f"viking://user/u/memories/trajectories/task_20260607120000_{archive_digest}.md"
+    expected_uri = f"vibe://user/u/memories/trajectories/task_20260607120000_{archive_digest}.md"
     assert fs.writes[0][0] == expected_uri
     assert '"case_name": "case"' in fs.writes[0][1]
     assert (
-        '"source_archive_uri": "viking://user/u/sessions/s1/history/archive_001"' in fs.writes[0][1]
+        '"source_archive_uri": "vibe://user/u/sessions/s1/history/archive_001"' in fs.writes[0][1]
     )
     assert '"source_experience_uris"' not in fs.writes[0][1]
     assert '"source_session_id"' not in fs.writes[0][1]
@@ -270,8 +270,8 @@ async def test_trajectory_rollout_analyzer_extracts_and_persists_trajectory(monk
     repeated = await analyzer.analyze(rollout, context)
     assert repeated.trajectories[0].uri == expected_uri
     for source_archive_uri in (
-        "viking://user/u/sessions/s2/history/archive_001",
-        "viking://user/u/sessions/s1/history/archive_002",
+        "vibe://user/u/sessions/s2/history/archive_001",
+        "vibe://user/u/sessions/s1/history/archive_002",
     ):
         other = await analyzer.analyze(
             rollout,
@@ -292,11 +292,11 @@ async def test_trajectory_rollout_analyzer_extracts_skill_without_persisting_tra
 
     _patch_runtime_defaults(monkeypatch)
     FakeExtractLoop.created.clear()
-    fs = FakeVikingFS()
+    fs = FakeVibeFS()
     monkeypatch.setattr(module, "ExtractLoop", FakeSkillOnlyExtractLoop)
-    monkeypatch.setattr(module, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(module, "get_vibe_fs", lambda: fs)
 
-    analyzer = TrajectoryRolloutAnalyzer(viking_fs=fs, vlm=SimpleNamespace(model="fake"))
+    analyzer = TrajectoryRolloutAnalyzer(vibe_fs=fs, vlm=SimpleNamespace(model="fake"))
     result = await analyzer.extract_trajectory_memories(
         messages=_rollout().messages,
         ctx=SimpleNamespace(
@@ -326,14 +326,14 @@ async def test_trajectory_rollout_analyzer_evaluates_before_extracting_trajector
 
     _patch_runtime_defaults(monkeypatch)
     FakeExtractLoop.created.clear()
-    fs = FakeVikingFS()
+    fs = FakeVibeFS()
     evaluator = FakeRolloutEvaluator()
     evaluator_context = {"benchmark": "tau2"}
     monkeypatch.setattr(module, "ExtractLoop", FakeExtractLoop)
-    monkeypatch.setattr(module, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(module, "get_vibe_fs", lambda: fs)
 
     analyzer = TrajectoryRolloutAnalyzer(
-        viking_fs=fs,
+        vibe_fs=fs,
         vlm=SimpleNamespace(model="fake"),
         evaluator=evaluator,
     )
@@ -375,7 +375,7 @@ async def test_trajectory_uses_external_commit_verdict_instead_of_model_outcome(
     from vibeking.session.train.components.session_commit import _build_commit_messages
 
     _patch_runtime_defaults(monkeypatch)
-    fs = FakeVikingFS()
+    fs = FakeVibeFS()
 
     class MisclassifiedExtractLoop(FakeExtractLoop):
         async def run(self):
@@ -386,7 +386,7 @@ async def test_trajectory_uses_external_commit_verdict_instead_of_model_outcome(
             return operations, messages
 
     monkeypatch.setattr(module, "ExtractLoop", MisclassifiedExtractLoop)
-    monkeypatch.setattr(module, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(module, "get_vibe_fs", lambda: fs)
     rollout = _rollout()
     rollout.evaluation = RubricEvaluation(
         passed=passed, score=float(passed), criterion_results=[], feedback=[]
@@ -397,7 +397,7 @@ async def test_trajectory_uses_external_commit_verdict_instead_of_model_outcome(
     ]
     # Session commit transports the evaluation in messages, not on the new Rollout.
     rollout.evaluation = None
-    analyzer = TrajectoryRolloutAnalyzer(viking_fs=fs, vlm=SimpleNamespace(model="fake"))
+    analyzer = TrajectoryRolloutAnalyzer(vibe_fs=fs, vlm=SimpleNamespace(model="fake"))
     context = TrajectoryAnalyzerContext(
         request_context=RequestContext(user=UserIdentifier("default", "u"), role=Role.USER),
     )

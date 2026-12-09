@@ -15,10 +15,10 @@ async def test_methods_raise_when_not_initialized():
     with pytest.raises(NotInitializedError):
         await svc.commit(message="m", ctx=ctx)
     with pytest.raises(NotInitializedError):
-        await svc.restore(project_dir="viking://x", source_commit="a", ctx=ctx)
+        await svc.restore(project_dir="vibe://x", source_commit="a", ctx=ctx)
     with pytest.raises(NotInitializedError):
         await svc.show("main", ctx=ctx)
     with pytest.raises(NotInitializedError):
-        await svc.diff(path="viking://resources/a.md", from_ref=None, to_ref="main", ctx=ctx)
+        await svc.diff(path="vibe://resources/a.md", from_ref=None, to_ref="main", ctx=ctx)
     with pytest.raises(NotInitializedError):
         await svc.log(ctx=ctx)

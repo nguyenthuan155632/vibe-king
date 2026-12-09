@@ -103,7 +103,7 @@ from vibeking.storage.ovpack.vectors import (
 from vibeking.utils.embedding_utils import vectorize_directory_meta, vectorize_file
 from vibeking_cli.exceptions import ConflictError, InvalidArgumentError, NotFoundError
 from vibeking_cli.utils.logger import get_logger
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 logger = get_logger(__name__)
 
@@ -180,31 +180,31 @@ def _index_scalar_overrides(
     return overrides
 
 
-async def _root_exists(viking_fs, root_uri: str, ctx: RequestContext) -> bool:
+async def _root_exists(vibe_fs, root_uri: str, ctx: RequestContext) -> bool:
     try:
-        await viking_fs.stat(root_uri, ctx=ctx, skip_count=True)
+        await vibe_fs.stat(root_uri, ctx=ctx, skip_count=True)
         return True
     except (NotFoundError, FileNotFoundError):
         return False
 
 
-async def _ensure_parent_exists(viking_fs, parent: str, ctx: RequestContext) -> None:
+async def _ensure_parent_exists(vibe_fs, parent: str, ctx: RequestContext) -> None:
     try:
-        await viking_fs.stat(parent, ctx=ctx, skip_count=True)
+        await vibe_fs.stat(parent, ctx=ctx, skip_count=True)
     except Exception:
-        await viking_fs.mkdir(parent, ctx=ctx)
+        await vibe_fs.mkdir(parent, ctx=ctx)
 
 
 async def _remove_existing_root(
-    viking_fs, root_uri: str, ctx: RequestContext, lease_ref: dict[str, Any] | None = None
+    vibe_fs, root_uri: str, ctx: RequestContext, lease_ref: dict[str, Any] | None = None
 ) -> None:
-    if not hasattr(viking_fs, "rm"):
+    if not hasattr(vibe_fs, "rm"):
         logger.info(
             "Cannot remove existing resource without rm(): %s", safe_uri_for_log(str(root_uri))
         )
         return
     try:
-        await viking_fs.rm(
+        await vibe_fs.rm(
             root_uri, recursive=True, ctx=ctx, **({"lease_ref": lease_ref} if lease_ref else {})
         )
     except (NotFoundError, FileNotFoundError):
@@ -219,18 +219,18 @@ def _is_optional_abstract_overview(entry: dict[str, Any]) -> bool:
 
 
 async def _iter_tree_entries(
-    viking_fs,
+    vibe_fs,
     root_uri: str,
     ctx: RequestContext,
     *,
     prefix_rel: str = "",
     exclude_watch_control: bool = False,
 ) -> AsyncIterator[dict[str, Any]]:
-    """Iteratively traverse a VikingFS subtree in 3-level sorted tree batches."""
+    """Iteratively traverse a VibeFS subtree in 3-level sorted tree batches."""
     stack: list[tuple[str, str]] = [(root_uri, prefix_rel)]
     while stack:
         current_uri, current_prefix = stack.pop()
-        batch = await viking_fs.tree(
+        batch = await vibe_fs.tree(
             current_uri,
             show_all_hidden=True,
             node_limit=None,
@@ -267,7 +267,7 @@ async def _iter_tree_entries(
 
             if _is_optional_abstract_overview(entry):
                 try:
-                    exists = await viking_fs.exists(entry_uri, ctx=ctx)
+                    exists = await vibe_fs.exists(entry_uri, ctx=ctx)
                 except Exception:
                     exists = False
                 if not exists:
@@ -289,11 +289,11 @@ async def _iter_tree_entries(
 
 
 async def _iter_backup_entries(
-    viking_fs,
+    vibe_fs,
     ctx: RequestContext,
 ) -> AsyncIterator[dict[str, Any]]:
     for scope in OVPACK_SCOPES:
-        scope_uri = f"viking://{scope}"
+        scope_uri = f"vibe://{scope}"
         yield {
             "rel_path": scope,
             "uri": scope_uri,
@@ -302,7 +302,7 @@ async def _iter_backup_entries(
         }
         try:
             async for entry in _iter_tree_entries(
-                viking_fs,
+                vibe_fs,
                 scope_uri,
                 ctx,
                 prefix_rel=scope,
@@ -411,7 +411,7 @@ class _PartArchiveBuilder:
         self._closed = False
 
     def _record_scope(self, rel_path: str) -> None:
-        if self.root_uri == "viking://" and rel_path:
+        if self.root_uri == "vibe://" and rel_path:
             scope = rel_path.split("/", 1)[0]
             if scope in OVPACK_SCOPES:
                 self.scopes_seen.add(scope)
@@ -527,7 +527,7 @@ class _PartArchiveBuilder:
         *,
         set_part_scopes: bool = False,
     ) -> dict[str, Any]:
-        if set_part_scopes and self.root_uri == "viking://":
+        if set_part_scopes and self.root_uri == "vibe://":
             self.manifest["scopes"] = [
                 scope for scope in OVPACK_SCOPES if scope in self.scopes_seen
             ]
@@ -568,7 +568,7 @@ class _PartArchiveBuilder:
 
 
 async def _enqueue_direct_vectorization(
-    viking_fs,
+    vibe_fs,
     uri: str,
     ctx: RequestContext,
     index_records: Optional[list[dict[str, Any]] | dict[str, dict[int, dict[str, Any]]]] = None,
@@ -583,7 +583,7 @@ async def _enqueue_direct_vectorization(
     index_records = index_records or {}
     manifest_path_root_uri = manifest_path_root_uri or uri
     if entries is None:
-        entries = await viking_fs.tree(uri, node_limit=None, level_limit=None, ctx=ctx)
+        entries = await vibe_fs.tree(uri, node_limit=None, level_limit=None, ctx=ctx)
     dir_uris = {uri} if include_root else set()
     file_entries: list[tuple[str, str, str, str]] = []
     for entry in entries:
@@ -597,7 +597,7 @@ async def _enqueue_direct_vectorization(
             dir_uris.add(entry_uri)
             continue
         name = entry.get("name", "") or leaf_name(rel_path)
-        parent = VikingURI(entry_uri).parent
+        parent = VibeURI(entry_uri).parent
         if parent:
             file_entries.append((entry_uri, parent.uri, name, manifest_rel_path))
 
@@ -612,9 +612,9 @@ async def _enqueue_direct_vectorization(
             overview = str(records_by_level.get(1, {}).get("text") or "")
 
             if not abstract:
-                abstract = await read_text_if_exists(viking_fs, f"{dir_uri}/.abstract.md", ctx)
+                abstract = await read_text_if_exists(vibe_fs, f"{dir_uri}/.abstract.md", ctx)
             if not overview:
-                overview = await read_text_if_exists(viking_fs, f"{dir_uri}/.overview.md", ctx)
+                overview = await read_text_if_exists(vibe_fs, f"{dir_uri}/.overview.md", ctx)
 
             if not abstract and not overview and not scalar_overrides:
                 return
@@ -626,7 +626,7 @@ async def _enqueue_direct_vectorization(
                 ctx=ctx,
                 include_overview=bool(overview),
                 scalar_overrides=scalar_overrides,
-                viking_fs=viking_fs,
+                vibe_fs=vibe_fs,
             )
 
     async def index_file(file_uri: str, parent_uri: str, name: str, rel_path: str) -> None:
@@ -641,7 +641,7 @@ async def _enqueue_direct_vectorization(
                 context_type=context_type_for_uri(file_uri),
                 ctx=ctx,
                 scalar_override=scalar_override,
-                viking_fs=viking_fs,
+                vibe_fs=vibe_fs,
             )
 
     if dir_uris:
@@ -656,7 +656,7 @@ async def _enqueue_direct_vectorization(
 
 
 async def _write_single_archive(
-    viking_fs,
+    vibe_fs,
     root_uri: str,
     to: str,
     base_name: str,
@@ -681,9 +681,9 @@ async def _write_single_archive(
             scopes=scopes,
         )
         try:
-            if root_uri != "viking://" and not is_session_uri(root_uri):
+            if root_uri != "vibe://" and not is_session_uri(root_uri):
                 root_records = await index_records_for_uri(
-                    viking_fs,
+                    vibe_fs,
                     vector_store,
                     root_uri,
                     is_dir=True,
@@ -703,7 +703,7 @@ async def _write_single_archive(
                     []
                     if is_session_uri(entry_uri)
                     else await index_records_for_uri(
-                        viking_fs,
+                        vibe_fs,
                         vector_store,
                         entry_uri,
                         is_dir=is_dir,
@@ -715,7 +715,7 @@ async def _write_single_archive(
                     builder.add_directory(entry, records)
                 else:
                     try:
-                        data = await viking_fs.read_file_bytes(entry_uri, ctx=ctx)
+                        data = await vibe_fs.read_file_bytes(entry_uri, ctx=ctx)
                     except Exception as exc:
                         logger.debug(
                             "Failed to export file %s: %s",
@@ -739,7 +739,7 @@ async def _write_single_archive(
 
 
 async def export_ovpack(
-    viking_fs,
+    vibe_fs,
     uri: str,
     to: str,
     ctx: RequestContext,
@@ -759,13 +759,13 @@ async def export_ovpack(
         to = ensure_ovpack_extension(to)
 
     entries = await _collect_bounded_entries(
-        _iter_tree_entries(viking_fs, uri, ctx),
+        _iter_tree_entries(vibe_fs, uri, ctx),
         max_single_file_bytes=max_single_file_bytes,
     )
     if include_vectors:
         await ensure_dense_snapshot_supported(vector_store, vector_config_resolver, ctx)
         report = await check_index_consistency(
-            viking_fs,
+            vibe_fs,
             vector_store,
             uri,
             entries,
@@ -777,7 +777,7 @@ async def export_ovpack(
                 details=report.details(),
             )
     await _write_single_archive(
-        viking_fs,
+        vibe_fs,
         uri,
         to,
         base_name,
@@ -793,7 +793,7 @@ async def export_ovpack(
 
 
 async def backup_ovpack(
-    viking_fs,
+    vibe_fs,
     to: str,
     ctx: RequestContext,
     vector_store=None,
@@ -809,15 +809,15 @@ async def backup_ovpack(
         to = ensure_ovpack_extension(to)
 
     entries = await _collect_bounded_entries(
-        _iter_backup_entries(viking_fs, ctx),
+        _iter_backup_entries(vibe_fs, ctx),
         max_single_file_bytes=max_single_file_bytes,
     )
     if include_vectors:
         await ensure_dense_snapshot_supported(vector_store, vector_config_resolver, ctx)
         report = await check_index_consistency(
-            viking_fs,
+            vibe_fs,
             vector_store,
-            "viking://",
+            "vibe://",
             entries,
             ctx,
         )
@@ -827,8 +827,8 @@ async def backup_ovpack(
                 details=report.details(),
             )
     await _write_single_archive(
-        viking_fs,
-        "viking://",
+        vibe_fs,
+        "vibe://",
         to,
         base_name,
         entries,
@@ -845,7 +845,7 @@ async def backup_ovpack(
 
 
 async def _write_bundle_archive(
-    viking_fs,
+    vibe_fs,
     root_uri: str,
     base_name: str,
     entry_stream: AsyncIterator[dict[str, Any]],
@@ -905,12 +905,12 @@ async def _write_bundle_archive(
         try:
             if include_vectors:
                 report = await check_index_consistency(
-                    viking_fs,
+                    vibe_fs,
                     vector_store,
                     root_uri,
                     builder.consistency_entries,
                     ctx,
-                    include_root=(index == 1 and root_uri != "viking://"),
+                    include_root=(index == 1 and root_uri != "vibe://"),
                 )
                 if not report.ok:
                     raise InvalidArgumentError(
@@ -958,9 +958,9 @@ async def _write_bundle_archive(
 
     current_temp_dir, current_builder, current_part_path = open_part(part_index)
     try:
-        if root_uri != "viking://" and not is_session_uri(root_uri):
+        if root_uri != "vibe://" and not is_session_uri(root_uri):
             root_records = await index_records_for_uri(
-                viking_fs,
+                vibe_fs,
                 vector_store,
                 root_uri,
                 is_dir=True,
@@ -992,7 +992,7 @@ async def _write_bundle_archive(
                     current_temp_dir, current_builder, current_part_path = open_part(part_index)
 
                 try:
-                    data = await viking_fs.read_file_bytes(entry_uri, ctx=ctx)
+                    data = await vibe_fs.read_file_bytes(entry_uri, ctx=ctx)
                 except Exception as exc:
                     logger.debug(
                         "Failed to export file %s: %s",
@@ -1014,7 +1014,7 @@ async def _write_bundle_archive(
                     []
                     if is_session_uri(entry_uri)
                     else await index_records_for_uri(
-                        viking_fs,
+                        vibe_fs,
                         vector_store,
                         entry_uri,
                         is_dir=False,
@@ -1029,7 +1029,7 @@ async def _write_bundle_archive(
                     []
                     if is_session_uri(entry_uri)
                     else await index_records_for_uri(
-                        viking_fs,
+                        vibe_fs,
                         vector_store,
                         entry_uri,
                         is_dir=True,
@@ -1081,7 +1081,7 @@ async def _write_bundle_archive(
 
 
 async def export_ovpack_bundle(
-    viking_fs,
+    vibe_fs,
     uri: str,
     ctx: RequestContext,
     *,
@@ -1097,10 +1097,10 @@ async def export_ovpack_bundle(
     validate_export_source_uri(uri)
     base_name = leaf_name(uri) or "export"
     return await _write_bundle_archive(
-        viking_fs,
+        vibe_fs,
         uri,
         base_name,
-        _iter_tree_entries(viking_fs, uri, ctx),
+        _iter_tree_entries(vibe_fs, uri, ctx),
         ctx,
         vector_store,
         vector_config_resolver,
@@ -1112,7 +1112,7 @@ async def export_ovpack_bundle(
 
 
 async def backup_ovpack_bundle(
-    viking_fs,
+    vibe_fs,
     ctx: RequestContext,
     *,
     max_part_size: Optional[int] = None,
@@ -1124,10 +1124,10 @@ async def backup_ovpack_bundle(
 ) -> dict[str, Any]:
     """Back up the current account as a multi-part OVPack v3 bundle."""
     return await _write_bundle_archive(
-        viking_fs,
-        "viking://",
+        vibe_fs,
+        "vibe://",
         OVPACK_BACKUP_NAME,
-        _iter_backup_entries(viking_fs, ctx),
+        _iter_backup_entries(vibe_fs, ctx),
         ctx,
         vector_store,
         vector_config_resolver,
@@ -1155,7 +1155,7 @@ def _overwrite_incoming(entries, *, part_index=None):
 
 async def _write_import_members(
     zf: zipfile.ZipFile,
-    viking_fs,
+    vibe_fs,
     root_uri: str,
     members: list[tuple[zipfile.ZipInfo, str, str, str]],
     import_ctx: RequestContext,
@@ -1170,7 +1170,7 @@ async def _write_import_members(
         if kind == "directory":
             target_dir_uri = join_uri(root_uri, rel_path)
             if changes is None:
-                await viking_fs.mkdir(target_dir_uri, exist_ok=True, ctx=import_ctx, **lock_options)
+                await vibe_fs.mkdir(target_dir_uri, exist_ok=True, ctx=import_ctx, **lock_options)
             if rel_path:
                 written_entries.append(
                     {
@@ -1186,7 +1186,7 @@ async def _write_import_members(
         if changes is None or rel_path not in changes.keep:
             data = _read_zip_member(zf, safe_zip_path)
             if changes is None:
-                await viking_fs.write_file_bytes(
+                await vibe_fs.write_file_bytes(
                     target_file_uri, data, ctx=import_ctx, **lock_options
                 )
             else:
@@ -1205,7 +1205,7 @@ async def _write_import_members(
 
 async def _write_restore_members(
     zf: zipfile.ZipFile,
-    viking_fs,
+    vibe_fs,
     root_uri: str,
     members: list[tuple[zipfile.ZipInfo, str, str, str]],
     manifest_entries: dict[str, dict[str, Any]],
@@ -1220,7 +1220,7 @@ async def _write_restore_members(
     for _, safe_zip_path, kind, rel_path in content_members:
         manifest_entry = manifest_entries[rel_path]
         target_uri = manifest_entry_target_uri(root_uri, rel_path, manifest_entry)
-        if target_uri == "viking://user":
+        if target_uri == "vibe://user":
             continue
 
         if changes is not None:
@@ -1237,19 +1237,19 @@ async def _write_restore_members(
             continue
 
         try:
-            target_stat = await viking_fs.stat(target_uri, ctx=ctx, skip_count=True)
+            target_stat = await vibe_fs.stat(target_uri, ctx=ctx, skip_count=True)
         except (NotFoundError, FileNotFoundError):
             target_stat = None
 
         target_is_dir = bool(target_stat and target_stat.get("isDir"))
         if target_stat is not None and target_is_dir != (kind == "directory"):
-            await _remove_existing_root(viking_fs, target_uri, ctx)
+            await _remove_existing_root(vibe_fs, target_uri, ctx)
 
         if kind == "directory":
-            await viking_fs.mkdir(target_uri, exist_ok=True, ctx=ctx)
+            await vibe_fs.mkdir(target_uri, exist_ok=True, ctx=ctx)
         else:
             data = _read_zip_member(zf, safe_zip_path)
-            await viking_fs.write_file_bytes(target_uri, data, ctx=ctx)
+            await vibe_fs.write_file_bytes(target_uri, data, ctx=ctx)
             del data
 
         restored_entries.append(
@@ -1264,7 +1264,7 @@ async def _write_restore_members(
 
 
 async def _apply_restore_recompute(
-    viking_fs,
+    vibe_fs,
     root_uri: str,
     restored_entries: list[dict[str, Any]],
     index_records_map: dict[str, dict[int, dict[str, Any]]],
@@ -1273,17 +1273,17 @@ async def _apply_restore_recompute(
     vectorization_groups: dict[str, list[dict[str, Any]]] = {}
     for entry in restored_entries:
         target_uri = entry["uri"]
-        parts = target_uri.removeprefix("viking://").split("/")
+        parts = target_uri.removeprefix("vibe://").split("/")
         if parts[0] == "user":
-            group_uri = f"viking://user/{parts[1]}"
+            group_uri = f"vibe://user/{parts[1]}"
         else:
-            group_uri = f"viking://{parts[0]}"
+            group_uri = f"vibe://{parts[0]}"
         vectorization_groups.setdefault(group_uri, []).append(entry)
 
     for group_uri, entries in vectorization_groups.items():
         owner_ctx = content_owner_context_for_uri(group_uri, ctx)
         await _enqueue_direct_vectorization(
-            viking_fs,
+            vibe_fs,
             group_uri,
             ctx=owner_ctx,
             index_records=index_records_map,
@@ -1294,7 +1294,7 @@ async def _apply_restore_recompute(
 
 
 async def import_ovpack(
-    viking_fs,
+    vibe_fs,
     file_path: str,
     parent: str,
     ctx: RequestContext,
@@ -1330,7 +1330,7 @@ async def import_ovpack(
         index_summary = validate_manifest_content(zf, manifest, infolist, base_name)
         manifest_entries = manifest_entries_by_path(manifest)
 
-        target_exists = await viking_fs._ensure_destination_access(root_uri, ctx)
+        target_exists = await vibe_fs._ensure_destination_access(root_uri, ctx)
         import_ctx = replace(ctx, bypass_acl=True)
         existing_roots = [root_uri] if target_exists else []
         if existing_roots:
@@ -1355,11 +1355,11 @@ async def import_ovpack(
                 ctx=ctx,
             )
 
-        if parent != "viking://" and not target_exists:
-            await _ensure_parent_exists(viking_fs, parent, ctx)
+        if parent != "vibe://" and not target_exists:
+            await _ensure_parent_exists(vibe_fs, parent, ctx)
 
         async with overwrite_changes(
-            viking_fs,
+            vibe_fs,
             root_uri,
             import_ctx,
             overwrite=target_exists,
@@ -1368,7 +1368,7 @@ async def import_ovpack(
             on_write=on_write,
         ) as changes:
             await _write_import_members(
-                zf, viking_fs, root_uri, members, import_ctx, changes=changes
+                zf, vibe_fs, root_uri, members, import_ctx, changes=changes
             )
             if not is_session_uri(root_uri) and vector_action == "restore":
                 await restore_vector_snapshot_from_zip(
@@ -1379,7 +1379,7 @@ async def import_ovpack(
                     await changes.finish()
                 index_map = _index_records_map_from_zip(zf, base_name, manifest_entries)
                 await _enqueue_direct_vectorization(
-                    viking_fs, root_uri, ctx=import_ctx, index_records=index_map
+                    vibe_fs, root_uri, ctx=import_ctx, index_records=index_map
                 )
 
         logger.debug(
@@ -1397,7 +1397,7 @@ async def import_ovpack(
 
 
 async def restore_ovpack(
-    viking_fs,
+    vibe_fs,
     file_path: str,
     ctx: RequestContext,
     on_conflict: Optional[str] = None,
@@ -1412,7 +1412,7 @@ async def restore_ovpack(
 
     conflict_action = normalize_on_conflict(on_conflict)
     vector_action_mode = normalize_vector_mode(vector_mode)
-    root_uri = "viking://"
+    root_uri = "vibe://"
 
     with zipfile.ZipFile(file_path, "r") as zf:
         infolist = zf.infolist()
@@ -1435,8 +1435,8 @@ async def restore_ovpack(
 
         existing_roots = []
         for scope in backup_scopes:
-            scope_uri = f"viking://{scope}"
-            if await _root_exists(viking_fs, scope_uri, ctx):
+            scope_uri = f"vibe://{scope}"
+            if await _root_exists(vibe_fs, scope_uri, ctx):
                 existing_roots.append(scope_uri)
         if existing_roots:
             if conflict_action == "skip":
@@ -1460,7 +1460,7 @@ async def restore_ovpack(
         )
 
         async with overwrite_changes(
-            viking_fs,
+            vibe_fs,
             root_uri,
             ctx,
             overwrite=bool(existing_roots),
@@ -1470,7 +1470,7 @@ async def restore_ovpack(
             scopes=backup_scopes,
         ) as changes:
             restored_entries = await _write_restore_members(
-                zf, viking_fs, root_uri, members, manifest_entries, ctx, changes=changes
+                zf, vibe_fs, root_uri, members, manifest_entries, ctx, changes=changes
             )
             if vector_action == "restore":
                 await restore_vector_snapshot_from_zip(
@@ -1481,7 +1481,7 @@ async def restore_ovpack(
                     await changes.finish()
                 index_map = _index_records_map_from_zip(zf, base_name, manifest_entries)
                 await _apply_restore_recompute(
-                    viking_fs, root_uri, restored_entries, index_map, ctx
+                    vibe_fs, root_uri, restored_entries, index_map, ctx
                 )
 
     return root_uri
@@ -1632,7 +1632,7 @@ async def _prepared_bundle_parts(bundle_manifest, root_uri, part_resolver):
 
 
 async def import_ovpack_bundle(
-    viking_fs,
+    vibe_fs,
     manifest_path: str,
     parent: str,
     ctx: RequestContext,
@@ -1680,7 +1680,7 @@ async def import_ovpack_bundle(
         archives,
         incoming,
     ):
-        target_exists = await viking_fs._ensure_destination_access(root_uri, ctx)
+        target_exists = await vibe_fs._ensure_destination_access(root_uri, ctx)
         import_ctx = replace(ctx, bypass_acl=True)
         if target_exists:
             if conflict_action == "skip":
@@ -1704,11 +1704,11 @@ async def import_ovpack_bundle(
                 package_embedding=bundle_manifest.get("embedding"),
             )
 
-        if parent != "viking://" and not target_exists:
-            await _ensure_parent_exists(viking_fs, parent, ctx)
+        if parent != "vibe://" and not target_exists:
+            await _ensure_parent_exists(vibe_fs, parent, ctx)
         pending_vectorization = []
         async with overwrite_changes(
-            viking_fs,
+            vibe_fs,
             root_uri,
             import_ctx,
             overwrite=target_exists,
@@ -1719,7 +1719,7 @@ async def import_ovpack_bundle(
             for part_index, part_manifest, manifest_entries, members in archives:
                 with zipfile.ZipFile(paths[part_index], "r") as zf:
                     written_entries = await _write_import_members(
-                        zf, viking_fs, root_uri, members, import_ctx, changes=changes
+                        zf, vibe_fs, root_uri, members, import_ctx, changes=changes
                     )
                     if not is_session_uri(root_uri):
                         if vector_action == "restore":
@@ -1741,7 +1741,7 @@ async def import_ovpack_bundle(
                 await changes.finish()
             for part_index, index_map, written_entries in pending_vectorization:
                 await _enqueue_direct_vectorization(
-                    viking_fs,
+                    vibe_fs,
                     root_uri,
                     ctx=import_ctx,
                     index_records=index_map,
@@ -1753,7 +1753,7 @@ async def import_ovpack_bundle(
 
 
 async def restore_ovpack_bundle(
-    viking_fs,
+    vibe_fs,
     manifest_path: str,
     ctx: RequestContext,
     *,
@@ -1773,7 +1773,7 @@ async def restore_ovpack_bundle(
 
     conflict_action = normalize_on_conflict(on_conflict)
     vector_action_mode = normalize_vector_mode(vector_mode)
-    root_uri = "viking://"
+    root_uri = "vibe://"
 
     raw_manifest = await asyncio.to_thread(Path(manifest_path).read_bytes)
     bundle_manifest = parse_bundle_manifest(raw_manifest, manifest_path=OVPACK_MANIFEST_FILENAME)
@@ -1803,8 +1803,8 @@ async def restore_ovpack_bundle(
     ):
         existing_roots = []
         for scope in backup_scopes:
-            scope_uri = f"viking://{scope}"
-            if await _root_exists(viking_fs, scope_uri, ctx):
+            scope_uri = f"vibe://{scope}"
+            if await _root_exists(vibe_fs, scope_uri, ctx):
                 existing_roots.append(scope_uri)
         if existing_roots:
             if conflict_action == "skip":
@@ -1828,7 +1828,7 @@ async def restore_ovpack_bundle(
         )
         pending_vectorization = []
         async with overwrite_changes(
-            viking_fs,
+            vibe_fs,
             root_uri,
             ctx,
             overwrite=bool(existing_roots),
@@ -1840,7 +1840,7 @@ async def restore_ovpack_bundle(
             for part_index, part_manifest, manifest_entries, members in archives:
                 with zipfile.ZipFile(paths[part_index], "r") as zf:
                     restored_entries = await _write_restore_members(
-                        zf, viking_fs, root_uri, members, manifest_entries, ctx, changes=changes
+                        zf, vibe_fs, root_uri, members, manifest_entries, ctx, changes=changes
                     )
                     if vector_action == "restore":
                         await restore_vector_snapshot_from_zip(
@@ -1859,7 +1859,7 @@ async def restore_ovpack_bundle(
                 await changes.finish()
             for restored_entries, index_map in pending_vectorization:
                 await _apply_restore_recompute(
-                    viking_fs, root_uri, restored_entries, index_map, ctx
+                    vibe_fs, root_uri, restored_entries, index_map, ctx
                 )
     logger.debug("Successfully restored OVPack backup bundle")
     return root_uri

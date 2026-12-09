@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { parseOkfSidecarMarkdown } from '#/shared/lib/okf-markdown'
 
 const sample = `---
-directory: viking://resources/vibeking-contribute/
+directory: vibe://resources/vibeking-contribute/
 generated_by:
   component: SemanticProcessor
   trigger: parent_refresh
@@ -25,13 +25,13 @@ describe('parseOkfSidecarMarkdown', () => {
     (filename) => {
       expect(
         parseOkfSidecarMarkdown(
-          `viking://resources/vibeking-contribute/${filename}`,
+          `vibe://resources/vibeking-contribute/${filename}`,
           sample,
         ),
       ).toEqual({
         body: 'Résumé of the PR contribution rules for VibeKing projects.',
         metadata: {
-          directory: 'viking://resources/vibeking-contribute/',
+          directory: 'vibe://resources/vibeking-contribute/',
           freshness: {
             pending_child_changes: 0,
             sampled_entries: 4,
@@ -45,7 +45,7 @@ describe('parseOkfSidecarMarkdown', () => {
         },
         rawFrontmatter: [
           '---',
-          'directory: viking://resources/vibeking-contribute/',
+          'directory: vibe://resources/vibeking-contribute/',
           'generated_by:',
           '  component: SemanticProcessor',
           '  trigger: parent_refresh',
@@ -66,7 +66,7 @@ describe('parseOkfSidecarMarkdown', () => {
   it('does not reinterpret frontmatter in an ordinary Markdown file', () => {
     expect(
       parseOkfSidecarMarkdown(
-        'viking://resources/vibeking-contribute/README.md',
+        'vibe://resources/vibeking-contribute/README.md',
         sample,
       ),
     ).toBeNull()
@@ -75,7 +75,7 @@ describe('parseOkfSidecarMarkdown', () => {
   it('falls back to the original Markdown path for malformed metadata', () => {
     expect(
       parseOkfSidecarMarkdown(
-        'viking://resources/vibeking-contribute/.abstract.md',
+        'vibe://resources/vibeking-contribute/.abstract.md',
         sample.replace('sampled_entries: 4', 'sampled_entries: nope'),
       ),
     ).toBeNull()

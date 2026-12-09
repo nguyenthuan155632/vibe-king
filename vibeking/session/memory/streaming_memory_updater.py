@@ -65,7 +65,7 @@ from vibeking.session.memory.utils.streaming_batcher import (
     StreamingBatcher,
     StreamingBatcherConfig,
 )
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.telemetry import tracer
 from vibeking.telemetry.tracer import get_trace_id
 from vibeking_cli.exceptions import ConflictError, NotFoundError
@@ -140,7 +140,7 @@ class StreamingMemoryUpdater:
     """Long-lived ordinary-memory updater with count/time window batching."""
 
     registry: MemoryTypeRegistry | None = None
-    vikingdb: Any = None
+    vectordb: Any = None
     config: StreamingMemoryUpdaterConfig = field(default_factory=StreamingMemoryUpdaterConfig)
     vlm_resolver: VLMResolver | None = None
     runtime_config_manager: Any = None
@@ -241,7 +241,7 @@ class StreamingMemoryUpdater:
             enqueue_directory_refresh,
         )
 
-        fs, ctx = safe_get_viking_fs(), request.ctx
+        fs, ctx = safe_get_vibe_fs(), request.ctx
         registry = request.memory_registry or self.registry or get_default_registry()
         reports = []
         deleted = set(result.deleted_uris)
@@ -387,12 +387,12 @@ class StreamingMemoryUpdater:
         ]
         if not links:
             return
-        viking_fs = safe_get_viking_fs()
-        lock_paths = _uri_lock_paths(_link_endpoint_uri_set(links), viking_fs, request.ctx)
+        vibe_fs = safe_get_vibe_fs()
+        lock_paths = _uri_lock_paths(_link_endpoint_uri_set(links), vibe_fs, request.ctx)
         async with self._apply_lock:
             lease = None
             if lock_paths:
-                lease = await viking_fs._async_agfs.pathlock_acquire_exact_batch(
+                lease = await vibe_fs._async_agfs.pathlock_acquire_exact_batch(
                     lock_paths,
                     timeout_secs=_MEMORY_APPLY_LOCK_TIMEOUT_SECONDS,
                 )
@@ -406,11 +406,11 @@ class StreamingMemoryUpdater:
                 )
                 if not valid_links:
                     return
-                if viking_fs is not None:
+                if vibe_fs is not None:
                     updated_uris = await write_stored_links(
                         valid_links,
                         request.ctx,
-                        viking_fs,
+                        vibe_fs,
                         lease_ref=lease,
                         errors=result.apply_result.errors,
                     )
@@ -422,7 +422,7 @@ class StreamingMemoryUpdater:
                 )
             finally:
                 if lease is not None:
-                    await viking_fs._async_agfs.pathlock_release(lease)
+                    await vibe_fs._async_agfs.pathlock_release(lease)
 
     async def _get_group_batcher(
         self,
@@ -683,16 +683,16 @@ class StreamingMemoryUpdater:
         extract_context = ExtractContext(messages)
         isolation_handler = _make_isolation_handler(request, extract_context)
         async with self._apply_lock:
-            viking_fs = safe_get_viking_fs()
+            vibe_fs = safe_get_vibe_fs()
             lease = await acquire_memory_operation_lease(
                 operations,
-                viking_fs,
+                vibe_fs,
                 request.ctx,
             )
             try:
                 updater = MemoryUpdater(
                     registry=request.memory_registry or self.registry,
-                    vikingdb=self.vikingdb,
+                    vectordb=self.vectordb,
                     transaction_handle=lease,
                 )
                 return await updater.apply_operations(
@@ -703,7 +703,7 @@ class StreamingMemoryUpdater:
                 )
             finally:
                 if lease is not None:
-                    await viking_fs._async_agfs.pathlock_release(lease)
+                    await vibe_fs._async_agfs.pathlock_release(lease)
 
     async def _merge_requests(
         self, requests: list[MemoryUpdateRequest]
@@ -826,8 +826,8 @@ def _check_template_batch_conflicts(
     """
     if len(batches) < 2:
         return
-    viking_fs = safe_get_viking_fs()
-    uri_to_path = getattr(viking_fs, "_uri_to_path", None)
+    vibe_fs = safe_get_vibe_fs()
+    uri_to_path = getattr(vibe_fs, "_uri_to_path", None)
     owners: dict[str, int] = {}
     for index, batch in enumerate(batches):
         targets = [(request, _request_uri_set(request)) for request in batch]
@@ -1274,7 +1274,7 @@ async def merge_one_memory_type_operations(
         output_language_override=output_language_override,
     )
     provider._ctx = ctx
-    provider._viking_fs = safe_get_viking_fs()
+    provider._vibe_fs = safe_get_vibe_fs()
     provider._extract_context = extract_context
     # Build isolation handler matching this group's peer scope.
     # peer_id=None → self scope; peer_id set → peer-only scope.
@@ -1326,7 +1326,7 @@ async def merge_one_memory_type_operations(
     )
     orchestrator = ExtractLoop(
         vlm=vlm,
-        viking_fs=safe_get_viking_fs(),
+        vibe_fs=safe_get_vibe_fs(),
         ctx=ctx,
         context_provider=provider,
         isolation_handler=isolation_handler,
@@ -1825,9 +1825,9 @@ def seed_patch_merge_read_contents(
             provider.read_file_contents[old_file.uri] = old_file
 
 
-def safe_get_viking_fs() -> Any | None:
+def safe_get_vibe_fs() -> Any | None:
     try:
-        return get_viking_fs()
+        return get_vibe_fs()
     except Exception:
         return None
 
@@ -1868,7 +1868,7 @@ async def filter_valid_links(
         return []
     upsert_uris = {uri for op in upsert_operations for uri in (op.uris or []) if uri}
     deleted_uris = {file.uri for file in delete_file_contents if getattr(file, "uri", None)}
-    viking_fs = safe_get_viking_fs()
+    vibe_fs = safe_get_vibe_fs()
     endpoint_exists_cache: dict[str, bool] = {}
 
     async def _endpoint_exists(uri: str) -> bool:
@@ -1878,11 +1878,11 @@ async def filter_valid_links(
             return True
         if uri in endpoint_exists_cache:
             return endpoint_exists_cache[uri]
-        if viking_fs is None:
+        if vibe_fs is None:
             endpoint_exists_cache[uri] = False
             return False
         try:
-            content = await viking_fs.read_file(uri, ctx=ctx)
+            content = await vibe_fs.read_file(uri, ctx=ctx)
             exists = bool(content)
         except (NotFoundError, FileNotFoundError):
             exists = False
@@ -2389,7 +2389,7 @@ def _skipped_reason_codes(result: MemoryUpdateResult) -> list[str]:
 
 def _operation_lock_paths(
     operations: ResolvedOperations,
-    viking_fs: Any | None,
+    vibe_fs: Any | None,
     ctx: RequestContext,
 ) -> list[str]:
     uris = _operation_uri_set(operations)
@@ -2411,12 +2411,12 @@ def _operation_lock_paths(
                 uris.add(str(from_uri))
             if to_uri:
                 uris.add(str(to_uri))
-    return _uri_lock_paths(uris, viking_fs, ctx)
+    return _uri_lock_paths(uris, vibe_fs, ctx)
 
 
 async def _persisted_delete_relation_uris(
     operations: ResolvedOperations,
-    viking_fs: Any,
+    vibe_fs: Any,
     ctx: RequestContext,
 ) -> set[str]:
     uris: set[str] = set()
@@ -2424,7 +2424,7 @@ async def _persisted_delete_relation_uris(
     deleted_uris.update(operations.delete_replacements or {})
     for deleted_uri in sorted(deleted_uris):
         try:
-            content = await viking_fs.read_file(deleted_uri, ctx=ctx)
+            content = await vibe_fs.read_file(deleted_uri, ctx=ctx)
         except (FileNotFoundError, NotFoundError):
             continue
         if not content:
@@ -2446,39 +2446,39 @@ async def _persisted_delete_relation_uris(
 
 async def acquire_memory_operation_lease(
     operations: ResolvedOperations,
-    viking_fs: Any | None,
+    vibe_fs: Any | None,
     ctx: RequestContext,
 ) -> Any | None:
     # Materialize implicit URI changes only at the final apply boundary. Doing
     # this before second-stage patch merging would present the same rename as
     # both an update patch and a delete patch.
     MemoryUpdater._materialize_uri_migrations(operations)
-    required_exact_paths = set(_operation_lock_paths(operations, viking_fs, ctx))
+    required_exact_paths = set(_operation_lock_paths(operations, vibe_fs, ctx))
     if not required_exact_paths:
         return None
 
     for acquisition in range(1, _MEMORY_APPLY_LOCK_MAX_ACQUISITIONS + 1):
-        lease = await viking_fs._async_agfs.pathlock_acquire_exact_batch(
+        lease = await vibe_fs._async_agfs.pathlock_acquire_exact_batch(
             sorted(required_exact_paths),
             timeout_secs=_MEMORY_APPLY_LOCK_TIMEOUT_SECONDS,
         )
         try:
             relation_uris = await _persisted_delete_relation_uris(
                 operations,
-                viking_fs,
+                vibe_fs,
                 ctx,
             )
             expanded_exact_paths = required_exact_paths | set(
-                _uri_lock_paths(relation_uris, viking_fs, ctx)
+                _uri_lock_paths(relation_uris, vibe_fs, ctx)
             )
         except BaseException:
-            await viking_fs._async_agfs.pathlock_release(lease)
+            await vibe_fs._async_agfs.pathlock_release(lease)
             raise
 
         if expanded_exact_paths == required_exact_paths:
             return lease
 
-        await viking_fs._async_agfs.pathlock_release(lease)
+        await vibe_fs._async_agfs.pathlock_release(lease)
         required_exact_paths = expanded_exact_paths
         if acquisition == _MEMORY_APPLY_LOCK_MAX_ACQUISITIONS:
             raise RuntimeError(
@@ -2491,12 +2491,12 @@ async def acquire_memory_operation_lease(
 
 def _uri_lock_paths(
     uris: set[str],
-    viking_fs: Any | None,
+    vibe_fs: Any | None,
     ctx: RequestContext,
 ) -> list[str]:
-    if viking_fs is None or not hasattr(viking_fs, "_async_agfs"):
+    if vibe_fs is None or not hasattr(vibe_fs, "_async_agfs"):
         return []
-    uri_to_path = getattr(viking_fs, "_uri_to_path", None)
+    uri_to_path = getattr(vibe_fs, "_uri_to_path", None)
     if not callable(uri_to_path):
         return []
     return sorted(uri_to_path(uri, ctx=ctx) for uri in uris if uri)
@@ -2514,7 +2514,7 @@ async def get_streaming_memory_updater(
     *,
     key: StreamingMemoryUpdaterKey | Hashable,
     registry: MemoryTypeRegistry | None = None,
-    vikingdb: Any = None,
+    vectordb: Any = None,
     config: StreamingMemoryUpdaterConfig | None = None,
     vlm_resolver: VLMResolver | None = None,
     runtime_config_manager: Any = None,
@@ -2525,11 +2525,11 @@ async def get_streaming_memory_updater(
         existing = _streaming_memory_updater_registry.get(key)
         if existing is not None:
             # Redo recovery can create the process-global updater before the
-            # service compressor is available, using ``vikingdb=None``.  Do
+            # service compressor is available, using ``vectordb=None``.  Do
             # not let that degraded first caller permanently disable
             # vectorization for later normal commits with the same user key.
-            if vikingdb is not None and existing.vikingdb is not vikingdb:
-                existing.vikingdb = vikingdb
+            if vectordb is not None and existing.vectordb is not vectordb:
+                existing.vectordb = vectordb
             if vlm_resolver is not None:
                 existing.vlm_resolver = vlm_resolver
             if runtime_config_manager is not None:
@@ -2537,7 +2537,7 @@ async def get_streaming_memory_updater(
             return existing
         updater = StreamingMemoryUpdater(
             registry=registry,
-            vikingdb=vikingdb,
+            vectordb=vectordb,
             config=config or StreamingMemoryUpdaterConfig(),
             vlm_resolver=vlm_resolver,
             runtime_config_manager=runtime_config_manager,

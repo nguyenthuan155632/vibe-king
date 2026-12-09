@@ -40,7 +40,7 @@ class _FakePathLock:
         self.release_calls.append(handoff["id"])
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(self, pathlock=None):
         self._async_agfs = pathlock or _FakePathLock()
 
@@ -67,10 +67,10 @@ async def test_memory_semantic_directory_does_not_release_borrowed_lock(monkeypa
     from vibeking.storage.queuefs.semantic_executor import SemanticTreeExecutor
     from vibeking_cli.session.user_id import UserIdentifier
 
-    fs = _FakeVikingFS(pathlock)
+    fs = _FakeVibeFS(pathlock)
     fs.read_file = AsyncMock(return_value="")
     fs.write_file = AsyncMock()
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fs)
     processor._generate_directory_semantics = AsyncMock(
         return_value=DirectoryGeneration(abstract="", overview="Empty memory directory.")
     )
@@ -82,7 +82,7 @@ async def test_memory_semantic_directory_does_not_release_borrowed_lock(monkeypa
         lock=borrowed_lease,
         skip_vectorization=True,
     )
-    await executor.run("viking://user/u/memories")
+    await executor.run("vibe://user/u/memories")
 
     assert pathlock.release_calls == []
 
@@ -101,8 +101,8 @@ async def test_semantic_lock_reacquires_unicode_coverage_after_provider_change(m
         pathlock_release=AsyncMock(),
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_lock.get_viking_fs",
-        lambda: _FakeVikingFS(pathlock),
+        "vibeking.storage.queuefs.semantic_lock.get_vibe_fs",
+        lambda: _FakeVibeFS(pathlock),
     )
     handoff = {
         "owner_id": "legacy-owner",
@@ -134,8 +134,8 @@ async def test_semantic_file_recovery_preserves_exact_or_uses_conservative_tree(
         pathlock_release=AsyncMock(),
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_lock.get_viking_fs",
-        lambda: _FakeVikingFS(pathlock),
+        "vibeking.storage.queuefs.semantic_lock.get_vibe_fs",
+        lambda: _FakeVibeFS(pathlock),
     )
     from vibeking.observability.log_safety import safe_path_for_log
 
@@ -165,12 +165,12 @@ def test_semantic_tree_stats_aggregate_multiple_plans_for_one_request():
     telemetry_id = "reindex-request-stats"
     SemanticProcessor._cache_tree_stats(
         telemetry_id,
-        "viking://resources/one",
+        "vibe://resources/one",
         SemanticTreeStats(total_nodes=2, done_nodes=2, indexed_records=2, failures=["one failed"]),
     )
     SemanticProcessor._cache_tree_stats(
         telemetry_id,
-        "viking://resources/two",
+        "vibe://resources/two",
         SemanticTreeStats(total_nodes=3, done_nodes=3, indexed_records=3, failures=["two failed"]),
     )
 
@@ -194,7 +194,7 @@ async def test_missing_root_is_acked_before_lock_scope_is_resolved(monkeypatch, 
         "vibeking.service.task_tracker._instance", TaskTracker(PersistentTaskStore(_FakeAgfs()))
     )
     processor = _processor()
-    fs = _FakeVikingFS()
+    fs = _FakeVibeFS()
 
     async def adopt(handoff):
         return handoff
@@ -202,7 +202,7 @@ async def test_missing_root_is_acked_before_lock_scope_is_resolved(monkeypatch, 
     fs._async_agfs.pathlock_adopt = adopt
 
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
+        "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
         lambda: fs,
     )
 
@@ -215,9 +215,9 @@ async def test_missing_root_is_acked_before_lock_scope_is_resolved(monkeypatch, 
     )
 
     roots = {
-        "resource": "viking://resources/deleted-parent",
-        "memory": "viking://user/alice/memories/deleted-parent",
-        "skill": "viking://user/alice/skills/deleted-parent",
+        "resource": "vibe://resources/deleted-parent",
+        "memory": "vibe://user/alice/memories/deleted-parent",
+        "skill": "vibe://user/alice/skills/deleted-parent",
     }
     msg = SemanticMsg(
         uri=roots[context_type],
@@ -249,12 +249,12 @@ async def test_cached_root_miss_is_confirmed_before_semantic_work_is_skipped(mon
     processor = _processor()
     lookups = []
 
-    class FS(_FakeVikingFS):
+    class FS(_FakeVibeFS):
         async def exists(self, uri, ctx=None, *, bypass_cache=False):
             lookups.append(bypass_cache)
             return bypass_cache
 
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_processor.get_viking_fs", FS)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_processor.get_vibe_fs", FS)
 
     locked = []
 
@@ -266,7 +266,7 @@ async def test_cached_root_miss_is_confirmed_before_semantic_work_is_skipped(mon
         "vibeking.storage.queuefs.semantic_processor.SemanticLockScope.resolve", resolve
     )
     msg = SemanticMsg(
-        uri="viking://resources/uploaded",
+        uri="vibe://resources/uploaded",
         context_type="resource",
         recursive=True,
         account_id="default",
@@ -304,15 +304,15 @@ async def test_shared_scheduler_drains_each_messages_embeddings_before_unlock(
     from vibeking.storage.queuefs.semantic_executor import SemanticTreeExecutor
     from vibeking.storage.queuefs.semantic_queue import SemanticQueue
     from vibeking_cli.session.user_id import UserIdentifier
-    from tests.storage.test_semantic_executor_skip_files import _FakeVikingFS as TreeFS
+    from tests.storage.test_semantic_executor_skip_files import _FakeVibeFS as TreeFS
     from tests.test_task_tracker import _FakeAgfs, _owner_kwargs
 
     root = (
-        "viking://resources/demo"
+        "vibe://resources/demo"
         if context_type == "resource"
-        else "viking://agent/skills/demo/reference"
+        else "vibe://agent/skills/demo/reference"
     )
-    warm_root = "viking://resources/warm"
+    warm_root = "vibe://resources/warm"
     released = []
 
     class FS(TreeFS):
@@ -333,8 +333,8 @@ async def test_shared_scheduler_drains_each_messages_embeddings_before_unlock(
         }
     )
     for module in ("semantic_processor", "semantic_executor", "semantic_lock"):
-        monkeypatch.setattr(f"vibeking.storage.queuefs.{module}.get_viking_fs", lambda: fs)
-    monkeypatch.setattr("vibeking.storage.viking_fs.get_viking_fs", lambda: fs)
+        monkeypatch.setattr(f"vibeking.storage.queuefs.{module}.get_vibe_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.vibe_fs.get_vibe_fs", lambda: fs)
     agfs = _FakeAgfs()
     agfs.revision_allocate_async = AsyncMock(return_value=1)
     agfs.revision_publish_async = AsyncMock(return_value=1)

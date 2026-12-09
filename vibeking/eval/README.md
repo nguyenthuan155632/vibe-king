@@ -151,7 +151,7 @@ python -m vibeking.eval.ragas.rag_eval \
 
 ### IO Recorder
 
-The IO Recorder records all IO operations (FS, VikingDB) performed during an evaluation, capturing request parameters, responses, durations, and related information.
+The IO Recorder records all IO operations (FS, VectorDB) performed during an evaluation, capturing request parameters, responses, durations, and related information.
 
 ```python
 from vibeking.eval.recorder import init_recorder, get_recorder
@@ -167,7 +167,7 @@ recorder = get_recorder()
 stats = recorder.get_stats()
 print(f"Total operations: {stats['total_count']}")
 print(f"FS operations: {stats['fs_count']}")
-print(f"VikingDB operations: {stats['vikingdb_count']}")
+print(f"VectorDB operations: {stats['vectordb_count']}")
 ```
 
 ### Record Analysis
@@ -184,10 +184,10 @@ python -m vibeking.eval.ragas.analyze_records \
     --record_file ./records/io_recorder_20260223.jsonl \
     --fs
 
-# Analyze VikingDB operations only
+# Analyze VectorDB operations only
 python -m vibeking.eval.ragas.analyze_records \
     --record_file ./records/io_recorder_20260214.jsonl \
-    --vikingdb
+    --vectordb
 
 # Filter by a specific operation type
 python -m vibeking.eval.ragas.analyze_records \
@@ -218,11 +218,11 @@ python -m vibeking.eval.ragas.play_recorder \
     --config_file ./ov.conf \
     --fs
 
-# Test VikingDB operations only
+# Test VectorDB operations only
 python -m vibeking.eval.ragas.play_recorder \
     --record_file ./records/io_recorder_20260214.jsonl \
     --config_file ./ov.conf \
-    --vikingdb
+    --vectordb
 
 # Filter by a specific operation type
 python -m vibeking.eval.ragas.play_recorder \
@@ -287,9 +287,9 @@ python -m vibeking.eval.ragas.play_recorder \
 | fs.ls | Directory listing |
 | fs.stat | File metadata |
 | fs.tree | Directory tree traversal |
-| vikingdb.search | Vector search |
-| vikingdb.upsert | Vector write |
-| vikingdb.filter | Scalar filtering |
+| vectordb.search | Vector search |
+| vectordb.upsert | Vector write |
+| vectordb.filter | Scalar filtering |
 
 ## RAGAS Performance Configuration
 

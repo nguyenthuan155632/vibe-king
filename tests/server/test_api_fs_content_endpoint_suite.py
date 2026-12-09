@@ -35,12 +35,12 @@ async def _request_with_handler(app, method: str, url: str, **kwargs) -> httpx.R
 async def test_ls_permission_denied_returns_structured_error(client, app, service):
     from vibeking_cli.session.user_id import UserIdentifier
 
-    root = "viking://user/alice/resources/private"
+    root = "vibe://user/alice/resources/private"
     uri = f"{root}/document.md"
     owner = RequestContext(
         user=UserIdentifier(service.user.account_id, "alice"), role=Role(Role.ROOT)
     )
-    await service.viking_fs.write_file(uri, "private contents", ctx=owner)
+    await service.vibe_fs.write_file(uri, "private contents", ctx=owner)
     other = RequestContext(
         user=UserIdentifier(service.user.account_id, "bob"), role=Role(Role.USER)
     )
@@ -53,17 +53,17 @@ async def test_ls_permission_denied_returns_structured_error(client, app, servic
     for method, endpoint, arguments in attempts:
         response = await client.request(method, endpoint, **arguments)
         _assert_error(response, status_code=403, error_code="PERMISSION_DENIED")
-    assert not await service.viking_fs.exists(f"{root}/new", ctx=owner)
-    assert await service.viking_fs.read_file(uri, ctx=owner) == "private contents"
+    assert not await service.vibe_fs.exists(f"{root}/new", ctx=owner)
+    assert await service.vibe_fs.read_file(uri, ctx=owner) == "private contents"
 
 
 async def test_tree_missing_uri_returns_not_found(client):
-    missing = "viking://resources/missing"
+    missing = "vibe://resources/missing"
     for endpoint in ("/api/v1/fs/tree", "/api/v1/content/read", "/api/v1/content/download"):
         response = await client.get(endpoint, params={"uri": missing})
         _assert_error(response, status_code=404, error_code="NOT_FOUND")
 
-    to = "viking://resources/target"
+    to = "vibe://resources/target"
     for operation in ("mv", "cp"):
         response = await client.post(
             f"/api/v1/fs/{operation}", json={"from_uri": missing, "to_uri": to}
@@ -82,7 +82,7 @@ async def test_stat_backend_unavailable_returns_structured_error(app, service, m
         app,
         "GET",
         "/api/v1/fs/stat",
-        params={"uri": "viking://resources/unavailable"},
+        params={"uri": "vibe://resources/unavailable"},
     )
     _assert_error(response, status_code=503, error_code="UNAVAILABLE")
 
@@ -103,10 +103,10 @@ async def test_record_id_miss_hint_reaches_stat_and_read_responses(client):
 
 
 async def test_cp_missing_target_parent_reports_directory(client, service):
-    target_parent = "viking://resources/missing-parent"
-    source = "viking://resources/source.md"
+    target_parent = "vibe://resources/missing-parent"
+    source = "vibe://resources/source.md"
     ctx = RequestContext(user=service.user, role=Role(Role.ROOT))
-    await service.viking_fs.write_file(source, "source bytes", ctx=ctx)
+    await service.vibe_fs.write_file(source, "source bytes", ctx=ctx)
 
     response = await client.post(
         "/api/v1/fs/cp",
@@ -119,8 +119,8 @@ async def test_cp_missing_target_parent_reports_directory(client, service):
         message_fragment=f"Directory not found: {target_parent}",
     )
     assert response.json()["error"]["details"] == {"resource": target_parent, "type": "directory"}
-    assert not await service.viking_fs.exists(target_parent, ctx=ctx)
-    assert await service.viking_fs.read_file(source, ctx=ctx) == "source bytes"
+    assert not await service.vibe_fs.exists(target_parent, ctx=ctx)
+    assert await service.vibe_fs.read_file(source, ctx=ctx) == "source bytes"
 
 
 async def test_cp_internal_rollback_error_is_redacted(app, service, monkeypatch):
@@ -133,8 +133,8 @@ async def test_cp_internal_rollback_error_is_redacted(app, service, monkeypatch)
         "POST",
         "/api/v1/fs/cp",
         json={
-            "from_uri": "viking://resources/source",
-            "to_uri": "viking://resources/target",
+            "from_uri": "vibe://resources/source",
+            "to_uri": "vibe://resources/target",
         },
     )
 
@@ -143,10 +143,10 @@ async def test_cp_internal_rollback_error_is_redacted(app, service, monkeypatch)
 
 
 async def test_download_returns_attachment_response(client, service):
-    uri = "viking://resources/文档/记录 二进制.bin"
+    uri = "vibe://resources/文档/记录 二进制.bin"
     ctx = RequestContext(user=service.user, role=Role.ROOT)
     content = b"\x00\xffpayload"
-    await service.viking_fs.write_file_bytes(uri, content, ctx=ctx)
+    await service.vibe_fs.write_file_bytes(uri, content, ctx=ctx)
     response = await client.get("/api/v1/content/download", params={"uri": uri})
     assert response.status_code == 200
     assert response.content == content
@@ -157,9 +157,9 @@ async def test_download_returns_attachment_response(client, service):
 
 
 async def test_reindex_sync_conflict_returns_error_payload(client, app, service, monkeypatch):
-    uri = "viking://resources/conflict.md"
+    uri = "vibe://resources/conflict.md"
     ctx = RequestContext(user=service.user, role=Role.ROOT)
-    await service.viking_fs.write_file(uri, "Existing file", ctx=ctx)
+    await service.vibe_fs.write_file(uri, "Existing file", ctx=ctx)
     monkeypatch.setitem(app.dependency_overrides, get_request_context, lambda: ctx)
     tracker = get_task_tracker()
     owner = {"account_id": ctx.account_id, "user_id": ctx.user.user_id}
@@ -182,10 +182,10 @@ async def test_reindex_sync_conflict_returns_error_payload(client, app, service,
 async def test_consistency_reports_missing_index_until_sync_reindex(
     client, service, request_context: RequestContext
 ):
-    root = "viking://resources/consistency"
+    root = "vibe://resources/consistency"
     uri = f"{root}/note.md"
     ctx = request_context
-    await service.viking_fs.write_file(uri, "A document with no vector yet.", ctx=ctx)
+    await service.vibe_fs.write_file(uri, "A document with no vector yet.", ctx=ctx)
 
     file_response = await client.post("/api/v1/system/consistency", json={"uri": uri})
     _assert_error(file_response, status_code=400, error_code="INVALID_ARGUMENT")
@@ -216,9 +216,9 @@ async def test_consistency_reports_missing_index_until_sync_reindex(
 async def test_reindex_async_task_produces_an_index_for_its_target(
     client, service, request_context: RequestContext
 ):
-    uri = "viking://resources/background-reindex.md"
+    uri = "vibe://resources/background-reindex.md"
     ctx = request_context
-    await service.viking_fs.write_file(uri, "Background reindex fixture.", ctx=ctx)
+    await service.vibe_fs.write_file(uri, "Background reindex fixture.", ctx=ctx)
 
     accepted = await client.post(
         "/api/v1/content/reindex",
@@ -239,7 +239,7 @@ async def test_reindex_async_task_produces_an_index_for_its_target(
     assert task["task_id"] == task_id
     assert task["status"] == "completed"
     assert task["resource_id"] == task["result"]["uri"] == uri
-    records = await service.vikingdb_manager.filter(
+    records = await service.vectordb_manager.filter(
         filter=Eq("uri", uri), output_fields=["uri", "level"], ctx=ctx
     )
     assert [(record["uri"], record["level"]) for record in records] == [(uri, 2)]

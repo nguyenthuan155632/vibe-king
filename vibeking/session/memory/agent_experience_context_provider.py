@@ -109,7 +109,7 @@ Do not call tools. Follow the output contract below.
 
     async def _read_history_memory(self, uri: str) -> MemoryFile | None:
         try:
-            raw = await self._viking_fs.read_file(uri, ctx=self._ctx)
+            raw = await self._vibe_fs.read_file(uri, ctx=self._ctx)
             return MemoryFileUtils.read(raw, uri=uri)
         except (AGFSNotFoundError, FileNotFoundError):
             return None
@@ -123,7 +123,7 @@ Do not call tools. Follow the output contract below.
             return None
 
     async def _load_history_trajectories(self) -> list[MemoryFile]:
-        if not self._ctx or not self._viking_fs or not self.trajectory_case_uris:
+        if not self._ctx or not self._vibe_fs or not self.trajectory_case_uris:
             return []
         case_dir = self._render_memory_dir(self._ctx, "cases")
         trajectory_dir = self._render_memory_dir(self._ctx, "trajectories")

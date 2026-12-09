@@ -10,7 +10,7 @@ embedding_template: |-
 
   {{ retrieval_anchor }}
 
-directory: "viking://user/{{ user_space }}/memories/trajectories"
+directory: "vibe://user/{{ user_space }}/memories/trajectories"
 filename_template: "{{ trajectory_name|lower }}_{{ extract_context.get_session_timestamp() }}{{ extract_context.get_source_archive_suffix() }}.md"
 abstract_template: "Records of how previous tasks were carried out."
 enabled: true

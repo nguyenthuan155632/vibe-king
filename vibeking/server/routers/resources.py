@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from vibeking.core.path_variables import resolve_path_variables
-from vibeking.core.uri_validation import validate_content_target_uri, validate_request_viking_uri
+from vibeking.core.uri_validation import validate_content_target_uri, validate_request_vibe_uri
 from vibeking.server.auth import get_request_context, get_upload_request_context
 from vibeking.server.dependencies import get_service
 from vibeking.server.identity import RequestContext
@@ -31,7 +31,7 @@ from vibeking_cli.exceptions import InvalidArgumentError
 
 router = APIRouter(prefix="/api/v1", tags=["resources"])
 
-_SHARED_RESOURCES_ROOT = "viking://resources"
+_SHARED_RESOURCES_ROOT = "vibe://resources"
 
 
 def _validate_shared_resource_uri(
@@ -40,7 +40,7 @@ def _validate_shared_resource_uri(
     *,
     field_name: str = "uri",
 ) -> str:
-    resolved = validate_request_viking_uri(
+    resolved = validate_request_vibe_uri(
         resolve_path_variables(uri), ctx, field_name=field_name
     ).rstrip("/")
     decoded_segments = unquote(resolved).replace("\\", "/").split("/")
@@ -48,7 +48,7 @@ def _validate_shared_resource_uri(
         segment in {".", ".."} for segment in decoded_segments
     ):
         raise InvalidArgumentError(
-            "Only children of viking://resources/ are allowed for this operation"
+            "Only children of vibe://resources/ are allowed for this operation"
         )
     return resolved
 
@@ -83,7 +83,7 @@ async def move_resource(
 
 @router.delete("/resources")
 async def delete_resource(
-    uri: str = Query(..., description="URI below viking://resources/"),
+    uri: str = Query(..., description="URI below vibe://resources/"),
     recursive: bool = Query(False, description="Remove a directory recursively"),
     wait: bool = Query(True, description="Confirm that the deletion task has completed"),
     _ctx: RequestContext = Depends(get_request_context),

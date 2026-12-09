@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0
 """HTTP routes for git-style version control (snapshots).
 
-Mirrors VikingFS.commit / VikingFS.restore / VikingFS.show / VikingFS.diff / VikingFS.log,
+Mirrors VibeFS.commit / VibeFS.restore / VibeFS.show / VibeFS.diff / VibeFS.log,
 which already implement the underlying semantics.
 """
 
@@ -12,7 +12,7 @@ from fastapi import APIRouter, Body, Depends, Query
 from fastapi.responses import Response as FastAPIResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.pyagfs.exceptions import (
     AGFSClientError,
     AGFSNotFoundError,
@@ -57,7 +57,7 @@ async def commit(
     """Create a new snapshot of the current workspace state."""
     service = get_service()
     paths = (
-        [validate_request_viking_uri(path, _ctx, field_name="paths") for path in request.paths]
+        [validate_request_vibe_uri(path, _ctx, field_name="paths") for path in request.paths]
         if request.paths is not None
         else None
     )
@@ -89,7 +89,7 @@ async def log(
         None,
         max_length=MAX_LOG_FILTER_PATHS,
         description=(
-            "Optional viking:// paths; repeat up to 32 values to filter history "
+            "Optional vibe:// paths; repeat up to 32 values to filter history "
             "to commits touching any path"
         ),
     ),
@@ -98,7 +98,7 @@ async def log(
     """Walk commit history newest-first along parents[0]."""
     service = get_service()
     canonical_paths = (
-        [validate_request_viking_uri(path, _ctx, field_name="paths") for path in paths]
+        [validate_request_vibe_uri(path, _ctx, field_name="paths") for path in paths]
         if paths is not None
         else None
     )
@@ -156,7 +156,7 @@ async def versions(
     _ctx: RequestContext = Depends(get_request_context),
 ):
     """List a file's native snapshot commits, newest first."""
-    uri = validate_request_viking_uri(uri, _ctx, field_name="uri")
+    uri = validate_request_vibe_uri(uri, _ctx, field_name="uri")
     try:
         result = await get_service().fs.file_versions(
             uri, _ctx, limit=limit, before=before_snapshot
@@ -177,14 +177,14 @@ async def restore(
     """Restore a directory or one file's historical content as a forward commit."""
     service = get_service()
     project_dir = (
-        validate_request_viking_uri(request.project_dir, _ctx, field_name="project_dir")
+        validate_request_vibe_uri(request.project_dir, _ctx, field_name="project_dir")
         if request.project_dir
         else None
     )
     reject_generic_skill_mutation(project_dir, "snapshot restore")
     try:
         if request.path is not None:
-            path = validate_request_viking_uri(request.path, _ctx, field_name="path")
+            path = validate_request_vibe_uri(request.path, _ctx, field_name="path")
             reject_generic_skill_mutation(path, "snapshot restore")
             result = await service.fs.restore_file_version(
                 uri=path,
@@ -234,7 +234,7 @@ async def restore(
 @router.get("/show")
 async def show(
     target_ref: str = Query(..., description="Commit oid, branch, or tag"),
-    path: Optional[str] = Query(None, description="Optional viking:// URI for a single blob"),
+    path: Optional[str] = Query(None, description="Optional vibe:// URI for a single blob"),
     raw: bool = Query(True, description="Return raw stored content with memory fields"),
     _ctx: RequestContext = Depends(get_request_context),
 ):
@@ -245,7 +245,7 @@ async def show(
     """
     service = get_service()
     canonical_path = (
-        validate_request_viking_uri(path, _ctx, field_name="path") if path is not None else None
+        validate_request_vibe_uri(path, _ctx, field_name="path") if path is not None else None
     )
     try:
         if canonical_path is None:
@@ -292,7 +292,7 @@ async def show(
 
 @router.get("/diff")
 async def diff(
-    path: str = Query(..., description="Viking URI of the file to compare"),
+    path: str = Query(..., description="Vibe URI of the file to compare"),
     from_ref: Optional[str] = Query(
         None,
         alias="from",
@@ -304,7 +304,7 @@ async def diff(
 ):
     """Return a unified text diff for one path between two snapshots."""
     service = get_service()
-    path = validate_request_viking_uri(path, _ctx, field_name="path")
+    path = validate_request_vibe_uri(path, _ctx, field_name="path")
     try:
         result = await service.fs.diff(
             path=path,
@@ -333,7 +333,7 @@ async def diff_paths(
     _ctx: RequestContext = Depends(get_request_context),
 ):
     """List changed source files in URI order; omitted ``from`` means an empty tree."""
-    paths = [validate_request_viking_uri(path, _ctx, field_name="paths") for path in paths]
+    paths = [validate_request_vibe_uri(path, _ctx, field_name="paths") for path in paths]
     try:
         result = await get_service().fs.diff_paths(
             paths, from_ref=from_ref, to_ref=to_ref, offset=offset, limit=limit, ctx=_ctx

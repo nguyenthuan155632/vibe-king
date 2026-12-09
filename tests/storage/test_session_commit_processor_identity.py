@@ -49,7 +49,7 @@ class _FakeSession:
         return self._processed
 
 
-class _MemoryVikingFS:
+class _MemoryVibeFS:
     def __init__(self) -> None:
         self.files: dict[str, str] = {}
 
@@ -64,8 +64,8 @@ def _make_msg() -> SessionCommitMsg:
     return SessionCommitMsg(
         task_id="task-1",
         session_id="sess-1",
-        session_uri="viking://user/alice/sessions/sess-1",
-        archive_uri="viking://user/alice/sessions/sess-1/history/archive_001",
+        session_uri="vibe://user/alice/sessions/sess-1",
+        archive_uri="vibe://user/alice/sessions/sess-1/history/archive_001",
         user={"account_id": "acme", "user_id": "alice"},
     )
 
@@ -256,9 +256,9 @@ async def test_native_memory_queue_waits_for_shared_batch_before_ack(monkeypatch
 
 async def test_cancelled_queued_commit_writes_terminal_marker_before_returning():
     msg = _make_msg()
-    viking_fs = _MemoryVikingFS()
+    vibe_fs = _MemoryVibeFS()
     session = Session(
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
         session_id=msg.session_id,
         session_uri=msg.session_uri,
     )
@@ -270,6 +270,6 @@ async def test_cancelled_queued_commit_writes_terminal_marker_before_returning()
     result = await processor.on_cancelled({"data": json.dumps(msg.to_dict())})
 
     assert result.outcome is ProcessOutcome.CANCELLED
-    marker = json.loads(viking_fs.files[marker_uri])
+    marker = json.loads(vibe_fs.files[marker_uri])
     assert marker["stage"] == "cancelled"
     assert marker["error"] == "session commit cancelled"

@@ -21,7 +21,7 @@ _CONNECTOR_AUTH = {"provider": "connector_encrypted", "ciphertext": "unused"}
 _ROOT = WatchAuthority(TEST_ACCOUNT_ID, TEST_USER_ID, "root")
 
 
-async def _create(manager: WatchManager, uri: str = "viking://resources/test", **kwargs):
+async def _create(manager: WatchManager, uri: str = "vibe://resources/test", **kwargs):
     kwargs.setdefault("path", "/test/path")
     return await manager.create_task(to_uri=uri, **kwargs)
 
@@ -37,7 +37,7 @@ class TestWatchManager:
         ],
     )
     async def test_create_task_validation(self, watch_manager: WatchManager, kwargs, message):
-        values = {"path": "/test/path", "to_uri": "viking://resources/test", **kwargs}
+        values = {"path": "/test/path", "to_uri": "vibe://resources/test", **kwargs}
         with pytest.raises(ValueError, match=message):
             await watch_manager.create_task(**values)
 
@@ -114,25 +114,25 @@ class TestWatchManager:
     @pytest.mark.asyncio
     async def test_create_requires_target_tree_lock(self, watch_manager: WatchManager, watch_vfs):
         locks = watch_manager.locks
-        async with locks.tree(TEST_ACCOUNT_ID, "viking://resources") as lease:
+        async with locks.tree(TEST_ACCOUNT_ID, "vibe://resources") as lease:
             with pytest.raises(ResourceBusyError):
-                await _create(watch_manager, "viking://resources/test")
-            task = await _create(watch_manager, "viking://resources/test", lease_ref=lease)
+                await _create(watch_manager, "vibe://resources/test")
+            task = await _create(watch_manager, "vibe://resources/test", lease_ref=lease)
         assert await watch_manager.get_task(task.task_id) is not None
 
     @pytest.mark.asyncio
     async def test_create_for_missing_target_does_not_block_sibling(
         self, watch_manager: WatchManager, watch_vfs, tmp_path
     ):
-        await watch_vfs.mkdir("viking://resources/held")
-        async with watch_manager.locks.tree(TEST_ACCOUNT_ID, "viking://resources/held"):
-            await _create(watch_manager, "viking://resources/pending")
+        await watch_vfs.mkdir("vibe://resources/held")
+        async with watch_manager.locks.tree(TEST_ACCOUNT_ID, "vibe://resources/held"):
+            await _create(watch_manager, "vibe://resources/pending")
 
-            assert not await watch_vfs.exists("viking://resources/pending")
+            assert not await watch_vfs.exists("vibe://resources/pending")
             assert not list((tmp_path / "agfs").rglob("pending"))
 
             with pytest.raises(ResourceBusyError):
-                await _create(watch_manager, "viking://resources/held/new/doc.md")
+                await _create(watch_manager, "vibe://resources/held/new/doc.md")
 
     @pytest.mark.asyncio
     async def test_partial_run_preserves_checkpoint_and_sanitizes_result(
@@ -140,7 +140,7 @@ class TestWatchManager:
     ):
         checkpoint = {"kind": "git", "head_sha": "previous", "instruction": ""}
         task = WatchTask(
-            path="/test/path", to_uri="viking://resources/test", source_checkpoint=checkpoint
+            path="/test/path", to_uri="vibe://resources/test", source_checkpoint=checkpoint
         )
         await watch_manager.store.create_task(task, initial_run_id="ingest-task-1")
 
@@ -224,10 +224,10 @@ class TestWatchManager:
 
     @pytest.mark.asyncio
     async def test_visibility_by_role(self, watch_manager: WatchManager):
-        await _create(watch_manager, "viking://resources/a1", user_id="alice")
-        await _create(watch_manager, "viking://resources/b1", user_id="bob")
-        await _create(watch_manager, "viking://resources/a2", user_id="alice")
-        await _create(watch_manager, "viking://resources/o1", account_id="other", user_id="alice")
+        await _create(watch_manager, "vibe://resources/a1", user_id="alice")
+        await _create(watch_manager, "vibe://resources/b1", user_id="bob")
+        await _create(watch_manager, "vibe://resources/a2", user_id="alice")
+        await _create(watch_manager, "vibe://resources/o1", account_id="other", user_id="alice")
 
         root = await watch_manager.get_all_tasks(TEST_ACCOUNT_ID, "root", "root")
         admin = await watch_manager.get_all_tasks(TEST_ACCOUNT_ID, "alice", "admin")
@@ -243,27 +243,27 @@ class TestTargetMoves:
     async def test_move_and_delete_watch_subtrees_preserve_account_boundaries(self, watch_manager):
         root = await _create(
             watch_manager,
-            "viking://resources/codeask/wiki",
-            parent_uri="viking://resources/codeask",
+            "vibe://resources/codeask/wiki",
+            parent_uri="vibe://resources/codeask",
         )
-        child = await _create(watch_manager, "viking://resources/codeask/wiki/page")
-        sibling = await _create(watch_manager, "viking://resources/codeask/wiki-renamed")
+        child = await _create(watch_manager, "vibe://resources/codeask/wiki/page")
+        sibling = await _create(watch_manager, "vibe://resources/codeask/wiki-renamed")
         other = await _create(watch_manager, root.to_uri, account_id="other-account")
 
         moved = await watch_manager.move(
             account_id=TEST_ACCOUNT_ID,
-            from_uri="viking://resources/codeask/wiki",
-            to_uri="viking://resources/docs/wiki",
+            from_uri="vibe://resources/codeask/wiki",
+            to_uri="vibe://resources/docs/wiki",
         )
 
         assert set(moved.task_ids) == {root.task_id, child.task_id}
         root_after = await watch_manager.get_task(root.task_id)
-        assert root_after.to_uri == "viking://resources/docs/wiki"
-        assert root_after.parent_uri == "viking://resources/docs"
+        assert root_after.to_uri == "vibe://resources/docs/wiki"
+        assert root_after.parent_uri == "vibe://resources/docs"
         child_after = await watch_manager.get_task(child.task_id)
-        assert child_after.to_uri == "viking://resources/docs/wiki/page"
+        assert child_after.to_uri == "vibe://resources/docs/wiki/page"
         deactivated = await watch_manager.deactivate_tasks_under_uri_internal(
-            "viking://resources/docs/wiki", TEST_ACCOUNT_ID
+            "vibe://resources/docs/wiki", TEST_ACCOUNT_ID
         )
         assert {task.task_id for task in deactivated} == {root.task_id, child.task_id}
         assert not (await watch_manager.get_task(root.task_id)).is_active
@@ -273,16 +273,16 @@ class TestTargetMoves:
 
     @pytest.mark.asyncio
     async def test_move_onto_native_target_is_refused_without_changes(self, watch_manager):
-        await _create(watch_manager, "viking://resources/target")
-        moving = await _create(watch_manager, "viking://resources/source")
+        await _create(watch_manager, "vibe://resources/target")
+        moving = await _create(watch_manager, "vibe://resources/source")
 
         with pytest.raises(ConflictError, match="already being monitored"):
             await watch_manager.move(
                 account_id=TEST_ACCOUNT_ID,
-                from_uri="viking://resources/source",
-                to_uri="viking://resources/target",
+                from_uri="vibe://resources/source",
+                to_uri="vibe://resources/target",
             )
-        assert (await watch_manager.get_task(moving.task_id)).to_uri == "viking://resources/source"
+        assert (await watch_manager.get_task(moving.task_id)).to_uri == "vibe://resources/source"
 
 
 class TestSharedConnectorTargets:
@@ -300,7 +300,7 @@ class TestSharedConnectorTargets:
     async def test_uri_lookup_only_considers_visible_tasks(
         self, watch_manager: WatchManager, user_id, role, visible_indexes
     ):
-        to_uri = "viking://resources/shared"
+        to_uri = "vibe://resources/shared"
         tasks = []
         for index, owner in enumerate(("alice", "alice", "bob")):
             tasks.append(
@@ -324,15 +324,15 @@ class TestSharedConnectorTargets:
     @pytest.mark.asyncio
     async def test_connector_move_may_land_on_connector_target(self, watch_manager):
         auth = dict(_CONNECTOR_AUTH)
-        await _create(watch_manager, "viking://resources/target", path="tos://a/", auth_state=auth)
+        await _create(watch_manager, "vibe://resources/target", path="tos://a/", auth_state=auth)
         moving = await _create(
-            watch_manager, "viking://resources/source", path="tos://b/", auth_state=auth
+            watch_manager, "vibe://resources/source", path="tos://b/", auth_state=auth
         )
 
         await watch_manager.move(
             account_id=TEST_ACCOUNT_ID,
-            from_uri="viking://resources/source",
-            to_uri="viking://resources/target",
+            from_uri="vibe://resources/source",
+            to_uri="vibe://resources/target",
         )
 
-        assert (await watch_manager.get_task(moving.task_id)).to_uri == "viking://resources/target"
+        assert (await watch_manager.get_task(moving.task_id)).to_uri == "vibe://resources/target"

@@ -66,7 +66,7 @@ fn cli_parses_skills_command_group() {
             "--yes",
             "--wait",
             "--parent-auto-create",
-            "viking://agent/skills",
+            "vibe://agent/skills",
             "--no-progress",
         ]);
         let add_selected = Cli::try_parse_from(argv)
@@ -83,7 +83,7 @@ fn cli_parses_skills_command_group() {
         assert!(args.list);
         assert!(args.yes);
         assert!(args.wait);
-        assert_eq!(args.parent.as_deref(), Some("viking://agent/skills"));
+        assert_eq!(args.parent.as_deref(), Some("vibe://agent/skills"));
         assert!(args.upload_options.no_progress);
     }
 

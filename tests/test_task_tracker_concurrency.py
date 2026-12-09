@@ -329,7 +329,7 @@ async def test_file_store_create_if_no_running_is_unique_per_business_key():
         *[
             tracker.create_if_no_running(
                 "add_resource",
-                "viking://resources/shared",
+                "vibe://resources/shared",
                 account_id="acme",
                 user_id="alice",
             )
@@ -341,5 +341,5 @@ async def test_file_store_create_if_no_running_is_unique_per_business_key():
     assert len(accepted) == 1
     persisted = await tracker.list_tasks(account_id="acme", user_id="alice")
     assert [(task.task_id, task.resource_id) for task in persisted] == [
-        (accepted[0].task_id, "viking://resources/shared")
+        (accepted[0].task_id, "vibe://resources/shared")
     ]

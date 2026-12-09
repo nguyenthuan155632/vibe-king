@@ -3,7 +3,7 @@
 """Tests for MarkdownParser layout application.
 
 ``_apply_layout`` replays ``layout.ops`` verbatim: every mkdir op runs, and each
-section is written through ``_write_section`` so it keeps VikingFS's parent-dir
+section is written through ``_write_section`` so it keeps VibeFS's parent-dir
 and encrypted-write handling. Concurrent parses must keep link-rewrite inputs
 isolated while replaying their layouts.
 """
@@ -17,7 +17,7 @@ from vibeking.parse.parsers.base_parser import BaseParser
 from vibeking.parse.parsers.markdown import MarkdownParser
 
 
-class FakeVikingFS:
+class FakeVibeFS:
     """Records every mkdir/write call so tests can assert on call counts."""
 
     def __init__(self):
@@ -37,10 +37,10 @@ class FakeVikingFS:
 
     def create_temp_uri(self):
         self._temp_counter += 1
-        return f"viking://temp/concurrent_{self._temp_counter}"
+        return f"vibe://temp/concurrent_{self._temp_counter}"
 
 
-class InterleavingFakeVikingFS(FakeVikingFS):
+class InterleavingFakeVibeFS(FakeVibeFS):
     """Pause the first parse until a second parse enters layout application."""
 
     def __init__(self):
@@ -59,7 +59,7 @@ class InterleavingFakeVikingFS(FakeVikingFS):
 
 class TestApplyLayout:
     async def test_concurrent_parses_keep_link_rewrite_inputs_isolated(self, tmp_path):
-        fake = InterleavingFakeVikingFS()
+        fake = InterleavingFakeVibeFS()
         parser = MarkdownParser()
 
         roots = {}
@@ -80,7 +80,7 @@ class TestApplyLayout:
                 link_rewrite_root=str(root),
             )
 
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             results = await asyncio.wait_for(asyncio.gather(parse("a"), parse("b")), timeout=5)
 
         for name, result in zip(("a", "b"), results, strict=True):

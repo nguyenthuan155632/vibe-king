@@ -30,7 +30,7 @@ def _semantic_config(monkeypatch):
     )
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(self, tree, file_contents):
         self._tree = {self._norm(k): v for k, v in tree.items()}
         self._file_contents = {self._norm(k): v for k, v in file_contents.items()}
@@ -76,12 +76,12 @@ class _FakeVikingFS:
         return None
 
     def _uri_to_path(self, uri, ctx=None):
-        return uri.replace("viking://", "/local/acc1/")
+        return uri.replace("vibe://", "/local/acc1/")
 
 
 class _FakeProcessor:
-    def __init__(self, viking_fs, transfer_summaries=None):
-        self._fs = viking_fs
+    def __init__(self, vibe_fs, transfer_summaries=None):
+        self._fs = vibe_fs
         self.transfer_summaries = transfer_summaries or {}
         self.transfer_summary_calls = []
         self.summarized_files = []
@@ -227,11 +227,11 @@ async def test_file_root_semantic_plan_runs_file_node_without_listing_or_sidecar
         SemanticTreeSnapshot,
     )
 
-    file_uri = "viking://resources/report.md"
-    fake_fs = _FakeVikingFS(tree={}, file_contents={file_uri: b"report body"})
+    file_uri = "vibe://resources/report.md"
+    fake_fs = _FakeVibeFS(tree={}, file_contents={file_uri: b"report body"})
     fake_fs.ls = AsyncMock(side_effect=AssertionError("semantic plan must not list file root"))
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     processor = _FakeProcessor(fake_fs)
     plan = SemanticPlan(
@@ -276,10 +276,10 @@ async def test_semantic_plan_repair_regenerates_and_reembeds_directory(monkeypat
     )
     from vibeking.utils.content_hash import content_md5
 
-    root_uri = "viking://resources/root"
-    fake_fs = _FakeVikingFS(tree={root_uri: []}, file_contents={})
+    root_uri = "vibe://resources/root"
+    fake_fs = _FakeVibeFS(tree={root_uri: []}, file_contents={})
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     processor = _FakeProcessor(fake_fs)
     plan = SemanticPlan(
@@ -333,10 +333,10 @@ async def test_skill_plan_repair_regenerates_and_reembeds_skill_root(monkeypatch
         SemanticTreeSnapshot,
     )
 
-    root_uri = "viking://user/alice/skills/demo"
-    fake_fs = _FakeVikingFS(tree={root_uri: []}, file_contents={})
+    root_uri = "vibe://user/alice/skills/demo"
+    fake_fs = _FakeVibeFS(tree={root_uri: []}, file_contents={})
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     processor = _FakeProcessor(fake_fs)
     processor._skill_root_semantics = AsyncMock(return_value=("skill overview", "skill abstract"))
@@ -378,7 +378,7 @@ async def test_skill_plan_repair_regenerates_and_reembeds_skill_root(monkeypatch
 @pytest.mark.asyncio
 @pytest.mark.parametrize("sidecar_state", ["valid", "malformed_overview", "malformed_abstract"])
 async def test_direct_incremental_update_uses_changes_without_temp_sync(monkeypatch, sidecar_state):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     tree = {
         root_uri: [
             {"name": "a.txt", "isDir": False},
@@ -386,7 +386,7 @@ async def test_direct_incremental_update_uses_changes_without_temp_sync(monkeypa
         ],
     }
 
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree=tree,
         file_contents={
             f"{root_uri}/a.txt": "new content",
@@ -409,7 +409,7 @@ async def test_direct_incremental_update_uses_changes_without_temp_sync(monkeypa
         filename = ".overview.md" if sidecar_state == "malformed_overview" else ".abstract.md"
         fake_fs._file_contents[f"{root_uri}/{filename}"] = "---\n"
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor(fake_fs, transfer_summaries={f"{root_uri}/b.txt": "old-b"})
@@ -453,14 +453,14 @@ async def test_direct_incremental_update_uses_changes_without_temp_sync(monkeypa
 
 @pytest.mark.asyncio
 async def test_direct_incremental_created_file_forces_vector_upsert(monkeypatch):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     file_uri = f"{root_uri}/new.txt"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: [{"name": "new.txt", "isDir": False}]},
         file_contents={file_uri: "new body"},
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     processor = _FakeProcessor(fake_fs)
     executor = SemanticTreeExecutor(
@@ -482,7 +482,7 @@ async def test_direct_incremental_created_file_forces_vector_upsert(monkeypatch)
 
 @pytest.mark.asyncio
 async def test_modified_file_with_same_abstract_still_propagates(monkeypatch):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     child_uri = f"{root_uri}/nested"
     file_uri = f"{child_uri}/a.txt"
     old_root_overview = render_abstract_overview(
@@ -491,7 +491,7 @@ async def test_modified_file_with_same_abstract_still_propagates(monkeypatch):
     old_child_overview = render_abstract_overview(
         ContextLevel.OVERVIEW, child_uri, "FILES:\n- a.txt: summary"
     )
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={
             root_uri: [{"name": "nested", "isDir": True}],
             child_uri: [{"name": "a.txt", "isDir": False}],
@@ -509,7 +509,7 @@ async def test_modified_file_with_same_abstract_still_propagates(monkeypatch):
         },
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor(fake_fs)
@@ -538,9 +538,9 @@ async def test_modified_file_with_same_abstract_still_propagates(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_modified_file_with_different_abstract_still_propagates(monkeypatch):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     file_uri = f"{root_uri}/a.txt"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: [{"name": "a.txt", "isDir": False}]},
         file_contents={
             file_uri: "changed body",
@@ -553,7 +553,7 @@ async def test_modified_file_with_different_abstract_still_propagates(monkeypatc
         },
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor(fake_fs)
@@ -576,10 +576,10 @@ async def test_modified_file_with_different_abstract_still_propagates(monkeypatc
 
 @pytest.mark.asyncio
 async def test_added_file_with_matching_stale_abstract_still_propagates(monkeypatch):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     child_uri = f"{root_uri}/nested"
     file_uri = f"{child_uri}/a.txt"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={
             root_uri: [{"name": "nested", "isDir": True}],
             child_uri: [{"name": "a.txt", "isDir": False}],
@@ -587,7 +587,7 @@ async def test_added_file_with_matching_stale_abstract_still_propagates(monkeypa
         file_contents={file_uri: "new body"},
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor(fake_fs)
@@ -610,9 +610,9 @@ async def test_added_file_with_matching_stale_abstract_still_propagates(monkeypa
 
 @pytest.mark.asyncio
 async def test_deleted_last_nested_file_still_refreshes_existing_ancestor(monkeypatch):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     deleted_uri = f"{root_uri}/removed/a.txt"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: []},
         file_contents={
             f"{root_uri}/.overview.md": render_abstract_overview(
@@ -624,7 +624,7 @@ async def test_deleted_last_nested_file_still_refreshes_existing_ancestor(monkey
         },
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor(fake_fs)
@@ -648,11 +648,11 @@ async def test_deleted_last_nested_file_still_refreshes_existing_ancestor(monkey
 async def test_artifact_files_drive_tree_structure_when_target_listing_is_empty(
     tmp_path, monkeypatch
 ):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     # artifact_files supplies the committed tree structure so the executor does not
     # depend on a target ls; file bytes are always read from the (already
-    # applied) target via viking_fs.
-    fake_fs = _FakeVikingFS(
+    # applied) target via vibe_fs.
+    fake_fs = _FakeVibeFS(
         tree={},
         file_contents={
             f"{root_uri}/a.txt": b"alpha",
@@ -660,7 +660,7 @@ async def test_artifact_files_drive_tree_structure_when_target_listing_is_empty(
         },
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor(fake_fs)
@@ -689,14 +689,14 @@ async def test_artifact_files_drive_tree_structure_when_target_listing_is_empty(
 
 @pytest.mark.asyncio
 async def test_direct_incremental_reuses_vector_abstract_without_overview(monkeypatch):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     file_uri = f"{root_uri}/a.txt"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: [{"name": "a.txt", "isDir": False}]},
         file_contents={},
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor(fake_fs)
@@ -720,15 +720,15 @@ async def test_direct_incremental_reuses_vector_abstract_without_overview(monkey
 
 @pytest.mark.asyncio
 async def test_missing_target_file_fails_instead_of_using_empty_summary(tmp_path, monkeypatch):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
 
-    class _MissingFileVikingFS(_FakeVikingFS):
+    class _MissingFileVibeFS(_FakeVibeFS):
         async def read_file_bytes(self, path, ctx=None):
             raise FileNotFoundError(path)
 
-    fake_fs = _MissingFileVikingFS(tree={}, file_contents={})
+    fake_fs = _MissingFileVibeFS(tree={}, file_contents={})
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     executor = SemanticTreeExecutor(
         processor=_FakeProcessor(fake_fs),
@@ -744,9 +744,9 @@ async def test_missing_target_file_fails_instead_of_using_empty_summary(tmp_path
 
 @pytest.mark.asyncio
 async def test_content_write_tags_apply_only_to_changed_file(monkeypatch):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     changed_uri = f"{root_uri}/a.txt"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={
             root_uri: [
                 {"name": "a.txt", "isDir": False},
@@ -766,7 +766,7 @@ async def test_content_write_tags_apply_only_to_changed_file(monkeypatch):
         },
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor(fake_fs, transfer_summaries={f"{root_uri}/b.txt": "old-b"})
@@ -792,15 +792,15 @@ async def test_content_write_tags_apply_only_to_changed_file(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_content_write_uses_per_file_ingest_options(monkeypatch):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     first_uri = f"{root_uri}/a.txt"
     second_uri = f"{root_uri}/b.txt"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: [{"name": "a.txt", "isDir": False}, {"name": "b.txt", "isDir": False}]},
         file_contents={first_uri: "new a", second_uri: "new b"},
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     processor = _FakeProcessor(fake_fs)
     first_options = IngestOptions(search_tags=["team=search"])
@@ -827,12 +827,12 @@ async def test_content_write_uses_per_file_ingest_options(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_content_write_with_same_abstract_updates_file_and_parent(monkeypatch):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     changed_uri = f"{root_uri}/a.txt"
     old_overview = render_abstract_overview(
         ContextLevel.OVERVIEW, root_uri, "FILES:\n- a.txt: summary"
     )
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: [{"name": "a.txt", "isDir": False}]},
         file_contents={
             changed_uri: "new content",
@@ -843,7 +843,7 @@ async def test_content_write_with_same_abstract_updates_file_and_parent(monkeypa
         },
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor(fake_fs)
@@ -872,15 +872,15 @@ async def test_content_write_with_same_abstract_updates_file_and_parent(monkeypa
 
 @pytest.mark.asyncio
 async def test_content_write_keeps_matching_upstream_md5(monkeypatch):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     changed_uri = f"{root_uri}/a.txt"
     latest_content = "newer content"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: [{"name": "a.txt", "isDir": False}]},
         file_contents={changed_uri: latest_content},
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor(fake_fs)
@@ -904,15 +904,15 @@ async def test_content_write_keeps_matching_upstream_md5(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_semantic_generate_hashes_read_content_when_manifest_md5_is_missing(monkeypatch):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     changed_uri = f"{root_uri}/a.txt"
     content = b"content read by semantic worker"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: [{"name": "a.txt", "isDir": False}]},
         file_contents={changed_uri: content},
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     processor = _FakeProcessor(fake_fs)
@@ -935,7 +935,7 @@ async def test_semantic_generate_hashes_read_content_when_manifest_md5_is_missin
 
 @pytest.mark.asyncio
 async def test_directory_refresh_uses_only_existing_summaries(monkeypatch):
-    root_uri = "viking://resources/wide"
+    root_uri = "vibe://resources/wide"
     file_names = ["indexed.txt", "overview.txt", "missing.txt", "changed.txt"]
     file_paths = [f"{root_uri}/{name}" for name in file_names]
     changed_path = f"{root_uri}/changed.txt"
@@ -946,7 +946,7 @@ async def test_directory_refresh_uses_only_existing_summaries(monkeypatch):
         "### changed.txt\nold changed summary\n"
     )
     metadata = {"freshness": freshness_metadata(4, 4, pending=4)}
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={
             root_uri: [{"name": name, "isDir": False} for name in file_names],
         },
@@ -961,7 +961,7 @@ async def test_directory_refresh_uses_only_existing_summaries(monkeypatch):
         },
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     fake_fs.read_file = AsyncMock(wraps=fake_fs.read_file)
     fake_fs.read_file_bytes = AsyncMock(wraps=fake_fs.read_file_bytes)
@@ -1005,14 +1005,14 @@ async def test_directory_refresh_uses_only_existing_summaries(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_directory_vectorization_retries_after_matching_sidecar_write(monkeypatch):
-    root_uri = "viking://resources/root"
+    root_uri = "vibe://resources/root"
     file_path = f"{root_uri}/a.txt"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: [{"name": "a.txt", "isDir": False}]},
         file_contents={file_path: "new content"},
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
 
     fake_fs.exists = AsyncMock(return_value=True)
@@ -1053,9 +1053,9 @@ async def test_directory_vectorization_retries_after_matching_sidecar_write(monk
 
 @pytest.mark.asyncio
 async def test_content_copy_rebuilds_target_overview_from_target_l2_summaries(monkeypatch):
-    root_uri = "viking://resources/archive"
+    root_uri = "vibe://resources/archive"
     copied_uri = f"{root_uri}/copied.jpg"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={
             root_uri: [
                 {"name": "copied.jpg", "isDir": False},
@@ -1078,7 +1078,7 @@ async def test_content_copy_rebuilds_target_overview_from_target_l2_summaries(mo
         },
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     processor = _FakeProcessor(
         fake_fs,
@@ -1098,7 +1098,7 @@ async def test_content_copy_rebuilds_target_overview_from_target_l2_summaries(mo
         changes={"added": [copied_uri]},
         skip_vectorization=False,
         generation_trigger="content_copy",
-        copy_source_uri="viking://resources/source/original.jpg",
+        copy_source_uri="vibe://resources/source/original.jpg",
     )
 
     await executor.run(root_uri)
@@ -1116,14 +1116,14 @@ async def test_content_copy_rebuilds_target_overview_from_target_l2_summaries(mo
 
 @pytest.mark.asyncio
 async def test_transfer_rebuild_generates_file_summary_and_vector(monkeypatch):
-    root_uri = "viking://resources/archive"
+    root_uri = "vibe://resources/archive"
     copied_uri = f"{root_uri}/copied.md"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: [{"name": "copied.md", "isDir": False}]},
         file_contents={copied_uri: "copied body"},
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     processor = _FakeProcessor(fake_fs)
     executor = SemanticTreeExecutor(
@@ -1147,11 +1147,11 @@ async def test_transfer_rebuild_generates_file_summary_and_vector(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_recursive_transfer_rebuild_generates_subtree_vectors(monkeypatch):
-    root_uri = "viking://resources/archive/copied"
+    root_uri = "vibe://resources/archive/copied"
     child_uri = f"{root_uri}/nested"
     root_file = f"{root_uri}/root.md"
     child_file = f"{child_uri}/child.md"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={
             root_uri: [
                 {"name": "nested", "isDir": True},
@@ -1165,7 +1165,7 @@ async def test_recursive_transfer_rebuild_generates_subtree_vectors(monkeypatch)
         },
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     processor = _FakeProcessor(fake_fs)
     executor = SemanticTreeExecutor(
@@ -1187,14 +1187,14 @@ async def test_recursive_transfer_rebuild_generates_subtree_vectors(monkeypatch)
 
 @pytest.mark.asyncio
 async def test_content_copy_loads_only_sampled_existing_summaries(monkeypatch):
-    root_uri = "viking://resources/archive"
+    root_uri = "vibe://resources/archive"
     file_paths = [f"{root_uri}/{name}.txt" for name in "abcde"]
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: [{"name": path.rsplit("/", 1)[-1], "isDir": False} for path in file_paths]},
         file_contents={path: path for path in file_paths},
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     processor = _FakeProcessor(
         fake_fs,
@@ -1229,14 +1229,14 @@ async def test_content_copy_loads_only_sampled_existing_summaries(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_content_copy_reports_missing_summary_among_all_children(monkeypatch):
-    root_uri = "viking://resources/archive"
+    root_uri = "vibe://resources/archive"
     file_paths = [f"{root_uri}/{name}.txt" for name in "abcde"]
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: [{"name": path.rsplit("/", 1)[-1], "isDir": False} for path in file_paths]},
         file_contents={path: path for path in file_paths},
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     processor = _FakeProcessor(
         fake_fs,
@@ -1266,11 +1266,11 @@ async def test_content_copy_reports_missing_summary_among_all_children(monkeypat
 
 @pytest.mark.asyncio
 async def test_content_copy_with_no_ready_summaries_preserves_existing_sidecars(monkeypatch):
-    root_uri = "viking://resources/archive"
+    root_uri = "vibe://resources/archive"
     file_path = f"{root_uri}/pending.txt"
     old_overview = render_abstract_overview(ContextLevel.OVERVIEW, root_uri, "old overview")
     old_abstract = render_abstract_overview(ContextLevel.ABSTRACT, root_uri, "old abstract")
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: [{"name": "pending.txt", "isDir": False}]},
         file_contents={
             file_path: "pending",
@@ -1279,7 +1279,7 @@ async def test_content_copy_with_no_ready_summaries_preserves_existing_sidecars(
         },
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     processor = _FakeProcessor(fake_fs)
     executor = SemanticTreeExecutor(
@@ -1304,10 +1304,10 @@ async def test_content_copy_with_no_ready_summaries_preserves_existing_sidecars(
 
 @pytest.mark.asyncio
 async def test_content_copy_rebuilds_semantics_when_move_leaves_source_directory_empty(monkeypatch):
-    root_uri = "viking://resources/source"
+    root_uri = "vibe://resources/source"
     old_overview = render_abstract_overview(ContextLevel.OVERVIEW, root_uri, "old file summary")
     old_abstract = render_abstract_overview(ContextLevel.ABSTRACT, root_uri, "old abstract")
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: []},
         file_contents={
             f"{root_uri}/.overview.md": old_overview,
@@ -1315,7 +1315,7 @@ async def test_content_copy_rebuilds_semantics_when_move_leaves_source_directory
         },
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     processor = _FakeProcessor(fake_fs)
     executor = SemanticTreeExecutor(
@@ -1342,14 +1342,14 @@ async def test_content_copy_rebuilds_semantics_when_move_leaves_source_directory
 
 @pytest.mark.asyncio
 async def test_content_copy_propagates_vector_summary_read_failure(monkeypatch):
-    root_uri = "viking://resources/archive"
+    root_uri = "vibe://resources/archive"
     file_path = f"{root_uri}/copied.txt"
-    fake_fs = _FakeVikingFS(
+    fake_fs = _FakeVibeFS(
         tree={root_uri: [{"name": "copied.txt", "isDir": False}]},
         file_contents={file_path: "copied"},
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fake_fs
+        "vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fake_fs
     )
     processor = _FakeProcessor(fake_fs)
 

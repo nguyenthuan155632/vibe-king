@@ -28,7 +28,7 @@ from vibeking_cli.exceptions import NotFoundError, PermissionDeniedError
 from vibeking_cli.session.user_id import UserIdentifier
 
 CTX = RequestContext(user=UserIdentifier.the_default_user("test_user"), role=Role.ROOT)
-URI = "viking://user/test_user/memories"
+URI = "vibe://user/test_user/memories"
 
 
 def _install(grep):

@@ -83,7 +83,7 @@ function recordUploadsWithFirstRequestPaused() {
     if (url.pathname === '/api/v1/resources') {
       return response(config, {
         status: 'success',
-        root_uri: 'viking://resources/files',
+        root_uri: 'vibe://resources/files',
       })
     }
     return response(config, [])

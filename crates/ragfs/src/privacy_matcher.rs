@@ -494,7 +494,7 @@ mod tests {
 
     #[test]
     fn registered_values_preserve_references_and_report_unicode_spans() {
-        let reference = "{{ov_privacy:default:viking://~/privacy/session/demo#/values/key}}";
+        let reference = "{{ov_privacy:default:vibe://~/privacy/session/demo#/values/key}}";
         let matcher = matcher(vec![
             ("pass123", vec!["short"]),
             ("pass123-v2", vec!["long"]),

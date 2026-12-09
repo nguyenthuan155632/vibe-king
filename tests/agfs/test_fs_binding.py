@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
 
-"""AGFS Python Binding Tests for VikingFS interface
+"""AGFS Python Binding Tests for VibeFS interface
 
-Tests the python binding mode of VikingFS which directly uses AGFS implementation
+Tests the python binding mode of VibeFS which directly uses AGFS implementation
 without HTTP server.
 """
 
@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from vibeking.storage import viking_fs
+from vibeking.storage import vibe_fs
 from vibeking.storage.errors import HandoffRecoveryRequired, LockAcquisitionError
 from vibeking.storage.pathlock_recovery import adopt_or_reacquire
 from vibeking.utils.resource_processor import ResourceProcessor
@@ -22,27 +22,27 @@ from vibeking_cli.utils.config.agfs_config import AGFSConfig
 
 
 @pytest.fixture
-async def viking_fs_binding_instance(tmp_path, monkeypatch):
+async def vibe_fs_binding_instance(tmp_path, monkeypatch):
     from vibeking.utils.agfs_utils import RagfsBindingConfig, create_agfs_client
 
     config = AGFSConfig(path=str(tmp_path), backend="local")
     client = create_agfs_client(RagfsBindingConfig(agfs=config))
     try:
-        vfs = viking_fs.VikingFS(agfs=client)
-        monkeypatch.setattr(viking_fs, "_instance", vfs)
-        await vfs.mkdir("viking://temp/", exist_ok=True)
+        vfs = vibe_fs.VibeFS(agfs=client)
+        monkeypatch.setattr(vibe_fs, "_instance", vfs)
+        await vfs.mkdir("vibe://temp/", exist_ok=True)
         yield vfs
     finally:
         client.close()
 
 
 @pytest.mark.asyncio
-class TestVikingFSBindingLocal:
-    """Test VikingFS operations with binding mode (local backend)."""
+class TestVibeFSBindingLocal:
+    """Test VibeFS operations with binding mode (local backend)."""
 
-    async def test_native_metrics_and_legacy_stats(self, viking_fs_binding_instance):
+    async def test_native_metrics_and_legacy_stats(self, vibe_fs_binding_instance):
         """Use the binding fixture to check flat metrics and legacy stats; return None."""
-        client = viking_fs_binding_instance._async_agfs
+        client = vibe_fs_binding_instance._async_agfs
         lease = await client.pathlock_acquire_tree(
             f"/local/default/temp/metrics_scan_{uuid.uuid4().hex}"
         )
@@ -105,13 +105,13 @@ class TestVikingFSBindingLocal:
                 if stats["count"] == 0:
                     assert stats["min_time_us"] == 2**64 - 1 and stats["avg_time_us"] == 0.0
 
-    async def test_file_operations(self, viking_fs_binding_instance):
-        """Test VikingFS file operations: read, write, ls, stat."""
-        vfs = viking_fs_binding_instance
+    async def test_file_operations(self, vibe_fs_binding_instance):
+        """Test VibeFS file operations: read, write, ls, stat."""
+        vfs = vibe_fs_binding_instance
 
         test_filename = f"binding_file_{uuid.uuid4().hex}.txt"
-        test_content = "Hello VikingFS Binding! " + uuid.uuid4().hex
-        test_uri = f"viking://temp/{test_filename}"
+        test_content = "Hello VibeFS Binding! " + uuid.uuid4().hex
+        test_uri = f"vibe://temp/{test_filename}"
 
         await vfs.write(test_uri, test_content)
 
@@ -119,10 +119,10 @@ class TestVikingFSBindingLocal:
         assert stat_info["name"] == test_filename
         assert not stat_info["isDir"]
 
-        entries = await vfs.ls("viking://temp/")
+        entries = await vfs.ls("vibe://temp/")
         assert any(e["name"] == test_filename for e in entries)
 
-        page_dir_uri = f"viking://temp/page_{uuid.uuid4().hex}/"
+        page_dir_uri = f"vibe://temp/page_{uuid.uuid4().hex}/"
         await vfs.mkdir(page_dir_uri)
         for name in ("a.txt", "b.txt", "c.txt"):
             await vfs.write(f"{page_dir_uri}{name}", name)
@@ -141,11 +141,11 @@ class TestVikingFSBindingLocal:
         await vfs.rm(page_dir_uri, recursive=True)
         await vfs.rm(test_uri)
 
-    async def test_directory_operations(self, viking_fs_binding_instance):
-        """Test VikingFS directory operations: mkdir, rm, ls, stat."""
-        vfs = viking_fs_binding_instance
+    async def test_directory_operations(self, vibe_fs_binding_instance):
+        """Test VibeFS directory operations: mkdir, rm, ls, stat."""
+        vfs = vibe_fs_binding_instance
         test_dir = f"binding_dir_{uuid.uuid4().hex}"
-        test_dir_uri = f"viking://temp/{test_dir}/"
+        test_dir_uri = f"vibe://temp/{test_dir}/"
 
         await vfs.mkdir(test_dir_uri)
 
@@ -153,7 +153,7 @@ class TestVikingFSBindingLocal:
         assert stat_info["name"] == test_dir
         assert stat_info["isDir"]
 
-        root_entries = await vfs.ls("viking://temp/")
+        root_entries = await vfs.ls("vibe://temp/")
         assert any(e["name"] == test_dir and e["isDir"] for e in root_entries)
 
         file_uri = f"{test_dir_uri}inner.txt"
@@ -172,18 +172,18 @@ class TestVikingFSBindingLocal:
 
         await vfs.rm(test_dir_uri, recursive=True)
 
-        root_entries = await vfs.ls("viking://temp/")
+        root_entries = await vfs.ls("vibe://temp/")
         assert not any(e["name"] == test_dir for e in root_entries)
 
     async def test_flat_file_lock_keeps_persisted_target_a_file(
         self,
-        viking_fs_binding_instance,
+        vibe_fs_binding_instance,
     ):
         """An exact resource lock must not materialize a file target as a directory."""
-        vfs = viking_fs_binding_instance
+        vfs = vibe_fs_binding_instance
         unique = uuid.uuid4().hex
-        temp_uri = f"viking://temp/flat_lock_{unique}.md"
-        target_uri = f"viking://resources/flat_lock_{unique}.md"
+        temp_uri = f"vibe://temp/flat_lock_{unique}.md"
+        target_uri = f"vibe://resources/flat_lock_{unique}.md"
         target_path = vfs._uri_to_path(target_uri)
         lease = None
 
@@ -213,16 +213,16 @@ class TestVikingFSBindingLocal:
 
     async def test_recursive_cp_uses_parent_tree_batch_lease(
         self,
-        viking_fs_binding_instance,
+        vibe_fs_binding_instance,
     ):
         """A batch lease on distinct parents must cover all recursive copy operations."""
-        vfs = viking_fs_binding_instance
+        vfs = vibe_fs_binding_instance
         unique = uuid.uuid4().hex
-        source_uri = f"viking://temp/cp_source_{unique}"
-        target_uri = f"viking://resources/cp_target_{unique}"
+        source_uri = f"vibe://temp/cp_source_{unique}"
+        target_uri = f"vibe://resources/cp_target_{unique}"
 
         try:
-            await vfs.mkdir("viking://resources/", exist_ok=True)
+            await vfs.mkdir("vibe://resources/", exist_ok=True)
             await vfs.mkdir(source_uri)
             await vfs.mkdir(f"{source_uri}/empty")
             await vfs.write(f"{source_uri}/data.bin", b"\x00\xff")
@@ -236,9 +236,9 @@ class TestVikingFSBindingLocal:
                 if await vfs.exists(uri):
                     await vfs.rm(uri, recursive=True)
 
-    async def test_borrowed_pathlock_cannot_release_via_raw_ref(self, viking_fs_binding_instance):
+    async def test_borrowed_pathlock_cannot_release_via_raw_ref(self, vibe_fs_binding_instance):
         """Reject borrowed lifecycle control through typed and raw lease refs."""
-        vfs = viking_fs_binding_instance
+        vfs = vibe_fs_binding_instance
         path = f"/local/default/temp/borrowed_release_{uuid.uuid4().hex}.txt"
         owned = await vfs._async_agfs.pathlock_acquire_exact(path)
         borrowed = await vfs._async_agfs.pathlock_as_borrowed(owned)
@@ -251,9 +251,9 @@ class TestVikingFSBindingLocal:
         finally:
             await vfs._async_agfs.pathlock_release(owned)
 
-    async def test_pathlock_adopt_rejects_forged_tree_coverage(self, viking_fs_binding_instance):
+    async def test_pathlock_adopt_rejects_forged_tree_coverage(self, vibe_fs_binding_instance):
         """Reject handoff coverage that is stronger than the live token."""
-        vfs = viking_fs_binding_instance
+        vfs = vibe_fs_binding_instance
         path = f"/local/default/temp/handoff_forge_{uuid.uuid4().hex}.txt"
         owned = await vfs._async_agfs.pathlock_acquire_exact(path)
         handoff = await vfs._async_agfs.pathlock_to_handoff(owned)
@@ -271,10 +271,10 @@ class TestVikingFSBindingLocal:
             await vfs._async_agfs.pathlock_release(owned)
 
     async def test_pathlock_helper_recovers_legacy_handle_id_handoff(
-        self, viking_fs_binding_instance
+        self, vibe_fs_binding_instance
     ):
         """Accept legacy durable handoffs that use handle_id instead of owner_id."""
-        vfs = viking_fs_binding_instance
+        vfs = vibe_fs_binding_instance
         path = f"/local/default/temp/handoff_legacy_{uuid.uuid4().hex}.txt"
         owned = await vfs._async_agfs.pathlock_acquire_exact(path)
         handoff = await vfs._async_agfs.pathlock_to_handoff(owned)
@@ -304,9 +304,9 @@ class TestVikingFSBindingLocal:
                 await vfs._async_agfs.pathlock_release(adopted)
             await vfs._async_agfs.pathlock_release(owned)
 
-    async def test_pathlock_wait_and_cancel_release_resources(self, viking_fs_binding_instance):
+    async def test_pathlock_wait_and_cancel_release_resources(self, vibe_fs_binding_instance):
         """Lock waits leave storage responsive; cancelled acquisitions release their lease."""
-        client = viking_fs_binding_instance._async_agfs
+        client = vibe_fs_binding_instance._async_agfs
         asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(max_workers=1))
         path = f"/local/default/temp/wait_{uuid.uuid4().hex}"
         owner = await client.pathlock_acquire_exact(path)
@@ -322,9 +322,9 @@ class TestVikingFSBindingLocal:
         lease = await client.pathlock_acquire_exact(path)
         await client.pathlock_release(lease)
 
-    async def test_tree_operations(self, viking_fs_binding_instance):
-        vfs = viking_fs_binding_instance
-        root = "viking://temp/tree"
+    async def test_tree_operations(self, vibe_fs_binding_instance):
+        vfs = vibe_fs_binding_instance
+        root = "vibe://temp/tree"
         sub_dir = f"{root}/a/b"
 
         await vfs.mkdir(sub_dir)
@@ -335,28 +335,28 @@ class TestVikingFSBindingLocal:
         directories = await vfs.tree(root, directories_only=True)
         assert {entry["uri"] for entry in directories} == {f"{root}/a", sub_dir}
 
-    async def test_glob_matches_deep_markdown_files(self, viking_fs_binding_instance):
+    async def test_glob_matches_deep_markdown_files(self, vibe_fs_binding_instance):
         """Test glob recursively matches markdown files beyond tree's default depth."""
-        vfs = viking_fs_binding_instance
+        vfs = vibe_fs_binding_instance
         base_dir = f"binding_glob_test_{uuid.uuid4().hex}"
-        deep_dir_uri = f"viking://temp/{base_dir}/events/2023/05/08/"
+        deep_dir_uri = f"vibe://temp/{base_dir}/events/2023/05/08/"
         deep_file_uri = f"{deep_dir_uri}entry.md"
 
         await vfs.mkdir(deep_dir_uri)
         await vfs.write(deep_file_uri, "# deep event")
 
-        result = await vfs.glob("**/*.md", uri=f"viking://temp/{base_dir}/")
+        result = await vfs.glob("**/*.md", uri=f"vibe://temp/{base_dir}/")
 
         assert deep_file_uri in result["matches"]
 
-        await vfs.rm(f"viking://temp/{base_dir}/", recursive=True)
+        await vfs.rm(f"vibe://temp/{base_dir}/", recursive=True)
 
-    async def test_binary_operations(self, viking_fs_binding_instance):
-        """Test VikingFS binary file operations."""
-        vfs = viking_fs_binding_instance
+    async def test_binary_operations(self, vibe_fs_binding_instance):
+        """Test VibeFS binary file operations."""
+        vfs = vibe_fs_binding_instance
         test_filename = f"binding_binary_{uuid.uuid4().hex}.bin"
         test_content = bytes([i % 256 for i in range(256)])
-        test_uri = f"viking://temp/{test_filename}"
+        test_uri = f"vibe://temp/{test_filename}"
 
         await vfs.write(test_uri, test_content)
 

@@ -103,9 +103,9 @@ const resources = {
       remove: 'Remove',
     },
     targetUri: 'Target URI',
-    'targetUri.placeholder': 'viking://resources/',
+    'targetUri.placeholder': 'vibe://resources/',
     'targetUri.hint':
-      'Choose where to store this resource. Defaults to viking://resources/.',
+      'Choose where to store this resource. Defaults to vibe://resources/.',
     'targetUri.browse': 'Browse',
     destination: {
       parent: 'Parent Directory',
@@ -508,7 +508,7 @@ const resources = {
       pathPlaceholder: '/',
       scope: 'Scope',
       customScope: 'Custom scope',
-      customScopePlaceholder: 'resources/project or viking://...',
+      customScopePlaceholder: 'resources/project or vibe://...',
       effectiveScope: 'Scope',
       allContexts: 'All contexts',
       scopes: {

@@ -30,7 +30,7 @@ class InvalidArgumentError(VibeKingError):
 
 
 class InvalidURIError(InvalidArgumentError):
-    """Invalid Viking URI format."""
+    """Invalid Vibe URI format."""
 
     def __init__(self, uri: str, reason: str = ""):
         message = f"Invalid URI: {uri}"

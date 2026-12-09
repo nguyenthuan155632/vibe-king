@@ -85,7 +85,7 @@ async fn submit(
     bounded(client.add_resource(
         path,
         add_type,
-        Some("viking://resources/demo/docs".into()),
+        Some("vibe://resources/demo/docs".into()),
         None,
         None,
         "",
@@ -152,7 +152,7 @@ async fn submits_once_and_polls_file_directory_url_and_connector() {
         let body: Value =
             serde_json::from_str(imports[0].split("\r\n\r\n").nth(1).unwrap()).unwrap();
         assert_eq!(body["wait"], false);
-        assert_eq!(body["to"], "viking://resources/demo/docs");
+        assert_eq!(body["to"], "vibe://resources/demo/docs");
         assert_eq!(
             requests
                 .iter()

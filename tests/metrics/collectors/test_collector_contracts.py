@@ -130,7 +130,7 @@ def test_storage_probe_collector_preserves_last_probe_set_and_marks_invalid(
     monkeypatch, registry, render_prometheus
 ):
     get_fs = Mock(return_value=SimpleNamespace(agfs=object()))
-    monkeypatch.setattr(probe_datasources, "get_viking_fs", get_fs)
+    monkeypatch.setattr(probe_datasources, "get_vibe_fs", get_fs)
     c = StorageProbeCollector(data_source=probe_datasources.StorageProbeDataSource())
     c.collect(registry)
     text = render_prometheus(registry)
@@ -148,19 +148,19 @@ def test_retrieval_backend_probe_collector_preserves_last_probe_set_and_marks_in
     ds = probe_datasources.RetrievalBackendProbeDataSource(service=service)
     c = RetrievalBackendProbeCollector(data_source=ds)
     c.collect(registry)
-    assert 'vibeking_retrieval_backend_readiness{probe="vikingdb",valid="1"} 0.0' in (
+    assert 'vibeking_retrieval_backend_readiness{probe="vectordb",valid="1"} 0.0' in (
         render_prometheus(registry)
     )
     health_check = AsyncMock(return_value=True)
-    service.vikingdb = SimpleNamespace(health_check=health_check)
+    service.vectordb = SimpleNamespace(health_check=health_check)
     c.collect(registry)
     text = render_prometheus(registry)
-    assert 'vibeking_retrieval_backend_readiness{probe="vikingdb",valid="1"} 1.0' in text
+    assert 'vibeking_retrieval_backend_readiness{probe="vectordb",valid="1"} 1.0' in text
 
-    health_check.side_effect = RuntimeError("VikingDB unavailable")
+    health_check.side_effect = RuntimeError("VectorDB unavailable")
     c.collect(registry)
     text2 = render_prometheus(registry)
-    assert 'vibeking_retrieval_backend_readiness{probe="vikingdb",valid="0"} 0.0' in text2
+    assert 'vibeking_retrieval_backend_readiness{probe="vectordb",valid="0"} 0.0' in text2
 
 
 def test_encryption_probe_collector_uses_last_provider_on_failure(

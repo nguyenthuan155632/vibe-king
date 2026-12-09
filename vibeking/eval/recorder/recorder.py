@@ -31,7 +31,7 @@ class IORecorder:
 
     Usage:
         recorder = IORecorder(enabled=True)
-        recorder.record_fs("read", {"uri": "viking://..."}, b"content", 10.5)
+        recorder.record_fs("read", {"uri": "vibe://..."}, b"content", 10.5)
 
         # Or use as context manager
         with IORecorder.record_context("fs", "read", {"uri": "..."}) as r:
@@ -144,7 +144,7 @@ class IORecorder:
         )
         self._write_record(record)
 
-    def record_vikingdb(
+    def record_vectordb(
         self,
         operation: str,
         request: Dict[str, Any],
@@ -155,7 +155,7 @@ class IORecorder:
         agfs_calls: Optional[List[AGFSCallRecord]] = None,
     ) -> None:
         """
-        Record a VikingDB operation.
+        Record a VectorDB operation.
 
         Args:
             operation: Operation name (upsert, search, filter, etc.)
@@ -168,7 +168,7 @@ class IORecorder:
         """
         record = IORecord(
             timestamp=datetime.now().isoformat(),
-            io_type=IOType.VIKINGDB.value,
+            io_type=IOType.VECTORDB.value,
             operation=operation,
             request=self._serialize_response(request),
             response=self._serialize_response(response),
@@ -199,7 +199,7 @@ class IORecorder:
         stats = {
             "total_count": len(records),
             "fs_count": 0,
-            "vikingdb_count": 0,
+            "vectordb_count": 0,
             "total_latency_ms": 0.0,
             "operations": {},
             "errors": 0,
@@ -211,7 +211,7 @@ class IORecorder:
             if record.io_type == IOType.FS.value:
                 stats["fs_count"] += 1
             else:
-                stats["vikingdb_count"] += 1
+                stats["vectordb_count"] += 1
 
             op_key = f"{record.io_type}.{record.operation}"
             if op_key not in stats["operations"]:
@@ -267,7 +267,7 @@ class RecordContext:
                 agfs_calls=self.agfs_calls,
             )
         else:
-            self.recorder.record_vikingdb(
+            self.recorder.record_vectordb(
                 operation=self.operation,
                 request=self.request,
                 response=self.response,
@@ -350,9 +350,9 @@ def create_recording_agfs_client(agfs_client: Any, record_file: Optional[str] = 
         base_client = BindingClient()
         recording_client = create_recording_agfs_client(base_client)
 
-        # Use in VikingFS
-        viking_fs = VikingFS(...)
-        viking_fs.agfs = recording_client
+        # Use in VibeFS
+        vibe_fs = VibeFS(...)
+        vibe_fs.agfs = recording_client
     """
     from vibeking.eval.recorder.recording_client import RecordingAGFSClient
 

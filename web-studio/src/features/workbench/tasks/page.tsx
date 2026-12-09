@@ -145,7 +145,7 @@ export function TasksRoute() {
       }
       const resourceUri = task.resource_id || ''
 
-      if (resourceUri.startsWith('viking://')) {
+      if (resourceUri.startsWith('vibe://')) {
         const resp = await ovClient.instance.post('/api/v1/content/reindex', {
           uri: resourceUri,
           wait: false,

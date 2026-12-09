@@ -29,7 +29,7 @@ afterEach(() => {
 
 it('does not show filesystem data cached for the previous user after re-entering from config', () => {
   const queryClient = new QueryClient()
-  const key = ['viking-fs-ls', 'viking://', {}]
+  const key = ['vibe-fs-ls', 'vibe://', {}]
   queryClient.setQueryData(key, 'previous-user-files')
   localStorage.setItem(
     'ov_console_connection',

@@ -13,13 +13,13 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 
 from vibeking.core.path_variables import resolve_path_variables
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.server.auth import get_request_context
 from vibeking.server.dependencies import get_service
 from vibeking.server.identity import RequestContext
 from vibeking.server.models import Response
 from vibeking.server.responses import error_response
-from vibeking.storage.vikingdb_manager import VikingDBManagerProxy
+from vibeking.storage.vectordb_manager import VectorDBManagerProxy
 
 router = APIRouter(prefix="/api/v1/debug", tags=["debug"])
 
@@ -50,17 +50,17 @@ async def debug_vector_scroll(
 ):
     """Get paginated vector records with tenant isolation."""
     service = get_service()
-    if not service.vikingdb_manager:
+    if not service.vectordb_manager:
         return error_response(
             code="NO_VECTOR_DB", message="Vector DB not initialized"
         )
 
-    proxy = VikingDBManagerProxy(service.vikingdb_manager, _ctx)
+    proxy = VectorDBManagerProxy(service.vectordb_manager, _ctx)
 
     filter_expr = None
     if uri:
         # Resolve path variables before using URI
-        uri = validate_request_viking_uri(resolve_path_variables(uri), _ctx)
+        uri = validate_request_vibe_uri(resolve_path_variables(uri), _ctx)
         filter_expr = {"op": "must", "field": "uri", "conds": [uri]}
 
     records, next_cursor = await proxy.scroll(filter=filter_expr, limit=limit, cursor=cursor)
@@ -78,12 +78,12 @@ async def debug_vector_count(
     import json
 
     service = get_service()
-    if not service.vikingdb_manager:
+    if not service.vectordb_manager:
         return error_response(
             code="NO_VECTOR_DB", message="Vector DB not initialized"
         )
 
-    proxy = VikingDBManagerProxy(service.vikingdb_manager, _ctx)
+    proxy = VectorDBManagerProxy(service.vectordb_manager, _ctx)
 
     filter_expr = None
     if filter:
@@ -96,7 +96,7 @@ async def debug_vector_count(
 
     if uri:
         # Resolve path variables before using URI
-        uri = validate_request_viking_uri(resolve_path_variables(uri), _ctx)
+        uri = validate_request_vibe_uri(resolve_path_variables(uri), _ctx)
         uri_filter = {"op": "must", "field": "uri", "conds": [uri]}
         if filter_expr:
             # For combining filters, we should use And from expr, but for simplicity, let's use RawDSL for now

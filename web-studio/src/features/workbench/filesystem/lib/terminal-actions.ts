@@ -56,7 +56,7 @@ export function taskResultResourceUri(
     task.resource_id,
     fallbackUri,
   ]) {
-    if (typeof value === 'string' && value.startsWith('viking://')) return value
+    if (typeof value === 'string' && value.startsWith('vibe://')) return value
   }
   return undefined
 }
@@ -83,7 +83,7 @@ export function taskResultDetails(
       details.push({
         key,
         value: text,
-        ...(text.startsWith('viking://') ? { uri: text } : {}),
+        ...(text.startsWith('vibe://') ? { uri: text } : {}),
       })
     }
   }
@@ -140,16 +140,16 @@ export function parseAddSkill(input: string) {
       ? tokens[3]
       : flag === '--scope'
         ? tokens[3] === 'agent'
-          ? 'viking://agent/skills'
+          ? 'vibe://agent/skills'
           : tokens[3] === 'user'
-            ? 'viking://~/skills'
+            ? 'vibe://~/skills'
             : undefined
-        : 'viking://~/skills'
+        : 'vibe://~/skills'
   if (
     tokens[0] !== 'add-skill' ||
     !source ||
     !/^(https?:\/\/|git@)/.test(source) ||
-    !targetUri?.startsWith('viking://') ||
+    !targetUri?.startsWith('vibe://') ||
     tokens.length !== (flag ? 4 : 2)
   )
     throw new TerminalActionError('addSkillUsage')
@@ -192,7 +192,7 @@ export function parseAddResource(input: string) {
   if (
     (options.to && options.parent) ||
     [options.to, options.parent].some(
-      (uri) => uri && !uri.startsWith('viking://'),
+      (uri) => uri && !uri.startsWith('vibe://'),
     )
   )
     throw new TerminalActionError('addResourceUsage')
@@ -201,7 +201,7 @@ export function parseAddResource(input: string) {
 
 export function parseWrite(input: string) {
   const tokens = tokenize(input)
-  if (tokens[0] !== 'write' || !tokens[1]?.startsWith('viking://'))
+  if (tokens[0] !== 'write' || !tokens[1]?.startsWith('vibe://'))
     throw new TerminalActionError('writeUsage')
   let content: string | undefined
   let mode: 'replace' | 'append' | 'create' = 'replace'
@@ -251,7 +251,7 @@ export function parseRemove(input: string) {
 
 function isExplicitResourceUri(uri: string | undefined): uri is string {
   return Boolean(
-    uri?.startsWith('viking://') && uri.slice(9).replaceAll('/', '').trim(),
+    uri?.startsWith('vibe://') && uri.slice(9).replaceAll('/', '').trim(),
   )
 }
 

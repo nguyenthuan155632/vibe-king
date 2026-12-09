@@ -85,12 +85,12 @@ class _FakeApiKeyManager:
 
 
 @pytest.fixture
-def fake_viking_fs():
+def fake_vibe_fs():
     return SimpleNamespace(agfs=_FakeAGFS())
 
 
 @pytest_asyncio.fixture
-async def settings_http(fake_viking_fs, monkeypatch):
+async def settings_http(fake_vibe_fs, monkeypatch):
     monkeypatch.setattr(
         "vibeking.server.routers.admin.get_vibeking_config",
         lambda: SimpleNamespace(default_account="default"),
@@ -116,11 +116,11 @@ async def settings_http(fake_viking_fs, monkeypatch):
     source = MemoryConfigSource()
     runtime_config = manager_over_source(source)
     await runtime_config.initialize()
-    sessions = SessionService(viking_fs=fake_viking_fs)
+    sessions = SessionService(vibe_fs=fake_vibe_fs)
     sessions.set_runtime_config_manager(runtime_config)
     service = SimpleNamespace(
         sessions=sessions,
-        viking_fs=fake_viking_fs,
+        vibe_fs=fake_vibe_fs,
         runtime_config_manager=runtime_config,
     )
     app = create_app(config=ServerConfig(), service=service)
@@ -163,7 +163,7 @@ async def test_server_agent_evolution_updates_initialized_runtime_baseline():
         VibeKingConfigSingleton.reset_instance()
 
 
-def test_server_default_memory_policy_is_configured_on_session_service(fake_viking_fs, monkeypatch):
+def test_server_default_memory_policy_is_configured_on_session_service(fake_vibe_fs, monkeypatch):
     monkeypatch.setattr(
         "vibeking.service.session_service.get_default_registry",
         lambda: SimpleNamespace(list_names=lambda **_: ["profile"]),
@@ -172,7 +172,7 @@ def test_server_default_memory_policy_is_configured_on_session_service(fake_viki
         "vibeking.server.app.get_vibeking_config",
         lambda: VibeKingConfig(),
     )
-    sessions = SessionService(viking_fs=fake_viking_fs)
+    sessions = SessionService(vibe_fs=fake_vibe_fs)
     service = SimpleNamespace(sessions=sessions)
     config = ServerConfig(
         user_config_defaults=UserConfig(memory_policy={"memory_types": ["profile"]})
@@ -188,12 +188,12 @@ def test_server_default_memory_policy_is_configured_on_session_service(fake_viki
     }
 
 
-async def test_auto_commit_defaults_apply_to_new_sessions(fake_viking_fs, monkeypatch):
+async def test_auto_commit_defaults_apply_to_new_sessions(fake_vibe_fs, monkeypatch):
     ov_config = VibeKingConfig()
     monkeypatch.setattr("vibeking.server.app.get_vibeking_config", lambda: ov_config)
     with pytest.raises(ValidationError, match="must be 0 or at least 300"):
         ServerConfig(user_config_defaults={"auto_commit_policy": {"idle_timeout_seconds": 299}})
-    sessions = SessionService(viking_fs=fake_viking_fs)
+    sessions = SessionService(vibe_fs=fake_vibe_fs)
     config = ServerConfig(
         user_config_defaults={"auto_commit_policy": {"idle_timeout_seconds": 300}}
     )
@@ -220,9 +220,9 @@ async def test_auto_commit_defaults_apply_to_new_sessions(fake_viking_fs, monkey
     assert session.meta.auto_commit_policy == expected
 
 
-async def test_existing_session_observes_updated_account_value(fake_viking_fs):
+async def test_existing_session_observes_updated_account_value(fake_vibe_fs):
     runtime_config = _FakeRuntimeConfig()
-    service = SessionService(viking_fs=fake_viking_fs)
+    service = SessionService(vibe_fs=fake_vibe_fs)
     service.set_agent_evolution_config(AgentEvolutionConfig(enabled=False))
     service.set_runtime_config_manager(runtime_config)
     session = service.session(

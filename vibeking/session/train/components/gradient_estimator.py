@@ -27,7 +27,7 @@ from vibeking.session.train.domain import (
 )
 from vibeking.session.train.gradients import PatchSemanticGradient
 from vibeking.session.train.utils import first_uri, safe_int
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.telemetry import tracer
 from vibeking_cli.utils import get_logger
 
@@ -55,7 +55,7 @@ class ExperienceGradientEstimator:
     into PatchSemanticGradient instances.
     """
 
-    viking_fs: Any = None
+    vibe_fs: Any = None
     vlm: Any = None
     vlm_resolver: VLMResolver | None = None
 
@@ -117,9 +117,9 @@ class ExperienceGradientEstimator:
             vlm = vlm_config
         else:
             vlm = self.vlm
-        viking_fs = self.viking_fs or get_viking_fs()
-        if viking_fs is None:
-            raise RuntimeError("VikingFS is required for experience gradient estimation")
+        vibe_fs = self.vibe_fs or get_vibe_fs()
+        if vibe_fs is None:
+            raise RuntimeError("VibeFS is required for experience gradient estimation")
 
         if vlm_config is None:
             provider = AgentExperienceContextProvider(
@@ -163,11 +163,11 @@ class ExperienceGradientEstimator:
 
         provider._isolation_handler = isolation_handler
         provider._ctx = context.request_context
-        provider._viking_fs = viking_fs
+        provider._vibe_fs = vibe_fs
 
         orchestrator = ExtractLoop(
             vlm=vlm,
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             ctx=context.request_context,
             context_provider=provider,
             isolation_handler=isolation_handler,

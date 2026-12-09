@@ -1,4 +1,4 @@
-import { normalizeDirUri } from '#/shared/lib/viking-fs'
+import { normalizeDirUri } from '#/shared/lib/vibe-fs'
 
 // Single source of truth for interpreting the palette query string.
 // Nothing else may structurally parse `query` (no startsWith('/'), === '//',
@@ -6,7 +6,7 @@ import { normalizeDirUri } from '#/shared/lib/viking-fs'
 // write through buildDirBrowseQuery. This keeps the stringly state machine
 // from spreading back into the components.
 
-export const PALETTE_ROOT_URI = 'viking://'
+export const PALETTE_ROOT_URI = 'vibe://'
 
 export const PALETTE_COMMANDS = {
   dir: '/',
@@ -59,7 +59,7 @@ export function isResetGlobalCommand(query: string): boolean {
 }
 
 // Inverse of parseDirBrowse: the query string that navigates to `uri`.
-// Confines the `viking://` literal to this module; when the URI domain module
+// Confines the `vibe://` literal to this module; when the URI domain module
 // lands (deferred), only this file changes.
 export function buildDirBrowseQuery(uri: string): string {
   const normalized = normalizeDirUri(uri)

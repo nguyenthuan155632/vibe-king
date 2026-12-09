@@ -508,7 +508,7 @@ async def test_persisted_enqueue_cancels_and_native_close_finishes_while_redis_i
 
     queue._async_agfs.revision_publish = pause_before_publish
     msg = SemanticMsg(
-        uri="viking://resources/docs", context_type="resource", coalesce_key="resource|docs"
+        uri="vibe://resources/docs", context_type="resource", coalesce_key="resource|docs"
     )
     pending = asyncio.create_task(queue.enqueue(msg))
     try:

@@ -17,15 +17,15 @@ class MockLocalAGFS:
 
     def __init__(self, config=None, root_path=None):
         self.config = config
-        self.root = Path(root_path) if root_path else Path("/tmp/viking_data")
+        self.root = Path(root_path) if root_path else Path("/tmp/vibe_data")
         self.root.mkdir(parents=True, exist_ok=True)
         self._pathlocks_guard = threading.Lock()
         self._pathlocks = {}
         self._pathlock_leases = {}
 
     def _resolve(self, path):
-        if str(path).startswith("viking://"):
-            path = str(path).replace("viking://", "")
+        if str(path).startswith("vibe://"):
+            path = str(path).replace("vibe://", "")
         if str(path).startswith("/"):
             path = str(path)[1:]
         return self.root / path
@@ -53,7 +53,7 @@ class MockLocalAGFS:
                     "type": "directory" if item.is_dir() else "file",
                     "size": item.stat().st_size if item.is_file() else 0,
                     "mtime": item.stat().st_mtime,
-                    "uri": f"viking://{path}/{item.name}".replace("//", "/"),
+                    "uri": f"vibe://{path}/{item.name}".replace("//", "/"),
                 }
             )
         sort_by = kwargs.get("sort_by")

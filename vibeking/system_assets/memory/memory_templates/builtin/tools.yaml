@@ -12,7 +12,7 @@ description: |
   - Trivial tool calls without learning value
   - Duplicate patterns already captured
   - Tool calls with no meaningful outcome
-directory: "viking://user/{{ user_space }}/memories/tools"
+directory: "vibe://user/{{ user_space }}/memories/tools"
 filename_template: "{{ tool_name }}.md"
 abstract_template: "Experience with individual tools, including useful parameters and recurring failures."
 enabled: false

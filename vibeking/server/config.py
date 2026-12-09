@@ -57,10 +57,10 @@ def _normalize_config_uri(value: Optional[str], field_name: str) -> Optional[str
     if not uri:
         raise ValueError(f"{field_name} must not be empty")
     # Preserve pre-home-alias add-target configurations when upgrading.
-    if uri in {"viking://user/resources", "viking://user/skills"} or uri.startswith(
-        "viking://user/resources/"
+    if uri in {"vibe://user/resources", "vibe://user/skills"} or uri.startswith(
+        "vibe://user/resources/"
     ):
-        uri = "viking://~/" + uri.removeprefix("viking://user/")
+        uri = "vibe://~/" + uri.removeprefix("vibe://user/")
     return uri
 
 
@@ -78,9 +78,9 @@ class AddTargetsConfig(BaseModel):
             return None
         from vibeking.core.namespace import uri_parts
         from vibeking.core.peer_id import normalize_peer_id
-        from vibeking.core.uri_validation import validate_viking_uri
+        from vibeking.core.uri_validation import validate_vibe_uri
 
-        validate_viking_uri(uri, field_name="resource_uri")
+        validate_vibe_uri(uri, field_name="resource_uri")
         normalized = uri.rstrip("/")
         parts = uri_parts(normalized)
         if (
@@ -95,8 +95,8 @@ class AddTargetsConfig(BaseModel):
         ):
             return normalized
         raise ValueError(
-            "resource_uri must be a resource directory URI: viking://resources/..., "
-            "viking://~/resources[/...], or viking://~/peers/{peer_id}/resources[/...]. "
+            "resource_uri must be a resource directory URI: vibe://resources/..., "
+            "vibe://~/resources[/...], or vibe://~/peers/{peer_id}/resources[/...]. "
             "Explicit user IDs are not allowed in add-target configuration."
         )
 
@@ -107,15 +107,15 @@ class AddTargetsConfig(BaseModel):
         if uri is None:
             return None
         from vibeking.core.namespace import uri_parts
-        from vibeking.core.uri_validation import validate_viking_uri
+        from vibeking.core.uri_validation import validate_vibe_uri
 
-        validate_viking_uri(uri, field_name="skill_uri")
+        validate_vibe_uri(uri, field_name="skill_uri")
         normalized = uri.rstrip("/")
         parts = uri_parts(normalized)
         if parts in (["~", "skills"], ["agent", "skills"]):
             return normalized
         raise ValueError(
-            "skill_uri must be viking://~/skills or viking://agent/skills. "
+            "skill_uri must be vibe://~/skills or vibe://agent/skills. "
             "Explicit user IDs are not allowed in add-target configuration."
         )
 

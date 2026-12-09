@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""Rule compilation and retrieval backed by Markdown in VikingFS."""
+"""Rule compilation and retrieval backed by Markdown in VibeFS."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from vibeking.core.namespace import classify_uri
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.models.vlm.llm import parse_json_from_response
 from vibeking.observability.log_safety import safe_uri_for_log
 from vibeking.parse.parsers.media.constants import MEDIA_EXTENSIONS
@@ -120,7 +120,7 @@ def _slug(value: str, fallback: str) -> str:
 
 
 def _rules_root(ctx: RequestContext) -> str:
-    return f"viking://user/{ctx.user.user_id}/memories/rules"
+    return f"vibe://user/{ctx.user.user_id}/memories/rules"
 
 
 def _parse_markdown(content: str) -> tuple[dict[str, Any], str]:
@@ -1190,7 +1190,7 @@ class RuleService:
         source_uris: list[str] = []
         for source in request.sources:
             if isinstance(source, RuleResourceReference):
-                uri = validate_request_viking_uri(
+                uri = validate_request_vibe_uri(
                     source.resource_uri,
                     ctx,
                     field_name="resource_uri",

@@ -22,7 +22,7 @@ type AccountConfig = { settings: { acl?: { enabled?: boolean } } }
 export function isSharedAclTarget(uri: string) {
   const parts = uri.replace(/\/+$/, '').split('/')
   return (
-    uri.startsWith('viking://resources/') &&
+    uri.startsWith('vibe://resources/') &&
     parts.length > 3 &&
     parts.slice(3).every((part) => part && part !== '.' && part !== '..')
   )

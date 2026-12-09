@@ -95,11 +95,11 @@ class SessionSkillContextProvider(SessionExtractContextProvider):
 
     async def prefetch(self) -> List[Dict[str, Any]]:
         pre_fetch_messages = [self._build_conversation_message()]
-        if not self._ctx or not self._viking_fs:
+        if not self._ctx or not self._vibe_fs:
             return pre_fetch_messages
 
         user_skill_root = f"{canonical_user_root(self._ctx)}/skills"
-        agent_skill_root = "viking://agent/skills"
+        agent_skill_root = "vibe://agent/skills"
         skill_roots = [user_skill_root, agent_skill_root]
 
         listed_skills: List[Dict[str, Any]] = []
@@ -107,7 +107,7 @@ class SessionSkillContextProvider(SessionExtractContextProvider):
         errors: Dict[str, str] = {}
         for skill_root_uri in skill_roots:
             try:
-                entries = await self._viking_fs.ls(
+                entries = await self._vibe_fs.ls(
                     skill_root_uri,
                     output="agent",
                     abs_limit=256,
@@ -166,7 +166,7 @@ class SessionSkillContextProvider(SessionExtractContextProvider):
             return await super().execute_tool(tool_call)
 
         try:
-            raw_content = await self._viking_fs.read_file(uri, ctx=self._ctx)
+            raw_content = await self._vibe_fs.read_file(uri, ctx=self._ctx)
         except NotFoundError as exc:
             logger.debug("session skill read missing uri=%s", safe_uri_for_log(uri))
             return {"error": str(exc)}

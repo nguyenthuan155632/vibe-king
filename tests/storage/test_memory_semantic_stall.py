@@ -27,7 +27,7 @@ def _processor():
     return SemanticProcessor(vlm_resolver=resolver)
 
 
-def _make_msg(uri="viking://user/usr1/memories", context_type="memory", **kwargs):
+def _make_msg(uri="vibe://user/usr1/memories", context_type="memory", **kwargs):
     """Build a minimal SemanticMsg for testing."""
     defaults = {
         "id": "test-msg-1",
@@ -106,7 +106,7 @@ async def test_root_semantic_message_is_acknowledged_without_processing():
     processor = _processor()
 
     result = await processor.on_dequeue(
-        _build_data(_make_msg(uri="viking://", context_type="resource"))
+        _build_data(_make_msg(uri="vibe://", context_type="resource"))
     )
 
     assert result.outcome is ProcessOutcome.SUCCESS
@@ -125,14 +125,14 @@ async def test_root_semantic_message_is_acknowledged_without_processing():
     ],
 )
 async def test_memory_directory_completion_reflects_storage_failures(monkeypatch, failure):
-    from tests.storage.test_semantic_executor_incremental import _FakeVikingFS
+    from tests.storage.test_semantic_executor_incremental import _FakeVibeFS
 
     processor = SemanticProcessor()
     processor._circuit_breakers["acc1"] = SimpleNamespace(
         check=MagicMock(side_effect=CircuitBreakerOpen), retry_after=0
     )
-    root = "viking://user/usr1/memories/events"
-    fs = _FakeVikingFS(
+    root = "vibe://user/usr1/memories/events"
+    fs = _FakeVibeFS(
         {root: [{"name": "event.md", "isDir": False}]}, {f"{root}/event.md": "Event details."}
     )
     fs.exists = AsyncMock(return_value=True)
@@ -140,7 +140,7 @@ async def test_memory_directory_completion_reflects_storage_failures(monkeypatch
         fs.write_file = AsyncMock(side_effect=failure)
     elif failure is not None:
         fs.ls = AsyncMock(side_effect=failure)
-    monkeypatch.setattr("vibeking.storage.viking_fs._base._instance", fs)
+    monkeypatch.setattr("vibeking.storage.vibe_fs._base._instance", fs)
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_work.resolve_telemetry", lambda *_: None
     )

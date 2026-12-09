@@ -11,7 +11,7 @@ from fastapi import Response as FastAPIResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from vibeking.core.path_variables import resolve_path_variables
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.server.auth import get_request_context
 from vibeking.server.dependencies import get_service
 from vibeking.server.identity import RequestContext
@@ -201,13 +201,13 @@ async def compile_embeddings(
     from vibeking.models.embedder.base import embed_compat
     from vibeking.observability.reporting.token_sources import bind_dashboard_token_source_type
 
-    target = validate_request_viking_uri(resolve_path_variables(request.target_uri), _ctx)
+    target = validate_request_vibe_uri(resolve_path_variables(request.target_uri), _ctx)
     classification = classify_uri(target)
     if classification.context_type != "resource" and not classification.is_skill_namespace:
         raise InvalidArgumentError(
             "Compile embeddings require a resource or Skill namespace target"
         )
-    fs = get_service().viking_fs
+    fs = get_service().vibe_fs
     await fs.stat(target, ctx=_ctx, skip_count=True)
     embedder = fs._get_embedder(_ctx)
     # The account's effective embedding settings identify task-local cached vectors.

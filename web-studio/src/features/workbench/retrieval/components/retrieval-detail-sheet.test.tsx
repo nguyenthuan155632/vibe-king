@@ -36,7 +36,7 @@ describe('RetrievalDetailSheet', () => {
           abstract: 'Result summary',
           contextType: 'memory',
           score: 0.8,
-          uri: 'viking://user/default/memories/test.md',
+          uri: 'vibe://user/default/memories/test.md',
         }}
         onClose={vi.fn()}
         t={t}
@@ -49,9 +49,9 @@ describe('RetrievalDetailSheet', () => {
   })
 
   it.each([
-    ['en', 'Open in Filesystem', 'viking://resources/guide.md', 2],
-    ['en', 'Open in Filesystem', 'viking://resources/guide/.abstract.md', 0],
-    ['en', 'Open in Filesystem', 'viking://resources/guide/.overview.md', 1],
+    ['en', 'Open in Filesystem', 'vibe://resources/guide.md', 2],
+    ['en', 'Open in Filesystem', 'vibe://resources/guide/.abstract.md', 0],
+    ['en', 'Open in Filesystem', 'vibe://resources/guide/.overview.md', 1],
   ])(
     'links to the selected file with its translated label in %s for %s: %s (L%s)',
     async (lng, label, uri, level) => {

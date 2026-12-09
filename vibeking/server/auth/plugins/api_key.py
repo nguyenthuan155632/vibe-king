@@ -179,7 +179,7 @@ class ApiKeyAuthPlugin(AuthPlugin):
             raise RuntimeError("api_key mode requires root_api_key")
         manager = build_api_key_manager(
             root_key=config.root_api_key,
-            viking_fs=service.viking_fs,
+            vibe_fs=service.vibe_fs,
             api_key_hashing_enabled=config.api_key_hashing_enabled,
             service_name=app.state.service_name,
             account_store_provider=config.account_store.provider,
@@ -190,8 +190,8 @@ class ApiKeyAuthPlugin(AuthPlugin):
             issue_user_keys=True,
         )
         await manager.load()
-        if service.viking_fs.acl_manager is not None:
-            service.viking_fs.acl_manager.set_principal_directory(manager)
+        if service.vibe_fs.acl_manager is not None:
+            service.vibe_fs.acl_manager.set_principal_directory(manager)
         self._api_key_manager = manager
         app.state.api_key_manager = manager
 

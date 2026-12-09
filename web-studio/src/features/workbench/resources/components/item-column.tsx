@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 import { ChevronRight, FileText, Folder } from 'lucide-react'
 
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 import { useTransientScrollbar } from '#/shared/hooks/use-transient-scrollbar'
 import { cn } from '#/shared/lib/utils'
 
@@ -15,10 +15,10 @@ export function ItemColumn({
 }: {
   className?: string
   label: string
-  items: VikingFsEntry[]
+  items: VibeFsEntry[]
   activeIndex: number
   t: TFunction<'resources'>
-  onSelect: (entry: VikingFsEntry, index: number) => void
+  onSelect: (entry: VibeFsEntry, index: number) => void
 }) {
   const { isScrolling, onScroll } = useTransientScrollbar()
 

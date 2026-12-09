@@ -49,7 +49,7 @@ const BASE_FORM_STATE: ResourceImportFormState = {
     },
   },
   strict: false,
-  targetUri: 'viking://resources/',
+  targetUri: 'vibe://resources/',
   watchEnabled: false,
   watchInterval: '1440',
 }
@@ -87,7 +87,7 @@ describe('resource import request builders', () => {
       ignore_dirs: '.git,node_modules',
       include: '**/*.md',
       instruction: 'Prefer API docs.',
-      parent: 'viking://resources/',
+      parent: 'vibe://resources/',
       preserve_structure: true,
       processing_mode: 'vectors_only',
       reason: 'Knowledge base',
@@ -139,7 +139,7 @@ describe('resource import request builders', () => {
         instruction: 'ignored',
         remoteResourceKind: 'tos',
         strict: true,
-        targetUri: ' viking://resources/tos-item ',
+        targetUri: ' vibe://resources/tos-item ',
         watchEnabled: true,
       }),
     ).toEqual({
@@ -149,7 +149,7 @@ describe('resource import request builders', () => {
       processing_mode: 'semantic_and_vectors',
       strict: false,
       telemetry: true,
-      to: 'viking://resources/tos-item',
+      to: 'vibe://resources/tos-item',
       wait: false,
     })
   })
@@ -164,7 +164,7 @@ describe('resource import request builders', () => {
         processing_mode: 'vectors_only',
         tags: ['team=docs'],
         tag_mode: 'append',
-        to: 'viking://resources/feishu/doc',
+        to: 'vibe://resources/feishu/doc',
         watch_interval: 1440,
       }),
     ).toEqual({
@@ -176,7 +176,7 @@ describe('resource import request builders', () => {
       processing_mode: 'vectors_only',
       tags: ['team=docs'],
       tag_mode: 'append',
-      to: 'viking://resources/feishu/doc',
+      to: 'vibe://resources/feishu/doc',
       watch_interval: 1440,
     })
   })
@@ -200,12 +200,12 @@ describe('resource import request builders', () => {
       buildUploadedResourceRequest(' temp-id ', 'guide.pdf', {
         add_type: 'tos',
         args: { parse_mode: 'no_split' },
-        parent: 'viking://resources/docs',
+        parent: 'vibe://resources/docs',
         watch_interval: 60,
       }),
     ).toEqual({
       args: { parse_mode: 'no_split' },
-      parent: 'viking://resources/docs',
+      parent: 'vibe://resources/docs',
       source_name: 'guide.pdf',
       temp_file_id: 'temp-id',
     })

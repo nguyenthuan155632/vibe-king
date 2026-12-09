@@ -1,15 +1,15 @@
-import { normalizeDirUri } from '#/shared/lib/viking-uri'
+import { normalizeDirUri } from '#/shared/lib/vibe-uri'
 
-import { KNOWN_VIKING_SCOPES } from '#/features/workbench/retrieval/constants/retrieval'
+import { KNOWN_VIBE_SCOPES } from '#/features/workbench/retrieval/constants/retrieval'
 import type { RetrievalScope } from '#/features/workbench/retrieval/types/retrieval'
 
 export function normalizeScopeInput(value: string): string | undefined {
   const trimmed = value.trim()
-  if (!trimmed || trimmed === '/' || trimmed === 'viking://') {
+  if (!trimmed || trimmed === '/' || trimmed === 'vibe://') {
     return undefined
   }
 
-  if (trimmed.startsWith('viking://')) {
+  if (trimmed.startsWith('vibe://')) {
     return normalizeDirUri(trimmed)
   }
 
@@ -19,8 +19,8 @@ export function normalizeScopeInput(value: string): string | undefined {
   }
 
   const [scope] = path.split('/')
-  const scopedPath = KNOWN_VIKING_SCOPES.has(scope) ? path : `resources/${path}`
-  return normalizeDirUri(`viking://${scopedPath}`)
+  const scopedPath = KNOWN_VIBE_SCOPES.has(scope) ? path : `resources/${path}`
+  return normalizeDirUri(`vibe://${scopedPath}`)
 }
 
 export function resolveScopeTargetUri(
@@ -32,7 +32,7 @@ export function resolveScopeTargetUri(
   }
 
   if (scope === 'resources') {
-    return 'viking://resources/'
+    return 'vibe://resources/'
   }
 
   return normalizeScopeInput(customPathInput)

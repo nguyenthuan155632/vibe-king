@@ -22,7 +22,7 @@ from vibeking.storage.queuefs.process_result import ProcessOutcome
 from vibeking.storage.queuefs.semantic_executor import SemanticTreeStats
 from vibeking.storage.queuefs.semantic_msg import SemanticMsg
 from vibeking.storage.queuefs.semantic_processor import SemanticProcessor
-from vibeking.storage.viking_fs import SyncDiff
+from vibeking.storage.vibe_fs import SyncDiff
 from vibeking.utils.circuit_breaker import CircuitBreaker, CircuitBreakerOpen
 from tests.test_task_tracker import _FakeAgfs
 
@@ -36,8 +36,8 @@ def semantic_env(monkeypatch):
         pathlock_release=AsyncMock(),
     )
     fs = SimpleNamespace(_async_agfs=pathlock, exists=AsyncMock(return_value=True))
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_processor.get_viking_fs", lambda: fs)
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_lock.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_processor.get_vibe_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_lock.get_vibe_fs", lambda: fs)
     dag = SimpleNamespace(
         run=AsyncMock(), get_stats=Mock(return_value=SemanticTreeStats()), stale=False
     )
@@ -54,7 +54,7 @@ def semantic_env(monkeypatch):
 
     def message(**kwargs):
         return SemanticMsg(
-            uri="viking://resources/notes.txt",
+            uri="vibe://resources/notes.txt",
             context_type="resource",
             telemetry_id=str(uuid4()),
             propagate_to_parent=False,
@@ -89,7 +89,7 @@ async def test_storage_error_finishes_request_and_respects_lock_ownership(
 ):
     env = semantic_env
     msg = env.message(
-        target_uri="viking://resources/existing.txt" if boundary == "sync" else "",
+        target_uri="vibe://resources/existing.txt" if boundary == "sync" else "",
         lock_handoff={"owner_id": "producer"} if owned else None,
     )
     error = _storage_error(wrapped)

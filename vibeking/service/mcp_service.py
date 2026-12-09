@@ -23,7 +23,7 @@ from mcp.types import CallToolResult, InitializeResult, Tool
 
 from vibeking.core.namespace import canonical_user_root
 from vibeking.core.path_variables import resolve_path_variables
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.privacy.operations import require_privacy_owner, resolve_privacy_field
 from vibeking.privacy.reference import PrivacyFieldReference, parse_privacy_field_selector
 from vibeking.privacy.rules import prepare_privacy_extractor
@@ -59,7 +59,7 @@ _CREDENTIAL_HEADER_RE = re.compile(
 )
 _PRIVACY_PLACEHOLDER_RE = re.compile(r"\{\{[ \t]*ov_privacy:[^{}\r\n]*\}\}")
 _TOOL_URI_RE = re.compile(
-    r"^viking://(?P<scope>agent|user/[^/]+)/tools/"
+    r"^vibe://(?P<scope>agent|user/[^/]+)/tools/"
     r"(?P<server>[A-Za-z0-9_-]{1,64})/"
     r"(?P<tool>[A-Za-z0-9_.-]{1,128})\.json$"
 )
@@ -67,7 +67,7 @@ _TOOL_REFERENCE_RE = re.compile(
     r"^(?P<server>[A-Za-z0-9_-]{1,64})/"
     r"(?P<tool>[A-Za-z0-9_.-]{1,128})\.json$"
 )
-_AGENT_TOOLS_ROOT = "viking://agent/tools"
+_AGENT_TOOLS_ROOT = "vibe://agent/tools"
 _REGISTRY_VERSION = 1
 _DEFAULT_TIMEOUT_SECONDS = 30.0
 _DEFAULT_TOOL_TIMEOUT_SECONDS = 60.0
@@ -171,7 +171,7 @@ class MCPService:
     ) -> str:
         if target_uri is None:
             return cls._user_tools_root(ctx)
-        normalized = validate_request_viking_uri(
+        normalized = validate_request_vibe_uri(
             resolve_path_variables(target_uri),
             ctx,
             field_name="target_uri",
@@ -199,7 +199,7 @@ class MCPService:
         uri: str,
         ctx: RequestContext,
     ) -> tuple[str, str, str, str]:
-        normalized = validate_request_viking_uri(
+        normalized = validate_request_vibe_uri(
             resolve_path_variables(uri),
             ctx,
             field_name="tool URI",
@@ -207,8 +207,8 @@ class MCPService:
         match = _TOOL_URI_RE.fullmatch(normalized)
         if match is None:
             raise InvalidArgumentError(
-                "Tool URI must match viking://agent/tools/<server>/<tool>.json "
-                "or viking://~/tools/<server>/<tool>.json"
+                "Tool URI must match vibe://agent/tools/<server>/<tool>.json "
+                "or vibe://~/tools/<server>/<tool>.json"
             )
         suffix = f"/{match.group('server')}/{match.group('tool')}.json"
         tools_root = normalized[: -len(suffix)]
@@ -364,7 +364,7 @@ class MCPService:
     @staticmethod
     def _relative_header_reference(reference: PrivacyFieldReference) -> str:
         return (
-            f"{{{{ov_privacy:viking://~/privacy/{quote(reference.category, safe='')}/"
+            f"{{{{ov_privacy:vibe://~/privacy/{quote(reference.category, safe='')}/"
             f"{quote(reference.target_key, safe='')}#/values/{quote(reference.field, safe='')}}}}}"
         )
 
@@ -372,7 +372,7 @@ class MCPService:
     def _parse_header_reference(value: str, ctx: RequestContext) -> PrivacyFieldReference:
         selector = value[2:-2].strip().removeprefix("ov_privacy:")
         reference = parse_privacy_field_selector(
-            selector if selector.startswith("viking://") else value,
+            selector if selector.startswith("vibe://") else value,
             current_user_id=ctx.user.user_id,
         )
         if reference is None:
@@ -581,7 +581,7 @@ class MCPService:
             raise InvalidArgumentError("MCP tool catalog exceeded 100 pages")
 
     async def _ensure_directory(self, uri: str, ctx: RequestContext) -> None:
-        if await self._service.viking_fs.exists(uri, ctx=ctx):
+        if await self._service.vibe_fs.exists(uri, ctx=ctx):
             return
         try:
             await self._service.fs.mkdir(uri, ctx=ctx)
@@ -835,7 +835,7 @@ class MCPService:
 
     @staticmethod
     def _validate_node_uri(uri: str, ctx: RequestContext) -> str:
-        normalized = validate_request_viking_uri(
+        normalized = validate_request_vibe_uri(
             uri,
             ctx,
             field_name="live context node URI",
@@ -1468,7 +1468,7 @@ class MCPService:
         seen = set()
         for raw_uri in node_uris:
             try:
-                uri = validate_request_viking_uri(raw_uri, ctx, field_name="live context node URI")
+                uri = validate_request_vibe_uri(raw_uri, ctx, field_name="live context node URI")
             except VibeKingError:
                 uri = raw_uri
             if uri in seen:
@@ -1861,7 +1861,7 @@ class MCPService:
 
     async def _resolve_invocation_uri(self, uri: str, ctx: RequestContext) -> str:
         """Resolve an exact short reference without choosing between ambiguous tools."""
-        if uri.startswith("viking://"):
+        if uri.startswith("vibe://"):
             return uri
         if _TOOL_REFERENCE_RE.fullmatch(uri) is None:
             raise InvalidArgumentError(

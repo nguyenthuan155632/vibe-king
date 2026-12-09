@@ -137,7 +137,7 @@ describe('fetchSessionMessages', () => {
 
       const result = await fetchSessionMessages(
         's',
-        { commit_count: 1, uri: 'viking://user/u/sessions/s' } as Parameters<
+        { commit_count: 1, uri: 'vibe://user/u/sessions/s' } as Parameters<
           typeof fetchSessionMessages
         >[1],
         source,
@@ -163,7 +163,7 @@ describe('fetchSessionMessages', () => {
       'archived-session',
       {
         commit_count: 1,
-        uri: 'viking://user/wulv/sessions/archived-session/',
+        uri: 'vibe://user/wulv/sessions/archived-session/',
       } as Parameters<typeof fetchSessionMessages>[1],
       'content',
     )
@@ -171,7 +171,7 @@ describe('fetchSessionMessages', () => {
     expect(getSessionIdArchiveByArchiveIdMock).not.toHaveBeenCalled()
     expect(getContentReadMock).toHaveBeenCalledWith({
       query: {
-        uri: 'viking://user/wulv/sessions/archived-session/history/archive_001/messages.jsonl',
+        uri: 'vibe://user/wulv/sessions/archived-session/history/archive_001/messages.jsonl',
         offset: 0,
         limit: -1,
         raw: true,
@@ -188,7 +188,7 @@ describe('fetchSessionMessages', () => {
       .mockReturnValueOnce(response(JSON.stringify(message('2', 'two'))))
     const result = await fetchSessionMessages(
       's',
-      { commit_count: 2, uri: 'viking://user/u/sessions/s' } as Parameters<
+      { commit_count: 2, uri: 'vibe://user/u/sessions/s' } as Parameters<
         typeof fetchSessionMessages
       >[1],
       'content',
@@ -202,7 +202,7 @@ describe('fetchSessionMessages', () => {
     await expect(
       fetchSessionMessages(
         's',
-        { commit_count: 1, uri: 'viking://user/u/sessions/s' } as Parameters<
+        { commit_count: 1, uri: 'vibe://user/u/sessions/s' } as Parameters<
           typeof fetchSessionMessages
         >[1],
         'content',
@@ -223,7 +223,7 @@ describe('fetchSessionMessages', () => {
           's',
           {
             commit_count: 1,
-            uri: 'viking://user/u/sessions/s',
+            uri: 'vibe://user/u/sessions/s',
           } as Parameters<typeof fetchSessionMessages>[1],
           'content',
         ),
@@ -245,7 +245,7 @@ describe('fetchSessionMessages', () => {
         's',
         {
           commit_count: 1,
-          uri: 'viking://user/u/sessions/s',
+          uri: 'vibe://user/u/sessions/s',
         } as Parameters<typeof fetchSessionMessages>[1],
         'content',
       ),
@@ -269,7 +269,7 @@ describe('fetchSessionMessages', () => {
           's',
           {
             commit_count: 1,
-            uri: 'viking://user/u/sessions/s',
+            uri: 'vibe://user/u/sessions/s',
           } as Parameters<typeof fetchSessionMessages>[1],
           source,
         ),

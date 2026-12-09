@@ -29,7 +29,7 @@ from vibeking.storage.queuefs.reindex_processor import ReindexProcessor
 from vibeking.storage.queuefs.semantic_msg import SemanticMsg
 from vibeking.storage.queuefs.semantic_processor import SemanticProcessor
 from vibeking.storage.queuefs.semantic_work import SemanticMessageWork, SkillSemanticMessageWork
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking.utils.agfs_utils import RagfsBindingConfig, create_agfs_client
 from vibeking_cli.utils.config.agfs_config import AGFSConfig
 
@@ -68,22 +68,22 @@ async def test_handoff_retry_publication_and_failure_survive_restart(
     }[queue_name]
     common = {"task_id": "task", **OWNER, "role": "root"}
     if queue_name == "AddResource":
-        initial = AddResourceMsg(root_uri="viking://resources", path="/source/input.md", **common)
+        initial = AddResourceMsg(root_uri="vibe://resources", path="/source/input.md", **common)
     elif queue_name == "Reindex":
         initial = ReindexMsg(
-            uri="viking://resources/result.md", object_type="resource", mode="index", **common
+            uri="vibe://resources/result.md", object_type="resource", mode="index", **common
         )
     elif queue_name == "ContentWrite":
         initial = ContentWriteMsg(
             operation="write",
-            resource_id="viking://resources/result.md",
+            resource_id="vibe://resources/result.md",
             result={},
             refresh={},
             **common,
         )
     else:
         initial = SemanticMsg(
-            uri="viking://resources",
+            uri="vibe://resources",
             context_type="skill" if consumer == "SemanticSkill" else "resource",
             **common,
         )
@@ -109,7 +109,7 @@ async def test_handoff_retry_publication_and_failure_survive_restart(
         monkeypatch.setattr(tracker_module, "_instance", tracker)
         monkeypatch.setattr(manager_module, "_instance", manager)
         queue = manager.get_queue(queue_name, allow_create=True)
-        fs = VikingFS(client)
+        fs = VibeFS(client)
         processors = {
             "AddResource": lambda: AddResourceProcessor(None, queue_name, fs),
             "Reindex": lambda: ReindexProcessor(fs),

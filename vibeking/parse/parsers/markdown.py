@@ -4,7 +4,7 @@
 Markdown parser for VibeKing (v5.0).
 
 This parser implements the new simplified architecture:
-- Parse structure and create directory structure directly in VikingFS
+- Parse structure and create directory structure directly in VibeFS
 - No LLM calls during parsing (semantic generation moved to SemanticQueue)
 - Support mixed directory structure (files + subdirectories)
 - Small sections (< 512 characters) are merged with adjacent sections
@@ -119,7 +119,7 @@ def _gh_slug(text: str) -> str:
 
 @dataclass
 class _LayoutOp:
-    """One planned VikingFS operation. ``parse`` (``_compute_layout``) produces an
+    """One planned VibeFS operation. ``parse`` (``_compute_layout``) produces an
     ordered list of these without touching the store; ``write`` (``_apply_layout``)
     replays them. ``mkdir`` creates ``uri``; ``write`` stores ``content`` at ``uri``."""
 
@@ -131,7 +131,7 @@ class _LayoutOp:
 
 @dataclass
 class _Layout:
-    """A markdown document parsed into a VikingFS write plan, with nothing written
+    """A markdown document parsed into a VibeFS write plan, with nothing written
     yet. ``ops`` holds raw (un-rewritten) section content; replay it via
     ``_apply_layout``. The link-rewrite probe reuses ``ops`` to read a target's split
     layout side-effect-free, so it no longer needs a fake filesystem."""
@@ -175,7 +175,7 @@ class MarkdownParser(BaseParser):
     Supports: .md, .markdown, .mdown, .mkd
 
     Features:
-    - Direct directory structure creation in VikingFS
+    - Direct directory structure creation in VibeFS
     - No LLM calls during parsing (moved to SemanticQueue)
     - Mixed directory structure support (files + subdirectories)
     - Smart content splitting for oversized sections
@@ -231,8 +231,8 @@ class MarkdownParser(BaseParser):
         self._html_comment_pattern = re.compile(r"<!--.*?-->", re.DOTALL)
         self._indented_code_pattern = re.compile(r"^(?:    |\t).+$", re.MULTILINE)
 
-        # Cache for VikingFS instance
-        self._viking_fs = None
+        # Cache for VibeFS instance
+        self._vibe_fs = None
 
     @property
     def supported_extensions(self) -> List[str]:
@@ -277,10 +277,10 @@ class MarkdownParser(BaseParser):
         **kwargs,
     ) -> ParseResult:
         """
-        Parse markdown content and create directory structure in VikingFS.
+        Parse markdown content and create directory structure in VibeFS.
 
         New architecture (v5.0):
-        - Directly create files and directories in temp VikingFS
+        - Directly create files and directories in temp VibeFS
         - No LLM calls during parsing (semantic generation moved to SemanticQueue)
         - Support mixed directory structure (files + subdirectories)
 
@@ -297,12 +297,12 @@ class MarkdownParser(BaseParser):
                 enable_link_rewrite/link_rewrite_root (the latter set by DirectoryParser)
 
         Returns:
-            ParseResult with temp_dir_path (Viking URI)
+            ParseResult with temp_dir_path (Vibe URI)
         """
         start_time = time.time()
         output_store = kwargs.pop("parse_output_store", None)
         writer = await create_parse_artifact_writer(
-            output_store, viking_fs=self._get_viking_fs() if output_store is None else None
+            output_store, vibe_fs=self._get_vibe_fs() if output_store is None else None
         )
 
         try:
@@ -317,7 +317,7 @@ class MarkdownParser(BaseParser):
                     base_dir=base_dir,
                     allowed_media_dirs=allowed_media_dirs,
                 )
-            # Phase 1 — parse only: turn the markdown into an ordered VikingFS write
+            # Phase 1 — parse only: turn the markdown into an ordered VibeFS write
             # plan, touching nothing. The temp URI is allocated here (the one
             # FS-scoped step) and threaded in so layout planning stays side-effect free.
             temp_uri = writer.ref.root
@@ -346,7 +346,7 @@ class MarkdownParser(BaseParser):
                     flatten_single_output=flatten_single_output,
                 )
 
-            # Phase 2 — write only: replay the plan against the real VikingFS,
+            # Phase 2 — write only: replay the plan against the real VibeFS,
             # rewriting links and ingesting local images.
             await self._apply_layout(
                 layout,
@@ -395,8 +395,8 @@ class MarkdownParser(BaseParser):
         instruction: str = "",
         **kwargs,
     ) -> _Layout:
-        """Phase 1 (parse only): plan ``content`` into an ordered VikingFS write plan
-        plus metadata, WITHOUT touching VikingFS, rewriting links, or ingesting images.
+        """Phase 1 (parse only): plan ``content`` into an ordered VibeFS write plan
+        plus metadata, WITHOUT touching VibeFS, rewriting links, or ingesting images.
 
         ``temp_uri`` is supplied by the caller (parse_content allocates a real one; the
         link-rewrite probe passes a throwaway), keeping this method pure so the probe
@@ -408,7 +408,7 @@ class MarkdownParser(BaseParser):
         # Frontmatter is ALWAYS parsed into ``meta`` (it drives doc_title below), but
         # it is only removed from the stored body when explicitly configured.
         # ``meta`` is transient — it is returned in the parse result and never written
-        # to VikingFS — so stripping by default silently destroyed the frontmatter of
+        # to VibeFS — so stripping by default silently destroyed the frontmatter of
         # every ingested markdown file with no way to read those fields back.
         stripped_content, frontmatter = self._extract_frontmatter(content)
         if frontmatter:
@@ -477,7 +477,7 @@ class MarkdownParser(BaseParser):
         base_dir: Optional[Path] = None,
         allowed_media_dirs: Optional[List[Path]] = None,
     ) -> None:
-        """Phase 2 (write only): replay ``layout.ops`` against the real VikingFS —
+        """Phase 2 (write only): replay ``layout.ops`` against the real VibeFS —
         create dirs, write each section (rewriting relative links when enabled), then
         ingest the local images those sections reference."""
         started = time.perf_counter()
@@ -803,7 +803,7 @@ class MarkdownParser(BaseParser):
     ) -> None:
         """
         Scan every processed markdown file under ``root_dir`` and copy the local
-        images they reference into VikingFS, next to the markdown file itself.
+        images they reference into VibeFS, next to the markdown file itself.
 
         Images are processed file by file: for each markdown file, the local
         image references it contains are resolved and copied into the same
@@ -812,7 +812,7 @@ class MarkdownParser(BaseParser):
         ``root_dir`` for ``rewrite_image_uris`` to consume.
 
         Args:
-            root_dir: Root directory URI in VikingFS containing the markdown files
+            root_dir: Root directory URI in VibeFS containing the markdown files
             base_dir: Base directory for resolving relative paths
             allowed_media_dirs: Additional directories from which derived media
                 may be read (passed through to ``_resolve_image_path``)
@@ -894,8 +894,8 @@ class MarkdownParser(BaseParser):
                     used_names.add(unique_filename)
 
                     # Write next to the markdown file
-                    viking_path = f"{md_dir}/{unique_filename}"
-                    await writer.write_bytes(viking_path, image_bytes)
+                    vibe_path = f"{md_dir}/{unique_filename}"
+                    await writer.write_bytes(vibe_path, image_bytes)
 
                     # Record mapping for post-commit rewrite
                     file_mappings[origin_link] = unique_filename
@@ -1179,7 +1179,7 @@ class MarkdownParser(BaseParser):
         resolve within base_dir/allowed_media_dirs AND pass image validation — the
         exact conditions ingestion itself applies. Such embeds are left untouched so
         #2429 can copy them next to the section and ``rewrite_image_uris`` can turn
-        them into viking:// URIs; everything else falls back to depth adjustment.
+        them into vibe:// URIs; everything else falls back to depth adjustment.
         Results are cached per parse_content call."""
         if link not in rewrite_ctx.image_probe_cache:
             handled = False
@@ -1206,7 +1206,7 @@ class MarkdownParser(BaseParser):
 
         Image embeds (``![...]``) that ingestion will take are left untouched —
         ``_ingest_local_images`` (PR #2429) copies them next to the section and
-        ``rewrite_image_uris`` later rewrites them to viking:// URIs. Image embeds
+        ``rewrite_image_uris`` later rewrites them to vibe:// URIs. Image embeds
         ingestion will NOT take (outside base_dir, missing, failing validation) get
         the same depth adjustment as document links so they stay valid after the
         document moves into its ingest directory.
@@ -1290,7 +1290,7 @@ class MarkdownParser(BaseParser):
         the target's parent dir. Reuses the pure phase-1 planner (_compute_layout)
         with a throwaway temp URI, so no fake FS and no side effects are involved."""
         try:
-            probe_root = "viking://temp/_probe"
+            probe_root = "vibe://temp/_probe"
             content = self._read_file(target_path)
             if flatten_single_output:
                 flatten_single_output = not await self._has_ingestable_local_image(
@@ -1366,7 +1366,7 @@ class MarkdownParser(BaseParser):
         split_content: bool = True,
     ) -> None:
         """
-        Plan the document's directory/file layout into ``ops`` (no VikingFS writes).
+        Plan the document's directory/file layout into ``ops`` (no VibeFS writes).
 
         Logic:
         - Small files (< MAX_SECTION_SIZE): single file with original name

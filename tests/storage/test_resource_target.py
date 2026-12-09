@@ -11,7 +11,7 @@ from vibeking.observability.reporting import runtime
 from vibeking.server.identity import RequestContext, Role
 from vibeking.service.task_work_index import bind_task_context
 from vibeking.storage.resource_target import AgfsResourceTarget
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.session.user_id import UserIdentifier
 from tests.utils.mock_agfs import MockLocalAGFS
 
@@ -20,7 +20,7 @@ class _Ctx:
     account_id = "acct"
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(self, existing=None):
         self.files = dict(existing or {})
         self.written = []
@@ -42,17 +42,17 @@ class _FakeVikingFS:
         self.files.pop(uri, None)
 
 
-_ROOT = "viking://resources/proj"
+_ROOT = "vibe://resources/proj"
 
 
 def _target(vfs):
-    return AgfsResourceTarget(viking_fs=vfs, root_uri=_ROOT, ctx=_Ctx())
+    return AgfsResourceTarget(vibe_fs=vfs, root_uri=_ROOT, ctx=_Ctx())
 
 
 @pytest.mark.asyncio
 class TestAgfsResourceTarget:
     async def test_write_joins_rel_path_under_root(self) -> None:
-        vfs = _FakeVikingFS()
+        vfs = _FakeVibeFS()
         target = _target(vfs)
 
         await target.write_file("sub/a.py", b"print(1)")
@@ -60,7 +60,7 @@ class TestAgfsResourceTarget:
         assert vfs.files[f"{_ROOT}/sub/a.py"] == b"print(1)"
 
     async def test_empty_rel_path_targets_root_file(self) -> None:
-        vfs = _FakeVikingFS()
+        vfs = _FakeVibeFS()
         target = _target(vfs)
 
         await target.write_file("", b"body")
@@ -68,7 +68,7 @@ class TestAgfsResourceTarget:
         assert vfs.files[_ROOT] == b"body"
 
     async def test_write_preserves_artifact_bytes(self) -> None:
-        vfs = _FakeVikingFS()
+        vfs = _FakeVibeFS()
         target = _target(vfs)
 
         artifact_bytes = "你好".encode("gbk")
@@ -77,7 +77,7 @@ class TestAgfsResourceTarget:
         assert vfs.files[f"{_ROOT}/a.py"] == artifact_bytes
 
     async def test_write_rejects_path_escape(self) -> None:
-        vfs = _FakeVikingFS()
+        vfs = _FakeVibeFS()
         target = _target(vfs)
 
         with pytest.raises(ValueError):
@@ -85,9 +85,9 @@ class TestAgfsResourceTarget:
 
     async def test_delete_reports_only_successful_storage_changes(self, tmp_path, monkeypatch):
         backend = MockLocalAGFS(root_path=tmp_path)
-        vfs = VikingFS(agfs=backend)
+        vfs = VibeFS(agfs=backend)
         ctx = RequestContext(user=UserIdentifier("acct", "alice"), role=Role.ROOT)
-        target = AgfsResourceTarget(viking_fs=vfs, root_uri=_ROOT, ctx=ctx)
+        target = AgfsResourceTarget(vibe_fs=vfs, root_uri=_ROOT, ctx=ctx)
         await target.write_file("gone.py", b"removed")
         await target.write_file("keep.py", b"retained")
         monkeypatch.setattr(runtime, "_reporter", object())
@@ -113,9 +113,9 @@ class TestAgfsResourceTarget:
 
     async def test_delete_path_uses_tree_semantics_for_directory(self) -> None:
         lease = {"lease_ref": "root-tree"}
-        vfs = _FakeVikingFS()
+        vfs = _FakeVibeFS()
         target = AgfsResourceTarget(
-            viking_fs=vfs,
+            vibe_fs=vfs,
             root_uri=_ROOT,
             ctx=_Ctx(),
             lease_ref=lease,
@@ -126,7 +126,7 @@ class TestAgfsResourceTarget:
         assert vfs.removed == [(f"{_ROOT}/old-dir", True, lease)]
 
     async def test_read_file_returns_existing_bytes(self) -> None:
-        vfs = _FakeVikingFS(existing={f"{_ROOT}/a.py": b"body"})
+        vfs = _FakeVibeFS(existing={f"{_ROOT}/a.py": b"body"})
         target = _target(vfs)
 
         assert await target.read_file("a.py") == b"body"

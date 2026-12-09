@@ -81,7 +81,7 @@ pub async fn run_saved(
 fn normalize_target(value: Option<String>, memory_mode: bool) -> Result<String> {
     match value {
         Some(value) => Ok(value),
-        None if memory_mode => Ok("viking://~/memories".to_string()),
+        None if memory_mode => Ok("vibe://~/memories".to_string()),
         None => Err(Error::Client(
             "--to is required unless --skill memory".into(),
         )),
@@ -152,9 +152,9 @@ mod tests {
 
     #[test]
     fn only_memory_mode_defaults_the_target() {
-        assert_eq!(normalize_target(None, true).unwrap(), "viking://~/memories");
+        assert_eq!(normalize_target(None, true).unwrap(), "vibe://~/memories");
         assert!(normalize_target(None, false).is_err());
-        let target = "viking://resources/wiki";
+        let target = "vibe://resources/wiki";
         assert_eq!(
             normalize_target(Some(target.into()), false).unwrap(),
             target
@@ -165,18 +165,18 @@ mod tests {
     fn expands_comma_separated_and_repeated_sources_stably() {
         let result = normalize_sources(
             vec![
-                "viking://resources/a,viking://resources/b".into(),
-                "viking://resources/a".into(),
+                "vibe://resources/a,vibe://resources/b".into(),
+                "vibe://resources/a".into(),
             ],
             false,
         )
         .expect("sources should be valid");
-        assert_eq!(result, vec!["viking://resources/a", "viking://resources/b"]);
+        assert_eq!(result, vec!["vibe://resources/a", "vibe://resources/b"]);
     }
 
     #[test]
     fn rejects_empty_source_items() {
-        assert!(normalize_sources(vec!["viking://resources/a,".into()], false).is_err());
+        assert!(normalize_sources(vec!["vibe://resources/a,".into()], false).is_err());
         let args = parse_args(Some(r#"{"model_name":"endpoint-1"}"#))
             .expect("args should be valid")
             .expect("args should not be empty");
@@ -191,7 +191,7 @@ mod tests {
                 .expect("memory mode allows empty sources")
                 .is_empty()
         );
-        assert!(normalize_sources(vec!["viking://resources/a".into()], true).is_err());
+        assert!(normalize_sources(vec!["vibe://resources/a".into()], true).is_err());
         assert!(normalize_sources(vec![], false).is_err());
     }
 }

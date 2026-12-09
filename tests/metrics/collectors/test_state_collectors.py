@@ -18,13 +18,13 @@ from vibeking.metrics.collectors.model_usage import ModelUsageCollector
 from vibeking.metrics.collectors.observer_health import ObserverHealthCollector
 from vibeking.metrics.collectors.queue import QueueCollector
 from vibeking.metrics.collectors.task_tracker import TaskTrackerCollector
-from vibeking.metrics.collectors.vikingdb import VikingDBCollector
+from vibeking.metrics.collectors.vectordb import VectorDBCollector
 from vibeking.metrics.core.registry import MetricRegistry
 from vibeking.metrics.core.runtime import install_executor_monitor, uninstall_executor_monitor
 from vibeking.metrics.datasources.model_usage import ModelUsageDataSource
 from vibeking.metrics.datasources.observer_state import (
     ObserverStateDataSource,
-    VikingDBStateDataSource,
+    VectorDBStateDataSource,
 )
 from vibeking.metrics.datasources.probes import AsyncSystemProbeDataSource
 from vibeking.metrics.datasources.queue import QueuePipelineStateDataSource
@@ -161,7 +161,7 @@ def test_observer_health_collector_maps_component_status():
         lock = Status(False, True)
         retrieval = Status(True, True)
 
-        def vikingdb(self, ctx=None):
+        def vectordb(self, ctx=None):
             return Status(True, False)
 
     class Debug:
@@ -177,7 +177,7 @@ def test_observer_health_collector_maps_component_status():
     text = PrometheusExporter(registry=registry).render()
     assert 'vibeking_component_health{component="lock",valid="1"} 0.0' in text
     assert 'vibeking_component_errors{component="lock",valid="1"} 1.0' in text
-    assert 'vibeking_component_health{component="vikingdb",valid="1"} 1.0' in text
+    assert 'vibeking_component_health{component="vectordb",valid="1"} 1.0' in text
 
 
 def test_observer_state_collector_valid_and_failure_keeps_last_values(registry, render_prometheus):
@@ -248,8 +248,8 @@ def test_model_usage_collector_delta_and_available_gauge(registry, render_promet
     assert f'vibeking_model_tokens_total{{{labels},token_type="total"}} 7' in stale
 
 
-def test_vikingdb_collector_exports_health_and_count(monkeypatch):
-    class DummyVikingDB:
+def test_vectordb_collector_exports_health_and_count(monkeypatch):
+    class DummyVectorDB:
         collection_name = "my_collection"
 
         async def health_check(self):
@@ -259,14 +259,14 @@ def test_vikingdb_collector_exports_health_and_count(monkeypatch):
             return 123
 
     class Service:
-        _vikingdb_manager = DummyVikingDB()
+        _vectordb_manager = DummyVectorDB()
 
     registry = MetricRegistry()
-    VikingDBCollector(data_source=VikingDBStateDataSource(service=Service())).collect(registry)
+    VectorDBCollector(data_source=VectorDBStateDataSource(service=Service())).collect(registry)
     text = PrometheusExporter(registry=registry).render()
-    assert 'vibeking_vikingdb_collection_health{collection="my_collection",valid="1"} 1.0' in text
+    assert 'vibeking_vectordb_collection_health{collection="my_collection",valid="1"} 1.0' in text
     assert (
-        'vibeking_vikingdb_collection_vectors{collection="my_collection",valid="1"} 123.0' in text
+        'vibeking_vectordb_collection_vectors{collection="my_collection",valid="1"} 123.0' in text
     )
 
 

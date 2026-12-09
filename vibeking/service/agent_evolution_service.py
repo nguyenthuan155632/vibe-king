@@ -16,11 +16,11 @@ from vibeking.session.memory.experience_lineage import (
     trajectory_outcome_tag,
 )
 from vibeking.storage.expr import And, Eq, PathScope, TimeRange
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.exceptions import InvalidArgumentError, NotInitializedError
 
 if TYPE_CHECKING:
-    from vibeking.storage.vikingdb_manager import VikingDBManager
+    from vibeking.storage.vectordb_manager import VectorDBManager
 
 DEFAULT_TRAJECTORY_PAGE_LIMIT = 50
 MAX_TRAJECTORY_PAGE_LIMIT = 1000
@@ -94,43 +94,43 @@ class AgentEvolutionService:
 
     def __init__(
         self,
-        viking_fs: Optional[VikingFS] = None,
-        vikingdb: Optional[VikingDBManager] = None,
+        vibe_fs: Optional[VibeFS] = None,
+        vectordb: Optional[VectorDBManager] = None,
     ):
-        self._viking_fs = viking_fs
-        self._vikingdb = vikingdb
+        self._vibe_fs = vibe_fs
+        self._vectordb = vectordb
 
-    def set_dependencies(self, *, viking_fs: VikingFS, vikingdb: VikingDBManager) -> None:
-        self._viking_fs = viking_fs
-        self._vikingdb = vikingdb
+    def set_dependencies(self, *, vibe_fs: VibeFS, vectordb: VectorDBManager) -> None:
+        self._vibe_fs = vibe_fs
+        self._vectordb = vectordb
 
-    def _ensure_initialized(self) -> VikingFS:
-        if self._viking_fs is None:
-            raise NotInitializedError("VikingFS")
-        return self._viking_fs
+    def _ensure_initialized(self) -> VibeFS:
+        if self._vibe_fs is None:
+            raise NotInitializedError("VibeFS")
+        return self._vibe_fs
 
     async def _prepare_experience_query(
         self,
         *,
         experience_uri: str,
         ctx: RequestContext,
-    ) -> tuple[str, str, VikingDBManager]:
+    ) -> tuple[str, str, VectorDBManager]:
         canonical_uri = canonical_experience_uri(experience_uri, ctx)
         if canonical_uri is None:
             raise InvalidArgumentError(
                 "experience_uri must identify an Experience owned by the current user"
             )
 
-        viking_fs = self._ensure_initialized()
-        stat = await viking_fs.stat(canonical_uri, ctx=ctx, skip_count=True)
+        vibe_fs = self._ensure_initialized()
+        stat = await vibe_fs.stat(canonical_uri, ctx=ctx, skip_count=True)
         if stat.get("isDir", False):
             raise InvalidArgumentError("experience_uri must identify an Experience file")
 
-        if self._vikingdb is None:
-            raise NotInitializedError("VikingDB")
+        if self._vectordb is None:
+            raise NotInitializedError("VectorDB")
 
-        trajectory_root = f"viking://user/{ctx.user.user_id}/memories/trajectories"
-        return canonical_uri, trajectory_root, self._vikingdb
+        trajectory_root = f"vibe://user/{ctx.user.user_id}/memories/trajectories"
+        return canonical_uri, trajectory_root, self._vectordb
 
     async def list_trajectories_by_experience(
         self,
@@ -149,7 +149,7 @@ class AgentEvolutionService:
             raise InvalidArgumentError("offset must be greater than or equal to 0")
         created_at_range = _trajectory_created_at_range(start_date, end_date)
 
-        canonical_uri, trajectory_root, vikingdb = await self._prepare_experience_query(
+        canonical_uri, trajectory_root, vectordb = await self._prepare_experience_query(
             experience_uri=experience_uri,
             ctx=ctx,
         )
@@ -161,7 +161,7 @@ class AgentEvolutionService:
             )
         )
         records, total = await asyncio.gather(
-            vikingdb.filter(
+            vectordb.filter(
                 filter=lineage_filter,
                 limit=limit,
                 offset=offset,
@@ -170,7 +170,7 @@ class AgentEvolutionService:
                 order_desc=True,
                 ctx=ctx,
             ),
-            vikingdb.count(filter=lineage_filter, ctx=ctx),
+            vectordb.count(filter=lineage_filter, ctx=ctx),
         )
         items = [
             {field: record.get(field) for field in _TRAJECTORY_OUTPUT_FIELDS if field in record}
@@ -195,7 +195,7 @@ class AgentEvolutionService:
     ) -> dict[str, Any]:
         """Count application trajectories by outcome for an Experience."""
         created_at_range = _trajectory_created_at_range(start_date, end_date)
-        canonical_uri, trajectory_root, vikingdb = await self._prepare_experience_query(
+        canonical_uri, trajectory_root, vectordb = await self._prepare_experience_query(
             experience_uri=experience_uri,
             ctx=ctx,
         )
@@ -206,7 +206,7 @@ class AgentEvolutionService:
         )
         counts = await asyncio.gather(
             *[
-                vikingdb.count(
+                vectordb.count(
                     filter=And(
                         [
                             *base_conditions,

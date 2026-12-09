@@ -40,7 +40,7 @@ describe('RetrievalResults', () => {
                   level: 2,
                   match_reason: '',
                   score: 0.8,
-                  uri: 'viking://resources/result.md',
+                  uri: 'vibe://resources/result.md',
                 },
               ],
               skills: [],
@@ -69,7 +69,7 @@ describe('RetrievalResults', () => {
       ).toBe(true)
       expect(
         screen
-          .getByText('viking://resources/result.md')
+          .getByText('vibe://resources/result.md')
           .classList.contains('truncate'),
       ).toBe(true)
     },
@@ -94,7 +94,7 @@ describe('RetrievalResults', () => {
                 level: 2,
                 match_reason: '',
                 score: 0.8,
-                uri: 'viking://resources/result.md',
+                uri: 'vibe://resources/result.md',
               },
             ],
             skills: [],
@@ -134,7 +134,7 @@ describe('RetrievalResults', () => {
                 level,
                 match_reason: '',
                 score: 0.8,
-                uri: `viking://resources/vibeking-release/${sidecar}`,
+                uri: `vibe://resources/vibeking-release/${sidecar}`,
               },
             ],
             skills: [],

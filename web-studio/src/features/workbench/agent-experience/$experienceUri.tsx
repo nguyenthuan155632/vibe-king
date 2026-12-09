@@ -68,7 +68,7 @@ export function ExperienceDetailRoute() {
   const { identityScopeKey } = useAppConnection()
   const params = routeApi.useParams()
   // The router percent-encodes path params when building hrefs and decodes
-  // them again on match, so `params.experienceUri` is the raw `viking://` URI.
+  // them again on match, so `params.experienceUri` is the raw `vibe://` URI.
   const experienceUri = params.experienceUri
 
   const [activeTab, setActiveTab] = React.useState<DetailTab>('impact')

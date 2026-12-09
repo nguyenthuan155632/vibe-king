@@ -56,7 +56,7 @@ def test_policy_paths_are_literal_user_relative_paths(path):
         "resources\\public",
         "C:/resources",
         "C:resources",
-        "viking://user/alice/resources",
+        "vibe://user/alice/resources",
         "~/resources",
         "resources/%2e%2e/privacy",
         "resources/%252e%252e/privacy",

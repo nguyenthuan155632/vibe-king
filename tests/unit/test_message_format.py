@@ -27,9 +27,9 @@ def test_tool_images_follow_all_parallel_results_with_source_attribution():
             "tool_call_id": "read-a",
             "name": "read",
             "content": [
-                {"type": "text", "text": "viking://resources/a.png"},
+                {"type": "text", "text": "vibe://resources/a.png"},
                 first,
-                {"type": "text", "text": "viking://resources/b.png"},
+                {"type": "text", "text": "vibe://resources/b.png"},
                 second,
             ],
         },
@@ -50,8 +50,8 @@ def test_tool_images_follow_all_parallel_results_with_source_attribution():
         "assistant",
     ]
     assert [m["tool_call_id"] for m in converted[1:4]] == ["read-a", "read-b", "read-c"]
-    assert "viking://resources/a.png" in converted[1]["content"]
-    assert "viking://resources/b.png" in converted[1]["content"]
+    assert "vibe://resources/a.png" in converted[1]["content"]
+    assert "vibe://resources/b.png" in converted[1]["content"]
     assert "image 1 from tool call read-a" in converted[1]["content"]
     assert "image 2 from tool call read-a" in converted[1]["content"]
     assert converted[2] == messages[2]
@@ -126,7 +126,7 @@ def test_format_messages_renders_tool_call_details():
                 "tool_calls": [
                     {
                         "id": "call-1",
-                        "function": {"name": "read", "arguments": '{"uri":"viking://x"}'},
+                        "function": {"name": "read", "arguments": '{"uri":"vibe://x"}'},
                     }
                 ],
             }
@@ -134,7 +134,7 @@ def test_format_messages_renders_tool_call_details():
     )
 
     assert "[assistant tool_call] (id=call-1, name=read)" in rendered
-    assert '"uri": "viking://x"' in rendered
+    assert '"uri": "vibe://x"' in rendered
 
 
 def test_sanitize_openai_messages_drops_only_empty_assistant_turns():

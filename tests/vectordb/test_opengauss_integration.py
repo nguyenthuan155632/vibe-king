@@ -92,7 +92,7 @@ def test_opengauss_context_retrieval_and_mutation_contract():
             [
                 {
                     "id": "closest",
-                    "uri": "viking://resources/demo/closest",
+                    "uri": "vibe://resources/demo/closest",
                     "vector": [1.0, 0.0, 0.0],
                     "sparse_vector": {"alpha": 0.8},
                     "created_at": "2026-01-01T00:00:00Z",
@@ -105,7 +105,7 @@ def test_opengauss_context_retrieval_and_mutation_contract():
                 },
                 {
                     "id": "farther",
-                    "uri": "viking://resources/demo/farther",
+                    "uri": "vibe://resources/demo/farther",
                     "vector": [0.0, 1.0, 0.0],
                     "sparse_vector": {"alpha": 2.0},
                     "created_at": 1767225602000,
@@ -118,7 +118,7 @@ def test_opengauss_context_retrieval_and_mutation_contract():
                 },
                 {
                     "id": "private",
-                    "uri": "viking://resources/private",
+                    "uri": "vibe://resources/private",
                     "vector": [1.0, 0.0, 0.0],
                     "sparse_vector": {"alpha": 100.0},
                     "content": "retrieval database",
@@ -165,7 +165,7 @@ def test_opengauss_context_retrieval_and_mutation_contract():
                     {
                         "op": "must",
                         "field": "uri",
-                        "conds": ["viking://resources/demo"],
+                        "conds": ["vibe://resources/demo"],
                         "para": "-d=1",
                     },
                     {"op": "must", "field": "search_tags", "conds": ["env=prod"]},
@@ -266,7 +266,7 @@ def test_opengauss_reconnect_preserves_collection_data_and_indexes():
             [
                 {
                     "id": "item",
-                    "uri": "viking://resources/demo/item",
+                    "uri": "vibe://resources/demo/item",
                     "vector": [1.0, 0.0, 0.0],
                     "sparse_vector": {"alpha": 0.8},
                     "content": "retrieval persisted",
@@ -326,7 +326,7 @@ def test_opengauss_long_collection_name_creates_bounded_index():
             [
                 {
                     "id": "item",
-                    "uri": "viking://resources/demo/item",
+                    "uri": "vibe://resources/demo/item",
                     "vector": [1.0, 0.0, 0.0],
                 }
             ]

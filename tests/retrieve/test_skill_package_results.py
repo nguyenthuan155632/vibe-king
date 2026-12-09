@@ -19,7 +19,7 @@ from vibeking_cli.retrieve.types import (
 from vibeking_cli.session.user_id import UserIdentifier
 from vibeking_cli.utils.config import RerankConfig
 
-SKILLS = "viking://agent/skills"
+SKILLS = "vibe://agent/skills"
 
 
 def ctx():

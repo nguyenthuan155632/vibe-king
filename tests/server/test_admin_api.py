@@ -121,7 +121,7 @@ class _FakeAGFS:
         return None
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(self):
         self.agfs = _FakeAGFS()
         self.files = {}
@@ -147,7 +147,7 @@ class _FakeVikingFS:
 
 class _FakeService:
     def __init__(self):
-        self.viking_fs = _FakeVikingFS()
+        self.vibe_fs = _FakeVibeFS()
         self.sessions = self
         self.runtime_config_manager = manager_over_source(MemoryConfigSource())
         self.account_lease = {"lease_ref": "account-provisioning"}
@@ -202,7 +202,7 @@ def _build_lightweight_admin_test_app() -> FastAPI:
             ).model_dump(),
         )
 
-    manager = build_api_key_manager(root_key=ROOT_KEY, viking_fs=fake_service.viking_fs)
+    manager = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=fake_service.vibe_fs)
     app.state.api_key_manager = manager
 
     # Set auth plugin (lifespan not triggered in ASGI tests)
@@ -243,10 +243,10 @@ async def test_admin_frozen_files_reach_native_fs_and_background(
     admin_key = await manager.create_account(account_id, "admin")
     user_key = await manager.register_user(account_id, user_id)
     other_key = await manager.create_account(_uid(), "admin")
-    fs = admin_service.viking_fs
+    fs = admin_service.vibe_fs
     manager.bind_data_policy_service(admin_service.privacy_configs.data_policies)
     user = UserIdentifier(account_id, user_id)
-    uri = f"viking://user/{user_id}/skills/example/SKILL.md"
+    uri = f"vibe://user/{user_id}/skills/example/SKILL.md"
     await fs.write_file(uri, "original", ctx=RequestContext(user, Role.USER))
     with monkeypatch.context() as patch:
         refresh = AsyncMock(side_effect=OSError("account metadata unavailable"))
@@ -274,7 +274,7 @@ async def test_admin_frozen_files_reach_native_fs_and_background(
     with pytest.raises(PermissionDeniedError):
         await fs.write_file(uri, "replacement", ctx=admin_ctx)
     with pytest.raises(PermissionDeniedError):
-        await fs._ensure_file_changes_allowed(["viking://user"], admin_ctx, recursive=True)
+        await fs._ensure_file_changes_allowed(["vibe://user"], admin_ctx, recursive=True)
     status = await admin_client.get(
         url, headers={"X-API-Key": admin_key}, params={"path": "skills/example/skill.md"}
     )
@@ -291,12 +291,12 @@ async def test_admin_frozen_files_reach_native_fs_and_background(
             await fs.write_file(uri, "replacement", ctx=RequestContext(user, role))
     with pytest.raises(PermissionDeniedError):
         await fs.rm(
-            f"viking://user/{user_id}/skills", recursive=True, ctx=RequestContext(user, Role.USER)
+            f"vibe://user/{user_id}/skills", recursive=True, ctx=RequestContext(user, Role.USER)
         )
     with pytest.raises(PermissionDeniedError):
         await fs.mv(
-            f"viking://user/{user_id}/skills/example",
-            f"viking://user/{user_id}/skills/moved",
+            f"vibe://user/{user_id}/skills/example",
+            f"vibe://user/{user_id}/skills/moved",
             ctx=RequestContext(user, Role.USER),
         )
     assert await fs.read_file(uri, ctx=RequestContext(user, Role.USER)) == "original"
@@ -327,7 +327,7 @@ async def admin_app(admin_service):
     app = create_app(config=config, service=admin_service)
     set_service(admin_service)
 
-    manager = build_api_key_manager(root_key=ROOT_KEY, viking_fs=admin_service.viking_fs)
+    manager = build_api_key_manager(root_key=ROOT_KEY, vibe_fs=admin_service.vibe_fs)
     await manager.load()
     manager.bind_data_policy_service(admin_service.privacy_configs.data_policies)
     app.state.api_key_manager = manager
@@ -374,7 +374,7 @@ def trusted_headers(
 
 async def _agfs_exists(service: VibeKingService, path: str) -> bool:
     try:
-        await service.viking_fs._async_agfs.stat(path)
+        await service.vibe_fs._async_agfs.stat(path)
     except Exception:
         return False
     return True
@@ -387,12 +387,12 @@ async def _agfs_mkdirp(service: VibeKingService, path: str) -> None:
         current = f"{current}/{part}" if current else f"/{part}"
         if await _agfs_exists(service, current):
             continue
-        await service.viking_fs._async_agfs.mkdir(current)
+        await service.vibe_fs._async_agfs.mkdir(current)
 
 
 async def _agfs_write(service: VibeKingService, path: str, content: str) -> None:
     await _agfs_mkdirp(service, path.rsplit("/", 1)[0])
-    await service.viking_fs._async_agfs.write(path, content.encode("utf-8"))
+    await service.vibe_fs._async_agfs.write(path, content.encode("utf-8"))
 
 
 async def _wait_for_task(client: httpx.AsyncClient, task_id: str) -> dict:
@@ -418,7 +418,7 @@ async def test_delete_account_files_disables_automatic_pathlock(monkeypatch):
     agfs.rm = AsyncMock()
     agfs.stat = AsyncMock(side_effect=AGFSNotFoundError(path))
     service = Mock()
-    service.viking_fs._async_agfs = agfs
+    service.vibe_fs._async_agfs = agfs
     deletion = DeletionService(
         service=service,
         manager=Mock(),
@@ -633,7 +633,7 @@ async def test_account_memory_templates_publish_and_reset(
     account_id, headers = template_account
     root = f"/api/v1/admin/accounts/{account_id}/memory-templates"
     url = f"{root}/{memory_type}"
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     path = account_memory_template_path(account_id, memory_type)
     settings_path = f"/local/{account_id}/_system/setting.json"
     settings = b'{"agent_evolution":{"enabled":false}}'
@@ -730,7 +730,7 @@ async def test_account_memory_template_yaml_uses_literal_multiline_strings(
     account_id, headers = template_account
     path = account_memory_template_path(account_id, "profile")
     backup_path = path + ".backup"
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     fs.agfs._files[backup_path] = b"obsolete"
     description = "# Role and objective\nReadable custom instructions."
 
@@ -772,7 +772,7 @@ async def test_account_memory_templates_default_form_roundtrip(
     assert result["effective"] == effective
     assert result["status"] == ("custom" if custom else "system_default")
     assert bool(result["updated_at"]) is custom
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     snapshot = await resolve_account_memory_registry(fs, account_id, get_default_registry())
     schema = snapshot.get("events")
     assert schema.content_template == form["content_template"]
@@ -810,7 +810,7 @@ async def test_account_memory_templates_module_reset_clears_override(
     assert response.status_code == 200, response.text
     assert response.json()["result"]["status"] == "custom"
 
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     path = account_memory_template_path(account_id, "events")
     reopened = (await client.get(url, headers=headers)).json()["result"]["effective"]
     edited = _editable_template_form(reopened, "events")
@@ -837,7 +837,7 @@ async def test_account_memory_templates_save_clears_legacy_default_override(
     url = f"/api/v1/admin/accounts/{account_id}/memory-templates/profile"
     initial = (await client.get(url, headers=headers)).json()["result"]
     legacy = {**initial["defaults"], "_updated_at": "2026-09-01T00:00:00+00:00"}
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     path = account_memory_template_path(account_id, "profile")
     fs.agfs._files[path] = yaml.safe_dump(legacy).encode()
     before = (await client.get(url, headers=headers)).json()["result"]
@@ -904,7 +904,7 @@ async def test_account_memory_templates_reject_invalid_configuration(
             url, json={"description": "Keep current"}, headers=headers
         )
     ).status_code == 200
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     original = dict(fs.agfs._files)
     response = await lightweight_admin_client.put(url, json=body, headers=headers)
     assert response.status_code == 400, response.text
@@ -927,7 +927,7 @@ async def test_account_memory_templates_description_diagnostics_and_legacy_recov
     account_id, headers = template_account
     client = lightweight_admin_client
     url = f"/api/v1/admin/accounts/{account_id}/memory-templates/profile"
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     active = await client.put(url, json={"description": "Current"}, headers=headers)
     assert active.status_code == 200
     before = dict(fs.agfs._files)
@@ -971,7 +971,7 @@ async def test_account_memory_templates_description_character_limit(
     account_id, headers = template_account
     url = f"/api/v1/admin/accounts/{account_id}/memory-templates/profile"
     text = character * 50_000
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     response = await lightweight_admin_client.put(
         url,
         json={"description": text, "fields": [{"name": "content", "description": text}]},
@@ -1040,7 +1040,7 @@ async def test_account_memory_templates_range_expressions_reach_file_body(
     assert result["effective"]["content_template"] == template
     roundtrip = await lightweight_admin_client.put(url, json=result["effective"], headers=headers)
     assert roundtrip.status_code == 200, roundtrip.text
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     snapshot = await resolve_account_memory_registry(fs, account_id, MemoryTypeRegistry())
     schema = snapshot.get("events")
     context = ExtractContext(
@@ -1101,7 +1101,7 @@ async def test_account_memory_templates_inherit_exact_deployment_body(
         url, json=response.json()["result"]["effective"], headers=headers
     )
     assert response.status_code == 200, response.text
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     path = account_memory_template_path(account_id, memory_type)
     if request_kind == "empty":
         assert path not in fs.agfs._files
@@ -1142,7 +1142,7 @@ async def test_account_memory_templates_recheck_persisted_body_without_trusting_
         url, json={"description": "Account instructions"}, headers=headers
     )
     assert response.status_code == 200, response.text
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     path = account_memory_template_path(account_id, "events")
     original = fs.agfs._files[path]
     altered_body = deployment_body + " "
@@ -1183,7 +1183,7 @@ async def test_account_memory_templates_recheck_trust_after_deployment_change(
         url, json={"description": "Account instructions"}, headers=headers
     )
     assert response.status_code == 200, response.text
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     old_snapshot = await resolve_account_memory_registry(fs, account_id, defaults)
     if restore_defaults:
         response = await lightweight_admin_client.put(url, json={}, headers=headers)
@@ -1216,7 +1216,7 @@ async def test_account_memory_templates_old_content_can_be_read_replaced_and_res
     from vibeking_cli.exceptions import FailedPreconditionError
 
     account_id, headers = template_account
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     url = f"/api/v1/admin/accounts/{account_id}/memory-templates/events"
     path = account_memory_template_path(account_id, "events")
     response = await lightweight_admin_client.put(
@@ -1262,7 +1262,7 @@ async def test_account_memory_templates_locked_fields_cannot_be_modified(
     active = await client.put(url, json={"description": "Active policy"}, headers=headers)
     assert active.status_code == 200, active.text
     defaults = active.json()["result"]["defaults"]
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     original = dict(fs.agfs._files)
     editable = {"description", "fields"}
     if memory_type == "events":
@@ -1329,7 +1329,7 @@ async def test_account_memory_templates_unexposed_types_rejected(
     memory_type,
 ):
     account_id, headers = template_account
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     original = dict(fs.agfs._files)
     url = f"/api/v1/admin/accounts/{account_id}/memory-templates/{memory_type}"
     for method in ("GET", "PUT", "DELETE"):
@@ -1412,7 +1412,7 @@ async def test_account_memory_templates_reach_live_prompts(
     monkeypatch.setattr(get_vibeking_config().memory, "extraction_output_format", output_format)
     account_id, headers = template_account
     url = f"/api/v1/admin/accounts/{account_id}/memory-templates/profile"
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     registry = MemoryTypeRegistry()
     base_description = registry.get("profile").description
 
@@ -1425,7 +1425,7 @@ async def test_account_memory_templates_reach_live_prompts(
             )
         else:
             provider = SessionExtractContextProvider(
-                messages=[], ctx=ctx, viking_fs=fs, memory_registry=snapshot
+                messages=[], ctx=ctx, vibe_fs=fs, memory_registry=snapshot
             )
         provider._output_language = "en"
         provider.prefetch = AsyncMock(return_value=[])
@@ -1444,7 +1444,7 @@ async def test_account_memory_templates_reach_live_prompts(
         isolation.prepare_messages()
         provider._isolation_handler = isolation
         loop = ExtractLoop(
-            vlm=vlm, viking_fs=fs, ctx=ctx, context_provider=provider, isolation_handler=isolation
+            vlm=vlm, vibe_fs=fs, ctx=ctx, context_provider=provider, isolation_handler=isolation
         )
         operations, _ = await loop.run()
         assert not operations.has_errors()
@@ -1488,7 +1488,7 @@ async def test_account_memory_templates_commit_keeps_snapshot_through_file_write
     from vibeking.session.memory.utils.memory_file_utils import MemoryFileUtils
 
     account_id, headers = template_account
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     url = f"/api/v1/admin/accounts/{account_id}/memory-templates/events"
     template = {
         "description": "ACCOUNT_DESCRIPTION",
@@ -1502,9 +1502,9 @@ async def test_account_memory_templates_commit_keeps_snapshot_through_file_write
         "vibeking.session.compressor_v3",
         "vibeking.session.memory.memory_updater",
         "vibeking.session.memory.streaming_memory_updater",
-        "vibeking.storage.viking_fs",
+        "vibeking.storage.vibe_fs",
     ):
-        monkeypatch.setattr(f"{module}.get_viking_fs", lambda: fs)
+        monkeypatch.setattr(f"{module}.get_vibe_fs", lambda: fs)
     monkeypatch.setattr("vibeking.session.compressor_v3.ensure_agent_file", AsyncMock())
     initialized = []
 
@@ -1522,7 +1522,7 @@ async def test_account_memory_templates_commit_keeps_snapshot_through_file_write
         AsyncMock(return_value=updater),
     )
     ctx = RequestContext(user=UserIdentifier(account_id, "alice"), role=Role.USER)
-    uri = "viking://user/alice/memories/events/test.md"
+    uri = "vibe://user/alice/memories/events/test.md"
 
     def orchestrator(**kwargs):
         provider = kwargs["context_provider"]
@@ -1555,7 +1555,7 @@ async def test_account_memory_templates_commit_keeps_snapshot_through_file_write
 
     vlm = Mock()
     resolver = Mock(get_vlm=AsyncMock(return_value=vlm))
-    compressor = SessionCompressorV3(vikingdb=None, vlm_resolver=resolver)
+    compressor = SessionCompressorV3(vectordb=None, vlm_resolver=resolver)
     monkeypatch.setattr(compressor, "_get_or_create_react", orchestrator)
     try:
         await compressor._extract_user_memories(
@@ -1584,7 +1584,7 @@ async def test_account_memory_templates_write_failure_preserves_active_configura
     assert (
         await client.put(url, json={"description": "Active"}, headers=headers)
     ).status_code == 200
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     path = account_memory_template_path(account_id, "profile")
     original = fs.agfs._files[path]
     write = fs.agfs.write
@@ -1614,7 +1614,7 @@ def template_path_lock(
     monkeypatch,
 ):
     account_id, _ = template_account
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     path = account_memory_template_path(account_id, "profile")
     lock = threading.Lock()
 
@@ -1669,7 +1669,7 @@ async def test_account_memory_templates_read_does_not_wait_for_publication(
     assert (
         await client.put(url, json={"description": "Active"}, headers=headers)
     ).status_code == 200
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     path = account_memory_template_path(account_id, "profile")
     acquiring = threading.Event()
     acquire = fs.agfs.pathlock_acquire_exact
@@ -1696,7 +1696,7 @@ async def test_account_memory_templates_reject_oversized_serialized_config(
     monkeypatch,
 ):
     account_id, headers = template_account
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     original = dict(fs.agfs._files)
     monkeypatch.setattr("vibeking.session.memory.account_templates._MAX_CONFIG_BYTES", 100)
     response = await lightweight_admin_client.put(
@@ -1714,7 +1714,7 @@ async def test_account_memory_templates_read_rejects_corrupt_storage_but_writes_
     template_account,
 ):
     account_id, headers = template_account
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     path = account_memory_template_path(account_id, "profile")
     url = f"/api/v1/admin/accounts/{account_id}/memory-templates/profile"
     corrupt = b'{"invalid-json"'
@@ -1748,7 +1748,7 @@ async def test_account_memory_templates_read_legacy_without_side_effect_then_mig
     account_id, headers = template_account
     client = lightweight_admin_client
     url = f"/api/v1/admin/accounts/{account_id}/memory-templates/profile"
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     path = account_memory_template_path(account_id, "profile")
     legacy_path = legacy_account_memory_template_path(account_id, "profile")
 
@@ -1779,7 +1779,7 @@ async def test_account_memory_templates_invalid_new_path_does_not_fallback_to_le
     account_id, headers = template_account
     client = lightweight_admin_client
     url = f"/api/v1/admin/accounts/{account_id}/memory-templates/profile"
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     path = account_memory_template_path(account_id, "profile")
     legacy_path = legacy_account_memory_template_path(account_id, "profile")
 
@@ -1802,7 +1802,7 @@ async def test_account_memory_templates_retry_cleans_legacy_after_published_migr
     account_id, headers = template_account
     client = lightweight_admin_client
     url = f"/api/v1/admin/accounts/{account_id}/memory-templates/profile"
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     path = account_memory_template_path(account_id, "profile")
     legacy_path = legacy_account_memory_template_path(account_id, "profile")
 
@@ -1847,7 +1847,7 @@ async def test_account_memory_templates_reset_removes_legacy_before_current(
     account_id, headers = template_account
     client = lightweight_admin_client
     url = f"/api/v1/admin/accounts/{account_id}/memory-templates/profile"
-    fs = lightweight_admin_app.state.fake_service.viking_fs
+    fs = lightweight_admin_app.state.fake_service.vibe_fs
     path = account_memory_template_path(account_id, "profile")
     legacy_path = legacy_account_memory_template_path(account_id, "profile")
 
@@ -1949,7 +1949,7 @@ async def test_create_account(
     adapter.upsert.side_effect = lambda rows: [row["id"] for row in rows]
     factory = Mock(return_value=adapter)
     monkeypatch.setattr(
-        "vibeking.storage.viking_vector_index_backend.create_collection_adapter",
+        "vibeking.storage.vibe_vector_index_backend.create_collection_adapter",
         factory,
     )
     acct = _uid()
@@ -1966,8 +1966,8 @@ async def test_create_account(
     assert "parser-private-key" not in resp.text
 
     ctx = RequestContext(user=UserIdentifier(acct, "alice"), role=Role.ADMIN)
-    assert await admin_service.viking_fs.abstract("viking://resources", ctx=ctx)
-    assert await admin_service.viking_fs.abstract("viking://user", ctx=ctx)
+    assert await admin_service.vibe_fs.abstract("vibe://resources", ctx=ctx)
+    assert await admin_service.vibe_fs.abstract("vibe://user", ctx=ctx)
     stored = await admin_client.get(
         f"/api/v1/admin/accounts/{acct}/configuration", headers=root_headers()
     )
@@ -2014,7 +2014,7 @@ async def test_create_account(
     if not cluster_resources:
         assert "VLM" in cleared.text
     reloaded = manager_over_source(
-        FileConfigSource(admin_service.viking_fs._async_agfs),
+        FileConfigSource(admin_service.vibe_fs._async_agfs),
         base_config=get_vibeking_config(),
     )
     await reloaded.initialize()
@@ -2081,14 +2081,14 @@ async def test_create_user_paths_accept_initial_user_config(
     lightweight_admin_app: FastAPI,
 ):
     acct = _uid()
-    viking_fs = lightweight_admin_app.state.fake_service.viking_fs
+    vibe_fs = lightweight_admin_app.state.fake_service.vibe_fs
 
     resp = await lightweight_admin_client.post(
         "/api/v1/admin/accounts",
         json={
             "account_id": acct,
             "admin_user_id": "alice",
-            "user_config": {"add_targets": {"resource_uri": "viking://~/resources/admin"}},
+            "user_config": {"add_targets": {"resource_uri": "vibe://~/resources/admin"}},
         },
         headers=root_headers(),
     )
@@ -2096,39 +2096,39 @@ async def test_create_user_paths_accept_initial_user_config(
     service = lightweight_admin_app.state.fake_service
     assert service.account_lock_events == [("acquire", acct), ("release", acct)]
     assert service.workspace_leases == [service.account_lease]
-    assert viking_fs.write_leases == [service.account_lease]
+    assert vibe_fs.write_leases == [service.account_lease]
     for path in (
         f"/local/{acct}/_system/users.json",
         f"/local/{acct}/_system/groups.json",
     ):
-        assert viking_fs.agfs.write_contexts[path]["lease_ref"] == "account-provisioning"
+        assert vibe_fs.agfs.write_contexts[path]["lease_ref"] == "account-provisioning"
 
     alice_settings = await read_user_config(
-        viking_fs,
+        vibe_fs,
         RequestContext(user=UserIdentifier(acct, "alice"), role=Role.ADMIN),
     )
-    assert alice_settings.add_targets.resource_uri == "viking://user/alice/resources/admin"
+    assert alice_settings.add_targets.resource_uri == "vibe://user/alice/resources/admin"
 
     resp = await lightweight_admin_client.post(
         f"/api/v1/admin/accounts/{acct}/users",
         json={
             "user_id": "bob",
             "role": "user",
-            "user_config": {"add_targets": {"resource_uri": "viking://~/resources/bob"}},
+            "user_config": {"add_targets": {"resource_uri": "vibe://~/resources/bob"}},
         },
         headers=root_headers(),
     )
     assert resp.status_code == 200, resp.text
 
     bob_settings = await read_user_config(
-        viking_fs,
+        vibe_fs,
         RequestContext(user=UserIdentifier(acct, "bob"), role=Role.USER),
     )
-    assert bob_settings.add_targets.resource_uri == "viking://user/bob/resources/bob"
+    assert bob_settings.add_targets.resource_uri == "vibe://user/bob/resources/bob"
 
     lightweight_admin_app.state.api_key_manager._store._read_only = True
     locks_before = list(service.account_lock_events)
-    files_before = dict(viking_fs.agfs._files)
+    files_before = dict(vibe_fs.agfs._files)
     rejected = await lightweight_admin_client.post(
         f"/api/v1/admin/accounts/{acct}/users",
         json={"user_id": "charlie"},
@@ -2136,7 +2136,7 @@ async def test_create_user_paths_accept_initial_user_config(
     )
     assert rejected.status_code == 403, rejected.text
     assert service.account_lock_events == locks_before
-    assert viking_fs.agfs._files == files_before
+    assert vibe_fs.agfs._files == files_before
 
 
 async def test_user_settings_preserve_policy_inheritance_backup_and_sparse_updates(
@@ -2170,24 +2170,24 @@ async def test_user_settings_preserve_policy_inheritance_backup_and_sparse_updat
     user_headers = {"X-API-Key": created.json()["result"]["user_key"]}
     url = f"/api/v1/admin/accounts/{acct}/users/bob/settings"
     service = lightweight_admin_app.state.fake_service
-    fs = service.viking_fs
+    fs = service.vibe_fs
 
     async def check_access(uri, ctx, *, action):
-        if uri.startswith("viking://resources/"):
+        if uri.startswith("vibe://resources/"):
             raise PermissionDeniedError("Shared resource directory is not writable")
 
     monkeypatch.setattr(fs, "_ensure_access", check_access)
     user_ctx = RequestContext(user=UserIdentifier(acct, "bob"), role=Role.USER)
     lightweight_admin_app.state.config.user_config_defaults = UserConfig(
         add_targets={
-            "resource_uri": "viking://resources/default",
-            "skill_uri": "viking://~/skills",
+            "resource_uri": "vibe://resources/default",
+            "skill_uri": "vibe://~/skills",
         },
         privacy={"mode": "registered", "restore": False, "never_mask": ["public-value"]},
     )
     loaded = await client.get(url, headers=user_headers)
     assert loaded.status_code == 200, loaded.text
-    assert loaded.json()["result"]["add_targets"]["resource_uri"] == "viking://resources/default"
+    assert loaded.json()["result"]["add_targets"]["resource_uri"] == "vibe://resources/default"
     assert loaded.json()["result"]["privacy"] == {
         "mode": "registered",
         "restore": False,
@@ -2240,7 +2240,7 @@ async def test_user_settings_preserve_policy_inheritance_backup_and_sparse_updat
         patched = await client.patch(
             url,
             json={
-                "add_targets": {"resource_uri": "viking://~/peers/first/resources/project-a"},
+                "add_targets": {"resource_uri": "vibe://~/peers/first/resources/project-a"},
                 "memory_policy": {"memory_types": ["experiences"]},
                 "privacy": {
                     "mode": "auto",
@@ -2257,8 +2257,8 @@ async def test_user_settings_preserve_policy_inheritance_backup_and_sparse_updat
         admin_view = await client.get(url, headers=admin_headers)
         assert admin_view.status_code == 200 and admin_view.json()["result"] == settings
         assert settings["add_targets"] == {
-            "resource_uri": "viking://user/bob/peers/first/resources/project-a",
-            "skill_uri": "viking://user/bob/skills",
+            "resource_uri": "vibe://user/bob/peers/first/resources/project-a",
+            "skill_uri": "vibe://user/bob/skills",
         }
         assert settings["ttl"] == {"sessions": 7, "peer_events": 3, "user_events": "disabled"}
         assert settings["memory_policy"]["memory_types"] == ["cases", "experiences", "trajectories"]
@@ -2290,9 +2290,9 @@ async def test_user_settings_preserve_policy_inheritance_backup_and_sparse_updat
         assert persisted.add_targets.resource_uri == settings["add_targets"]["resource_uri"]
         assert persisted.add_targets.skill_uri is None
 
-        first_peer = "viking://user/bob/peers/first/memories/events/2026/01/01"
-        second_peer = "viking://user/bob/peers/second/memories/events/2026/01/01"
-        user_event = "viking://user/bob/memories/events/2026/01/01"
+        first_peer = "vibe://user/bob/peers/first/memories/events/2026/01/01"
+        second_peer = "vibe://user/bob/peers/second/memories/events/2026/01/01"
+        user_event = "vibe://user/bob/memories/events/2026/01/01"
         assert await engine.resolve_expires_at([first_peer, second_peer, user_event], user_ctx) == {
             first_peer: "2026-01-04T00:00:00Z",
             second_peer: "2026-01-04T00:00:00Z",
@@ -2300,7 +2300,7 @@ async def test_user_settings_preserve_policy_inheritance_backup_and_sparse_updat
         }
         queried = await client.get(
             f"/api/v1/admin/accounts/{acct}/configuration",
-            params={"path": "viking://user/bob/peers"},
+            params={"path": "vibe://user/bob/peers"},
             headers=root_headers(),
         )
         assert queried.status_code == 200 and queried.json()["result"]["effective_policy"] == 3
@@ -2329,7 +2329,7 @@ async def test_user_settings_preserve_policy_inheritance_backup_and_sparse_updat
             json.loads(fs.files[user_config_backup_uri(user_ctx)])["privacy"]
             == persisted.privacy.model_dump()
         )
-        assert (await engine.policy(acct, "viking://user/bob/sessions")).days == 30
+        assert (await engine.policy(acct, "vibe://user/bob/sessions")).days == 30
         assert not (await engine.policy(acct, first_peer)).enabled
         assert patched.json()["result"]["memory_policy"] == settings["memory_policy"]
         assert json.loads(fs.files[user_config_backup_uri(user_ctx)])["ttl"]["sessions"] == 7
@@ -2352,8 +2352,8 @@ async def test_user_settings_preserve_policy_inheritance_backup_and_sparse_updat
         assert cleared.status_code == 200, cleared.text
         assert cleared.json()["result"]["ttl"] is None
         assert cleared.json()["result"]["add_targets"] == {
-            "resource_uri": "viking://resources/default",
-            "skill_uri": "viking://user/bob/skills",
+            "resource_uri": "vibe://resources/default",
+            "skill_uri": "vibe://user/bob/skills",
         }
         assert (await read_user_config(fs, user_ctx)).add_targets.model_dump(
             exclude_none=True
@@ -2362,7 +2362,7 @@ async def test_user_settings_preserve_policy_inheritance_backup_and_sparse_updat
         assert (await engine.policy(acct, first_peer)).days == 14
 
         lightweight_admin_app.state.config.user_config_defaults = UserConfig(
-            add_targets={"resource_uri": "viking://resources/default"},
+            add_targets={"resource_uri": "vibe://resources/default"},
             memory_policy={"memory_types": ["events"]},
             privacy={"mode": "registered", "restore": False},
         )
@@ -2386,13 +2386,13 @@ async def test_user_settings_preserve_policy_inheritance_backup_and_sparse_updat
         # Old settings remain readable and do not block unrelated sparse updates.
         stored_uri = user_config_uri(user_ctx)
         stored = json.loads(fs.files[stored_uri])
-        stored["add_targets"] = {"resource_uri": "viking://user/resources/legacy"}
+        stored["add_targets"] = {"resource_uri": "vibe://user/resources/legacy"}
         stored["memory_policy"] = {"memory_types": ["retired_type"]}
         fs.files[stored_uri] = json.dumps(stored)
         loaded = await client.get(url, headers=user_headers)
         assert loaded.status_code == 200, loaded.text
         patched = await client.patch(
-            url, json={"add_targets": {"skill_uri": "viking://~/skills"}}, headers=user_headers
+            url, json={"add_targets": {"skill_uri": "vibe://~/skills"}}, headers=user_headers
         )
         assert patched.status_code == 200, patched.text
         assert (
@@ -2408,7 +2408,7 @@ async def test_user_settings_preserve_policy_inheritance_backup_and_sparse_updat
         rejected = await client.patch(
             url,
             json={
-                "add_targets": {"resource_uri": "viking://user/bob/resources"},
+                "add_targets": {"resource_uri": "vibe://user/bob/resources"},
                 "memory_policy": {"memory_types": ["profile"]},
             },
             headers=user_headers,
@@ -2433,7 +2433,7 @@ async def test_create_user_paths_ignore_deprecated_agent_evolution_config(
     lightweight_admin_app: FastAPI,
 ):
     acct = _uid()
-    viking_fs = lightweight_admin_app.state.fake_service.viking_fs
+    vibe_fs = lightweight_admin_app.state.fake_service.vibe_fs
 
     resp = await lightweight_admin_client.post(
         "/api/v1/admin/accounts",
@@ -2447,7 +2447,7 @@ async def test_create_user_paths_ignore_deprecated_agent_evolution_config(
     assert resp.status_code == 200, resp.text
 
     alice_config = await read_user_config(
-        viking_fs,
+        vibe_fs,
         RequestContext(user=UserIdentifier(acct, "alice"), role=Role.ADMIN),
     )
     assert alice_config.agent_evolution.enabled is None
@@ -2464,7 +2464,7 @@ async def test_create_user_paths_ignore_deprecated_agent_evolution_config(
     assert resp.status_code == 200, resp.text
 
     bob_config = await read_user_config(
-        viking_fs,
+        vibe_fs,
         RequestContext(user=UserIdentifier(acct, "bob"), role=Role.USER),
     )
     assert bob_config.agent_evolution.enabled is None
@@ -2549,7 +2549,7 @@ async def test_identity_settings_refreshes_a_stale_registry_on_demand(
     """Detail settings reads must not depend on a preceding list request."""
     writer = build_api_key_manager(
         root_key=ROOT_KEY,
-        viking_fs=admin_service.viking_fs,
+        vibe_fs=admin_service.vibe_fs,
     )
     await writer.load()
     try:
@@ -2583,7 +2583,7 @@ async def test_delete_account(
     from vibeking.storage.expr import Eq
     from vibeking.storage.queuefs.queue_manager import QueueManager
     from vibeking.storage.vectordb_adapters.local_adapter import LocalCollectionAdapter
-    from vibeking.storage.viking_vector_index_backend import _SingleAccountBackend
+    from vibeking.storage.vibe_vector_index_backend import _SingleAccountBackend
 
     acct = _uid()
     resp = await admin_client.post(
@@ -2633,7 +2633,7 @@ async def test_delete_account(
     adapter.count = lambda filter: sum(
         row[filter.field] == filter.value for row in indexed_rows.values()
     )
-    vectors = admin_service.viking_fs.vector_store
+    vectors = admin_service.vibe_fs.vector_store
     vectors._resolved_backends[acct] = _SingleAccountBackend(
         vectors._config, bound_account_id=acct, shared_adapter=adapter
     )
@@ -2655,7 +2655,7 @@ async def test_delete_account(
     await asyncio.wait_for(started.wait(), 10)
     duplicate = await admin_client.delete(f"/api/v1/admin/accounts/{acct}", headers=root_headers())
     assert duplicate.json()["result"]["task_id"] == task_id
-    denied = await admin_client.get("/api/v1/fs/ls?uri=viking://", headers={"X-API-Key": key})
+    denied = await admin_client.get("/api/v1/fs/ls?uri=vibe://", headers={"X-API-Key": key})
     assert denied.status_code == 401
     conflict = await admin_client.post(
         "/api/v1/admin/accounts",
@@ -2776,10 +2776,10 @@ async def test_delete_account_retries_cleanup_and_retires_ttl_callbacks(
     monkeypatch.setattr(wiring, "_adapter", engine)
     prefix = engine.prefix(acct)
     other = engine.prefix("other") + "sessions"
-    await cache_runtime.redis.zadd(prefix + "sessions", {"viking://user/alice/sessions/s": 1})
+    await cache_runtime.redis.zadd(prefix + "sessions", {"vibe://user/alice/sessions/s": 1})
     await cache_runtime.redis.hset(prefix + "backfill:initial", "roots", "[]")
     await cache_runtime.redis.set(prefix + "backfill:initial:done", "1")
-    await cache_runtime.redis.zadd(other, {"viking://user/alice/sessions/kept": 1})
+    await cache_runtime.redis.zadd(other, {"vibe://user/alice/sessions/kept": 1})
     unlink = cache_runtime.unlink
     monkeypatch.setattr(
         cache_runtime, "unlink", AsyncMock(side_effect=OSError("Redis unavailable"))
@@ -2793,7 +2793,7 @@ async def test_delete_account_retries_cleanup_and_retires_ttl_callbacks(
         assert failed["status"] == "failed" and "Redis unavailable" in failed["error"]
         assert await cache_runtime.redis.zcard(prefix + "sessions") == 1
         denied = await admin_client.get(
-            "/api/v1/fs/ls?uri=viking://", headers={"X-API-Key": user_key}
+            "/api/v1/fs/ls?uri=vibe://", headers={"X-API-Key": user_key}
         )
         assert denied.status_code == 401
         assert await admin_app.state.api_key_manager.get_deletion(acct) is not None
@@ -2881,14 +2881,14 @@ async def test_register_user(admin_client: httpx.AsyncClient, caller):
         "user_id": "bob",
         "role": "user",
     }
-    root_listing = await admin_client.get("/api/v1/fs/ls?uri=viking://", headers=user_headers)
+    root_listing = await admin_client.get("/api/v1/fs/ls?uri=vibe://", headers=user_headers)
     assert root_listing.status_code == 200, root_listing.text
 
     for user_id, registration in (("alice", created), ("bob", resp)):
         listing = await admin_client.get(
             "/api/v1/fs/tree",
             params={
-                "uri": f"viking://user/{user_id}/memories",
+                "uri": f"vibe://user/{user_id}/memories",
                 "output": "original",
                 "show_all_hidden": True,
                 "level_limit": 2,
@@ -3567,9 +3567,9 @@ async def test_sqlite_identity_cleanup_with_tasks_exceeding_variable_limit(
         foreign_account = _uid()
         record = new_record(
             {
-                "from": ["viking://resources/source"],
-                "to": "viking://resources/output",
-                "skill": "viking://system/compile/example-skills/llm-wiki",
+                "from": ["vibe://resources/source"],
+                "to": "vibe://resources/output",
+                "skill": "vibe://system/compile/example-skills/llm-wiki",
                 "auto_update": True,
                 "update_schedule": {"frequency": "daily", "hour": 8, "minute": 0},
             }
@@ -3578,11 +3578,11 @@ async def test_sqlite_identity_cleanup_with_tasks_exceeding_variable_limit(
             await compile_store.create_config(account, user, "wiki", record)
         await other_compile_store.create_config(acct, "bob", "wiki", record)
         ctx = RequestContext(user=UserIdentifier(acct, "bob"), role=Role.USER)
-        uri = "viking://user/bob/memories/private.md"
-        await admin_service.viking_fs.write_file(uri, "private", ctx=ctx)
+        uri = "vibe://user/bob/memories/private.md"
+        await admin_service.vibe_fs.write_file(uri, "private", ctx=ctx)
         await _agfs_write(admin_service, "/local/other/resources/keep.md", "keep")
 
-        vectors = admin_service.viking_fs.vector_store
+        vectors = admin_service.vibe_fs.vector_store
         method = "delete_account_data" if scope == "account" else "delete_user_data"
         delete_vectors = AsyncMock(wraps=getattr(vectors, method))
         monkeypatch.setattr(vectors, method, delete_vectors)
@@ -3595,7 +3595,7 @@ async def test_sqlite_identity_cleanup_with_tasks_exceeding_variable_limit(
         assert task["status"] == "completed", task
         assert task["result"] == {"deleted": True}
         assert delete_vectors.await_count == 1
-        assert not await admin_service.viking_fs.exists(uri, ctx=ctx)
+        assert not await admin_service.vibe_fs.exists(uri, ctx=ctx)
         assert await _agfs_exists(admin_service, "/local/other/resources/keep.md")
         manager = admin_app.state.api_key_manager
         assert not await manager.has_user(acct, "bob")
@@ -3637,17 +3637,17 @@ async def test_remove_user(
     )
     bob_key = resp.json()["result"]["user_key"]
     bob_ctx = RequestContext(user=UserIdentifier(acct, "bob"), role=Role.USER)
-    private_uri = "viking://user/bob/memories/private.md"
-    await admin_service.viking_fs.write_file(private_uri, "private", ctx=bob_ctx)
+    private_uri = "vibe://user/bob/memories/private.md"
+    await admin_service.vibe_fs.write_file(private_uri, "private", ctx=bob_ctx)
     admin_app.state.api_key_manager.bind_data_policy_service(
         admin_service.privacy_configs.data_policies
     )
     await admin_app.state.api_key_manager.set_frozen_file(acct, "bob", "memories/private.md", True)
-    alice_upload_uri = "viking://upload/1800000000000-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    bob_upload_uri = "viking://upload/1800000000000-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    alice_upload_uri = "vibe://upload/1800000000000-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    bob_upload_uri = "vibe://upload/1800000000000-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     upload_ctx = RequestContext(user=UserIdentifier(acct, "alice"), role=Role.ROOT)
     for upload_uri, user_id in ((alice_upload_uri, "alice"), (bob_upload_uri, "bob")):
-        await admin_service.viking_fs.write_file(
+        await admin_service.vibe_fs.write_file(
             f"{upload_uri}/meta",
             json.dumps({"account": acct, "user": user_id}),
             ctx=upload_ctx,
@@ -3662,9 +3662,9 @@ async def test_remove_user(
 
     compile_store = admin_service.compile.lifecycle.store
     compile_inputs = {
-        "from": ["viking://resources/source"],
-        "to": "viking://resources/output",
-        "skill": "viking://system/compile/example-skills/llm-wiki",
+        "from": ["vibe://resources/source"],
+        "to": "vibe://resources/output",
+        "skill": "vibe://system/compile/example-skills/llm-wiki",
     }
     bob_run = "cmp_" + "1" * 32
     await compile_store.create(acct, "bob", new_record(compile_inputs), compile_name="wiki")
@@ -3678,16 +3678,16 @@ async def test_remove_user(
 
     # The fence invalidates Bob before background cleanup finishes.
     resp = await admin_client.get(
-        "/api/v1/fs/ls?uri=viking://",
+        "/api/v1/fs/ls?uri=vibe://",
         headers={"X-API-Key": bob_key},
     )
     assert resp.status_code == 401
 
     deletion_task = await _wait_for_task(admin_client, task_id)
     assert deletion_task["status"] == "completed"
-    assert not await admin_service.viking_fs.exists(private_uri, ctx=bob_ctx)
-    assert not await admin_service.viking_fs.exists(bob_upload_uri, ctx=upload_ctx)
-    assert await admin_service.viking_fs.exists(alice_upload_uri, ctx=upload_ctx)
+    assert not await admin_service.vibe_fs.exists(private_uri, ctx=bob_ctx)
+    assert not await admin_service.vibe_fs.exists(bob_upload_uri, ctx=upload_ctx)
+    assert await admin_service.vibe_fs.exists(alice_upload_uri, ctx=upload_ctx)
     assert not await admin_app.state.api_key_manager.has_user(acct, "bob")
     assert (
         await get_task_tracker().get(
@@ -3856,14 +3856,14 @@ async def test_regenerate_key(admin_client: httpx.AsyncClient):
 
     # Old key invalid
     resp = await admin_client.get(
-        "/api/v1/fs/ls?uri=viking://",
+        "/api/v1/fs/ls?uri=vibe://",
         headers={"X-API-Key": old_key},
     )
     assert resp.status_code == 401
 
     # New key valid
     resp = await admin_client.get(
-        "/api/v1/fs/ls?uri=viking://",
+        "/api/v1/fs/ls?uri=vibe://",
         headers={"X-API-Key": new_key},
     )
     assert resp.status_code == 200
@@ -3907,7 +3907,7 @@ async def test_seeded_admin_key_endpoints(admin_client: httpx.AsyncClient):
     assert new_key != old_key
 
     resp = await admin_client.get(
-        "/api/v1/fs/ls?uri=viking://",
+        "/api/v1/fs/ls?uri=vibe://",
         headers={"X-API-Key": old_key},
     )
     assert resp.status_code == 401
@@ -3994,8 +3994,8 @@ async def test_session_storage_uses_canonical_uri(
     )
 
     assert (
-        await admin_service.viking_fs.read_file(
-            "viking://user/admin_user/sessions/old-session/messages.jsonl",
+        await admin_service.vibe_fs.read_file(
+            "vibe://user/admin_user/sessions/old-session/messages.jsonl",
             ctx=ctx,
         )
         == '{"role":"user"}\n'
@@ -4739,7 +4739,7 @@ async def test_user_point_read_sees_peer_process_writes_without_a_list(
     """
     writer = build_api_key_manager(
         root_key=ROOT_KEY,
-        viking_fs=admin_service.viking_fs,
+        vibe_fs=admin_service.vibe_fs,
     )
     await writer.load()
     try:
@@ -4792,7 +4792,7 @@ async def test_acl_principals_are_account_scoped(acl_account_client, monkeypatch
     from vibeking.server.auth.plugins import ApiKeyAuthPlugin
     from vibeking.server.routers import acl as acl_router
     from vibeking.service.fs_service import FSService
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
     from tests.storage.test_vector_transfer import _RealAclMemoryTransferBackend, _record
 
     app, client = acl_account_client
@@ -4801,15 +4801,15 @@ async def test_acl_principals_are_account_scoped(acl_account_client, monkeypatch
     await manager.create_account("other", "bob")
     await manager.create_group("other", "outsiders")
     await manager.register_user("acct", "carol")
-    uri = "viking://resources/photo.txt"
+    uri = "vibe://resources/photo.txt"
     backend = _RealAclMemoryTransferBackend([_record("photo", uri)])
     monkeypatch.setattr(backend, "get_strict", backend.get)
     agfs = _FakeAGFS()
     agfs.write("/local/acct/resources/photo.txt", b"photo")
-    fs = VikingFS(agfs=agfs, vector_store=backend, acl_manager=backend.acl_manager)
+    fs = VibeFS(agfs=agfs, vector_store=backend, acl_manager=backend.acl_manager)
     service = app.state.fake_service
-    service.viking_fs = fs
-    service.fs = FSService(viking_fs=fs)
+    service.vibe_fs = fs
+    service.fs = FSService(vibe_fs=fs)
     monkeypatch.setattr(
         "vibeking.server.auth.plugins.api_key.build_api_key_manager", lambda **kwargs: manager
     )
@@ -4859,7 +4859,7 @@ async def test_acl_principals_are_account_scoped(acl_account_client, monkeypatch
     before = deepcopy(backend.records)
     with pytest.raises(VibeKingError, match="cross-account"):
         await fs.prepare_acl_update(
-            "viking://resources/new.txt",
+            "vibe://resources/new.txt",
             {"entries": [{"principal": "user:bob", "level": "read"}]},
             owner,
         )

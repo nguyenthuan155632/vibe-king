@@ -15,9 +15,9 @@ async def test_stat_not_found(server_url):
     await client.initialize()
     try:
         with pytest.raises(NotFoundError) as missing:
-            await client.stat("viking://resources/missing.md")
+            await client.stat("vibe://resources/missing.md")
         with pytest.raises(InvalidURIError) as invalid:
-            await client.stat("viking://nonexistent/path")
+            await client.stat("vibe://nonexistent/path")
     finally:
         await client.close()
 
@@ -30,15 +30,15 @@ def test_observer_access(server_url):
     client.initialize()
     try:
         queue = client.queue_status(format="json")
-        vikingdb = client.vikingdb_status(format="json")
+        vectordb = client.vectordb_status(format="json")
         system = client.get_status(format="json")
     finally:
         client.close()
 
     assert queue["name"] == "queue" and "pending" in queue["status"]["summary"]
-    assert vikingdb["name"] == "vikingdb" and vikingdb["status"]["backend"] == "local"
+    assert vectordb["name"] == "vectordb" and vectordb["status"]["backend"] == "local"
     assert system["components"]["queue"]["name"] == queue["name"]
-    assert system["components"]["vikingdb"]["name"] == vikingdb["name"]
+    assert system["components"]["vectordb"]["name"] == vectordb["name"]
     assert system["is_healthy"] == all(
         component["is_healthy"] for component in system["components"].values()
     )

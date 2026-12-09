@@ -7,7 +7,7 @@ import threading
 import pytest
 
 from vibeking.pyagfs import AsyncAGFSClient
-from vibeking.storage.viking_vector_index_backend import _AsyncVectorAdapter
+from vibeking.storage.vibe_vector_index_backend import _AsyncVectorAdapter
 
 
 @pytest.mark.asyncio

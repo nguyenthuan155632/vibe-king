@@ -43,17 +43,17 @@ class OperationStats:
 
 
 @dataclass
-class VikingFSStats:
+class VibeFSStats:
     """
-    Statistics for VikingFS operations.
+    Statistics for VibeFS operations.
 
     Attributes:
-        total_operations: Total number of VikingFS operations
-        success_count: Number of successful VikingFS operations
-        error_count: Number of failed VikingFS operations
+        total_operations: Total number of VibeFS operations
+        success_count: Number of successful VibeFS operations
+        error_count: Number of failed VibeFS operations
         success_rate_percent: Success rate percentage
         total_agfs_calls: Total number of AGFS calls across all operations
-        avg_agfs_calls_per_operation: Average AGFS calls per VikingFS operation
+        avg_agfs_calls_per_operation: Average AGFS calls per VibeFS operation
         agfs_total_latency_ms: Total AGFS latency across all calls
         agfs_avg_latency_ms: Average AGFS latency per call
         agfs_success_count: Number of successful AGFS calls
@@ -83,29 +83,29 @@ class RecordAnalysisStats:
         file_path: Path to the record file
         total_records: Total number of records
         fs_count: Number of FS operations
-        vikingdb_count: Number of VikingDB operations
+        vectordb_count: Number of VectorDB operations
         total_latency_ms: Total latency across all operations
         fs_operations: Statistics per FS operation type
-        vikingdb_operations: Statistics per VikingDB operation type
-        viking_fs_stats: Detailed VikingFS statistics
+        vectordb_operations: Statistics per VectorDB operation type
+        vibe_fs_stats: Detailed VibeFS statistics
         time_range: Time range of the records
     """
 
     file_path: str
     total_records: int = 0
     fs_count: int = 0
-    vikingdb_count: int = 0
+    vectordb_count: int = 0
     total_latency_ms: float = 0.0
     fs_operations: Dict[str, OperationStats] = None
-    vikingdb_operations: Dict[str, OperationStats] = None
-    viking_fs_stats: Optional[VikingFSStats] = None
+    vectordb_operations: Dict[str, OperationStats] = None
+    vibe_fs_stats: Optional[VibeFSStats] = None
     time_range: Dict[str, Optional[str]] = None
 
     def __post_init__(self):
         if self.fs_operations is None:
             self.fs_operations = {}
-        if self.vikingdb_operations is None:
-            self.vikingdb_operations = {}
+        if self.vectordb_operations is None:
+            self.vectordb_operations = {}
         if self.time_range is None:
             self.time_range = {"start": None, "end": None}
 
@@ -115,7 +115,7 @@ class RecordAnalysisStats:
             "file_path": self.file_path,
             "total_records": self.total_records,
             "fs_count": self.fs_count,
-            "vikingdb_count": self.vikingdb_count,
+            "vectordb_count": self.vectordb_count,
             "total_latency_ms": self.total_latency_ms,
             "time_range": self.time_range,
             "fs_operations": {
@@ -131,7 +131,7 @@ class RecordAnalysisStats:
                 }
                 for op, stats in self.fs_operations.items()
             },
-            "vikingdb_operations": {
+            "vectordb_operations": {
                 op: {
                     "count": stats.count,
                     "total_latency_ms": stats.total_latency_ms,
@@ -142,23 +142,23 @@ class RecordAnalysisStats:
                     "error_count": stats.error_count,
                     "success_rate_percent": stats.success_rate_percent,
                 }
-                for op, stats in self.vikingdb_operations.items()
+                for op, stats in self.vectordb_operations.items()
             },
         }
 
-        if self.viking_fs_stats:
-            result["viking_fs_stats"] = {
-                "total_operations": self.viking_fs_stats.total_operations,
-                "success_count": self.viking_fs_stats.success_count,
-                "error_count": self.viking_fs_stats.error_count,
-                "success_rate_percent": self.viking_fs_stats.success_rate_percent,
-                "total_agfs_calls": self.viking_fs_stats.total_agfs_calls,
-                "avg_agfs_calls_per_operation": self.viking_fs_stats.avg_agfs_calls_per_operation,
-                "agfs_total_latency_ms": self.viking_fs_stats.agfs_total_latency_ms,
-                "agfs_avg_latency_ms": self.viking_fs_stats.agfs_avg_latency_ms,
-                "agfs_success_count": self.viking_fs_stats.agfs_success_count,
-                "agfs_error_count": self.viking_fs_stats.agfs_error_count,
-                "agfs_success_rate_percent": self.viking_fs_stats.agfs_success_rate_percent,
+        if self.vibe_fs_stats:
+            result["vibe_fs_stats"] = {
+                "total_operations": self.vibe_fs_stats.total_operations,
+                "success_count": self.vibe_fs_stats.success_count,
+                "error_count": self.vibe_fs_stats.error_count,
+                "success_rate_percent": self.vibe_fs_stats.success_rate_percent,
+                "total_agfs_calls": self.vibe_fs_stats.total_agfs_calls,
+                "avg_agfs_calls_per_operation": self.vibe_fs_stats.avg_agfs_calls_per_operation,
+                "agfs_total_latency_ms": self.vibe_fs_stats.agfs_total_latency_ms,
+                "agfs_avg_latency_ms": self.vibe_fs_stats.agfs_avg_latency_ms,
+                "agfs_success_count": self.vibe_fs_stats.agfs_success_count,
+                "agfs_error_count": self.vibe_fs_stats.agfs_error_count,
+                "agfs_success_rate_percent": self.vibe_fs_stats.agfs_success_rate_percent,
             }
 
         return result
@@ -239,7 +239,7 @@ def analyze_records(
 
     Args:
         record_file: Path to the record file
-        io_type: Optional filter by IO type (fs or vikingdb)
+        io_type: Optional filter by IO type (fs or vectordb)
         operation: Optional filter by operation name
 
     Returns:
@@ -248,7 +248,7 @@ def analyze_records(
     records = load_records(record_file)
     stats = RecordAnalysisStats(file_path=record_file)
 
-    viking_fs_stats = VikingFSStats()
+    vibe_fs_stats = VibeFSStats()
 
     for record in records:
         if io_type and record.io_type != io_type:
@@ -268,50 +268,50 @@ def analyze_records(
             _update_operation_stats(stats.fs_operations, record.operation, record)
 
             if hasattr(record, "agfs_calls") and record.agfs_calls:
-                viking_fs_stats.total_operations += 1
+                vibe_fs_stats.total_operations += 1
                 if record.success:
-                    viking_fs_stats.success_count += 1
+                    vibe_fs_stats.success_count += 1
                 else:
-                    viking_fs_stats.error_count += 1
+                    vibe_fs_stats.error_count += 1
 
-                viking_fs_stats.total_agfs_calls += len(record.agfs_calls)
+                vibe_fs_stats.total_agfs_calls += len(record.agfs_calls)
 
                 for call in record.agfs_calls:
                     if isinstance(call, dict):
-                        viking_fs_stats.agfs_total_latency_ms += call.get("latency_ms", 0.0)
+                        vibe_fs_stats.agfs_total_latency_ms += call.get("latency_ms", 0.0)
                         if call.get("success", True):
-                            viking_fs_stats.agfs_success_count += 1
+                            vibe_fs_stats.agfs_success_count += 1
                         else:
-                            viking_fs_stats.agfs_error_count += 1
+                            vibe_fs_stats.agfs_error_count += 1
                     else:
-                        viking_fs_stats.agfs_total_latency_ms += call.latency_ms
+                        vibe_fs_stats.agfs_total_latency_ms += call.latency_ms
                         if call.success:
-                            viking_fs_stats.agfs_success_count += 1
+                            vibe_fs_stats.agfs_success_count += 1
                         else:
-                            viking_fs_stats.agfs_error_count += 1
+                            vibe_fs_stats.agfs_error_count += 1
         else:
-            stats.vikingdb_count += 1
-            _update_operation_stats(stats.vikingdb_operations, record.operation, record)
+            stats.vectordb_count += 1
+            _update_operation_stats(stats.vectordb_operations, record.operation, record)
 
     _finalize_operation_stats(stats.fs_operations)
-    _finalize_operation_stats(stats.vikingdb_operations)
+    _finalize_operation_stats(stats.vectordb_operations)
 
-    if viking_fs_stats.total_operations > 0:
-        viking_fs_stats.success_rate_percent = (
-            viking_fs_stats.success_count / viking_fs_stats.total_operations * 100
+    if vibe_fs_stats.total_operations > 0:
+        vibe_fs_stats.success_rate_percent = (
+            vibe_fs_stats.success_count / vibe_fs_stats.total_operations * 100
         )
-        viking_fs_stats.avg_agfs_calls_per_operation = (
-            viking_fs_stats.total_agfs_calls / viking_fs_stats.total_operations
+        vibe_fs_stats.avg_agfs_calls_per_operation = (
+            vibe_fs_stats.total_agfs_calls / vibe_fs_stats.total_operations
         )
 
-        agfs_total = viking_fs_stats.agfs_success_count + viking_fs_stats.agfs_error_count
+        agfs_total = vibe_fs_stats.agfs_success_count + vibe_fs_stats.agfs_error_count
         if agfs_total > 0:
-            viking_fs_stats.agfs_avg_latency_ms = viking_fs_stats.agfs_total_latency_ms / agfs_total
-            viking_fs_stats.agfs_success_rate_percent = (
-                viking_fs_stats.agfs_success_count / agfs_total * 100
+            vibe_fs_stats.agfs_avg_latency_ms = vibe_fs_stats.agfs_total_latency_ms / agfs_total
+            vibe_fs_stats.agfs_success_rate_percent = (
+                vibe_fs_stats.agfs_success_count / agfs_total * 100
             )
 
-        stats.viking_fs_stats = viking_fs_stats
+        stats.vibe_fs_stats = vibe_fs_stats
 
     return stats
 
@@ -330,22 +330,22 @@ def print_analysis_stats(stats: RecordAnalysisStats) -> None:
     print(f"\nFile: {stats.file_path}")
     print(f"Total Records: {stats.total_records}")
     print(f"FS Operations: {stats.fs_count}")
-    print(f"VikingDB Operations: {stats.vikingdb_count}")
+    print(f"VectorDB Operations: {stats.vectordb_count}")
     print(f"Total Latency: {stats.total_latency_ms:.2f}ms")
 
     if stats.time_range["start"] and stats.time_range["end"]:
         print(f"Time Range: {stats.time_range['start']} to {stats.time_range['end']}")
 
-    if stats.viking_fs_stats:
-        vfs = stats.viking_fs_stats
+    if stats.vibe_fs_stats:
+        vfs = stats.vibe_fs_stats
         print("\n" + "=" * 80)
-        print("VikingFS Detailed Statistics")
+        print("VibeFS Detailed Statistics")
         print("=" * 80)
 
         print("\n" + "-" * 50)
         print(f"{'Metric':<30} {'Value':>18}")
         print("-" * 50)
-        print(f"{'Total VikingFS Operations':<30} {vfs.total_operations:>18}")
+        print(f"{'Total VibeFS Operations':<30} {vfs.total_operations:>18}")
         print(f"{'Success':<30} {vfs.success_count:>18}")
         print(f"{'Errors':<30} {vfs.error_count:>18}")
         print(f"{'Success Rate':<30} {f'{vfs.success_rate_percent:.1f}%':>18}")
@@ -397,12 +397,12 @@ def print_analysis_stats(stats: RecordAnalysisStats) -> None:
             )
         print("-" * table_width)
 
-    if stats.vikingdb_operations:
+    if stats.vectordb_operations:
         print("\n" + "=" * 80)
-        print("VikingDB Operation Statistics")
+        print("VectorDB Operation Statistics")
         print("=" * 80)
 
-        all_ops = list(stats.vikingdb_operations.keys())
+        all_ops = list(stats.vectordb_operations.keys())
         op_width = max(len(op) for op in all_ops) if all_ops else 15
         op_width = max(op_width, 15)
         table_width = op_width + 6 + 12 + 12 + 12 + 12 + 10 + 10 + 10 + 9
@@ -420,7 +420,7 @@ def print_analysis_stats(stats: RecordAnalysisStats) -> None:
             f"{'Rate':>10}"
         )
         print("-" * table_width)
-        for op, op_stats in sorted(stats.vikingdb_operations.items()):
+        for op, op_stats in sorted(stats.vectordb_operations.items()):
             print(
                 f"{op:<{op_width}} "
                 f"{op_stats.count:>6} "

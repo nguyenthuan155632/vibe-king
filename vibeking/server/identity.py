@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, List, Optional
 if TYPE_CHECKING:
     from vibeking.storage.acl import AclAction
     from vibeking.storage.expr import FilterExpr
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
 
 from vibeking.core.global_policy import (
     GlobalAccessPolicy,
@@ -196,8 +196,8 @@ class DataAccessScope:
         from vibeking.storage.expr import And, Or, PathScope, RawDSL
 
         public_filters = [
-            PathScope("uri", "viking://resources", depth=-1),
-            PathScope("uri", "viking://agent", depth=-1),
+            PathScope("uri", "vibe://resources", depth=-1),
+            PathScope("uri", "vibe://agent", depth=-1),
         ]
         if self.plan.status != "allowed" or not self.plan.includes:
             # No owner content is in scope (e.g. a public target survived while
@@ -284,7 +284,7 @@ def data_owner_id(ctx: RequestContext) -> str:
 
 
 def data_user_root(ctx: RequestContext) -> str:
-    return f"viking://user/{data_owner_id(ctx)}"
+    return f"vibe://user/{data_owner_id(ctx)}"
 
 
 def is_delegated(ctx: RequestContext) -> bool:
@@ -293,7 +293,7 @@ def is_delegated(ctx: RequestContext) -> bool:
 
 @dataclass
 class RequestContext:
-    """Request-level context, flows through Router -> Service -> VikingFS."""
+    """Request-level context, flows through Router -> Service -> VibeFS."""
 
     user: UserIdentifier
     role: Role
@@ -337,7 +337,7 @@ class RequestContext:
 class ToolContext:
     """Tool-level context, containing request context and additional tool-specific information."""
 
-    viking_fs: VikingFS
+    vibe_fs: VibeFS
     request_ctx: RequestContext
     default_search_uris: List[str] = field(default_factory=list)
     transaction_handle: Optional[Any] = None

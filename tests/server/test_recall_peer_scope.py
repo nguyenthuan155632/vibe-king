@@ -34,7 +34,7 @@ async def test_default_scope_searches_other_peers_with_an_open_context(
 ):
     calls = []
     read_calls = []
-    root = "viking://user/default"
+    root = "vibe://user/default"
     content = {
         f"{root}/memories/events/global.md": "Owner-wide release details.",
         f"{root}/peers/current/memories/events/current.md": "Current peer release details.",
@@ -42,7 +42,7 @@ async def test_default_scope_searches_other_peers_with_an_open_context(
     }
     seed_ctx = RequestContext(user=service.user, role=Role.ROOT)
     for uri, text in content.items():
-        await service.viking_fs.write_file(uri, text, ctx=seed_ctx)
+        await service.vibe_fs.write_file(uri, text, ctx=seed_ctx)
     read_visible = service.fs.read_visible
 
     async def fake_find(**kwargs):

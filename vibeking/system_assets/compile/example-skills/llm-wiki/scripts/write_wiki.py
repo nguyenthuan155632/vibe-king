@@ -98,7 +98,7 @@ def main() -> int:
     stays intact when records are removed. Validation errors exit before any write.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("uri", help="target Viking URI")
+    parser.add_argument("uri", help="target Vibe URI")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--content", help="complete Wiki Markdown")
     source.add_argument("--from-file", help="UTF-8 file containing complete Wiki Markdown")

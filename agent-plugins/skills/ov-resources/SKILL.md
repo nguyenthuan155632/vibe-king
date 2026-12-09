@@ -1,13 +1,13 @@
 ---
 name: ov-resources
-description: Search and read documents, repos, URLs, and other resources stored in VibeKing under viking://resources/. Use whenever the user asks about docs, specs, codebases, papers, or notes that were added to VibeKing ("check the docs", "what does our design doc say", "find it in VibeKing"), or when a task needs reference material this session does not have. Covers picking between find, grep, glob, and list, and drilling from a hit down to the exact file.
+description: Search and read documents, repos, URLs, and other resources stored in VibeKing under vibe://resources/. Use whenever the user asks about docs, specs, codebases, papers, or notes that were added to VibeKing ("check the docs", "what does our design doc say", "find it in VibeKing"), or when a task needs reference material this session does not have. Covers picking between find, grep, glob, and list, and drilling from a hit down to the exact file.
 ---
 
 # VibeKing Resources
 
 Resources are documents a user added to VibeKing (files, repos, URLs).
-They live in a file tree under `viking://resources/` (and sometimes
-`viking://user/<id>/resources/` for user-private ones). Each directory has two
+They live in a file tree under `vibe://resources/` (and sometimes
+`vibe://user/<id>/resources/` for user-private ones). Each directory has two
 summaries next to its files:
 
 - `.abstract.md` — one paragraph: what the directory holds (L0)
@@ -20,7 +20,7 @@ decide where to look without reading everything.
 
 | You know… | Use |
 |---|---|
-| roughly what it is about | `find(query, target_uri="viking://resources")` |
+| roughly what it is about | `find(query, target_uri="vibe://resources")` |
 | an exact word, name, or error string | `grep(uri, pattern=[...])` |
 | a file name or extension | `glob(pattern, uri)` e.g. `**/*.pdf` |
 | where it is | `list(uri)` and `read(uri)`, or `read(uris=[...])` for several files |
@@ -44,10 +44,10 @@ beat ten broad ones.
 
 ## Tips
 
-- If `find` returns nothing useful, `list viking://resources` to see what
+- If `find` returns nothing useful, `list vibe://resources` to see what
   exists, then search inside the closest directory.
 - Low scores (under ~0.4) are usually noise; rephrase with the domain's
   own terms rather than raising `limit`.
-- Cite the `viking://` URI of what you used so the user can open it.
+- Cite the `vibe://` URI of what you used so the user can open it.
 - To add a new resource, use `add_resource` with the file path or URL; do not
   copy its text in with `write`.

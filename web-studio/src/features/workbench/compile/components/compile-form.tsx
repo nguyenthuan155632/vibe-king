@@ -98,7 +98,7 @@ export function CompileForm({
   const { t } = useTranslation('compile'),
     navigate = useNavigate()
   const { identityScopeKey, connection } = useAppConnection()
-  const userResourceRoot = `viking://user/${connection.userId || 'default'}/resources/`
+  const userResourceRoot = `vibe://user/${connection.userId || 'default'}/resources/`
   const draftKey = `compile-draft:${identityScopeKey}`,
     submissionKey = `compile-submission:${identityScopeKey}`
   const [handoff] = useState(() => readCompileHandoff(identityScopeKey))
@@ -242,7 +242,7 @@ export function CompileForm({
     skill: !draft.skill ? t('skillRequired') : '',
     sources: !draft.sources.trim()
       ? t('sourcesRequired')
-      : sourceRows.some((v) => v.trim() && !v.trim().startsWith('viking://'))
+      : sourceRows.some((v) => v.trim() && !v.trim().startsWith('vibe://'))
         ? t('invalidUri')
         : '',
     to: targetError(draft.to.trim()) ? t(targetError(draft.to.trim())!) : '',
@@ -299,7 +299,7 @@ export function CompileForm({
       throw new Error(t('required'))
     if (
       [...sources, draft.skill, draft.to.trim()].some(
-        (uri) => !uri.startsWith('viking://'),
+        (uri) => !uri.startsWith('vibe://'),
       )
     )
       throw new Error(t('invalidUri'))

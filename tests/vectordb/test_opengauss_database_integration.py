@@ -76,7 +76,7 @@ def test_standalone_real_index_and_ann_plan(index_type):
             [
                 {
                     "id": f"item-{number}",
-                    "uri": f"viking://resources/{number}",
+                    "uri": f"vibe://resources/{number}",
                     "vector": [float(number == position) for position in range(8)],
                 }
                 for number in range(8)

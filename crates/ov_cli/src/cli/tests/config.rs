@@ -24,7 +24,7 @@ fn server_commands_require_existing_cli_config() {
     let paged_tree = Cli::try_parse_from([
         "ov",
         "tree",
-        "viking://resources",
+        "vibe://resources",
         "--offset",
         "6",
         "--limit",

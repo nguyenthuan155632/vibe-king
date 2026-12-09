@@ -19,7 +19,7 @@ the underlying version has them.
 
 ## `tree(uri, level_limit?)`
 
-Directory tree of a `viking://` scope, deeper than one `list` level. Use it to
+Directory tree of a `vibe://` scope, deeper than one `list` level. Use it to
 orient inside an unfamiliar scope before deciding what to `read`; prefer
 `list` for a single known directory — it is cheaper.
 
@@ -34,8 +34,8 @@ lets the server file extracted memories on its own):
   `edit` over rewriting whole files, and re-`read` the file first if your copy
   of its content might be stale.
 
-Use them for notes you author under `viking://~/` (your own user root) or
-`viking://resources/`. A file, URL, or repo the user hands you goes through
+Use them for notes you author under `vibe://~/` (your own user root) or
+`vibe://resources/`. A file, URL, or repo the user hands you goes through
 `add_resource`, and a skill through `add_skill`: `write` skips parsing and
 installation. When neither tool is registered, fall back to `remember` as
 SKILL.md describes.

@@ -534,7 +534,7 @@ def _generate_plugin_config(
 
     backend = getattr(agfs_config, "backend", "local")
     s3_config = getattr(agfs_config, "s3", None)
-    vikingfs_path = data_path / "viking"
+    vibefs_path = data_path / "vibe"
 
     # Check for multi-write configuration
     backups_config = getattr(agfs_config, "backups", None)
@@ -547,7 +547,7 @@ def _generate_plugin_config(
 
     if backend == "local":
         primary_plugin_config = {
-            "local_dir": str(vikingfs_path),
+            "local_dir": str(vibefs_path),
         }
     elif backend == "s3" and s3_config:
         primary_plugin_config = _serialize_s3_plugin_params(s3_config)
@@ -772,8 +772,8 @@ def _build_git_config_dict(git_config: Any, storage_path: Path) -> Dict[str, Any
         "enabled": bool(getattr(git_config, "enabled", False)),
         "backend": backend,
         "default_branch": getattr(git_config, "default_branch", "main"),
-        "author_name": getattr(git_config, "author_name", "viking-bot"),
-        "author_email": getattr(git_config, "author_email", "bot@viking.local"),
+        "author_name": getattr(git_config, "author_name", "vibe-bot"),
+        "author_email": getattr(git_config, "author_email", "bot@vibe.local"),
     }
     snapshot = getattr(git_config, "snapshot", None)
     if snapshot is not None:
@@ -895,9 +895,9 @@ def mount_agfs_backend(agfs: Any, config: RagfsBindingConfig | Any) -> None:
         raise ValueError("agfs_config.path is required for mounting backend")
 
     data_path = Path(path_str).resolve()
-    vikingfs_path = data_path / "viking"
+    vibefs_path = data_path / "vibe"
 
-    vikingfs_path.mkdir(parents=True, exist_ok=True)
+    vibefs_path.mkdir(parents=True, exist_ok=True)
 
     # 1. Mount standard plugins
     server_encryption_enabled = (

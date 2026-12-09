@@ -24,7 +24,7 @@ from vibeking_cli.exceptions import InvalidArgumentError, NotFoundError
 if TYPE_CHECKING:
     from vibeking.server.config import ServerConfig
     from vibeking.server.identity import RequestContext
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
 
 
 @dataclass(frozen=True)
@@ -49,7 +49,7 @@ def user_config_backup_uri(ctx: RequestContext) -> str:
 
 @asynccontextmanager
 async def _user_config_lock(
-    viking_fs: VikingFS,
+    vibe_fs: VibeFS,
     uri: str,
     ctx: RequestContext,
     lease_ref: object | None = None,
@@ -57,8 +57,8 @@ async def _user_config_lock(
     if lease_ref is not None:
         yield lease_ref
         return
-    uri_to_path = getattr(viking_fs, "_uri_to_path", None)
-    agfs = getattr(viking_fs, "_async_agfs", None)
+    uri_to_path = getattr(vibe_fs, "_uri_to_path", None)
+    agfs = getattr(vibe_fs, "_async_agfs", None)
     acquire = getattr(agfs, "pathlock_acquire_exact", None)
     release = getattr(agfs, "pathlock_release", None)
     if not callable(uri_to_path) or not callable(acquire) or not callable(release):
@@ -76,7 +76,7 @@ async def validate_resource_add_target(
     uri: str,
     *,
     ctx: RequestContext,
-    viking_fs: VikingFS,
+    vibe_fs: VibeFS,
 ) -> str:
     resolved = validate_content_target_uri(
         uri,
@@ -84,7 +84,7 @@ async def validate_resource_add_target(
         kind="resource",
         field_name="resource_uri",
     )
-    await viking_fs._ensure_access(resolved, ctx, action=AclAction.WRITE)
+    await vibe_fs._ensure_access(resolved, ctx, action=AclAction.WRITE)
     return resolved
 
 
@@ -92,7 +92,7 @@ async def validate_skill_add_target(
     uri: str,
     *,
     ctx: RequestContext,
-    viking_fs: VikingFS,
+    vibe_fs: VibeFS,
 ) -> str:
     resolved = validate_content_target_uri(
         uri,
@@ -100,7 +100,7 @@ async def validate_skill_add_target(
         kind="skill",
         field_name="skill_uri",
     )
-    await viking_fs._ensure_access(resolved, ctx, action=AclAction.WRITE)
+    await vibe_fs._ensure_access(resolved, ctx, action=AclAction.WRITE)
     return resolved
 
 
@@ -112,12 +112,12 @@ def resolve_add_targets(
     """Expand home aliases without revalidating stored configuration."""
     resource_uri = (
         resolve_current_user_uri(settings.resource_uri, ctx)
-        if settings.resource_uri and settings.resource_uri.startswith("viking://~/")
+        if settings.resource_uri and settings.resource_uri.startswith("vibe://~/")
         else settings.resource_uri
     )
     skill_uri = (
         resolve_current_user_uri(settings.skill_uri, ctx)
-        if settings.skill_uri and settings.skill_uri.startswith("viking://~/")
+        if settings.skill_uri and settings.skill_uri.startswith("vibe://~/")
         else settings.skill_uri
     )
     return AddTargetsConfig.model_construct(
@@ -127,12 +127,12 @@ def resolve_add_targets(
 
 
 async def read_user_config(
-    viking_fs: VikingFS,
+    vibe_fs: VibeFS,
     ctx: RequestContext,
 ) -> UserConfig:
     uri = user_config_uri(ctx)
     try:
-        raw = await viking_fs.read_file(uri, ctx=ctx)
+        raw = await vibe_fs.read_file(uri, ctx=ctx)
     except (NotFoundError, FileNotFoundError):
         return UserConfig()
     try:
@@ -143,7 +143,7 @@ async def read_user_config(
 
 
 async def patch_user_config(
-    viking_fs: VikingFS,
+    vibe_fs: VibeFS,
     ctx: RequestContext,
     patch: UserSettingsPatch,
 ) -> UserConfig:
@@ -155,8 +155,8 @@ async def patch_user_config(
         resolved = resolve_add_targets(patch.add_targets, ctx=ctx)
         changes["add_targets"] = resolved.model_dump(include=patch.add_targets.model_fields_set)
     uri = user_config_uri(ctx)
-    async with _user_config_lock(viking_fs, uri, ctx) as handle:
-        current = await read_user_config(viking_fs, ctx)
+    async with _user_config_lock(vibe_fs, uri, ctx) as handle:
+        current = await read_user_config(vibe_fs, ctx)
         before = current.model_dump(by_alias=True)
         payload = apply_three_state_patch(
             current.model_dump(by_alias=True, exclude_none=True),
@@ -175,13 +175,13 @@ async def patch_user_config(
         if updated.model_dump(by_alias=True) != before:
             await _prepare_ttl_change(ctx, current, updated)
             before_content = json.dumps(before, ensure_ascii=False, sort_keys=True)
-            await viking_fs.write_file(
+            await vibe_fs.write_file(
                 user_config_backup_uri(ctx),
                 before_content,
                 ctx=ctx,
             )
             try:
-                await viking_fs.write_file(
+                await vibe_fs.write_file(
                     uri,
                     json.dumps(
                         updated.model_dump(by_alias=True, exclude_none=True),
@@ -192,7 +192,7 @@ async def patch_user_config(
                     lease_ref=handle,
                 )
             except Exception:
-                await viking_fs.write_file(
+                await vibe_fs.write_file(
                     uri,
                     before_content,
                     ctx=ctx,
@@ -221,7 +221,7 @@ async def _publish_ttl_change(ctx: RequestContext, config: UserConfig) -> None:
 
 
 async def write_user_config(
-    viking_fs: VikingFS,
+    vibe_fs: VibeFS,
     ctx: RequestContext,
     user_config: UserConfig,
     *,
@@ -232,9 +232,9 @@ async def write_user_config(
     user_config.add_targets.resource_uri = runtime.resource_uri
     user_config.add_targets.skill_uri = runtime.skill_uri
     uri = user_config_uri(ctx)
-    async with _user_config_lock(viking_fs, uri, ctx, lease_ref) as handle:
+    async with _user_config_lock(vibe_fs, uri, ctx, lease_ref) as handle:
         await _prepare_ttl_change(ctx, UserConfig(), user_config)
-        await viking_fs.write_file(
+        await vibe_fs.write_file(
             uri,
             json.dumps(
                 user_config.model_dump(by_alias=True, exclude_none=True),
@@ -247,16 +247,16 @@ async def write_user_config(
         await _publish_ttl_change(ctx, user_config)
 
 
-async def delete_user_config(viking_fs: VikingFS, ctx: RequestContext) -> None:
+async def delete_user_config(vibe_fs: VibeFS, ctx: RequestContext) -> None:
     try:
-        await viking_fs.rm(user_config_uri(ctx), ctx=ctx)
+        await vibe_fs.rm(user_config_uri(ctx), ctx=ctx)
     except (NotFoundError, FileNotFoundError):
         pass
     await _publish_ttl_change(ctx, UserConfig())
 
 
-async def read_user_privacy(viking_fs: VikingFS, ctx: RequestContext) -> PrivacyConfig:
-    return (await read_user_config(viking_fs, ctx)).privacy
+async def read_user_privacy(vibe_fs: VibeFS, ctx: RequestContext) -> PrivacyConfig:
+    return (await read_user_config(vibe_fs, ctx)).privacy
 
 
 def resolve_user_privacy(
@@ -271,48 +271,48 @@ def resolve_user_privacy(
 
 
 async def read_user_memory_policy(
-    viking_fs: VikingFS,
+    vibe_fs: VibeFS,
     ctx: RequestContext,
 ) -> Optional[dict[str, Any]]:
-    return (await read_user_config(viking_fs, ctx)).memory_policy
+    return (await read_user_config(vibe_fs, ctx)).memory_policy
 
 
 async def write_user_memory_policy(
-    viking_fs: VikingFS,
+    vibe_fs: VibeFS,
     ctx: RequestContext,
     memory_policy: Optional[dict[str, Any]],
 ) -> Optional[dict[str, Any]]:
     patch = UserSettingsPatch(memory_policy=memory_policy)
     validate_config_input(patch)
-    updated = await patch_user_config(viking_fs, ctx, patch)
+    updated = await patch_user_config(vibe_fs, ctx, patch)
     return updated.memory_policy
 
 
 async def effective_resource_add_target(
     *,
-    viking_fs: VikingFS,
+    vibe_fs: VibeFS,
     ctx: RequestContext,
     server_config: Optional[ServerConfig],
 ) -> Optional[str]:
     configured = resolve_user_add_targets(
-        await read_user_config(viking_fs, ctx), server_config
+        await read_user_config(vibe_fs, ctx), server_config
     ).resource_uri
     if configured:
-        return await validate_resource_add_target(configured, ctx=ctx, viking_fs=viking_fs)
+        return await validate_resource_add_target(configured, ctx=ctx, vibe_fs=vibe_fs)
     return None
 
 
 async def effective_skill_add_target(
     *,
-    viking_fs: VikingFS,
+    vibe_fs: VibeFS,
     ctx: RequestContext,
     server_config: Optional[ServerConfig],
 ) -> Optional[str]:
     configured = resolve_user_add_targets(
-        await read_user_config(viking_fs, ctx), server_config
+        await read_user_config(vibe_fs, ctx), server_config
     ).skill_uri
     if configured:
-        return await validate_skill_add_target(configured, ctx=ctx, viking_fs=viking_fs)
+        return await validate_skill_add_target(configured, ctx=ctx, vibe_fs=vibe_fs)
     return None
 
 

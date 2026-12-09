@@ -30,7 +30,7 @@ def _make_reindex_run(ctx, counters):
 async def test_reindex_requires_authentication(admin_client: httpx.AsyncClient):
     resp = await admin_client.post(
         "/api/v1/content/reindex",
-        json={"uri": "viking://resources/demo", "mode": "vectors_only"},
+        json={"uri": "vibe://resources/demo", "mode": "vectors_only"},
     )
     assert resp.status_code == 401
     assert resp.json()["error"]["code"] == "UNAUTHENTICATED"
@@ -54,23 +54,23 @@ async def test_reindex_user_can_only_target_own_user_scope(monkeypatch):
     monkeypatch.setattr("vibeking.server.routers.content.get_service", lambda: FakeService())
 
     own_scope = await reindex(
-        body=ReindexRequest(uri="viking://~/resources", mode="vectors_only"),
+        body=ReindexRequest(uri="vibe://~/resources", mode="vectors_only"),
         ctx=ctx,
     )
     assert own_scope.status == "ok"
-    assert seen["uri"] == "viking://user/bob/resources"
+    assert seen["uri"] == "vibe://user/bob/resources"
     assert seen["ctx"].role == Role.USER
     assert seen["ctx"].account_id == "reindex_user_scope"
 
     with pytest.raises(PermissionDeniedError):
         await reindex(
-            body=ReindexRequest(uri="viking://resources/shared", mode="vectors_only"),
+            body=ReindexRequest(uri="vibe://resources/shared", mode="vectors_only"),
             ctx=ctx,
         )
 
     with pytest.raises(PermissionDeniedError):
         await reindex(
-            body=ReindexRequest(uri="viking://user/alice/resources", mode="vectors_only"),
+            body=ReindexRequest(uri="vibe://user/alice/resources", mode="vectors_only"),
             ctx=ctx,
         )
 
@@ -81,17 +81,17 @@ async def test_reindex_user_can_only_target_own_user_scope(monkeypatch):
     )
     peer_scope = await reindex(
         body=ReindexRequest(
-            uri="viking://user/bob/peers/peer-a/resources",
+            uri="vibe://user/bob/peers/peer-a/resources",
             mode="vectors_only",
         ),
         ctx=peer_ctx,
     )
     assert peer_scope.status == "ok"
-    assert seen["uri"] == "viking://user/bob/peers/peer-a/resources"
+    assert seen["uri"] == "vibe://user/bob/peers/peer-a/resources"
 
     with pytest.raises(PermissionDeniedError):
         await reindex(
-            body=ReindexRequest(uri="viking://user/bob/peers/peer-b/resources"),
+            body=ReindexRequest(uri="vibe://user/bob/peers/peer-b/resources"),
             ctx=peer_ctx,
         )
 
@@ -102,26 +102,26 @@ async def test_reindex_user_can_only_target_own_user_scope(monkeypatch):
     )
     admin_peer_ctx = RequestContext(user=ctx.user, role=Role.ADMIN, actor_peer_id="peer-a")
     with pytest.raises(PermissionDeniedError):
-        await reindex(body=ReindexRequest(uri="viking://user/bob"), ctx=admin_peer_ctx)
+        await reindex(body=ReindexRequest(uri="vibe://user/bob"), ctx=admin_peer_ctx)
 
 
 async def test_reindex_rejects_unsupported_uri(client: httpx.AsyncClient):
     resp = await client.post(
         "/api/v1/content/reindex",
-        json={"uri": "viking://unknown/demo", "mode": "vectors_only"},
+        json={"uri": "vibe://unknown/demo", "mode": "vectors_only"},
     )
     assert resp.status_code == 400, resp.text
     error = resp.json()["error"]
     assert error["code"] == "INVALID_URI"
-    assert error["details"]["uri"] == "viking://unknown/demo"
+    assert error["details"]["uri"] == "vibe://unknown/demo"
 
 
 @pytest.mark.parametrize(
     ("uri", "code", "reason"),
     [
-        ("viking://session/test/demo", "INVALID_URI", "Invalid scope 'session'"),
+        ("vibe://session/test/demo", "INVALID_URI", "Invalid scope 'session'"),
         (
-            "viking://user/default/sessions/test/demo",
+            "vibe://user/default/sessions/test/demo",
             "UNSUPPORTED_URI",
             "Unsupported reindex URI:",
         ),
@@ -144,7 +144,7 @@ async def test_reindex_root_key_cannot_be_elevated_by_account_header(
 ):
     resp = await admin_client.post(
         "/api/v1/content/reindex",
-        json={"uri": "viking://resources/demo", "mode": "vectors_only"},
+        json={"uri": "vibe://resources/demo", "mode": "vectors_only"},
         headers={"X-API-Key": ROOT_KEY, "X-VibeKing-Account": "default"},
     )
     assert resp.status_code == 403, resp.text
@@ -167,12 +167,12 @@ async def test_reindex_resource_vectors_only_wait_true(tmp_path, monkeypatch):
     from vibeking.storage.queuefs.named_queue import DequeueHandlerBase
     from vibeking.storage.queuefs.queue_manager import QueueManager
     from vibeking.storage.queuefs.reindex_processor import ReindexProcessor
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
 
     agfs = ragfs_python.RAGFSBindingClient()
     agfs.mount("localfs", "/local", {"local_dir": str(tmp_path)})
     agfs.mount("queuefs", "/queue", {"backend": "memory"})
-    fs = VikingFS(agfs=agfs)
+    fs = VibeFS(agfs=agfs)
     tracker = TaskTracker(PersistentTaskStore(agfs))
     monkeypatch.setattr("vibeking.service.task_tracker._instance", tracker)
     manager = QueueManager(agfs)
@@ -188,10 +188,10 @@ async def test_reindex_resource_vectors_only_wait_true(tmp_path, monkeypatch):
     embedding = manager.get_queue("Embedding", EmbeddingHandler(), allow_create=True)
     ctx = RequestContext(user=UserIdentifier("test", "alice"), role=Role.ROOT)
     owner = {"account_id": ctx.account_id, "user_id": ctx.user.user_id}
-    uri = "viking://resources/demo.md"
+    uri = "vibe://resources/demo.md"
     service = SimpleNamespace(
-        viking_fs=fs,
-        vikingdb_manager=SimpleNamespace(has_queue_manager=True),
+        vibe_fs=fs,
+        vectordb_manager=SimpleNamespace(has_queue_manager=True),
         reindex=ReindexExecutor().execute,
     )
     monkeypatch.setattr("vibeking.server.routers.content.get_service", lambda: service)
@@ -269,7 +269,7 @@ async def test_reindex_rfv_skips_complete_file_without_enqueue_or_second_read(mo
     from vibeking.service.reindex_executor import ReindexExecutor, _ReindexCounters
     from vibeking.utils.content_hash import content_md5
 
-    uri = "viking://resources/demo.md"
+    uri = "vibe://resources/demo.md"
     body = b"same body"
 
     class FakeFS:
@@ -294,8 +294,8 @@ async def test_reindex_rfv_skips_complete_file_without_enqueue_or_second_read(mo
 
     resource_processor = SimpleNamespace(_enqueue_index_actions=AsyncMock())
     service = SimpleNamespace(
-        viking_fs=FakeFS(),
-        vikingdb_manager=FakeDB(),
+        vibe_fs=FakeFS(),
+        vectordb_manager=FakeDB(),
         _resource_processor=resource_processor,
     )
     monkeypatch.setattr("vibeking.service.reindex_executor.get_service", lambda: service)
@@ -314,7 +314,7 @@ async def test_reindex_rfv_skips_complete_file_without_enqueue_or_second_read(mo
     )
 
     resource_processor._enqueue_index_actions.assert_not_awaited()
-    service.viking_fs.read_file_bytes.assert_awaited_once_with(uri, ctx=ctx)
+    service.vibe_fs.read_file_bytes.assert_awaited_once_with(uri, ctx=ctx)
     assert counters.scanned_records == 1
     assert counters.rebuilt_records == 0
 
@@ -323,14 +323,14 @@ async def test_reindex_rfv_skips_complete_file_without_enqueue_or_second_read(mo
 async def test_reindex_rfv_deletes_missing_root_with_owner_context(monkeypatch):
     from vibeking.service.reindex_executor import ReindexExecutor, _ReindexCounters
 
-    root = "viking://user/bob/resources/gone"
+    root = "vibe://user/bob/resources/gone"
     inventory = {
         "root-l0": {"id": "root-l0", "uri": root, "level": 0},
         "root-l1": {"id": "root-l1", "uri": root, "level": 1},
         "file-l2": {"id": "file-l2", "uri": root + "/old.md", "level": 2},
     }
     db = SimpleNamespace(strict_delete=AsyncMock(return_value=3))
-    service = SimpleNamespace(viking_fs=SimpleNamespace(), vikingdb_manager=db)
+    service = SimpleNamespace(vibe_fs=SimpleNamespace(), vectordb_manager=db)
     monkeypatch.setattr("vibeking.service.reindex_executor.get_service", lambda: service)
     ctx = RequestContext(user=UserIdentifier("test", "admin"), role=Role.ADMIN)
     counters = _ReindexCounters()
@@ -361,7 +361,7 @@ async def test_reindex_memory_semantic_request_survives_write_deduplication(monk
     from vibeking.utils.ingest_options import IngestOptions
     from vibeking_cli.exceptions import NotFoundError
 
-    root = "viking://user/bob/memories/events"
+    root = "vibe://user/bob/memories/events"
     ctx = RequestContext(user=UserIdentifier("test", "bob"), role=Role.USER)
     queue_fs = SimpleNamespace(mkdir=AsyncMock(), write=AsyncMock(return_value="queued"))
     monkeypatch.setattr(
@@ -393,10 +393,10 @@ async def test_reindex_memory_semantic_request_survives_write_deduplication(monk
         ),
         strict_delete=AsyncMock(return_value=1),
     )
-    monkeypatch.setattr("vibeking.service.reindex_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.service.reindex_executor.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.service.reindex_executor.get_service",
-        lambda: SimpleNamespace(vikingdb_manager=db),
+        lambda: SimpleNamespace(vectordb_manager=db),
     )
     counters = _ReindexCounters()
     run = _make_reindex_run(ctx, counters)
@@ -429,7 +429,7 @@ async def test_reindex_rejects_non_recursive_namespace_before_starting_work(monk
     )
     with pytest.raises(InvalidArgumentError, match="recursive=false.*namespace"):
         await ReindexExecutor().execute(
-            uri="viking://user/alice",
+            uri="vibe://user/alice",
             mode="semantic_and_vectors",
             recursive=False,
             wait=True,
@@ -443,7 +443,7 @@ async def test_reindex_memory_cancellation_waits_for_inflight_reads(monkeypatch)
 
     from vibeking.service.reindex_executor import ReindexExecutor, _ReindexCounters
 
-    root = "viking://user/bob/memories/events"
+    root = "vibe://user/bob/memories/events"
     files = [root + "/a.md", root + "/b.md"]
     started, cleaning = asyncio.Queue(), asyncio.Queue()
     finish = asyncio.Event()
@@ -460,10 +460,10 @@ async def test_reindex_memory_cancellation_waits_for_inflight_reads(monkeypatch)
 
     fs = SimpleNamespace()
     db = SimpleNamespace(strict_delete=AsyncMock(), enqueue_embedding_msg=AsyncMock())
-    monkeypatch.setattr("vibeking.service.reindex_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.service.reindex_executor.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.service.reindex_executor.get_service",
-        lambda: SimpleNamespace(vikingdb_manager=db),
+        lambda: SimpleNamespace(vectordb_manager=db),
     )
     executor = ReindexExecutor()
     executor._read_memory_body = read
@@ -510,7 +510,7 @@ async def test_reindex_memory_l2_strips_memory_fields_from_abstract(monkeypatch)
         _SourceRead,
     )
 
-    class FakeVikingFS:
+    class FakeVibeFS:
         async def exists(self, uri, ctx=None):
             return True
 
@@ -530,11 +530,11 @@ async def test_reindex_memory_l2_strips_memory_fields_from_abstract(monkeypatch)
         seen[msg.context_data["uri"]] = msg
         return True
 
-    monkeypatch.setattr("vibeking.service.reindex_executor.get_viking_fs", lambda: FakeVikingFS())
+    monkeypatch.setattr("vibeking.service.reindex_executor.get_vibe_fs", lambda: FakeVibeFS())
     monkeypatch.setattr(
         "vibeking.service.reindex_executor.get_service",
         lambda: SimpleNamespace(
-            vikingdb_manager=SimpleNamespace(enqueue_embedding_msg=capture_msg)
+            vectordb_manager=SimpleNamespace(enqueue_embedding_msg=capture_msg)
         ),
     )
     monkeypatch.setattr(ReindexExecutor, "_read_memory_body", fake_read_memory_body)
@@ -547,13 +547,13 @@ async def test_reindex_memory_l2_strips_memory_fields_from_abstract(monkeypatch)
     )
 
     await service._reindex_memory_vectors(
-        uri="viking://user/default/memories/preferences/food_preference.md",
+        uri="vibe://user/default/memories/preferences/food_preference.md",
         counters=counters,
         ctx=ctx,
         vector_inventory={},
     )
 
-    msg = seen["viking://user/default/memories/preferences/food_preference.md"]
+    msg = seen["vibe://user/default/memories/preferences/food_preference.md"]
     assert (
         msg.context_data["abstract"]
         == "User has a preference for watermelon, as mentioned in the conversation: '我爱吃西瓜'."
@@ -566,7 +566,7 @@ async def test_reindex_memory_vectors_preserves_live_sources_and_cleans_orphans(
     from vibeking.service.reindex_executor import ReindexExecutor, _ReindexCounters
     from vibeking_cli.exceptions import NotFoundError
 
-    root = "viking://user/bob/memories/preferences"
+    root = "vibe://user/bob/memories/preferences"
     nested = root + "/user"
     hidden, broken, literal = nested + "/.note.md", nested + "/broken.md", root + "/real#chunk_0000"
     sources = {
@@ -624,10 +624,10 @@ async def test_reindex_memory_vectors_preserves_live_sources_and_cleans_orphans(
         strict_delete=AsyncMock(side_effect=delete),
         enqueue_embedding_msg=AsyncMock(return_value=True),
     )
-    monkeypatch.setattr("vibeking.service.reindex_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.service.reindex_executor.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.service.reindex_executor.get_service",
-        lambda: SimpleNamespace(vikingdb_manager=db),
+        lambda: SimpleNamespace(vectordb_manager=db),
     )
     executor = ReindexExecutor()
     monkeypatch.setattr("vibeking.service.reindex_executor.FILE_TASK_CONCURRENCY", 2)
@@ -659,7 +659,7 @@ async def test_reindex_user_namespace_partitions_memory_skill_and_resource(monke
     from vibeking.service.reindex_executor import ReindexExecutor, _ReindexCounters
     from vibeking_cli.exceptions import NotFoundError
 
-    root = "viking://user/bob"
+    root = "vibe://user/bob"
     directories = {
         root: [
             "resources",
@@ -711,10 +711,10 @@ async def test_reindex_user_namespace_partitions_memory_skill_and_resource(monke
 
     fs = SimpleNamespace(stat=stat, ls=AsyncMock(side_effect=listing))
     db = SimpleNamespace(get_reindex_inventory_under_uri=AsyncMock(side_effect=inventory))
-    monkeypatch.setattr("vibeking.service.reindex_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.service.reindex_executor.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.service.reindex_executor.get_service",
-        lambda: SimpleNamespace(vikingdb_manager=db),
+        lambda: SimpleNamespace(vectordb_manager=db),
     )
     executor = ReindexExecutor()
     executor._reindex_rfv = AsyncMock()
@@ -762,18 +762,18 @@ async def test_reindex_global_namespace_partitions_user_and_resources(monkeypatc
     from vibeking.service.reindex_executor import ReindexExecutor, _ReindexCounters
 
     children = {
-        "viking://agent/skills": [{"uri": "viking://agent/skills/demo", "isDir": True}],
-        "viking://user": [{"uri": "viking://user/bob", "isDir": True}],
+        "vibe://agent/skills": [{"uri": "vibe://agent/skills/demo", "isDir": True}],
+        "vibe://user": [{"uri": "vibe://user/bob", "isDir": True}],
     }
     fs = SimpleNamespace(
         stat=AsyncMock(return_value={"isDir": True}),
         ls=AsyncMock(side_effect=lambda uri, **kw: children[uri]),
     )
     db = SimpleNamespace(get_reindex_inventory_under_uri=AsyncMock(return_value={}))
-    monkeypatch.setattr("vibeking.service.reindex_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.service.reindex_executor.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.service.reindex_executor.get_service",
-        lambda: SimpleNamespace(vikingdb_manager=db),
+        lambda: SimpleNamespace(vectordb_manager=db),
     )
     executor = ReindexExecutor()
     executor._reindex_user_namespace = AsyncMock()
@@ -781,19 +781,19 @@ async def test_reindex_global_namespace_partitions_user_and_resources(monkeypatc
     ctx = RequestContext(user=UserIdentifier("test", "admin"), role=Role.ADMIN)
 
     await executor._reindex_global_namespace(
-        uri="viking://", mode="vectors_only", run=_make_reindex_run(ctx, _ReindexCounters())
+        uri="vibe://", mode="vectors_only", run=_make_reindex_run(ctx, _ReindexCounters())
     )
 
     scopes = {call.kwargs["uri"]: call.kwargs for call in executor._reindex_rfv.await_args_list}
     assert set(scopes) == {
-        "viking://resources",
-        "viking://agent",
-        "viking://agent/tools",
-        "viking://agent/skills",
-        "viking://agent/skills/demo",
+        "vibe://resources",
+        "vibe://agent",
+        "vibe://agent/tools",
+        "vibe://agent/skills",
+        "vibe://agent/skills/demo",
     }
-    assert scopes["viking://agent/tools"]["context_type"] == "resource"
-    assert scopes["viking://agent/skills/demo"]["context_type"] == "skill"
+    assert scopes["vibe://agent/tools"]["context_type"] == "resource"
+    assert scopes["vibe://agent/skills/demo"]["context_type"] == "skill"
     assert [call.kwargs["uri"] for call in executor._reindex_user_namespace.await_args_list] == [
-        "viking://user/bob"
+        "vibe://user/bob"
     ]

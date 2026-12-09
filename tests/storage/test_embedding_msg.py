@@ -18,7 +18,7 @@ def test_legacy_embedding_msg_without_account_id_is_rejected():
         EmbeddingMsg.from_dict(
             {
                 "message": "hello",
-                "context_data": {"uri": "viking://resources/demo"},
+                "context_data": {"uri": "vibe://resources/demo"},
             }
         )
 
@@ -29,7 +29,7 @@ def test_embedding_update_fields_rejects_vector_fields():
             record_id="record-1",
             fields={"vector": [0.1, 0.2]},
             context_data={
-                "uri": "viking://resources/demo/a.py",
+                "uri": "vibe://resources/demo/a.py",
                 "account_id": "account-a",
                 "level": 2,
             },
@@ -41,7 +41,7 @@ def test_field_patch_roundtrip_and_resolution():
         values={"search_tags": ["scope=new", "memory_type=preferences"], "md5": "new-md5"},
         modes={"search_tags": "append"},
         seed_fields={
-            "uri": "viking://resources/demo/a.py",
+            "uri": "vibe://resources/demo/a.py",
             "account_id": "account-a",
             "level": 2,
             "vector": [0.1, 0.2],
@@ -68,7 +68,7 @@ def test_field_patch_roundtrip_and_resolution():
 
 
 _CONTEXT = {
-    "uri": "viking://resources/demo/a.py",
+    "uri": "vibe://resources/demo/a.py",
     "account_id": "account-a",
     "level": 2,
 }
@@ -150,7 +150,7 @@ def test_embed_payload_rejects_patch_for_upsert():
     with pytest.raises(ValueError, match="upsert.*field patch"):
         EmbeddingMsg.for_embed(
             message="body",
-            context_data={"uri": "viking://resources/demo/a.py", "account_id": "default"},
+            context_data={"uri": "vibe://resources/demo/a.py", "account_id": "default"},
             action=IndexAction.UPSERT,
             field_patch=FieldPatch(values={"search_tags": ["scope=new"]}),
         )
@@ -162,7 +162,7 @@ def test_action_specific_payload_rejects_mismatched_action():
             action=IndexAction.DELETE,
             payload=EmbedPayload(
                 "body",
-                {"uri": "viking://resources/demo/a.py"},
+                {"uri": "vibe://resources/demo/a.py"},
             ),
         )
 
@@ -175,7 +175,7 @@ def test_payload_rejects_legacy_fields_in_same_message():
                 "payload": {
                     "type": "embed",
                     "message": "body",
-                    "context_data": {"uri": "viking://resources/demo/a.py"},
+                    "context_data": {"uri": "vibe://resources/demo/a.py"},
                 },
                 "record_ids": ["silently-ignored-before"],
             }
@@ -213,7 +213,7 @@ def test_update_fields_factory_rejects_duplicate_patch_representations():
     with pytest.raises(ValueError, match="field_patch cannot be combined"):
         EmbeddingMsg.for_update_fields(
             record_id="record-1",
-            context_data={"uri": "viking://resources/demo/a.py", "account_id": "default"},
+            context_data={"uri": "vibe://resources/demo/a.py", "account_id": "default"},
             field_patch=FieldPatch({"md5": "new-md5"}),
             fields={"md5": "ignored-md5"},
         )
@@ -225,7 +225,7 @@ def test_legacy_upsert_discards_historically_ignored_fields():
             "action": "upsert",
             "message": "body",
             "context_data": {
-                "uri": "viking://resources/demo/a.py",
+                "uri": "vibe://resources/demo/a.py",
                 "account_id": "default",
             },
             "record_ids": ["ignored-record"],
@@ -259,7 +259,7 @@ def test_legacy_update_fields_message_normalizes_to_field_patch_payload():
         {
             "message": None,
             "context_data": {
-                "uri": "viking://resources/demo/a.py",
+                "uri": "vibe://resources/demo/a.py",
                 "account_id": "default",
             },
             "action": "update_fields",

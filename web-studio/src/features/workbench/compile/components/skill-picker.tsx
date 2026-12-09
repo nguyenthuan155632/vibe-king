@@ -37,18 +37,18 @@ export function SkillPicker({
     },
     {
       label: t('mySkills'),
-      items: items.filter((s) => s.uri.startsWith('viking://user/')),
+      items: items.filter((s) => s.uri.startsWith('vibe://user/')),
     },
     {
       label: t('sharedSkills'),
-      items: items.filter((s) => s.uri.startsWith('viking://agent/skills/')),
+      items: items.filter((s) => s.uri.startsWith('vibe://agent/skills/')),
     },
     {
       label: t('otherSkills'),
       items: items.filter(
         (s) =>
-          !s.uri.startsWith('viking://user/') &&
-          !s.uri.startsWith('viking://agent/skills/') &&
+          !s.uri.startsWith('vibe://user/') &&
+          !s.uri.startsWith('vibe://agent/skills/') &&
           skillScope(s.uri) !== 'builtinSkills',
       ),
     },

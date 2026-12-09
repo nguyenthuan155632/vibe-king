@@ -30,7 +30,7 @@ from vibeking.storage.queuefs.semantic_ops.directory_generation import Directory
 from vibeking.storage.queuefs.semantic_processor import SemanticProcessor
 from vibeking_cli.session.user_id import UserIdentifier
 from tests.storage.test_collection_schemas import _DummyConfig, _DummyEmbedder
-from tests.storage.test_semantic_executor_skip_files import _FakeVikingFS
+from tests.storage.test_semantic_executor_skip_files import _FakeVibeFS
 from tests.test_task_tracker import _FakeAgfs
 
 
@@ -51,17 +51,17 @@ def _processor():
 
 @pytest.mark.asyncio
 async def test_cancel_skill_stops_model_work_without_cancelling_other_packages(monkeypatch):
-    root_a = "viking://agent/skills/a"
-    root_b = "viking://agent/skills/b"
-    resource = "viking://resources/document"
-    fs = _FakeVikingFS(
+    root_a = "vibe://agent/skills/a"
+    root_b = "vibe://agent/skills/b"
+    resource = "vibe://resources/document"
+    fs = _FakeVibeFS(
         {
             root_a: [{"name": "active.md"}, {"name": "pending.md"}],
             root_b: [{"name": "b.md"}],
             resource: [{"name": "resource.md"}],
         }
     )
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fs)
     processor = _processor()
     started = asyncio.Event()
     cancelled = asyncio.Event()
@@ -106,9 +106,9 @@ async def test_cancel_skill_stops_model_work_without_cancelling_other_packages(m
 
 @pytest.mark.asyncio
 async def test_cancel_skill_waits_for_started_threaded_sidecar_write(monkeypatch):
-    root = "viking://agent/skills/demo/reference"
-    fs = _FakeVikingFS({root: []})
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fs)
+    root = "vibe://agent/skills/demo/reference"
+    fs = _FakeVibeFS({root: []})
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fs)
     started = asyncio.Event()
     release = threading.Event()
     loop = asyncio.get_running_loop()
@@ -189,7 +189,7 @@ async def test_active_skill_embedding_cancel_settles_only_after_write_exit(
     msg = EmbeddingMsg(
         "content",
         {
-            "uri": "viking://agent/skills/demo/file.md",
+            "uri": "vibe://agent/skills/demo/file.md",
             "context_type": "skill",
             "account_id": "acc",
         },
@@ -248,7 +248,7 @@ async def test_semantic_cancel_drains_embeddings_before_releasing_package(monkey
     await tracker.start(task.task_id, account_id="acc", user_id="alice")
     child = None
     msg = SemanticMsg(
-        uri="viking://agent/skills/demo",
+        uri="vibe://agent/skills/demo",
         context_type="skill",
         propagate_to_parent=False,
     )
@@ -288,7 +288,7 @@ async def test_semantic_cancel_drains_embeddings_before_releasing_package(monkey
         SemanticProcessor, "_resolve_skill_semantic_lock", AsyncMock(return_value=Lease())
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
+        "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
         lambda: SimpleNamespace(exists=AsyncMock(return_value=True)),
     )
     resolver = SimpleNamespace(get_vlm=AsyncMock())

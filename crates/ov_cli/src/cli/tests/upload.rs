@@ -54,14 +54,14 @@ fn cli_add_skill_help_shows_upload_flags() {
 
 #[test]
 fn cli_tree_rejects_upload_flags_after_subcommand() {
-    assert!(Cli::try_parse_from(["ov", "tree", "viking://", "--progress"]).is_err());
-    assert!(Cli::try_parse_from(["ov", "tree", "viking://", "--no-progress"]).is_err());
-    assert!(Cli::try_parse_from(["ov", "tree", "viking://", "--verbose"]).is_err());
+    assert!(Cli::try_parse_from(["ov", "tree", "vibe://", "--progress"]).is_err());
+    assert!(Cli::try_parse_from(["ov", "tree", "vibe://", "--no-progress"]).is_err());
+    assert!(Cli::try_parse_from(["ov", "tree", "vibe://", "--verbose"]).is_err());
 }
 
 #[test]
 fn cli_parses_sudo_as_hidden_global_flag_after_subcommand() {
-    let cli = Cli::try_parse_from(["ov", "tree", "viking://", "--sudo"])
+    let cli = Cli::try_parse_from(["ov", "tree", "vibe://", "--sudo"])
         .expect("sudo should parse anywhere so runtime can show a precise command error");
 
     assert!(cli.sudo);
@@ -121,7 +121,7 @@ fn legacy_pre_command_upload_flags_only_allow_upload_commands() {
         verbose: false,
     };
 
-    let tree = Cli::try_parse_from(["ov", "--progress", "tree", "viking://"])
+    let tree = Cli::try_parse_from(["ov", "--progress", "tree", "vibe://"])
         .expect("hidden legacy flag still parses before runtime validation");
     assert_eq!(
         legacy_upload_option_error(upload_options, &tree.command),

@@ -84,7 +84,7 @@ description: |
     trailing as-of marker. A compact profile is preferred; merge redundancy before removing
     valid current-state facts.
 
-directory: "viking://user/{{ user_space }}/memories"
+directory: "vibe://user/{{ user_space }}/memories"
 filename_template: "profile.md"
 enabled: true
 fields:

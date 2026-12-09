@@ -375,14 +375,14 @@ async def test_frozen_metadata_reads_use_authoritative_user_rows(backend, monkey
     for _ in range(2):
         for user_id in ("alice", "bob"):
             assert await reader.get_frozen_files("acme", user_id) == (
-                f"viking://user/{user_id}/resources/a.md",
+                f"vibe://user/{user_id}/resources/a.md",
             )
     assert loads == ["alice", "bob", "alice", "bob"]
     await writer.set_frozen_file("acme", "bob", "resources/b.md", True)
-    assert await reader.get_frozen_files("acme", "alice") == ("viking://user/alice/resources/a.md",)
+    assert await reader.get_frozen_files("acme", "alice") == ("vibe://user/alice/resources/a.md",)
     assert loads == ["alice", "bob", "alice", "bob", "alice"]
     assert await reader.get_frozen_files("acme", "bob") == (
-        "viking://user/bob/resources/a.md",
-        "viking://user/bob/resources/b.md",
+        "vibe://user/bob/resources/a.md",
+        "vibe://user/bob/resources/b.md",
     )
     assert loads == ["alice", "bob", "alice", "bob", "alice", "bob"]

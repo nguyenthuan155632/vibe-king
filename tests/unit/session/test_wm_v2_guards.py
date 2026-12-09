@@ -476,7 +476,7 @@ class TestRebuildPendingTokens:
     async def test_turn_budget_pending_tokens_survive_append_and_reload(
         self, keep_turns, budget, expected
     ):
-        session = Session(viking_fs=None)
+        session = Session(vibe_fs=None)
         session._meta = SessionMeta(
             retention_mode="turn_budget",
             keep_recent_count=10,
@@ -501,7 +501,7 @@ class TestRebuildPendingTokens:
             "\n".join(message.to_jsonl() for message in session.messages),
             json.dumps(session._meta.to_dict()),
         ]
-        reloaded = Session(viking_fs=storage)
+        reloaded = Session(vibe_fs=storage)
         await reloaded.load()
         assert reloaded._meta.pending_tokens == expected
 
@@ -811,7 +811,7 @@ async def test_hydrated_extraction_output_redacts_inline_images():
             ToolPart(
                 tool_name="view_image",
                 tool_output="externalized preview",
-                tool_output_ref="viking://user/test/sessions/test/tool-results/result-1",
+                tool_output_ref="vibe://user/test/sessions/test/tool-results/result-1",
                 tool_output_truncated=True,
             )
         ],
@@ -824,8 +824,8 @@ async def test_hydrated_extraction_output_redacts_inline_images():
     from vibeking.session.tool_output_externalizer import ToolOutputExternalizer
 
     externalizer = ToolOutputExternalizer(
-        viking_fs=object(),
-        session_uri="viking://user/test/sessions/test",
+        vibe_fs=object(),
+        session_uri="vibe://user/test/sessions/test",
         session_id="test",
         ctx=None,
     )

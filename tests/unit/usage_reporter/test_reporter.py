@@ -12,7 +12,7 @@ def _context() -> UsageContext:
         account_id="new",
         user_id="test",
         session_id="session-1",
-        archive_uri="viking://user/test/sessions/session-1/history/archive_001",
+        archive_uri="vibe://user/test/sessions/session-1/history/archive_001",
         task_id="task-1",
     )
 
@@ -21,7 +21,7 @@ def _event() -> UsageEvent:
     context = _context()
     return UsageEvent(
         event_type="memory.injected",
-        resource_uri="viking://user/test/memories/experiences/a.md",
+        resource_uri="vibe://user/test/memories/experiences/a.md",
         resource_type="experience",
         account_id=context.account_id,
         user_id=context.user_id,

@@ -59,7 +59,7 @@ export function CompileLocations({
 }) {
   const { t } = useTranslation('compile')
   const { identityScopeKey, connection } = useAppConnection()
-  const userRoot = `viking://user/${connection.userId || 'default'}/resources/`
+  const userRoot = `vibe://user/${connection.userId || 'default'}/resources/`
   const [picker, setPicker] = useState<'source' | 'target' | null>(null)
   const rows = sources ? sources.split('\n') : ['']
   const [checkedTarget, setCheckedTarget] = useState(to)

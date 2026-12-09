@@ -47,37 +47,37 @@ def _httpx_status_error(status_code: int, message: str) -> httpx.HTTPStatusError
 
 def test_agfs_client_does_not_exist_maps_to_not_found():
     mapped = map_exception(
-        AGFSClientError("path viking://missing does not exist"),
-        resource="viking://missing",
+        AGFSClientError("path vibe://missing does not exist"),
+        resource="vibe://missing",
         resource_type="file",
     )
 
     assert isinstance(mapped, NotFoundError)
     assert mapped.code == "NOT_FOUND"
-    assert mapped.details == {"resource": "viking://missing", "type": "file"}
+    assert mapped.details == {"resource": "vibe://missing", "type": "file"}
 
 
 def test_agfs_client_invalid_uri_maps_to_invalid_uri():
     mapped = map_exception(
-        AGFSClientError("Invalid URI: viking://"),
-        resource="viking://",
+        AGFSClientError("Invalid URI: vibe://"),
+        resource="vibe://",
     )
 
     assert isinstance(mapped, InvalidURIError)
     assert mapped.code == "INVALID_URI"
-    assert mapped.details["uri"] == "viking://"
+    assert mapped.details["uri"] == "vibe://"
 
 
 def test_agfs_http_status_keeps_storage_mapping():
     mapped = map_exception(
         AGFSHTTPError("Backend returned an error", 404),
-        resource="viking://missing",
+        resource="vibe://missing",
         resource_type="file",
     )
 
     assert isinstance(mapped, NotFoundError)
     assert mapped.code == "NOT_FOUND"
-    assert mapped.message == "File not found: viking://missing"
+    assert mapped.message == "File not found: vibe://missing"
 
 
 @pytest.mark.parametrize(
@@ -96,7 +96,7 @@ def test_agfs_http_status_keeps_storage_mapping():
 def test_file_directory_misuse_maps_to_invalid_argument(error, expected_details):
     mapped = map_exception(
         error,
-        resource="viking://resources/docs",
+        resource="vibe://resources/docs",
         resource_type="file",
     )
 
@@ -104,7 +104,7 @@ def test_file_directory_misuse_maps_to_invalid_argument(error, expected_details)
     assert mapped.code == "INVALID_ARGUMENT"
     assert ERROR_CODE_TO_HTTP_STATUS[mapped.code] == 400
     assert mapped.details == {
-        "resource": "viking://resources/docs",
+        "resource": "vibe://resources/docs",
         **expected_details,
     }
 
@@ -119,7 +119,7 @@ def test_agfs_not_supported_maps_to_unimplemented():
 def test_agfs_resource_limit_maps_to_resource_exhausted():
     mapped = map_exception(
         AGFSResourceExhaustedError("blob exceeds configured limit"),
-        resource="viking://user/test/memories/experiences/example.md",
+        resource="vibe://user/test/memories/experiences/example.md",
     )
 
     assert isinstance(mapped, ResourceExhaustedError)
@@ -127,7 +127,7 @@ def test_agfs_resource_limit_maps_to_resource_exhausted():
 
 
 def test_value_error_invalid_uri_maps_to_invalid_uri():
-    mapped = map_exception(ValueError("invalid viking URI: missing path"), resource="viking://")
+    mapped = map_exception(ValueError("invalid vibe URI: missing path"), resource="vibe://")
 
     assert isinstance(mapped, InvalidURIError)
     assert mapped.code == "INVALID_URI"
@@ -363,19 +363,19 @@ def test_bare_model_api_key_required_maps_to_failed_precondition():
 def test_resource_busy_maps_to_structured_conflict():
     mapped = map_exception(
         ResourceBusyError(
-            "Reexact is busy: viking://resources/docs/a.md",
-            uri="viking://resources/docs/a.md",
+            "Reexact is busy: vibe://resources/docs/a.md",
+            uri="vibe://resources/docs/a.md",
             conflict_type="path_busy",
             retryable=True,
         ),
-        resource="viking://resources/docs",
+        resource="vibe://resources/docs",
     )
 
     assert mapped is not None
     assert mapped.code == "CONFLICT"
     assert mapped.details == {
-        "resource": "viking://resources/docs/a.md",
-        "uri": "viking://resources/docs/a.md",
+        "resource": "vibe://resources/docs/a.md",
+        "uri": "vibe://resources/docs/a.md",
         "conflict_type": "path_busy",
         "retryable": True,
     }
@@ -394,7 +394,7 @@ def test_resource_busy_maps_to_structured_conflict():
 def test_storage_conflicts_remain_distinct_from_failures(error, expected_code, expected_status):
     mapped = map_exception(
         error,
-        resource="viking://resources/docs/a.md",
+        resource="vibe://resources/docs/a.md",
     )
 
     assert mapped is not None
@@ -402,8 +402,8 @@ def test_storage_conflicts_remain_distinct_from_failures(error, expected_code, e
     assert ERROR_CODE_TO_HTTP_STATUS[mapped.code] == expected_status
     if expected_code == "CONFLICT":
         assert mapped.details == {
-            "resource": "viking://resources/docs/a.md",
-            "uri": "viking://resources/docs/a.md",
+            "resource": "vibe://resources/docs/a.md",
+            "uri": "vibe://resources/docs/a.md",
             "conflict_type": "path_busy",
             "retryable": True,
         }

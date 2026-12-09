@@ -410,7 +410,7 @@ fn retargeting_config_symlink_during_rotation_preserves_both_files() {
 fn only_direct_compile_warns_and_stdout_is_json() {
     let dir = tempfile::tempdir().unwrap();
     let inputs =
-        "--from viking://resources/a --to viking://resources/b --skill viking://agent/skills/w";
+        "--from vibe://resources/a --to vibe://resources/b --skill vibe://agent/skills/w";
     let name = "--compile-name wiki";
     let args = r#"{"owner_user_id":"alice"}"#;
     let delegated = format!("{name} --args {args}");

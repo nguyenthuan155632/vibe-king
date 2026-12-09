@@ -4,8 +4,8 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { normalizeDirUri, normalizeFsEntries } from '#/shared/lib/viking-fs'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import { normalizeDirUri, normalizeFsEntries } from '#/shared/lib/vibe-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 import {
   getFsLs,
   getOvResult,
@@ -45,16 +45,16 @@ interface DirectoryPickerDialogProps {
 
 function parseBreadcrumbs(uri: string): Array<{ label: string; uri: string }> {
   const crumbs: Array<{ label: string; uri: string }> = [
-    { label: 'viking://', uri: 'viking://' },
+    { label: 'vibe://', uri: 'vibe://' },
   ]
-  const body = uri.slice('viking://'.length).replace(/\/$/, '')
+  const body = uri.slice('vibe://'.length).replace(/\/$/, '')
   if (!body) return crumbs
 
   const segments = body.split('/')
   for (let i = 0; i < segments.length; i++) {
     crumbs.push({
       label: segments[i],
-      uri: `viking://${segments.slice(0, i + 1).join('/')}/`,
+      uri: `vibe://${segments.slice(0, i + 1).join('/')}/`,
     })
   }
   return crumbs
@@ -92,7 +92,7 @@ export function DirectoryPickerDialog({
         }),
       )
       const entries = normalizeFsEntries(result, normalizedUri)
-      return entries.filter((e: VikingFsEntry) => e.isDir)
+      return entries.filter((e: VibeFsEntry) => e.isDir)
     },
     enabled: open,
   })
@@ -131,12 +131,12 @@ export function DirectoryPickerDialog({
               type="button"
               size="sm"
               variant={
-                normalizedUri.startsWith('viking://resources/')
+                normalizedUri.startsWith('vibe://resources/')
                   ? 'secondary'
                   : 'ghost'
               }
-              aria-pressed={normalizedUri.startsWith('viking://resources/')}
-              onClick={() => setBrowseUri('viking://resources/')}
+              aria-pressed={normalizedUri.startsWith('vibe://resources/')}
+              onClick={() => setBrowseUri('vibe://resources/')}
             >
               {t('dirPicker.shared')}
             </Button>
@@ -176,7 +176,7 @@ export function DirectoryPickerDialog({
             </div>
           ) : dirQuery.data && dirQuery.data.length > 0 ? (
             <div className="p-1">
-              {dirQuery.data.map((entry: VikingFsEntry) => {
+              {dirQuery.data.map((entry: VibeFsEntry) => {
                 const name =
                   entry.uri.replace(/\/$/, '').split('/').pop() || entry.uri
                 return (

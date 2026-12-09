@@ -15,9 +15,9 @@ from vibeking.storage.acl import AclManager
 from vibeking.storage.collection_schemas import CollectionSchemas
 from vibeking.storage.expr import And, Contains, Eq, In, Or, PathScope, Range, RawDSL
 from vibeking.storage.vectordb import engine as vectordb_engine
-from vibeking.storage.viking_vector_index_backend import (
+from vibeking.storage.vibe_vector_index_backend import (
     VectorTransferRollbackError,
-    VikingVectorIndexBackend,
+    VibeVectorIndexBackend,
     _SingleAccountBackend,
 )
 from vibeking_cli.exceptions import InvalidArgumentError
@@ -51,11 +51,11 @@ def _record(record_id: str, uri: str, **overrides: Any) -> dict[str, Any]:
     }
 
 
-class _MemoryTransferBackend(VikingVectorIndexBackend):
+class _MemoryTransferBackend(VibeVectorIndexBackend):
     """In-memory I/O boundary for exercising the real transfer methods."""
 
     def __init__(self, records: list[dict[str, Any]]) -> None:
-        with patch("vibeking.storage.viking_vector_index_backend.init_cpp_logging"):
+        with patch("vibeking.storage.vibe_vector_index_backend.init_cpp_logging"):
             super().__init__(None)
         self.records = {str(record["id"]): dict(record) for record in records}
         self.upsert_calls = 0
@@ -282,7 +282,7 @@ class _RealAclMemoryTransferBackend(_MemoryTransferBackend):
     async def upsert_many(
         self, data_list: list[dict[str, Any]], *, ctx: RequestContext
     ) -> list[str]:
-        return await VikingVectorIndexBackend.upsert_many(self, data_list, ctx=ctx)
+        return await VibeVectorIndexBackend.upsert_many(self, data_list, ctx=ctx)
 
 
 def _records_under(
@@ -302,8 +302,8 @@ async def test_copy_uri_mapping_scans_real_local_path_records(vector_backend_fac
     if not getattr(vectordb_engine, "PersistStore", None):
         pytest.skip("local persistent vectordb engine is not available in this environment")
 
-    source = "viking://resources/src.md"
-    target = "viking://resources/dst.md"
+    source = "vibe://resources/src.md"
+    target = "vibe://resources/dst.md"
     backend = vector_backend_factory(
         config=VectorDBBackendConfig(
             backend="local",
@@ -347,21 +347,21 @@ async def test_copy_uri_mapping_scans_real_local_path_records(vector_backend_fac
 
 @pytest.mark.asyncio
 async def test_copy_uri_mapping_keeps_source_and_copies_all_pages():
-    source = "viking://resources/src"
+    source = "vibe://resources/src"
     records = [_record("source-root", source)] + [
         _record(f"source-{index:03d}", f"{source}/file-{index:03d}.md") for index in range(204)
     ]
     backend = _MemoryTransferBackend(records)
 
     result = await backend.copy_uri_mapping(
-        _ctx(), source, "viking://resources/dst", recursive=True
+        _ctx(), source, "vibe://resources/dst", recursive=True
     )
 
     assert result.scanned == 205
     assert result.written == 205
     assert result.batches == 3
     assert len(_records_under(backend, source)) == 205
-    assert len(_records_under(backend, "viking://resources/dst")) == 205
+    assert len(_records_under(backend, "vibe://resources/dst")) == 205
 
 
 @pytest.mark.asyncio
@@ -372,12 +372,12 @@ async def test_get_l2_abstracts_by_uris_uses_strict_batched_lookup():
             (
                 [
                     {
-                        "uri": "viking://resources/a.md",
+                        "uri": "vibe://resources/a.md",
                         "abstract": "summary-a",
                         "updated_at": 1,
                     },
                     {
-                        "uri": "viking://resources/b.md",
+                        "uri": "vibe://resources/b.md",
                         "abstract": "",
                         "updated_at": 1,
                     },
@@ -388,16 +388,16 @@ async def test_get_l2_abstracts_by_uris_uses_strict_batched_lookup():
     )
 
     result = await backend.get_l2_abstracts_by_uris(
-        ["viking://resources/a.md", "viking://resources/b.md"],
+        ["vibe://resources/a.md", "vibe://resources/b.md"],
         ctx=_ctx(),
     )
 
-    assert result == {"viking://resources/a.md": "summary-a"}
+    assert result == {"vibe://resources/a.md": "summary-a"}
     call = backend._strict_transfer_page.await_args
     assert call.kwargs["output_fields"] == ["uri", "abstract", "updated_at"]
     assert call.args[1] == And(
         [
-            In("uri", ["viking://resources/a.md", "viking://resources/b.md"]),
+            In("uri", ["vibe://resources/a.md", "vibe://resources/b.md"]),
             Eq("level", 2),
         ]
     )
@@ -444,8 +444,8 @@ async def test_strict_delete_removes_existing_subset_when_attempted_ids_include_
 async def test_transfer_scan_fails_closed_on_repeated_record_page():
     backend = _MemoryTransferBackend(
         [
-            _record("source-a", "viking://resources/src/a.md"),
-            _record("source-b", "viking://resources/src/b.md"),
+            _record("source-a", "vibe://resources/src/a.md"),
+            _record("source-b", "vibe://resources/src/b.md"),
         ]
     )
 
@@ -457,29 +457,29 @@ async def test_transfer_scan_fails_closed_on_repeated_record_page():
 
     with pytest.raises(RuntimeError, match="duplicate vector record"):
         await backend.copy_uri_mapping(
-            _ctx(), "viking://resources/src", "viking://resources/dst", recursive=True
+            _ctx(), "vibe://resources/src", "vibe://resources/dst", recursive=True
         )
 
 
 @pytest.mark.asyncio
 async def test_copy_uri_mapping_preserves_dense_and_sparse_payloads():
-    source = "viking://resources/src.md"
+    source = "vibe://resources/src.md"
     backend = _MemoryTransferBackend(
         [
             _record("source-file", source, sparse_vector={}),
             _record("source-l0", source, level=0, vector=[]),
-            _record("outside", "viking://resources/other.md"),
+            _record("outside", "vibe://resources/other.md"),
         ]
     )
 
     result = await backend.copy_uri_mapping(
-        _ctx(), source, "viking://resources/dst.md", recursive=False
+        _ctx(), source, "vibe://resources/dst.md", recursive=False
     )
 
-    copied = _records_under(backend, "viking://resources/dst.md")
+    copied = _records_under(backend, "vibe://resources/dst.md")
     assert result.written == 2
     assert {record["uri"] for record in copied} == {
-        "viking://resources/dst.md",
+        "vibe://resources/dst.md",
     }
     assert {tuple(record["vector"]) for record in copied} == {(), (0.1, 0.2)}
     assert {tuple(record["sparse_vector"].items()) for record in copied} == {
@@ -491,11 +491,11 @@ async def test_copy_uri_mapping_preserves_dense_and_sparse_payloads():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["local", "http", "custom"])
 async def test_remote_transfer_scope_avoids_unsupported_contains_filter(mode):
-    source = "viking://resources/src.md"
+    source = "vibe://resources/src.md"
     backend = _MemoryTransferBackend([_record("source", source)])
     backend.backend_mode = mode
 
-    await backend.copy_uri_mapping(_ctx(), source, "viking://resources/dst.md", recursive=False)
+    await backend.copy_uri_mapping(_ctx(), source, "vibe://resources/dst.md", recursive=False)
 
     assert backend.scroll_filters
     for filter_expr in backend.scroll_filters:
@@ -506,14 +506,14 @@ async def test_remote_transfer_scope_avoids_unsupported_contains_filter(mode):
 
 @pytest.mark.asyncio
 async def test_l2_diff_scan_reads_every_page_under_target_directory():
-    root = "viking://resources/docs"
+    root = "vibe://resources/docs"
     backend = _RealAclMemoryTransferBackend(
         [
             _record("a", f"{root}/a.py", md5="ma", abstract="A"),
             _record("b", f"{root}/sub/b.py", md5="mb", abstract="B"),
             _record("ghost", f"{root}/ghost.py", md5="mg", abstract="G"),
             _record("directory", root, level=1),
-            _record("outside", "viking://resources/other.py"),
+            _record("outside", "vibe://resources/other.py"),
             _record("other-account", f"{root}/private.py", account_id="other"),
         ]
     )
@@ -530,14 +530,14 @@ async def test_l2_diff_scan_reads_every_page_under_target_directory():
 
 @pytest.mark.asyncio
 async def test_incremental_inventory_reads_all_semantic_levels_under_target():
-    root = "viking://resources/docs"
+    root = "vibe://resources/docs"
     files = [_record(f"file-{i}", f"{root}/{i}.md", md5=f"md5-{i}") for i in range(5998)]
     backend = _RealAclMemoryTransferBackend(
         [
             _record("root-l0", root, level=0),
             _record("root-l1", root, level=1),
             *files,
-            _record("outside", "viking://resources/other.py"),
+            _record("outside", "vibe://resources/other.py"),
             _record("other-account", f"{root}/private.py", account_id="other"),
         ]
     )
@@ -545,11 +545,11 @@ async def test_incremental_inventory_reads_all_semantic_levels_under_target():
     original_filter = backend.filter
 
     async def bounded_filter(*args, limit=10, **kwargs):
-        assert limit <= 5000, "VikingDB rejects oversized queries"
+        assert limit <= 5000, "VectorDB rejects oversized queries"
         return await original_filter(*args, limit=limit, **kwargs)
 
     async def bounded_page(ctx, filter, *, limit, cursor, output_fields):
-        assert limit <= 5000, "VikingDB rejects oversized pages"
+        assert limit <= 5000, "VectorDB rejects oversized pages"
         return await original_page(
             ctx, filter, limit=limit, cursor=cursor, output_fields=output_fields
         )
@@ -572,7 +572,7 @@ async def test_incremental_inventory_reads_all_semantic_levels_under_target():
 
 @pytest.mark.asyncio
 async def test_incremental_inventory_projects_request_scalar_fields():
-    uri = "viking://user/alice/memories/events/a.md"
+    uri = "vibe://user/alice/memories/events/a.md"
     backend = _RealAclMemoryTransferBackend(
         [
             _record("base", uri, md5="ma", search_tags=["env=test"]),
@@ -608,14 +608,14 @@ async def test_incremental_inventory_projects_request_scalar_fields():
 
 @pytest.mark.asyncio
 async def test_incremental_inventory_by_uris_reads_exact_uri_groups_only():
-    first = "viking://resources/docs/a.py"
-    second = "viking://resources/docs/b.py"
+    first = "vibe://resources/docs/a.py"
+    second = "vibe://resources/docs/b.py"
     backend = _RealAclMemoryTransferBackend(
         [
             _record("a-l2", first, level=2, md5="ma", abstract="A"),
             _record("b-l2", second, level=2, md5="mb", abstract="B"),
-            _record("parent-l1", "viking://resources/docs", level=1),
-            _record("sibling-l2", "viking://resources/docs/c.py", level=2),
+            _record("parent-l1", "vibe://resources/docs", level=1),
+            _record("sibling-l2", "vibe://resources/docs/c.py", level=2),
         ]
     )
 
@@ -656,7 +656,7 @@ async def test_incremental_inventory_by_uris_reads_exact_uri_groups_only():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("uri_count", [50, 80])
 async def test_incremental_inventory_by_uris_uses_one_exact_filter_per_uri_chunk(uri_count):
-    uris = [f"viking://resources/docs/dir-{index}" for index in range(uri_count)]
+    uris = [f"vibe://resources/docs/dir-{index}" for index in range(uri_count)]
     backend = _RealAclMemoryTransferBackend(
         [
             _record(f"dir-{index}-l{level}", uri, level=level)
@@ -687,7 +687,7 @@ async def test_incremental_inventory_by_uris_uses_one_exact_filter_per_uri_chunk
 
 @pytest.mark.asyncio
 async def test_incremental_hydration_fetches_records_by_primary_key():
-    root = "viking://resources/docs"
+    root = "vibe://resources/docs"
     first = _record("root-l0", root, level=0, abstract="root abstract")
     second = _record("file-l2", f"{root}/a.py", level=2, md5="ma")
     backend = _MemoryTransferBackend([first, second])
@@ -724,14 +724,14 @@ async def test_incremental_hydration_propagates_fetch_failure():
 
     with pytest.raises(RuntimeError, match="fetch failed"):
         await backend.hydrate_incremental_records(
-            {"file-l2": {"uri": "viking://resources/docs/a.py", "level": 2}},
+            {"file-l2": {"uri": "vibe://resources/docs/a.py", "level": 2}},
             ctx=_ctx(),
         )
 
 
 @pytest.mark.asyncio
 async def test_incremental_hydration_rejects_mismatched_record_identity():
-    root = "viking://resources/docs"
+    root = "vibe://resources/docs"
     backend = _MemoryTransferBackend([])
     backend._strict_transfer_get = AsyncMock(
         return_value=[_record("file-l2", f"{root}/wrong.py", level=2)]
@@ -750,7 +750,7 @@ async def test_incremental_hydration_returns_only_records_still_present():
     backend._strict_transfer_get = AsyncMock(return_value=[])
 
     records = await backend.hydrate_incremental_records(
-        {"gone": {"uri": "viking://resources/docs/a.py", "level": 2}},
+        {"gone": {"uri": "vibe://resources/docs/a.py", "level": 2}},
         ctx=_ctx(),
     )
 
@@ -759,7 +759,7 @@ async def test_incremental_hydration_returns_only_records_still_present():
 
 @pytest.mark.asyncio
 async def test_incremental_hydration_projects_dynamic_non_vector_schema_fields():
-    root = "viking://resources/docs"
+    root = "vibe://resources/docs"
     record = _record(
         "file-l2",
         f"{root}/a.py",
@@ -796,7 +796,7 @@ async def test_incremental_hydration_projects_dynamic_non_vector_schema_fields()
 
 @pytest.mark.asyncio
 async def test_incremental_hydration_honors_explicit_summary_projection():
-    root = "viking://resources/docs"
+    root = "vibe://resources/docs"
     record = _record(
         "file-l2",
         f"{root}/a.py",
@@ -830,7 +830,7 @@ async def test_l2_diff_scan_reads_real_local_backend(vector_backend_factory, tmp
     if not getattr(vectordb_engine, "PersistStore", None):
         pytest.skip("local persistent vectordb engine is not available in this environment")
 
-    root = "viking://resources/docs"
+    root = "vibe://resources/docs"
     backend = vector_backend_factory(
         config=VectorDBBackendConfig(
             backend="local", name="context", dimension=4, path=str(tmp_path)
@@ -861,7 +861,7 @@ async def test_l2_diff_scan_reads_real_local_backend(vector_backend_factory, tmp
             ),
             _record(
                 "outside",
-                "viking://resources/other.py",
+                "vibe://resources/other.py",
                 vector=[0.1, 0.2, 0.3, 0.4],
                 created_at="2026-08-20T00:00:02Z",
                 updated_at="2026-08-20T00:00:02Z",
@@ -887,7 +887,7 @@ async def test_incremental_inventory_and_hydration_read_real_local_backend(
     if not getattr(vectordb_engine, "PersistStore", None):
         pytest.skip("local persistent vectordb engine is not available in this environment")
 
-    root = "viking://resources/docs"
+    root = "vibe://resources/docs"
     backend = vector_backend_factory(
         config=VectorDBBackendConfig(
             backend="local", name="context", dimension=4, path=str(tmp_path)
@@ -963,7 +963,7 @@ async def test_incremental_inventory_and_hydration_read_real_local_backend(
 async def test_l2_diff_scan_fails_closed_on_repeated_cursor(monkeypatch):
     backend = _MemoryTransferBackend([])
     monkeypatch.setattr(backend, "_strict_transfer_count", AsyncMock(return_value=3))
-    page = [{"uri": "viking://resources/docs/a.py", "md5": "m"}]
+    page = [{"uri": "vibe://resources/docs/a.py", "md5": "m"}]
     monkeypatch.setattr(
         backend,
         "_strict_transfer_page",
@@ -972,7 +972,7 @@ async def test_l2_diff_scan_fails_closed_on_repeated_cursor(monkeypatch):
 
     with pytest.raises(RuntimeError, match="duplicate L2 URI|cursor repeated"):
         await backend.get_l2_diff_records_under_uri(
-            "viking://resources/docs", ctx=_ctx(), batch_size=1
+            "vibe://resources/docs", ctx=_ctx(), batch_size=1
         )
 
 
@@ -985,15 +985,15 @@ async def test_l2_diff_scan_does_not_ignore_trailing_page_after_count(monkeypatc
         "_strict_transfer_page",
         AsyncMock(
             side_effect=[
-                ([{"uri": "viking://resources/docs/a.py"}], "1"),
-                ([{"uri": "viking://resources/docs/new.py"}], None),
+                ([{"uri": "vibe://resources/docs/a.py"}], "1"),
+                ([{"uri": "vibe://resources/docs/new.py"}], None),
             ]
         ),
     )
 
     with pytest.raises(RuntimeError, match="count was 1"):
         await backend.get_l2_diff_records_under_uri(
-            "viking://resources/docs", ctx=_ctx(), batch_size=1
+            "vibe://resources/docs", ctx=_ctx(), batch_size=1
         )
 
 
@@ -1003,7 +1003,7 @@ async def test_l2_diff_scan_does_not_ignore_trailing_page_after_count(monkeypatc
 async def test_incremental_inventory_recovers_known_uris_without_rescanning(
     monkeypatch, incomplete_scan, known_missing_uri
 ):
-    root = "viking://resources/docs"
+    root = "vibe://resources/docs"
     first = _record("root-l0", root, level=0, updated_at=10)
     second = _record("root-l1", root, level=1, updated_at=11)
     third = _record("a-l2", f"{root}/a.py", md5="ma")
@@ -1057,7 +1057,7 @@ async def test_incremental_inventory_recovers_known_uris_without_rescanning(
 
 @pytest.mark.asyncio
 async def test_incremental_inventory_returns_file_record_without_count(monkeypatch):
-    uri = "viking://resources/docs/manifest.json"
+    uri = "vibe://resources/docs/manifest.json"
     backend = _MemoryTransferBackend([_record("manifest-l2", uri)])
     count = AsyncMock(return_value=0)
     monkeypatch.setattr(backend, "_strict_transfer_count", count)
@@ -1073,7 +1073,7 @@ async def test_incremental_inventory_returns_file_record_without_count(monkeypat
     "bad_record",
     [
         {"md5": "missing-uri"},
-        {"uri": "viking://resources/other.py", "md5": "outside"},
+        {"uri": "vibe://resources/other.py", "md5": "outside"},
     ],
 )
 async def test_l2_diff_scan_fails_closed_on_invalid_scoped_record(monkeypatch, bad_record):
@@ -1086,7 +1086,7 @@ async def test_l2_diff_scan_fails_closed_on_invalid_scoped_record(monkeypatch, b
     )
 
     with pytest.raises(RuntimeError, match="invalid L2 URI"):
-        await backend.get_l2_diff_records_under_uri("viking://resources/docs", ctx=_ctx())
+        await backend.get_l2_diff_records_under_uri("vibe://resources/docs", ctx=_ctx())
 
 
 @pytest.mark.asyncio
@@ -1094,8 +1094,8 @@ async def test_l2_diff_scan_fails_closed_on_invalid_scoped_record(monkeypatch, b
 async def test_uri_mapping_overwrites_exact_target_and_leaves_independent_chunks(
     transfer_method,
 ):
-    source = "viking://resources/src.md"
-    target = "viking://resources/dst.md"
+    source = "vibe://resources/src.md"
+    target = "vibe://resources/dst.md"
     backend = _MemoryTransferBackend(
         [
             _record("source-file", source, content="new-file"),
@@ -1121,8 +1121,8 @@ async def test_uri_mapping_overwrites_exact_target_and_leaves_independent_chunks
 @pytest.mark.asyncio
 @pytest.mark.parametrize("transfer_method", ["copy_uri_mapping", "update_uri_mapping"])
 async def test_uri_mapping_preserves_target_records_for_unaffected_entries(transfer_method):
-    source = "viking://resources/src"
-    target = "viking://resources/dst"
+    source = "vibe://resources/src"
+    target = "vibe://resources/dst"
     unique_target = f"{target}/unique.md"
     backend = _MemoryTransferBackend(
         [
@@ -1153,7 +1153,7 @@ async def test_uri_mapping_preserves_target_records_for_unaffected_entries(trans
 async def test_merge_target_scan_excludes_unrelated_subtrees(
     transfer_method, backend_mode, monkeypatch
 ):
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     affected = f"{target}/a.md"
     source_records = [_record("source-root", source), _record("source-file", f"{source}/a.md")]
     old_records = [_record("old-root", target), _record("old-file", affected)]
@@ -1186,7 +1186,7 @@ async def test_merge_target_scan_excludes_unrelated_subtrees(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("transfer_method", ["copy_uri_mapping", "update_uri_mapping"])
 async def test_direct_recursive_transfer_keeps_complete_target_scan(transfer_method):
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     old_ids = [f"old-{i}" for i in range(101)]
     backend = _RealAclMemoryTransferBackend(
         [_record("source", source)] + [_record(record_id, target) for record_id in old_ids]
@@ -1202,7 +1202,7 @@ async def test_direct_recursive_transfer_keeps_complete_target_scan(transfer_met
 @pytest.mark.asyncio
 @pytest.mark.parametrize("transfer_method", ["copy_uri_mapping", "update_uri_mapping"])
 async def test_target_replacement_cleans_exact_entries_across_batches(transfer_method, monkeypatch):
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     source_records = [_record(f"source-{i}", f"{source}/file-{i}.md") for i in range(101)]
     source_records.extend(
         [
@@ -1245,13 +1245,13 @@ async def test_target_replacement_cleans_exact_entries_across_batches(transfer_m
 @pytest.mark.asyncio
 @pytest.mark.parametrize("transfer_method", ["copy_uri_mapping", "update_uri_mapping"])
 async def test_uri_mapping_empty_source_file_preserves_old_target_vectors(transfer_method):
-    source = "viking://resources/src.md"
-    target = "viking://resources/dst.md"
+    source = "vibe://resources/src.md"
+    target = "vibe://resources/dst.md"
     backend = _MemoryTransferBackend(
         [
             _record("old-target-file", target),
             _record("old-target-chunk", f"{target}#chunk_0001"),
-            _record("outside", "viking://resources/outside.md"),
+            _record("outside", "vibe://resources/outside.md"),
         ]
     )
 
@@ -1271,8 +1271,8 @@ async def test_uri_mapping_empty_source_file_preserves_old_target_vectors(transf
 async def test_uri_mapping_write_failure_keeps_source_without_restoring_old_target(
     transfer_method,
 ):
-    source = "viking://resources/src.md"
-    target = "viking://resources/dst.md"
+    source = "vibe://resources/src.md"
+    target = "vibe://resources/dst.md"
     backend = _MemoryTransferBackend(
         [
             _record("source-file", source),
@@ -1295,8 +1295,8 @@ async def test_uri_mapping_write_failure_keeps_source_without_restoring_old_targ
 async def test_uri_mapping_source_uris_limits_source_and_target_replacement_scope(
     transfer_method,
 ):
-    source = "viking://resources/src"
-    target = "viking://resources/dst"
+    source = "vibe://resources/src"
+    target = "vibe://resources/dst"
     source_b = f"{source}/b.md"
     target_b = f"{target}/b.md"
     backend = _MemoryTransferBackend(
@@ -1339,8 +1339,8 @@ async def test_uri_mapping_source_uris_limits_source_and_target_replacement_scop
 
 @pytest.mark.asyncio
 async def test_copy_preserves_target_acl_even_when_enforcement_is_disabled():
-    source = "viking://resources/src.md"
-    target = "viking://resources/dst.md"
+    source = "vibe://resources/src.md"
+    target = "vibe://resources/dst.md"
     backend = _RealAclMemoryTransferBackend(
         [
             _record(
@@ -1372,8 +1372,8 @@ async def test_copy_preserves_target_acl_even_when_enforcement_is_disabled():
 
 @pytest.mark.asyncio
 async def test_copy_target_without_direct_acl_keeps_parent_inheritance():
-    source = "viking://resources/src.md"
-    parent = "viking://resources/team"
+    source = "vibe://resources/src.md"
+    parent = "vibe://resources/team"
     target = f"{parent}/dst.md"
     inherited = ["3:group:editors"]
     backend = _RealAclMemoryTransferBackend(
@@ -1411,8 +1411,8 @@ async def test_copy_target_without_direct_acl_keeps_parent_inheritance():
 async def test_unindexed_source_preserves_target_records_and_acl(
     transfer_method, recursive, level, private
 ):
-    source = "viking://resources/source"
-    target = "viking://resources/target"
+    source = "vibe://resources/source"
+    target = "vibe://resources/target"
     backend = _RealAclMemoryTransferBackend(
         [
             _record(
@@ -1447,8 +1447,8 @@ async def test_unindexed_source_preserves_target_records_and_acl(
 
 @pytest.mark.asyncio
 async def test_copy_private_entry_skips_shared_resource_acl_resolution():
-    source = "viking://user/alice/resources/src.md"
-    target = "viking://user/alice/resources/dst.md"
+    source = "vibe://user/alice/resources/src.md"
+    target = "vibe://user/alice/resources/dst.md"
     backend = _RealAclMemoryTransferBackend(
         [
             _record("source-file", source, content="new"),
@@ -1465,8 +1465,8 @@ async def test_copy_private_entry_skips_shared_resource_acl_resolution():
 
 @pytest.mark.asyncio
 async def test_copy_directory_preserves_root_acl_and_inherits_it_to_new_entries():
-    source = "viking://resources/source"
-    target = "viking://resources/target"
+    source = "vibe://resources/source"
+    target = "vibe://resources/target"
     source_child = f"{source}/child"
     source_file = f"{source_child}/file.md"
     target_child = f"{target}/child"
@@ -1536,9 +1536,9 @@ async def test_copy_directory_preserves_root_acl_and_inherits_it_to_new_entries(
 @pytest.mark.parametrize(
     ("source", "target"),
     [
-        ("viking://resources/same", "viking://resources/same"),
-        ("viking://resources/parent", "viking://resources/parent/child"),
-        ("viking://resources/parent/child", "viking://resources/parent"),
+        ("vibe://resources/same", "vibe://resources/same"),
+        ("vibe://resources/parent", "vibe://resources/parent/child"),
+        ("vibe://resources/parent/child", "vibe://resources/parent"),
     ],
 )
 async def test_uri_mapping_rejects_equal_or_containing_scopes(transfer_method, source, target):
@@ -1553,7 +1553,7 @@ async def test_uri_mapping_rejects_equal_or_containing_scopes(transfer_method, s
 
 @pytest.mark.asyncio
 async def test_copy_uri_mapping_removes_partial_target_when_write_fails():
-    source = "viking://resources/src"
+    source = "vibe://resources/src"
     backend = _MemoryTransferBackend(
         [
             _record("source-root", source),
@@ -1564,15 +1564,15 @@ async def test_copy_uri_mapping_removes_partial_target_when_write_fails():
     backend.fail_upsert_at = 3
 
     with pytest.raises(RuntimeError, match="injected vector write failure"):
-        await backend.copy_uri_mapping(_ctx(), source, "viking://resources/dst", recursive=True)
+        await backend.copy_uri_mapping(_ctx(), source, "vibe://resources/dst", recursive=True)
 
     assert len(_records_under(backend, source)) == 3
-    assert _records_under(backend, "viking://resources/dst") == []
+    assert _records_under(backend, "vibe://resources/dst") == []
 
 
 @pytest.mark.asyncio
 async def test_copy_uri_mapping_reports_actual_residual_after_cleanup_failure():
-    source = "viking://resources/src"
+    source = "vibe://resources/src"
     backend = _MemoryTransferBackend(
         [
             _record("source-root", source),
@@ -1585,11 +1585,11 @@ async def test_copy_uri_mapping_reports_actual_residual_after_cleanup_failure():
     backend.partial_delete_count = 1
 
     with pytest.raises(VectorTransferRollbackError) as exc_info:
-        await backend.copy_uri_mapping(_ctx(), source, "viking://resources/dst", recursive=True)
+        await backend.copy_uri_mapping(_ctx(), source, "vibe://resources/dst", recursive=True)
 
     assert exc_info.value.phase == "copy_target_cleanup"
     assert exc_info.value.residual_count == 1
-    assert len(_records_under(backend, "viking://resources/dst")) == 1
+    assert len(_records_under(backend, "vibe://resources/dst")) == 1
 
 
 @pytest.mark.asyncio
@@ -1597,8 +1597,8 @@ async def test_copy_uri_mapping_reports_actual_residual_after_cleanup_failure():
 async def test_uri_mapping_cleanup_residual_excludes_unaffected_target_records(
     transfer_method,
 ):
-    source = "viking://resources/src"
-    target = "viking://resources/dst"
+    source = "vibe://resources/src"
+    target = "vibe://resources/dst"
     unique_target = f"{target}/unique.md"
     backend = _MemoryTransferBackend(
         [
@@ -1621,7 +1621,7 @@ async def test_uri_mapping_cleanup_residual_excludes_unaffected_target_records(
 
 @pytest.mark.asyncio
 async def test_copy_uri_mapping_reports_rollback_when_delete_returns_zero():
-    source = "viking://resources/src"
+    source = "vibe://resources/src"
     backend = _MemoryTransferBackend(
         [
             _record("source-root", source),
@@ -1633,7 +1633,7 @@ async def test_copy_uri_mapping_reports_rollback_when_delete_returns_zero():
     backend.drop_delete_requests = True
 
     with pytest.raises(VectorTransferRollbackError) as exc_info:
-        await backend.copy_uri_mapping(_ctx(), source, "viking://resources/dst", recursive=True)
+        await backend.copy_uri_mapping(_ctx(), source, "vibe://resources/dst", recursive=True)
 
     assert exc_info.value.phase == "copy_target_cleanup"
     assert exc_info.value.residual_count == 2
@@ -1641,7 +1641,7 @@ async def test_copy_uri_mapping_reports_rollback_when_delete_returns_zero():
 
 @pytest.mark.asyncio
 async def test_update_uri_mapping_deletes_source_only_after_targets_exist():
-    source = "viking://resources/src"
+    source = "vibe://resources/src"
     backend = _MemoryTransferBackend(
         [
             _record("source-root", source, created_at=5, updated_at=6, active_count=7),
@@ -1651,22 +1651,22 @@ async def test_update_uri_mapping_deletes_source_only_after_targets_exist():
     )
 
     result = await backend.update_uri_mapping(
-        _ctx(), source, "viking://resources/dst", recursive=True
+        _ctx(), source, "vibe://resources/dst", recursive=True
     )
 
     assert result.scanned == 3
     assert result.written == 3
     assert result.deleted == 3
     assert _records_under(backend, source) == []
-    targets = _records_under(backend, "viking://resources/dst")
+    targets = _records_under(backend, "vibe://resources/dst")
     assert len(targets) == 3
-    root = next(record for record in targets if record["uri"] == "viking://resources/dst")
+    root = next(record for record in targets if record["uri"] == "vibe://resources/dst")
     assert (root["created_at"], root["updated_at"], root["active_count"]) == (5, 6, 7)
 
 
 @pytest.mark.asyncio
 async def test_update_uri_mapping_preserves_target_acl_and_inherits_new_entries():
-    source, target = "viking://resources/src", "viking://resources/dst"
+    source, target = "vibe://resources/src", "vibe://resources/dst"
     backend = _RealAclMemoryTransferBackend(
         [
             _record("source", source, acl_mode="restricted", acl_direct_grants=["7:user:alice"]),
@@ -1695,7 +1695,7 @@ async def test_update_uri_mapping_preserves_target_acl_and_inherits_new_entries(
 
 @pytest.mark.asyncio
 async def test_update_uri_mapping_restores_source_and_removes_target_after_partial_delete():
-    source = "viking://resources/src"
+    source = "vibe://resources/src"
     backend = _MemoryTransferBackend(
         [
             _record("source-root", source),
@@ -1707,16 +1707,16 @@ async def test_update_uri_mapping_restores_source_and_removes_target_after_parti
     backend.partial_delete_count = 1
 
     with pytest.raises(RuntimeError, match="injected vector delete failure"):
-        await backend.update_uri_mapping(_ctx(), source, "viking://resources/dst", recursive=True)
+        await backend.update_uri_mapping(_ctx(), source, "vibe://resources/dst", recursive=True)
 
     assert len(_records_under(backend, source)) == 3
-    assert _records_under(backend, "viking://resources/dst") == []
+    assert _records_under(backend, "vibe://resources/dst") == []
 
 
 @pytest.mark.asyncio
 async def test_update_uri_mapping_rollback_restores_source_direct_acl():
-    source = "viking://resources/src"
-    target = "viking://resources/dst"
+    source = "vibe://resources/src"
+    target = "vibe://resources/dst"
     backend = _RealAclMemoryTransferBackend(
         [
             _record(
@@ -1751,12 +1751,12 @@ async def test_update_uri_mapping_rollback_restores_source_direct_acl():
 
 @pytest.mark.asyncio
 async def test_update_uri_mapping_returns_empty_result_when_source_has_no_vectors():
-    backend = _MemoryTransferBackend([_record("outside", "viking://resources/other.md")])
+    backend = _MemoryTransferBackend([_record("outside", "vibe://resources/other.md")])
 
     result = await backend.update_uri_mapping(
         _ctx(),
-        "viking://resources/missing.md",
-        "viking://resources/dst.md",
+        "vibe://resources/missing.md",
+        "vibe://resources/dst.md",
         recursive=False,
     )
 
@@ -1770,7 +1770,7 @@ async def test_update_uri_mapping_returns_empty_result_when_source_has_no_vector
 @pytest.mark.parametrize("mode", ["local", "http"])
 @pytest.mark.parametrize("incoming_chunk", [False, True])
 async def test_target_chunk_candidate_respects_filesystem_entry(operation, mode, incoming_chunk):
-    source, target = "viking://resources/source.md", "viking://resources/target.md"
+    source, target = "vibe://resources/source.md", "vibe://resources/target.md"
     sibling = target + "#chunk-1"
     records = [_record("source", source), _record("private", sibling)]
     if incoming_chunk:
@@ -1787,7 +1787,7 @@ async def test_target_chunk_candidate_respects_filesystem_entry(operation, mode,
 
 @pytest.mark.asyncio
 async def test_transfer_does_not_inspect_unrelated_chunk_shaped_entry():
-    source, target = "viking://resources/source.md", "viking://resources/target.md"
+    source, target = "vibe://resources/source.md", "vibe://resources/target.md"
     backend = _MemoryTransferBackend(
         [_record("source", source), _record("old", target + "#chunk-1")]
     )

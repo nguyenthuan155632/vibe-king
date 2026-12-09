@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 const schema: MemoryTemplateSchema = {
   memory_type: 'events',
   description: 'Event extraction',
-  directory: 'viking://user/{{ user_space }}/memories/events',
+  directory: 'vibe://user/{{ user_space }}/memories/events',
   filename_template:
     '{{ extract_context.get_year(ranges) }}/{{ extract_context.get_month(ranges) }}/{{ extract_context.get_day(ranges) }}/{{ event_name }}.md',
   enabled: true,

@@ -313,7 +313,7 @@ class LinkRenderer:
 
         Args:
             content: Plain markdown body.
-            source_uri: The viking:// URI of the file being written.
+            source_uri: The vibe:// URI of the file being written.
             links: List of link dicts (from links + backlinks in MEMORY_FIELDS).
         """
         rendered, _count = LinkRenderer.render_links_with_count(content, source_uri, links)
@@ -373,7 +373,7 @@ class LinkRenderer:
     def strip_links(content: str) -> str:
         """Remove relative markdown links, keeping only the link text.
 
-        External links, viking:// links, anchor links, and absolute-path links are preserved.
+        External links, vibe:// links, anchor links, and absolute-path links are preserved.
         """
 
         def _replace_link(link: MarkdownLink) -> str:
@@ -434,7 +434,7 @@ class LinkRenderer:
 
     @staticmethod
     def relative_path(source_uri: str, target_uri: str) -> Optional[str]:
-        """Compute a relative path from source_uri to target_uri in the viking:// namespace.
+        """Compute a relative path from source_uri to target_uri in the vibe:// namespace.
 
         Returns None if the URIs are in incompatible scopes (e.g. user vs agent).
         """

@@ -12,7 +12,7 @@ afterEach(() => {
 describe('TerminalHistoryItem', () => {
   it('shows the full command in a right-aligned bubble', () => {
     const command =
-      'ov add-resource https://example.com/spec.md --to viking://resources/spec'
+      'ov add-resource https://example.com/spec.md --to vibe://resources/spec'
     const { container } = render(
       <TerminalHistoryItem
         entry={{ id: 'command-1', kind: 'command', title: command }}

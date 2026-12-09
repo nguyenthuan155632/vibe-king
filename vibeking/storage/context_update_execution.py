@@ -34,7 +34,7 @@ from vibeking.storage.context_update_plan import (
 from vibeking.storage.index_action import FieldPatch, IndexAction
 from vibeking.utils.ingest_options import IngestOptions
 from vibeking.utils.log_correlation import log_correlation
-from vibeking_cli.utils import VikingURI, get_logger
+from vibeking_cli.utils import VibeURI, get_logger
 
 if TYPE_CHECKING:
     from vibeking.utils.embedding_utils import EmbeddingWriter
@@ -185,7 +185,7 @@ async def vectorize_resource_file(
     """
     from vibeking.utils.embedding_utils import vectorize_file
 
-    parent = VikingURI(file_uri).parent
+    parent = VibeURI(file_uri).parent
     if parent is None:
         return False
     name = file_uri.rsplit("/", 1)[-1]

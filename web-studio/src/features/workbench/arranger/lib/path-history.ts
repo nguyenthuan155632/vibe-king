@@ -1,4 +1,4 @@
-import { normalizeVikingUri } from './uri'
+import { normalizeVibeUri } from './uri'
 
 const STORAGE_KEY = 'ov-arranger-path-history'
 const HISTORY_LIMIT = 20
@@ -13,7 +13,7 @@ function normalizePaths(values: unknown): string[] {
   for (const value of values) {
     if (typeof value !== 'string') continue
     try {
-      paths.add(normalizeVikingUri(value))
+      paths.add(normalizeVibeUri(value))
     } catch {
       // Ignore invalid entries in browser storage.
     }
@@ -36,7 +36,7 @@ export function rememberPath(
   uri: string,
   previous: string[],
 ): string[] {
-  const paths = normalizePaths([normalizeVikingUri(uri), ...previous])
+  const paths = normalizePaths([normalizeVibeUri(uri), ...previous])
   try {
     localStorage.setItem(storageKey(identityScopeKey), JSON.stringify(paths))
   } catch {

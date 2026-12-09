@@ -68,7 +68,7 @@ def seed(a):
                 "id": "a",
                 "vector": [1, 0, 0],
                 "sparse_vector": {"hello": 2},
-                "uri": "viking://resources/a.md",
+                "uri": "vibe://resources/a.md",
                 "account_id": "one",
                 "updated_at": "2026-11-12T00:00:00Z",
                 "search_tags": ["abc"],
@@ -78,14 +78,14 @@ def seed(a):
                 "id": "b",
                 "vector": [0, 1, 0],
                 "sparse_vector": {"hello": 1},
-                "uri": "viking://resources/sub/b.md",
+                "uri": "vibe://resources/sub/b.md",
                 "account_id": "two",
             },
             {
                 "id": "c",
                 "vector": [0, 0, 1],
                 "sparse_vector": {"other": 1},
-                "uri": "viking://resources/sub/c.md",
+                "uri": "vibe://resources/sub/c.md",
                 "account_id": "one",
             },
         ]
@@ -97,7 +97,7 @@ def test_crud_filter_reload(adapter, monkeypatch):
     assert adapter.count() == 3
     assert adapter.get(["a"])[0]["vector"] == [1, 0, 0]
     assert adapter.get(["a"])[0]["content"] == "complete content"
-    scope = And([Eq("account_id", "one"), PathScope("uri", "viking://resources", -1)])
+    scope = And([Eq("account_id", "one"), PathScope("uri", "vibe://resources", -1)])
     result = adapter.query(query_vector=[1, 0, 0], filter=scope, limit=10)
     assert [r["id"] for r in result] == ["a", "c"]
     assert result[0]["_score"] == pytest.approx(1)
@@ -129,7 +129,7 @@ def test_crud_filter_reload(adapter, monkeypatch):
         prepared = adapter.prepare_upsert(
             {
                 "id": "directory",
-                "uri": "viking://resources/team",
+                "uri": "vibe://resources/team",
                 "account_id": "one",
                 "vector": [1, 0, 0],
                 "sparse_vector": {"summary": 2},
@@ -150,7 +150,7 @@ def test_crud_filter_reload(adapter, monkeypatch):
         }
         assert adapter.upsert_prepared(prepared, acl) == ["directory"]
     row = adapter.get(["directory"])[0]
-    assert row["uri"] == "viking://resources/team" and row["vector"] == [1, 0, 0]
+    assert row["uri"] == "vibe://resources/team" and row["vector"] == [1, 0, 0]
     assert row["search_tags"] == ["directory"] and row["content"] == ""
     assert row[ACL_GRANT_FIELDS[0]] == ["current"] and row[ACL_GRANT_FIELDS[1]] == [EMPTY_ACL_GRANT]
 
@@ -960,10 +960,10 @@ def test_normalized_path_scope_uses_index_with_acl_and_preserves_results(adapter
 
     raw = adapter.get_collection()._Collection__collection
     paths = [
-        " viking://resources/中文_%/ ",
-        "viking://resources/中文_%/child/",
-        "viking://resources/中文_%/child/deep",
-        "viking://resources/中文XY/child",
+        " vibe://resources/中文_%/ ",
+        "vibe://resources/中文_%/child/",
+        "vibe://resources/中文_%/child/deep",
+        "vibe://resources/中文XY/child",
         "/",
         " /// ",
         " ",
@@ -981,7 +981,7 @@ def test_normalized_path_scope_uses_index_with_acl_and_preserves_results(adapter
     try:
         cursor.execute(
             f'INSERT INTO "{adapter.collection_name}" (id, uri, account_id) '
-            "SELECT 'bulk_' || i, 'viking://resources/unrelated/' || i, 'one' "
+            "SELECT 'bulk_' || i, 'vibe://resources/unrelated/' || i, 'one' "
             "FROM generate_series(1, 43000) i"
         )
         cursor.execute(f'ANALYZE "{adapter.collection_name}"')
@@ -991,9 +991,9 @@ def test_normalized_path_scope_uses_index_with_acl_and_preserves_results(adapter
 
     name = raw._scalar_index_definitions("default", "uri")[1][0]
     cases = [
-        ("viking://resources/中文_%/", 0, ["edge_0"]),
-        ("viking://resources/中文_%", 1, ["edge_0", "edge_1"]),
-        ("viking://resources/中文_%", -1, ["edge_0", "edge_1", "edge_2"]),
+        ("vibe://resources/中文_%/", 0, ["edge_0"]),
+        ("vibe://resources/中文_%", 1, ["edge_0", "edge_1"]),
+        ("vibe://resources/中文_%", -1, ["edge_0", "edge_1", "edge_2"]),
         ("/", 0, ["edge_4", "edge_5", "edge_6"]),
         ("/", 1, ["edge_4", "edge_5", "edge_6", "edge_8"]),
     ]
@@ -1216,7 +1216,7 @@ def test_cosine_zero_vectors_after_dense_pagination(adapter, offset):
 @pytest.mark.parametrize("depth", [-1, 0, 1])
 def test_cosine_zero_vectors_scoped_pagination_and_ranked(adapter, depth):
     collection = adapter.get_collection()._Collection__collection
-    path = "viking://resources/目录_%"
+    path = "vibe://resources/目录_%"
     records = [
         {
             "id": f"mine_{i:02d}",
@@ -1386,7 +1386,7 @@ async def test_service_facade_context_schema_and_tenant_isolation():
     if not os.environ.get("OV_PGVECTOR_TEST_DSN"):
         pytest.skip("Set OV_PGVECTOR_TEST_DSN for real PostgreSQL tests")
     from vibeking.storage.collection_schemas import CollectionSchemas
-    from vibeking.storage.viking_vector_index_backend import _SingleAccountBackend
+    from vibeking.storage.vibe_vector_index_backend import _SingleAccountBackend
 
     name = "test_pg_" + uuid.uuid4().hex[:12]
     config = VectorDBBackendConfig(
@@ -1405,7 +1405,7 @@ async def test_service_facade_context_schema_and_tenant_isolation():
                     "id": "foreign",
                     "vector": [1, 0, 0],
                     "account_id": "two",
-                    "uri": "viking://resources/foreign.md",
+                    "uri": "vibe://resources/foreign.md",
                 },
             )
             == "foreign"
@@ -1415,7 +1415,7 @@ async def test_service_facade_context_schema_and_tenant_isolation():
                 {
                     "id": "mine",
                     "vector": [1, 0, 0],
-                    "uri": "viking://resources/mine.md",
+                    "uri": "vibe://resources/mine.md",
                     "content": "preserved body",
                     "search_tags": ["tag"],
                 },

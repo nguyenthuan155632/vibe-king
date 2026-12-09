@@ -13,7 +13,7 @@ from vibeking.resource.watch_storage import (
 )
 from vibeking.server.identity import RequestContext, Role
 from vibeking.storage.content_write import ContentWriteCoordinator
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.exceptions import InvalidArgumentError, PermissionDeniedError
 from vibeking_cli.session.user_id import UserIdentifier
 
@@ -29,14 +29,14 @@ def user_ctx() -> RequestContext:
 
 
 @pytest.fixture
-def bare_viking_fs() -> VikingFS:
-    fs = object.__new__(VikingFS)
+def bare_vibe_fs() -> VibeFS:
+    fs = object.__new__(VibeFS)
     fs.acl_manager = None
-    fs._bound_ctx = contextvars.ContextVar("vikingfs_bound_ctx", default=None)
+    fs._bound_ctx = contextvars.ContextVar("vibefs_bound_ctx", default=None)
     return fs
 
 
-class _NoWriteVikingFS:
+class _NoWriteVibeFS:
     async def _ensure_access(self, uri, ctx, *, action):
         raise AssertionError(f"write access should not be reached for {uri}")
 
@@ -46,19 +46,19 @@ class _NoWriteVikingFS:
     sorted(WATCH_TASK_CONTROL_URIS),
 )
 @pytest.mark.asyncio
-async def test_watch_task_control_files_are_root_only(bare_viking_fs, root_ctx, user_ctx, uri):
+async def test_watch_task_control_files_are_root_only(bare_vibe_fs, root_ctx, user_ctx, uri):
     async def acl_enabled(_account_id):
         return True
 
-    bare_viking_fs.acl_manager = SimpleNamespace(is_enabled=acl_enabled)
-    await bare_viking_fs._ensure_access(uri, root_ctx)
+    bare_vibe_fs.acl_manager = SimpleNamespace(is_enabled=acl_enabled)
+    await bare_vibe_fs._ensure_access(uri, root_ctx)
     with pytest.raises(PermissionDeniedError):
-        await bare_viking_fs._ensure_access(uri, user_ctx)
+        await bare_vibe_fs._ensure_access(uri, user_ctx)
 
 
 @pytest.mark.asyncio
 async def test_hidden_listing_filters_watch_task_control_files_for_non_root(
-    bare_viking_fs, root_ctx, user_ctx
+    bare_vibe_fs, root_ctx, user_ctx
 ):
     async def ls_entries(path, **_kwargs):
         return [
@@ -78,26 +78,26 @@ async def test_hidden_listing_filters_watch_task_control_files_for_non_root(
             },
         ]
 
-    bare_viking_fs._uri_to_path = lambda uri, ctx=None: "/fake/resources"
-    bare_viking_fs._ctx_or_default = lambda ctx=None: ctx
-    bare_viking_fs._ls_entries = ls_entries
-    bare_viking_fs._path_to_uri = lambda path, ctx=None: f"viking://resources/{path.split('/')[-1]}"
+    bare_vibe_fs._uri_to_path = lambda uri, ctx=None: "/fake/resources"
+    bare_vibe_fs._ctx_or_default = lambda ctx=None: ctx
+    bare_vibe_fs._ls_entries = ls_entries
+    bare_vibe_fs._path_to_uri = lambda path, ctx=None: f"vibe://resources/{path.split('/')[-1]}"
 
-    root_entries = await bare_viking_fs._ls_original(
-        "viking://resources",
+    root_entries = await bare_vibe_fs._ls_original(
+        "vibe://resources",
         show_all_hidden=True,
         ctx=root_ctx,
     )
     root_uris = {entry["uri"] for entry in root_entries}
-    assert root_uris >= WATCH_TASK_CONTROL_URIS | {"viking://resources/public.txt"}
+    assert root_uris >= WATCH_TASK_CONTROL_URIS | {"vibe://resources/public.txt"}
 
-    user_entries = await bare_viking_fs._ls_original(
-        "viking://resources",
+    user_entries = await bare_vibe_fs._ls_original(
+        "vibe://resources",
         show_all_hidden=True,
         ctx=user_ctx,
     )
     user_uris = {entry["uri"] for entry in user_entries}
-    assert "viking://resources/public.txt" in user_uris
+    assert "vibe://resources/public.txt" in user_uris
     assert user_uris.isdisjoint(WATCH_TASK_CONTROL_URIS)
 
 
@@ -106,7 +106,7 @@ async def test_hidden_listing_filters_watch_task_control_files_for_non_root(
     sorted(WATCH_TASK_CONTROL_URIS),
 )
 async def test_content_write_rejects_watch_task_control_files(user_ctx, uri):
-    coordinator = ContentWriteCoordinator(_NoWriteVikingFS())
+    coordinator = ContentWriteCoordinator(_NoWriteVibeFS())
 
     with pytest.raises(InvalidArgumentError, match="watch task control file"):
         await coordinator.write(uri=uri, content="x", ctx=user_ctx)
@@ -126,8 +126,8 @@ async def test_content_write_rejects_watch_task_control_files(user_ctx, uri):
     ],
 )
 async def test_content_write_rejects_storage_internal_files(user_ctx, path, mode):
-    coordinator = ContentWriteCoordinator(_NoWriteVikingFS())
-    uri = f"viking://resources/project/{path}"
+    coordinator = ContentWriteCoordinator(_NoWriteVibeFS())
+    uri = f"vibe://resources/project/{path}"
 
     with pytest.raises(InvalidArgumentError, match="storage internal file"):
         await coordinator.write(uri=uri, content="x", mode=mode, ctx=user_ctx)
@@ -136,14 +136,14 @@ async def test_content_write_rejects_storage_internal_files(user_ctx, path, mode
 async def test_batch_write_rejects_storage_internal_parent_before_writing(user_ctx):
     from unittest.mock import AsyncMock
 
-    coordinator = ContentWriteCoordinator(_NoWriteVikingFS())
+    coordinator = ContentWriteCoordinator(_NoWriteVibeFS())
     coordinator._validate_batch_root = AsyncMock()
     with pytest.raises(InvalidArgumentError, match="storage internal file"):
         await coordinator.batch_write(
-            root_uri="viking://resources/project",
+            root_uri="vibe://resources/project",
             operations=[
                 {
-                    "uri": "viking://resources/project/.exact.ovlock.probe.md/child.md",
+                    "uri": "vibe://resources/project/.exact.ovlock.probe.md/child.md",
                     "content": "x",
                     "mode": "create",
                 }
@@ -156,9 +156,9 @@ async def test_batch_write_rejects_storage_internal_parent_before_writing(user_c
 def test_storage_name_policy_allows_user_directories(name):
     from vibeking.service.fs_service import FSService
 
-    uri = f"viking://resources/project/{name}/notes.md"
+    uri = f"vibe://resources/project/{name}/notes.md"
     FSService._reject_storage_internal_target(uri)
-    ContentWriteCoordinator(_NoWriteVikingFS())._ensure_content_write_policy(uri)
+    ContentWriteCoordinator(_NoWriteVibeFS())._ensure_content_write_policy(uri)
 
 
 @pytest.mark.parametrize(
@@ -166,10 +166,10 @@ def test_storage_name_policy_allows_user_directories(name):
     [uri.replace("resources/", "resources///") + "/" for uri in sorted(WATCH_TASK_CONTROL_URIS)],
 )
 async def test_redundant_separator_aliases_cannot_bypass_watch_task_acl(
-    bare_viking_fs, user_ctx, uri
+    bare_vibe_fs, user_ctx, uri
 ):
-    assert bare_viking_fs._is_accessible(uri, user_ctx) is False
+    assert bare_vibe_fs._is_accessible(uri, user_ctx) is False
 
-    coordinator = ContentWriteCoordinator(_NoWriteVikingFS())
+    coordinator = ContentWriteCoordinator(_NoWriteVibeFS())
     with pytest.raises(InvalidArgumentError, match="watch task control file"):
         await coordinator.write(uri=uri, content="x", ctx=user_ctx)

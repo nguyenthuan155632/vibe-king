@@ -11,7 +11,7 @@ from vibeking_cli.exceptions import InvalidArgumentError
 from vibeking_cli.session.user_id import UserIdentifier
 
 
-class FakeVikingFS:
+class FakeVibeFS:
     def __init__(self):
         self.image_url = None
         self.retry_values = {}
@@ -42,12 +42,12 @@ class FakeVikingFS:
 
 @pytest.mark.asyncio
 async def test_image_search_resolves_uri_and_isolates_retry_scope():
-    fs = FakeVikingFS()
+    fs = FakeVibeFS()
     service = SearchService(fs)
     ctx = RequestContext(user=UserIdentifier("acc", "user"), role=Role.USER)
 
     search = asyncio.create_task(
-        service.find(query="", image_url="viking://resources/cat.png", ctx=ctx),
+        service.find(query="", image_url="vibe://resources/cat.png", ctx=ctx),
     )
     try:
         await asyncio.wait_for(fs.find_started.wait(), 1)
@@ -70,14 +70,14 @@ async def test_image_search_resolves_uri_and_isolates_retry_scope():
     assert effective_max_retries(3) == 3
 
     image_uris = [
-        "viking://resources/a.png",
-        "viking://resources/b.png",
-        "viking://resources/a.png",
+        "vibe://resources/a.png",
+        "vibe://resources/b.png",
+        "vibe://resources/a.png",
     ]
     await service.find(query="arch", image_url=image_uris, ctx=ctx)
     assert [batch[0] for batch in fs.access_batches] == [
-        ["viking://resources/cat.png"],
-        ["viking://resources/a.png", "viking://resources/b.png"],
+        ["vibe://resources/cat.png"],
+        ["vibe://resources/a.png", "vibe://resources/b.png"],
     ]
     assert len(fs.image_url) == 3
     assert all(url.startswith("data:image/png;base64,") for url in fs.image_url)
@@ -86,12 +86,12 @@ async def test_image_search_resolves_uri_and_isolates_retry_scope():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("operation", ["search", "find", "find_skills"])
 async def test_search_operations_reject_system_target_before_vector_access(operation):
-    fs = FakeVikingFS()
+    fs = FakeVibeFS()
     fs.search = AsyncMock(side_effect=AssertionError("system target must not reach vector search"))
     fs.find = AsyncMock(side_effect=AssertionError("system target must not reach vector find"))
     service = SearchService(fs)
     ctx = RequestContext(user=UserIdentifier("acc", "user"), role=Role.USER)
-    target_uri = "viking://system/memory/memory_templates/custom"
+    target_uri = "vibe://system/memory/memory_templates/custom"
 
     with pytest.raises(InvalidArgumentError, match="search is not supported"):
         await getattr(service, operation)(query="demo", target_uri=target_uri, ctx=ctx)

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Body, Depends, Query
 from pydantic import BaseModel, ConfigDict
 
 from vibeking.core.path_variables import resolve_path_variables
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.server.auth import get_request_context
 from vibeking.server.dependencies import get_service
 from vibeking.server.identity import RequestContext
@@ -35,10 +35,10 @@ class RevokeAclRequest(_AclRequest):
 
 @router.get("")
 async def get_acl(
-    uri: str = Query(..., description="Viking URI"),
+    uri: str = Query(..., description="Vibe URI"),
     _ctx: RequestContext = Depends(get_request_context),
 ):
-    uri = validate_request_viking_uri(resolve_path_variables(uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(uri), _ctx)
     result = await get_service().fs.get_acl(uri, ctx=_ctx)
     return Response(status="ok", result=result)
 
@@ -48,7 +48,7 @@ async def set_acl(
     request: SetAclRequest = Body(...),
     _ctx: RequestContext = Depends(get_request_context),
 ):
-    uri = validate_request_viking_uri(resolve_path_variables(request.uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(request.uri), _ctx)
     result = await get_service().fs.set_acl(
         uri,
         ([entry.to_dict() for entry in request.entries] if request.entries is not None else None),
@@ -60,10 +60,10 @@ async def set_acl(
 
 @router.delete("")
 async def delete_acl(
-    uri: str = Query(..., description="Viking URI"),
+    uri: str = Query(..., description="Vibe URI"),
     _ctx: RequestContext = Depends(get_request_context),
 ):
-    uri = validate_request_viking_uri(resolve_path_variables(uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(uri), _ctx)
     result = await get_service().fs.delete_acl(uri, ctx=_ctx)
     return Response(status="ok", result=result)
 
@@ -73,7 +73,7 @@ async def grant_acl(
     request: GrantAclRequest = Body(...),
     _ctx: RequestContext = Depends(get_request_context),
 ):
-    uri = validate_request_viking_uri(resolve_path_variables(request.uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(request.uri), _ctx)
     result = await get_service().fs.grant_acl(
         uri,
         request.principal,
@@ -88,6 +88,6 @@ async def revoke_acl(
     request: RevokeAclRequest = Body(...),
     _ctx: RequestContext = Depends(get_request_context),
 ):
-    uri = validate_request_viking_uri(resolve_path_variables(request.uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(request.uri), _ctx)
     result = await get_service().fs.revoke_acl(uri, request.principal, ctx=_ctx)
     return Response(status="ok", result=result)

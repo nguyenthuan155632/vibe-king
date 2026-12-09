@@ -54,7 +54,7 @@ from vibeking.session.memory.utils.uri import (
     memory_matches_uri_ignoring_case,
     render_template,
 )
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.telemetry import tracer
 from vibeking.telemetry.tracer import get_trace_id
 from vibeking.utils.ingest_options import IngestOptions
@@ -62,7 +62,7 @@ from vibeking.utils.model_retry import retry_async
 from vibeking.utils.tags import merge_search_tags
 from vibeking.utils.time_utils import parse_iso_datetime
 from vibeking_cli.exceptions import ConflictError, NotFoundError
-from vibeking_cli.utils import VikingURI, get_logger
+from vibeking_cli.utils import VibeURI, get_logger
 
 logger = get_logger(__name__)
 
@@ -117,7 +117,7 @@ def _collect_search_tags_by_uri(
 async def write_stored_links(
     links: List[StoredLink],
     ctx: RequestContext,
-    viking_fs: Any,
+    vibe_fs: Any,
     skip_uris: Optional[set] = None,
     lease_ref: Any = None,
     read_file_contents: Optional[Dict[str, MemoryFile]] = None,
@@ -154,7 +154,7 @@ async def write_stored_links(
             mf = (read_file_contents or {}).get(uri)
             if mf is None:
                 try:
-                    content = await viking_fs.read_file(uri, ctx=ctx)
+                    content = await vibe_fs.read_file(uri, ctx=ctx)
                 except (NotFoundError, FileNotFoundError) as exc:
                     logger.debug(
                         "memory links skipped; target missing uri=%s error_type=%s",
@@ -177,7 +177,7 @@ async def write_stored_links(
             if current_trace_id:
                 mf.extra_fields["last_update_trace_id"] = current_trace_id
             bump_memory_version(mf)
-            await viking_fs.write_file(
+            await vibe_fs.write_file(
                 uri,
                 _write_linked_memory(mf),
                 ctx=ctx,
@@ -920,27 +920,27 @@ class MemoryUpdater:
     def __init__(
         self,
         registry: Optional[MemoryTypeRegistry] = None,
-        vikingdb=None,
+        vectordb=None,
         transaction_handle: Any = None,
     ):
         """Create a memory updater with an optional pathlock transaction handle."""
-        self._viking_fs = None
+        self._vibe_fs = None
         self._registry = registry
-        self._vikingdb = vikingdb
+        self._vectordb = vectordb
         self._transaction_handle = transaction_handle
 
-    def _get_viking_fs(self):
-        """Get or create VikingFS instance."""
-        if self._viking_fs is None:
-            self._viking_fs = get_viking_fs()
-        return self._viking_fs
+    def _get_vibe_fs(self):
+        """Get or create VibeFS instance."""
+        if self._vibe_fs is None:
+            self._vibe_fs = get_vibe_fs()
+        return self._vibe_fs
 
     @classmethod
     async def refresh_file_embedding(
         cls,
         *,
-        viking_fs: Any,
-        vikingdb: Any,
+        vibe_fs: Any,
+        vectordb: Any,
         uri: str,
         memory_type: Optional[str],
         ctx: RequestContext,
@@ -948,8 +948,8 @@ class MemoryUpdater:
         ingest_options=None,
         write_embedding: EmbeddingWriter | None = None,
     ) -> bool:
-        if not vikingdb or (
-            write_embedding is None and not getattr(vikingdb, "has_queue_manager", False)
+        if not vectordb or (
+            write_embedding is None and not getattr(vectordb, "has_queue_manager", False)
         ):
             return False
         try:
@@ -957,8 +957,8 @@ class MemoryUpdater:
 
             result = MemoryUpdateResult()
             result.add_written(uri)
-            updater = cls(registry=get_default_registry(), vikingdb=vikingdb)
-            updater._viking_fs = viking_fs
+            updater = cls(registry=get_default_registry(), vectordb=vectordb)
+            updater._vibe_fs = vibe_fs
             attempted = await updater._vectorize_memories(
                 result,
                 ctx,
@@ -980,7 +980,7 @@ class MemoryUpdater:
 
     @staticmethod
     def memory_type_from_uri(uri: str) -> Optional[str]:
-        parts = [part for part in VikingURI(uri).full_path.split("/") if part]
+        parts = [part for part in VibeURI(uri).full_path.split("/") if part]
         try:
             memories_idx = parts.index("memories")
         except ValueError:
@@ -999,9 +999,9 @@ class MemoryUpdater:
         search_tags_by_uri: Dict[str, List[str]] = None,
     ) -> MemoryUpdateResult:
         result = MemoryUpdateResult()
-        viking_fs = self._get_viking_fs()
+        vibe_fs = self._get_vibe_fs()
 
-        if not viking_fs:
+        if not vibe_fs:
             logger.debug("memory operation failed stage=%s", "apply_operations")
             return result
 
@@ -1121,7 +1121,7 @@ class MemoryUpdater:
             if context_type_for_uri(uri) != "memory":
                 continue
             try:
-                content = await viking_fs.read_file(uri, ctx=ctx)
+                content = await vibe_fs.read_file(uri, ctx=ctx)
                 if content:
                     link_file_contents[uri] = MemoryFileUtils.read(content, uri=uri)
                     continue
@@ -1424,7 +1424,7 @@ class MemoryUpdater:
         """Return replacement sources whose final target is cyclic or unavailable."""
         invalid_sources: set[str] = set()
         checked_targets: Dict[str, Exception | None] = {}
-        viking_fs = self._get_viking_fs()
+        vibe_fs = self._get_vibe_fs()
         for source_uri in uri_remap:
             target_uri = _resolve_replacement_uri(source_uri, uri_remap)
             if not target_uri or target_uri == source_uri:
@@ -1470,7 +1470,7 @@ class MemoryUpdater:
                 continue
             if target_uri not in checked_targets:
                 try:
-                    await viking_fs.read_file(target_uri, ctx=ctx)
+                    await vibe_fs.read_file(target_uri, ctx=ctx)
                     checked_targets[target_uri] = None
                 except (NotFoundError, FileNotFoundError):
                     checked_targets[target_uri] = NotFoundError(target_uri, "replacement memory")
@@ -1519,7 +1519,7 @@ class MemoryUpdater:
             for uri in op.uris:
                 upserts.setdefault(uri, []).append(op)
         deletes = {card.uri: card for card in operations.delete_file_contents}
-        fs = self._get_viking_fs()
+        fs = self._get_vibe_fs()
         listed_roots: dict[str, dict[str, bool]] = {}
         verified: set[tuple[str, str]] = set()
         for source, target in operations.delete_replacements.items():
@@ -1577,7 +1577,7 @@ class MemoryUpdater:
                     continue
             root, _, source_name = source_dir.rpartition("/")
             target_name = plan.target_uri.rsplit("/", 1)[-1]
-            user_space = root.partition("/memories/")[0].removeprefix("viking://user/")
+            user_space = root.partition("/memories/")[0].removeprefix("vibe://user/")
             try:
                 if root not in listed_roots:
                     # stat() on both spellings is insufficient on case-insensitive storage.
@@ -1778,7 +1778,7 @@ class MemoryUpdater:
 
         errors: List[Tuple[str, Exception]] = []
         seen_targets: Dict[str, str] = {}
-        viking_fs = self._get_viking_fs()
+        vibe_fs = self._get_vibe_fs()
         for source_uri, target_uri in migrations:
             if (
                 _same_batch_delete_conflict_key(source_uri)
@@ -1823,7 +1823,7 @@ class MemoryUpdater:
                 # The locked directory preflight already checked the destination.
                 continue
             try:
-                content = await viking_fs.read_file(target_uri, ctx=ctx)
+                content = await vibe_fs.read_file(target_uri, ctx=ctx)
             except (NotFoundError, FileNotFoundError):
                 continue
             except Exception as exc:
@@ -1850,7 +1850,7 @@ class MemoryUpdater:
         lease_ref: Any = None,
     ) -> None:
         """Synchronize resource refs for memory files touched by session extraction."""
-        viking_fs = self._get_viking_fs()
+        vibe_fs = self._get_vibe_fs()
         deleted_uris = set(result.deleted_uris)
         for uri in dict.fromkeys(result.written_uris + result.edited_uris):
             if (
@@ -1860,14 +1860,14 @@ class MemoryUpdater:
             ):
                 continue
             try:
-                raw = await viking_fs.read_file(uri, ctx=ctx)
+                raw = await vibe_fs.read_file(uri, ctx=ctx)
                 mf = MemoryFileUtils.read(raw, uri=uri)
                 changed = sync_memory_resource_refs(
                     mf,
                     source=RESOURCE_REF_SOURCE_SESSION_COMMIT,
                 )
                 if changed:
-                    await viking_fs.write_file(
+                    await vibe_fs.write_file(
                         uri,
                         MemoryFileUtils.write(mf),
                         ctx=ctx,
@@ -1891,11 +1891,11 @@ class MemoryUpdater:
         directory_replacement: bool = False,
     ):
         """Apply upsert operation from a flat model."""
-        viking_fs = self._get_viking_fs()
+        vibe_fs = self._get_vibe_fs()
 
         async def read_fresh_memory(uri: str):
             try:
-                return await viking_fs.read_file(uri, ctx=ctx)
+                return await vibe_fs.read_file(uri, ctx=ctx)
             except (ConflictError, NotFoundError, FileNotFoundError):
                 raise
             except Exception as exc:
@@ -1937,7 +1937,7 @@ class MemoryUpdater:
                 pass
             if is_uri_migration:
                 try:
-                    source_raw = await viking_fs.read_file(source_content.uri, ctx=ctx)
+                    source_raw = await vibe_fs.read_file(source_content.uri, ctx=ctx)
                     old_content = MemoryFileUtils.read(source_raw, uri=source_content.uri)
                 except (NotFoundError, FileNotFoundError):
                     raise ConflictError(
@@ -2080,7 +2080,7 @@ class MemoryUpdater:
                 ),
                 extract_context=extract_context,
             )
-            await viking_fs.write_file(
+            await vibe_fs.write_file(
                 uri,
                 new_full_content,
                 ctx=ctx,
@@ -2126,8 +2126,8 @@ class MemoryUpdater:
         read_file_contents: Optional[Dict[str, MemoryFile]] = None,
     ) -> None:
         """Apply links to endpoint files that are NOT in the current upsert batch."""
-        viking_fs = self._get_viking_fs()
-        if not viking_fs:
+        vibe_fs = self._get_vibe_fs()
+        if not vibe_fs:
             return
         upserted_uris = upserted_uris or set()
         non_memory_endpoints = {
@@ -2140,7 +2140,7 @@ class MemoryUpdater:
         await write_stored_links(
             resolved_links,
             ctx,
-            viking_fs,
+            vibe_fs,
             skip_uris=skip,
             lease_ref=lease_ref,
             read_file_contents=read_file_contents,
@@ -2161,8 +2161,8 @@ class MemoryUpdater:
         pure_delete_uris = pure_delete_uris or set()
         if not uri_remap and not split_map and not pure_delete_uris:
             return True
-        viking_fs = self._get_viking_fs()
-        if not viking_fs:
+        vibe_fs = self._get_vibe_fs()
+        if not vibe_fs:
             return True
 
         from vibeking.session.memory.merge_op.link_merge import merge_links
@@ -2237,7 +2237,7 @@ class MemoryUpdater:
             if not deleted_uri:
                 continue
             try:
-                content = await viking_fs.read_file(deleted_uri, ctx=ctx)
+                content = await vibe_fs.read_file(deleted_uri, ctx=ctx)
             except (NotFoundError, FileNotFoundError) as e:
                 # Benign: the source may already be gone in an idempotent replay.
                 logger.info(
@@ -2313,7 +2313,7 @@ class MemoryUpdater:
             if not filtered_links and not filtered_backlinks and uri not in unlink_neighbors:
                 continue
             try:
-                content = await viking_fs.read_file(uri, ctx=ctx)
+                content = await vibe_fs.read_file(uri, ctx=ctx)
                 if not content:
                     continue
                 mf = MemoryFileUtils.read(content, uri=uri)
@@ -2343,7 +2343,7 @@ class MemoryUpdater:
                     mf.extra_fields["last_update_trace_id"] = current_trace_id
                 mf.content = plain_content
                 bump_memory_version(mf)
-                await viking_fs.write_file(
+                await vibe_fs.write_file(
                     uri,
                     _write_linked_memory(mf),
                     ctx=ctx,
@@ -2378,12 +2378,12 @@ class MemoryUpdater:
         lease_ref: Any = None,
     ) -> None:
         """Apply delete operation (uri is already a string)."""
-        viking_fs = self._get_viking_fs()
+        vibe_fs = self._get_vibe_fs()
 
-        # Delete from VikingFS
-        # VikingFS automatically handles vector index cleanup.
+        # Delete from VibeFS
+        # VibeFS automatically handles vector index cleanup.
         try:
-            await viking_fs.rm(uri, recursive=False, ctx=ctx, lease_ref=lease_ref)
+            await vibe_fs.rm(uri, recursive=False, ctx=ctx, lease_ref=lease_ref)
         except NotFoundError:
             logger.debug("memory operation failed stage=%s", "_apply_delete")
             # Idempotent - deleting non-existent file succeeds
@@ -2410,13 +2410,13 @@ class MemoryUpdater:
             ingest_options: Write options for a single-file content write.
         """
         ingest_options = IngestOptions.from_value(ingest_options)
-        if not self._vikingdb:
-            logger.debug("vikingDB not available, skipping vectorization")
+        if not self._vectordb:
+            logger.debug("vectorDB not available, skipping vectorization")
             return 0
 
         uri_memory_type_map = uri_memory_type_map or {}
         search_tags_by_uri = search_tags_by_uri or {}
-        viking_fs = self._get_viking_fs()
+        vibe_fs = self._get_vibe_fs()
         attempted_count = 0
 
         # Collect all URIs to vectorize (skip .overview.md and .abstract.md - they are handled separately)
@@ -2436,7 +2436,7 @@ class MemoryUpdater:
         for uri in uris_to_vectorize:
             try:
                 # Read the memory file to get content
-                content = await viking_fs.read_file(uri, ctx=ctx) or ""
+                content = await vibe_fs.read_file(uri, ctx=ctx) or ""
 
                 mf = MemoryFileUtils.read(content, uri=uri)
                 from vibeking.session.memory.utils.link_renderer import LinkRenderer
@@ -2477,9 +2477,9 @@ class MemoryUpdater:
                                 )
 
                 # Get parent URI
-                from vibeking_cli.utils.uri import VikingURI
+                from vibeking_cli.utils.uri import VibeURI
 
-                parent_uri = VikingURI(uri).parent.uri
+                parent_uri = VibeURI(uri).parent.uri
 
                 # Create Context for vectorization
                 from vibeking.core.context import Context, ContextLevel, Vectorize
@@ -2518,7 +2518,7 @@ class MemoryUpdater:
                                 embedding_msg.context_data["_upsert_options"][
                                     "extracted_memory_type"
                                 ] = memory_type
-                    submit = write_embedding or self._vikingdb.enqueue_embedding_msg
+                    submit = write_embedding or self._vectordb.enqueue_embedding_msg
                     enqueued = await submit(embedding_msg)
                     if not enqueued:
                         message = f"Failed to enqueue memory for vectorization: {uri}"

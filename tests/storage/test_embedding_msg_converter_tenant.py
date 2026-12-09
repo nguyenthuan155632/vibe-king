@@ -20,13 +20,13 @@ from vibeking_cli.session.user_id import UserIdentifier
     ("uri", "expected_uri", "expected_owner_user_id"),
     [
         (
-            "viking://user/alice/memories/preferences/me.md",
-            "viking://user/alice/memories/preferences/me.md",
+            "vibe://user/alice/memories/preferences/me.md",
+            "vibe://user/alice/memories/preferences/me.md",
             lambda user: user.user_id,
         ),
         (
-            "viking://resources/doc.md",
-            "viking://resources/doc.md",
+            "vibe://resources/doc.md",
+            "vibe://resources/doc.md",
             None,
         ),
     ],
@@ -54,7 +54,7 @@ def test_embedding_msg_converter_preserves_account_and_backfills_owner_fields(
 
 
 def test_embedding_msg_converter_keeps_only_embedding_input():
-    context = Context(uri="viking://resources/large.txt", abstract="short embedding text")
+    context = Context(uri="vibe://resources/large.txt", abstract="short embedding text")
     context.set_vectorize(Vectorize(text="bounded embedding text"))
 
     msg = EmbeddingMsgConverter.from_context(context)
@@ -66,7 +66,7 @@ def test_embedding_msg_converter_keeps_only_embedding_input():
 
 
 def test_embedding_msg_converter_prefers_explicit_telemetry_id():
-    context = Context(uri="viking://resources/doc.md", abstract="summary")
+    context = Context(uri="vibe://resources/doc.md", abstract="summary")
     ambient = OperationTelemetry(operation="ambient", enabled=False)
 
     with bind_telemetry(ambient):
@@ -77,7 +77,7 @@ def test_embedding_msg_converter_prefers_explicit_telemetry_id():
 
 
 def test_embedding_msg_converter_persists_ingestion_source_type():
-    context = Context(uri="viking://resources/code.py", abstract="summary")
+    context = Context(uri="vibe://resources/code.py", abstract="summary")
 
     with bind_ingestion_source_type("repository"):
         msg = EmbeddingMsgConverter.from_context(context)

@@ -27,7 +27,7 @@ from vibeking_cli.session.user_id import UserIdentifier
 
 async def test_global_write_indexes_shared_file_with_conflict_tags(service):
     ctx = RequestContext(user=service.user, role=Role.GLOBAL)
-    parent = "viking://resources/team/deployment"
+    parent = "vibe://resources/team/deployment"
     uri = f"{parent}/conflict.md"
     tags = ["has_conflict=true", "conflict_num=1"]
     await service.fs.write(uri, "Conflicting steps.", ctx, mode="create", wait=True, tags=tags)
@@ -40,7 +40,7 @@ async def test_global_write_indexes_shared_file_with_conflict_tags(service):
 @pytest.mark.asyncio
 async def test_directory_acl_after_synchronous_file_write(service):
     ctx = RequestContext(user=service.user, role=Role.ADMIN)
-    parent = "viking://resources/team"
+    parent = "vibe://resources/team"
     await service.runtime_config_manager.patch_account(ctx.account_id, {"acl": {"enabled": True}})
     await service.fs.mkdir(parent, ctx=ctx)
     await service.resources.wait_processed()
@@ -56,7 +56,7 @@ async def test_directory_acl_after_synchronous_file_write(service):
     assert report["acl_mode"] == "restricted"
     assert report["direct_entries"] == []
     ids = [vector_record_id(ctx.account_id, parent, level) for level in (0, 1)]
-    rows = await service.vikingdb_manager.get_strict(ids, ctx=ctx)
+    rows = await service.vectordb_manager.get_strict(ids, ctx=ctx)
     assert {row["id"]: row["acl_mode"] for row in rows} == dict.fromkeys(ids, "restricted")
 
 
@@ -77,10 +77,10 @@ async def test_write_updates_memory_file_and_parent_overview(
         load_model,
     )
     ctx = RequestContext(user=service.user, role=Role.USER)
-    memory_dir = f"viking://user/{ctx.user.user_space_name()}/memories/preferences/alice"
+    memory_dir = f"vibe://user/{ctx.user.user_space_name()}/memories/preferences/alice"
     memory_uri = f"{memory_dir}/theme.md"
 
-    await service.viking_fs.write_file(
+    await service.vibe_fs.write_file(
         memory_uri,
         MemoryFileUtils.write(
             MemoryFile(
@@ -95,7 +95,7 @@ async def test_write_updates_memory_file_and_parent_overview(
 
     overview_uri = f"{memory_dir}/.overview.md"
     memory_id = vector_record_id(ctx.account_id, memory_uri, level=2)
-    write_file = service.viking_fs.write_file
+    write_file = service.vibe_fs.write_file
     release_overview = threading.Event()
     indexed_before_overview = []
 
@@ -103,13 +103,13 @@ async def test_write_updates_memory_file_and_parent_overview(
         if uri == overview_uri:
             assert await asyncio.to_thread(release_overview.wait, 5)
             indexed_before_overview.append(
-                await service.vikingdb_manager.exists(memory_id, ctx=ctx)
+                await service.vectordb_manager.exists(memory_id, ctx=ctx)
             )
             if overview_failure:
                 raise OSError("overview storage unavailable")
         return await write_file(uri, *args, **kwargs)
 
-    monkeypatch.setattr(service.viking_fs, "write_file", observe_overview_write)
+    monkeypatch.setattr(service.vibe_fs, "write_file", observe_overview_write)
     monkeypatch.setattr(runtime, "_reporter", object())
     events = []
     bus = get_event_bus()
@@ -142,33 +142,33 @@ async def test_write_updates_memory_file_and_parent_overview(
     release_overview.set()
     await service.resources.wait_processed()
     assert indexed_before_overview == [True]
-    assert await service.vikingdb_manager.exists(memory_id, ctx=ctx)
-    stored = await service.viking_fs.read_file(memory_uri, ctx=ctx)
+    assert await service.vectordb_manager.exists(memory_id, ctx=ctx)
+    stored = await service.vibe_fs.read_file(memory_uri, ctx=ctx)
     assert visible_content(stored, uri=memory_uri) == "Updated preference"
     load_model.assert_not_awaited()
     if overview_failure:
-        assert not await service.viking_fs.exists(overview_uri, ctx=ctx)
+        assert not await service.vibe_fs.exists(overview_uri, ctx=ctx)
         return
-    overview = await service.viking_fs.read_file(overview_uri, ctx=ctx)
+    overview = await service.vibe_fs.read_file(overview_uri, ctx=ctx)
     assert "[Theme](./theme.md)" in overview
     abstract_uri = f"{memory_dir}/.abstract.md"
-    raw_abstract = await service.viking_fs.read_file(abstract_uri, ctx=ctx)
+    raw_abstract = await service.vibe_fs.read_file(abstract_uri, ctx=ctx)
     l0 = parse_abstract_overview(raw_abstract)
     assert "Long-term preferences for alice" in l0.body
     assert l0.is_manual_abstract
     abstract_id = vector_record_id(ctx.account_id, memory_dir, level=0)
-    assert await service.vikingdb_manager.exists(abstract_id, ctx=ctx)
+    assert await service.vectordb_manager.exists(abstract_id, ctx=ctx)
 
-    await service.vikingdb_manager.strict_delete([abstract_id], ctx=ctx)
-    assert not await service.vikingdb_manager.exists(abstract_id, ctx=ctx)
+    await service.vectordb_manager.strict_delete([abstract_id], ctx=ctx)
+    assert not await service.vectordb_manager.exists(abstract_id, ctx=ctx)
     result = await service.fs.write(
         memory_uri, content="Another preference", ctx=ctx, mode="replace", wait=True
     )
     assert result["overview_status"] == "queued"
     await service.resources.wait_processed()
-    assert await service.vikingdb_manager.exists(abstract_id, ctx=ctx)
-    assert await service.viking_fs.read_file(abstract_uri, ctx=ctx) == raw_abstract
-    assert await service.viking_fs.read_file(overview_uri, ctx=ctx) == overview
+    assert await service.vectordb_manager.exists(abstract_id, ctx=ctx)
+    assert await service.vibe_fs.read_file(abstract_uri, ctx=ctx) == raw_abstract
+    assert await service.vibe_fs.read_file(overview_uri, ctx=ctx) == overview
     load_model.assert_not_awaited()
 
 
@@ -176,9 +176,9 @@ async def test_write_updates_memory_file_and_parent_overview(
 async def test_write_denies_foreign_user_memory_space(service):
     owner_ctx = RequestContext(user=service.user, role=Role.USER)
     memory_uri = (
-        f"viking://user/{owner_ctx.user.user_space_name()}/memories/preferences/private-note.md"
+        f"vibe://user/{owner_ctx.user.user_space_name()}/memories/preferences/private-note.md"
     )
-    await service.viking_fs.write_file(memory_uri, "Owner note", ctx=owner_ctx)
+    await service.vibe_fs.write_file(memory_uri, "Owner note", ctx=owner_ctx)
 
     foreign_ctx = RequestContext(
         user=UserIdentifier(owner_ctx.account_id, "other_user"),
@@ -196,7 +196,7 @@ async def test_write_denies_foreign_user_memory_space(service):
 @pytest.mark.asyncio
 async def test_memory_replace_preserves_metadata(service):
     ctx = RequestContext(user=service.user, role=Role.USER)
-    memory_uri = f"viking://user/{ctx.user.user_space_name()}/memories/preferences/theme.md"
+    memory_uri = f"vibe://user/{ctx.user.user_space_name()}/memories/preferences/theme.md"
     metadata = {
         "tags": ["ui", "preference"],
         "created_at": "2026-04-01T10:00:00",
@@ -206,7 +206,7 @@ async def test_memory_replace_preserves_metadata(service):
     original_mf = MemoryFile(content="Original preference", extra_fields=metadata)
     full_content = MemoryFileUtils.write(original_mf)
     expected_mf = MemoryFileUtils.read(full_content)
-    await service.viking_fs.write_file(memory_uri, full_content, ctx=ctx)
+    await service.vibe_fs.write_file(memory_uri, full_content, ctx=ctx)
 
     await service.fs.write(
         memory_uri,
@@ -215,7 +215,7 @@ async def test_memory_replace_preserves_metadata(service):
         mode="replace",
     )
 
-    stored = await service.viking_fs.read_file(memory_uri, ctx=ctx)
+    stored = await service.vibe_fs.read_file(memory_uri, ctx=ctx)
     stored_result = MemoryFileUtils.read(stored)
 
     assert stored_result.content == "Updated preference"
@@ -233,14 +233,14 @@ async def test_shared_resource_creation_inherits_acl_and_preserves_plain_append(
         user=UserIdentifier(admin.account_id, "reader"), role=Role.USER, group_ids=("readers",)
     )
     outsider = RequestContext(user=UserIdentifier(admin.account_id, "outsider"), role=Role.USER)
-    public_uri = "viking://resources/public"
-    parent_uri = "viking://resources/append_plain"
+    public_uri = "vibe://resources/public"
+    parent_uri = "vibe://resources/append_plain"
     uri = f"{parent_uri}/journal.md"
     everyone = [{"principal": "user:*", "level": "manage"}]
 
     # Disabled ACL does not change access, but explicit inherited ACL must survive
     # writes and retain the fixed root grant when the account enables enforcement.
-    off_file = "viking://resources/created_while_disabled.md"
+    off_file = "vibe://resources/created_while_disabled.md"
     await service.fs.write(
         off_file,
         "before",
@@ -258,7 +258,7 @@ async def test_shared_resource_creation_inherits_acl_and_preserves_plain_append(
     await service.runtime_config_manager.patch_account(
         writer.account_id, {"acl": {"enabled": True}}
     )
-    assert (await service.fs.get_acl("viking://resources", ctx=outsider))[
+    assert (await service.fs.get_acl("vibe://resources", ctx=outsider))[
         "direct_entries"
     ] == everyone
     off_acl = await service.fs.get_acl(off_file, ctx=outsider)
@@ -268,7 +268,7 @@ async def test_shared_resource_creation_inherits_acl_and_preserves_plain_append(
     assert public_acl["direct_entries"] == []
     assert public_acl["inherited_entries"] == everyone
     with pytest.raises(InvalidArgumentError):
-        await service.fs.set_acl("viking://resources", [], ctx=outsider)
+        await service.fs.set_acl("vibe://resources", [], ctx=outsider)
 
     await service.fs.mkdir(parent_uri, ctx=writer)
     await service.resources.wait_processed()
@@ -345,7 +345,7 @@ async def test_shared_resource_creation_inherits_acl_and_preserves_plain_append(
     assert child_acl["effective_entries"] == []
     for caller in (writer, reader, outsider):
         with pytest.raises(PermissionDeniedError):
-            await service.viking_fs.read_file(children[0], ctx=caller)
+            await service.vibe_fs.read_file(children[0], ctx=caller)
 
     removed_acl = await service.fs.delete_acl(import_root, ctx=admin)
     assert removed_acl["acl_mode"] == "inherit"
@@ -355,22 +355,22 @@ async def test_shared_resource_creation_inherits_acl_and_preserves_plain_append(
 
     await service.fs.write(uri, content="line2\n", ctx=writer, mode="append", wait=True)
     assert (await service.fs.get_acl(uri, ctx=admin))["direct_entries"] == []
-    stored = await service.viking_fs.read_file(uri, ctx=reader)
+    stored = await service.vibe_fs.read_file(uri, ctx=reader)
     assert stored == "line1\nline2\n"
     with pytest.raises(PermissionDeniedError):
         await service.fs.write(uri, content="denied", ctx=reader)
     with pytest.raises(PermissionDeniedError):
-        await service.viking_fs.read_file(uri, ctx=outsider)
+        await service.vibe_fs.read_file(uri, ctx=outsider)
 
     await service.runtime_config_manager.patch_account(
         writer.account_id, {"acl": {"enabled": False}}
     )
-    assert await service.viking_fs.read_file(uri, ctx=outsider) == stored
+    assert await service.vibe_fs.read_file(uri, ctx=outsider) == stored
     await service.runtime_config_manager.patch_account(
         writer.account_id, {"acl": {"enabled": True}}
     )
     with pytest.raises(PermissionDeniedError):
-        await service.viking_fs.read_file(uri, ctx=outsider)
+        await service.vibe_fs.read_file(uri, ctx=outsider)
 
     # Resuming inheritance restores user:* manage without adding direct grants.
     restored_acl = await service.fs.delete_acl(parent_uri, ctx=admin)
@@ -379,7 +379,7 @@ async def test_shared_resource_creation_inherits_acl_and_preserves_plain_append(
 
     # Creation ACL shares one contract across directories, files and imports.
     restricted = {"acl_mode": "restricted", "entries": inherited_entries}
-    explicit_dir = "viking://resources/explicit"
+    explicit_dir = "vibe://resources/explicit"
     await service.fs.mkdir(explicit_dir, ctx=outsider, acl=restricted)
     await service.resources.wait_processed()
     assert (await service.fs.get_acl(explicit_dir, ctx=admin))[
@@ -387,7 +387,7 @@ async def test_shared_resource_creation_inherits_acl_and_preserves_plain_append(
     ] == inherited_entries
     with pytest.raises(PermissionDeniedError):
         await service.fs.write(f"{explicit_dir}/denied.md", "denied", ctx=writer, acl=restricted)
-    assert not await service.viking_fs.exists(f"{explicit_dir}/denied.md", ctx=admin)
+    assert not await service.vibe_fs.exists(f"{explicit_dir}/denied.md", ctx=admin)
 
     explicit_file = f"{explicit_dir}/explicit.md"
     await service.fs.write(
@@ -402,7 +402,7 @@ async def test_shared_resource_creation_inherits_acl_and_preserves_plain_append(
     await service.fs.write(explicit_file, "first", ctx=admin, wait=True, acl={"entries": []})
     assert (await service.fs.get_acl(explicit_file, ctx=admin))["effective_entries"] == []
 
-    explicit_import = "viking://resources/explicit_import"
+    explicit_import = "vibe://resources/explicit_import"
     await service.resources.add_resource(
         path=str(sample_markdown_file), to=explicit_import, ctx=admin, wait=True, acl=restricted
     )
@@ -429,7 +429,7 @@ async def test_shared_resource_creation_inherits_acl_and_preserves_plain_append(
 @pytest.mark.asyncio
 async def test_memory_append_preserves_metadata(service):
     ctx = RequestContext(user=service.user, role=Role.USER)
-    memory_uri = f"viking://user/{ctx.user.user_space_name()}/memories/preferences/theme.md"
+    memory_uri = f"vibe://user/{ctx.user.user_space_name()}/memories/preferences/theme.md"
     metadata = {
         "tags": ["ui", "preference"],
         "created_at": "2026-04-01T10:00:00",
@@ -439,7 +439,7 @@ async def test_memory_append_preserves_metadata(service):
     original_mf = MemoryFile(content="Original preference", extra_fields=metadata)
     full_content = MemoryFileUtils.write(original_mf)
     expected_mf = MemoryFileUtils.read(full_content)
-    await service.viking_fs.write_file(memory_uri, full_content, ctx=ctx)
+    await service.vibe_fs.write_file(memory_uri, full_content, ctx=ctx)
 
     await service.fs.write(
         memory_uri,
@@ -448,7 +448,7 @@ async def test_memory_append_preserves_metadata(service):
         mode="append",
     )
 
-    stored = await service.viking_fs.read_file(memory_uri, ctx=ctx)
+    stored = await service.vibe_fs.read_file(memory_uri, ctx=ctx)
     stored_result = MemoryFileUtils.read(stored)
 
     assert stored_result.content == "Original preference\nUpdated preference"
@@ -458,14 +458,14 @@ async def test_memory_append_preserves_metadata(service):
 @pytest.mark.asyncio
 async def test_memory_write_adds_resource_refs_for_markdown_resource_link(service):
     ctx = RequestContext(user=service.user, role=Role.USER)
-    memory_uri = f"viking://user/{ctx.user.user_space_name()}/memories/entities/ryoma.md"
-    resource_uri = "viking://resources/images/2026/06/10/yueqian_jpeg_1"
+    memory_uri = f"vibe://user/{ctx.user.user_space_name()}/memories/entities/ryoma.md"
+    resource_uri = "vibe://resources/images/2026/06/10/yueqian_jpeg_1"
     content = f"用户上传了一张[越前龙马]({resource_uri})的照片"
-    await service.viking_fs.write_file(memory_uri, "Original", ctx=ctx)
+    await service.vibe_fs.write_file(memory_uri, "Original", ctx=ctx)
 
     await service.fs.write(memory_uri, content=content, ctx=ctx, mode="replace")
 
-    stored = await service.viking_fs.read_file(memory_uri, ctx=ctx)
+    stored = await service.vibe_fs.read_file(memory_uri, ctx=ctx)
     mf = MemoryFileUtils.read(stored, uri=memory_uri)
     refs = mf.extra_fields["resource_refs"]
     assert mf.content == content
@@ -478,8 +478,8 @@ async def test_memory_write_adds_resource_refs_for_markdown_resource_link(servic
 @pytest.mark.parametrize(
     "resource_uri",
     [
-        "viking://user/test_user/resources/images/2026/06/10/yueqian_jpeg",
-        "viking://user/test_user/peers/fuji/resources/images/2026/06/10/yueqian_jpeg",
+        "vibe://user/test_user/resources/images/2026/06/10/yueqian_jpeg",
+        "vibe://user/test_user/peers/fuji/resources/images/2026/06/10/yueqian_jpeg",
     ],
 )
 @pytest.mark.asyncio
@@ -488,13 +488,13 @@ async def test_memory_write_adds_resource_refs_for_user_scoped_resource_links(
     resource_uri,
 ):
     ctx = RequestContext(user=service.user, role=Role.USER)
-    memory_uri = f"viking://user/{ctx.user.user_space_name()}/memories/entities/ryoma.md"
+    memory_uri = f"vibe://user/{ctx.user.user_space_name()}/memories/entities/ryoma.md"
     content = f"用户上传了一张[越前龙马]({resource_uri})的照片"
-    await service.viking_fs.write_file(memory_uri, "Original", ctx=ctx)
+    await service.vibe_fs.write_file(memory_uri, "Original", ctx=ctx)
 
     await service.fs.write(memory_uri, content=content, ctx=ctx, mode="replace")
 
-    stored = await service.viking_fs.read_file(memory_uri, ctx=ctx)
+    stored = await service.vibe_fs.read_file(memory_uri, ctx=ctx)
     mf = MemoryFileUtils.read(stored, uri=memory_uri)
     refs = mf.extra_fields["resource_refs"]
     assert mf.content == content
@@ -506,9 +506,9 @@ async def test_memory_write_adds_resource_refs_for_user_scoped_resource_links(
 @pytest.mark.asyncio
 async def test_memory_write_linkifies_bare_resource_uri_previous_sentence(service):
     ctx = RequestContext(user=service.user, role=Role.USER)
-    memory_uri = f"viking://user/{ctx.user.user_space_name()}/memories/entities/ryoma.md"
-    resource_uri = "viking://resources/images/2026/06/10/yueqian_jpeg_1"
-    await service.viking_fs.write_file(memory_uri, "Original", ctx=ctx)
+    memory_uri = f"vibe://user/{ctx.user.user_space_name()}/memories/entities/ryoma.md"
+    resource_uri = "vibe://resources/images/2026/06/10/yueqian_jpeg_1"
+    await service.vibe_fs.write_file(memory_uri, "Original", ctx=ctx)
 
     await service.fs.write(
         memory_uri,
@@ -517,7 +517,7 @@ async def test_memory_write_linkifies_bare_resource_uri_previous_sentence(servic
         mode="replace",
     )
 
-    stored = await service.viking_fs.read_file(memory_uri, ctx=ctx)
+    stored = await service.vibe_fs.read_file(memory_uri, ctx=ctx)
     mf = MemoryFileUtils.read(stored, uri=memory_uri)
     assert mf.content == f"[用户上传了一张越前龙马的照片]({resource_uri})"
     refs = mf.extra_fields["resource_refs"]
@@ -530,9 +530,9 @@ async def test_memory_write_linkifies_bare_resource_uri_previous_sentence(servic
 @pytest.mark.asyncio
 async def test_memory_write_linkifies_resource_uri_marker_with_readable_anchor(service):
     ctx = RequestContext(user=service.user, role=Role.USER)
-    memory_uri = f"viking://user/{ctx.user.user_space_name()}/memories/entities/ryoma.md"
-    resource_uri = "viking://resources/images/2026/06/12/yueqian_jpeg"
-    await service.viking_fs.write_file(memory_uri, "Original", ctx=ctx)
+    memory_uri = f"vibe://user/{ctx.user.user_space_name()}/memories/entities/ryoma.md"
+    resource_uri = "vibe://resources/images/2026/06/12/yueqian_jpeg"
+    await service.vibe_fs.write_file(memory_uri, "Original", ctx=ctx)
 
     await service.fs.write(
         memory_uri,
@@ -541,7 +541,7 @@ async def test_memory_write_linkifies_resource_uri_marker_with_readable_anchor(s
         mode="replace",
     )
 
-    stored = await service.viking_fs.read_file(memory_uri, ctx=ctx)
+    stored = await service.vibe_fs.read_file(memory_uri, ctx=ctx)
     mf = MemoryFileUtils.read(stored, uri=memory_uri)
     assert (
         mf.content
@@ -559,14 +559,14 @@ async def test_memory_write_linkifies_resource_uri_marker_with_readable_anchor(s
 @pytest.mark.asyncio
 async def test_memory_write_ignores_resource_uri_in_inline_code(service):
     ctx = RequestContext(user=service.user, role=Role.USER)
-    memory_uri = f"viking://user/{ctx.user.user_space_name()}/memories/entities/ryoma.md"
-    resource_uri = "viking://resources/images/2026/06/10/yueqian_jpeg_1"
+    memory_uri = f"vibe://user/{ctx.user.user_space_name()}/memories/entities/ryoma.md"
+    resource_uri = "vibe://resources/images/2026/06/10/yueqian_jpeg_1"
     content = f"调试示例：`{resource_uri}`"
-    await service.viking_fs.write_file(memory_uri, "Original", ctx=ctx)
+    await service.vibe_fs.write_file(memory_uri, "Original", ctx=ctx)
 
     await service.fs.write(memory_uri, content=content, ctx=ctx, mode="replace")
 
-    stored = await service.viking_fs.read_file(memory_uri, ctx=ctx)
+    stored = await service.vibe_fs.read_file(memory_uri, ctx=ctx)
     mf = MemoryFileUtils.read(stored, uri=memory_uri)
     assert mf.content == content
     assert "resource_refs" not in mf.extra_fields
@@ -576,13 +576,13 @@ async def test_memory_write_ignores_resource_uri_in_inline_code(service):
 @pytest.mark.asyncio
 async def test_memory_create_refreshes_nested_schema_overview(service):
     ctx = RequestContext(user=service.user, role=Role.USER)
-    memory_type_dir = f"viking://user/{ctx.user.user_space_name()}/memories/entities"
-    memory_dir = f"viking://user/{ctx.user.user_space_name()}/memories/entities/动漫角色"
+    memory_type_dir = f"vibe://user/{ctx.user.user_space_name()}/memories/entities"
+    memory_dir = f"vibe://user/{ctx.user.user_space_name()}/memories/entities/动漫角色"
     memory_uri = f"{memory_dir}/不二周助-link-test.md"
 
     # Reproduce writes after the memory type root already exists. Previously this
     # collapsed the refresh root to memories/entities and skipped the category overview.
-    await service.viking_fs.mkdir(memory_type_dir, exist_ok=True, ctx=ctx)
+    await service.vibe_fs.mkdir(memory_type_dir, exist_ok=True, ctx=ctx)
 
     result = await service.fs.write(
         memory_uri,
@@ -592,7 +592,7 @@ async def test_memory_create_refreshes_nested_schema_overview(service):
                 memory_type="entities",
                 content=(
                     "用户保存了一张[不二周助]"
-                    "(viking://resources/images/2026/06/10/不二周助_jpeg)的照片"
+                    "(vibe://resources/images/2026/06/10/不二周助_jpeg)的照片"
                 ),
                 extra_fields={"category": "动漫角色", "name": "不二周助-link-test"},
             )
@@ -603,7 +603,7 @@ async def test_memory_create_refreshes_nested_schema_overview(service):
     )
 
     await service.resources.wait_processed()
-    overview = await service.viking_fs.read_file(f"{memory_dir}/.overview.md", ctx=ctx)
+    overview = await service.vibe_fs.read_file(f"{memory_dir}/.overview.md", ctx=ctx)
     assert result["root_uri"] == memory_dir
     assert "(./不二周助-link-test.md)" in overview
 
@@ -612,7 +612,7 @@ async def test_memory_create_refreshes_nested_schema_overview(service):
 @pytest.mark.parametrize("has_preset_abstract", [False, True])
 async def test_memory_rm_refreshes_nested_schema_overview(service, has_preset_abstract):
     ctx = RequestContext(user=service.user, role=Role.USER)
-    memory_dir = f"viking://user/{ctx.user.user_space_name()}/memories/entities/动漫角色"
+    memory_dir = f"vibe://user/{ctx.user.user_space_name()}/memories/entities/动漫角色"
     deleted_uri = f"{memory_dir}/不二周助-delete-test.md"
     kept_uri = f"{memory_dir}/越前龙马-keep-test.md"
 
@@ -632,13 +632,13 @@ async def test_memory_rm_refreshes_nested_schema_overview(service, has_preset_ab
     )
 
     await service.resources.wait_processed()
-    before = await service.viking_fs.read_file(f"{memory_dir}/.overview.md", ctx=ctx)
+    before = await service.vibe_fs.read_file(f"{memory_dir}/.overview.md", ctx=ctx)
     assert "[不二周助-delete-test.md](./不二周助-delete-test.md)" in before
 
     await service.fs.rm(deleted_uri, ctx=ctx, wait=True)
 
     await service.resources.wait_processed()
-    after = await service.viking_fs.read_file(f"{memory_dir}/.overview.md", ctx=ctx)
+    after = await service.vibe_fs.read_file(f"{memory_dir}/.overview.md", ctx=ctx)
     assert "不二周助-delete-test" not in after
     assert "[越前龙马-keep-test.md](./越前龙马-keep-test.md)" in after
 
@@ -646,31 +646,31 @@ async def test_memory_rm_refreshes_nested_schema_overview(service, has_preset_ab
     overview_uri = f"{memory_dir}/.overview.md"
     abstract_id = vector_record_id(ctx.account_id, memory_dir, level=0)
     overview_id = vector_record_id(ctx.account_id, memory_dir, level=1)
-    index = service.vikingdb_manager
+    index = service.vectordb_manager
     if has_preset_abstract:
-        preset_abstract = await service.viking_fs.read_file(abstract_uri, ctx=ctx)
+        preset_abstract = await service.vibe_fs.read_file(abstract_uri, ctx=ctx)
         assert parse_abstract_overview(preset_abstract).is_manual_abstract
     else:
         # main previously wrote only L1 for these directories.
-        await service.viking_fs.rm(abstract_uri, ctx=ctx, no_vector=True)
+        await service.vibe_fs.rm(abstract_uri, ctx=ctx, no_vector=True)
         await index.strict_delete([abstract_id], ctx=ctx)
 
     assert await index.exists(overview_id, ctx=ctx)
     await service.fs.rm(kept_uri, ctx=ctx, wait=True)
 
     await service.resources.wait_processed()
-    assert await service.viking_fs.exists(memory_dir, ctx=ctx)
-    assert not await service.viking_fs.exists(kept_uri, ctx=ctx)
-    assert not await service.viking_fs.exists(overview_uri, ctx=ctx)
+    assert await service.vibe_fs.exists(memory_dir, ctx=ctx)
+    assert not await service.vibe_fs.exists(kept_uri, ctx=ctx)
+    assert not await service.vibe_fs.exists(overview_uri, ctx=ctx)
     assert not await index.exists(overview_id, ctx=ctx)
     assert await index.exists(abstract_id, ctx=ctx) is has_preset_abstract
     if has_preset_abstract:
-        abstract = parse_abstract_overview(await service.viking_fs.read_file(abstract_uri, ctx=ctx))
+        abstract = parse_abstract_overview(await service.vibe_fs.read_file(abstract_uri, ctx=ctx))
         assert abstract.body == parse_abstract_overview(preset_abstract).body
         assert abstract.is_manual_abstract
         assert abstract.metadata["freshness"]["pending_child_changes"] == 0
     else:
-        assert not await service.viking_fs.exists(abstract_uri, ctx=ctx)
+        assert not await service.vibe_fs.exists(abstract_uri, ctx=ctx)
 
 
 class _FakePathLock:
@@ -694,7 +694,7 @@ class _FakePathLock:
         self.release_calls.append(lease.id)
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(self, file_uri: str, root_uri: str):
         self._file_uri = file_uri
         self._root_uri = root_uri
@@ -784,12 +784,12 @@ class _FakeQueueManager:
 
 @pytest.mark.asyncio
 async def test_resource_write_lock_conflict_raises_resource_busy(monkeypatch):
-    file_uri = "viking://resources/demo/doc.md"
-    root_uri = "viking://resources/demo"
+    file_uri = "vibe://resources/demo/doc.md"
+    root_uri = "vibe://resources/demo"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    viking_fs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
-    viking_fs._async_agfs = _FakePathLock(acquire_result=False)
-    coordinator = ContentWriteCoordinator(viking_fs=viking_fs)
+    vibe_fs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
+    vibe_fs._async_agfs = _FakePathLock(acquire_result=False)
+    coordinator = ContentWriteCoordinator(vibe_fs=vibe_fs)
 
     with pytest.raises(ResourceBusyError) as exc_info:
         await coordinator.write(
@@ -799,18 +799,18 @@ async def test_resource_write_lock_conflict_raises_resource_busy(monkeypatch):
         )
 
     assert exc_info.value.uri == file_uri
-    assert viking_fs._async_agfs.release_calls == []
-    assert viking_fs.content[file_uri] == "original"
+    assert vibe_fs._async_agfs.release_calls == []
+    assert vibe_fs.content[file_uri] == "original"
 
 
 @pytest.mark.asyncio
 async def test_memory_write_lock_conflict_raises_resource_busy(monkeypatch):
-    file_uri = "viking://user/default/memories/preferences/theme.md"
-    root_uri = "viking://user/default/memories/preferences"
+    file_uri = "vibe://user/default/memories/preferences/theme.md"
+    root_uri = "vibe://user/default/memories/preferences"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    viking_fs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
-    viking_fs._async_agfs = _FakePathLock(acquire_result=False)
-    coordinator = ContentWriteCoordinator(viking_fs=viking_fs)
+    vibe_fs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
+    vibe_fs._async_agfs = _FakePathLock(acquire_result=False)
+    coordinator = ContentWriteCoordinator(vibe_fs=vibe_fs)
 
     with pytest.raises(ResourceBusyError) as exc_info:
         await coordinator.write(
@@ -820,25 +820,25 @@ async def test_memory_write_lock_conflict_raises_resource_busy(monkeypatch):
         )
 
     assert exc_info.value.uri == file_uri
-    assert viking_fs._async_agfs.release_calls == []
-    assert viking_fs.content[file_uri] == "original"
+    assert vibe_fs._async_agfs.release_calls == []
+    assert vibe_fs.content[file_uri] == "original"
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "file_uri",
     [
-        "viking://resources/demo/doc.md",
-        "viking://user/default/memories/preferences/theme.md",
+        "vibe://resources/demo/doc.md",
+        "vibe://user/default/memories/preferences/theme.md",
     ],
 )
 async def test_write_lock_storage_error_is_not_mapped_to_resource_busy(file_uri):
     """Preserve non-conflict acquisition failures for direct and memory writes."""
     root_uri = file_uri.rsplit("/", 1)[0]
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    viking_fs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
-    viking_fs._async_agfs = _FakePathLock(acquire_error=RuntimeError("storage failed"))
-    coordinator = ContentWriteCoordinator(viking_fs=viking_fs)
+    vibe_fs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
+    vibe_fs._async_agfs = _FakePathLock(acquire_error=RuntimeError("storage failed"))
+    coordinator = ContentWriteCoordinator(vibe_fs=vibe_fs)
 
     with pytest.raises(RuntimeError, match="storage failed"):
         await coordinator.write(
@@ -848,7 +848,7 @@ async def test_write_lock_storage_error_is_not_mapped_to_resource_busy(file_uri)
         )
 
 
-class _AnyDirVikingFS:
+class _AnyDirVibeFS:
     """Stats the given file uri as a file and every other uri as a directory."""
 
     def __init__(self, file_uri: str):
@@ -864,14 +864,14 @@ class _AnyDirVikingFS:
     ("file_uri", "parent_uri", "project_root"),
     [
         (
-            "viking://resources/dir1/sub_dir/sub_dir_1/test.md",
-            "viking://resources/dir1/sub_dir/sub_dir_1",
-            "viking://resources/dir1",
+            "vibe://resources/dir1/sub_dir/sub_dir_1/test.md",
+            "vibe://resources/dir1/sub_dir/sub_dir_1",
+            "vibe://resources/dir1",
         ),
         (
-            "viking://user/default/resources/dir1/sub_dir/sub_dir_1/test.md",
-            "viking://user/default/resources/dir1/sub_dir/sub_dir_1",
-            "viking://user/default/resources/dir1",
+            "vibe://user/default/resources/dir1/sub_dir/sub_dir_1/test.md",
+            "vibe://user/default/resources/dir1/sub_dir/sub_dir_1",
+            "vibe://user/default/resources/dir1",
         ),
     ],
 )
@@ -888,7 +888,7 @@ async def test_resource_write_anchors_nested_file_to_direct_parent(
     set_tags keeps the project-root collapse (the default), which the derived
     ``.abstract.md`` sidecar mapping relies on."""
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    coordinator = ContentWriteCoordinator(viking_fs=_AnyDirVikingFS(file_uri))
+    coordinator = ContentWriteCoordinator(vibe_fs=_AnyDirVibeFS(file_uri))
 
     write_anchor = await coordinator._resolve_root_uri(file_uri, ctx=ctx, anchor_to_parent=True)
     set_tags_anchor = await coordinator._resolve_root_uri(file_uri, ctx=ctx)
@@ -899,11 +899,11 @@ async def test_resource_write_anchors_nested_file_to_direct_parent(
 
 @pytest.mark.asyncio
 async def test_set_tags_updates_vector_record(monkeypatch):
-    file_uri = "viking://resources/demo/doc.md"
-    root_uri = "viking://resources/demo"
+    file_uri = "vibe://resources/demo/doc.md"
+    root_uri = "vibe://resources/demo"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    fake_vfs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
-    coordinator = ContentWriteCoordinator(viking_fs=fake_vfs)
+    fake_vfs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_vfs)
 
     class _FakeVectorStore:
         def __init__(self):
@@ -935,11 +935,11 @@ async def test_set_tags_updates_vector_record(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_set_tags_uses_store_update_api_without_fetch(monkeypatch):
-    file_uri = "viking://resources/demo/doc.md"
-    root_uri = "viking://resources/demo"
+    file_uri = "vibe://resources/demo/doc.md"
+    root_uri = "vibe://resources/demo"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    fake_vfs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
-    coordinator = ContentWriteCoordinator(viking_fs=fake_vfs)
+    fake_vfs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_vfs)
 
     class _FakeVectorStore:
         def __init__(self):
@@ -973,11 +973,11 @@ async def test_set_tags_uses_store_update_api_without_fetch(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_set_tags_user_scope_resource_leaf_returns_parent_root_uri(monkeypatch):
-    file_uri = "viking://user/default/resources/demo/doc.md"
-    root_uri = "viking://user/default/resources/demo"
+    file_uri = "vibe://user/default/resources/demo/doc.md"
+    root_uri = "vibe://user/default/resources/demo"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    fake_vfs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
-    coordinator = ContentWriteCoordinator(viking_fs=fake_vfs)
+    fake_vfs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_vfs)
 
     class _FakeVectorStore:
         def __init__(self):
@@ -1007,12 +1007,12 @@ async def test_set_tags_user_scope_resource_leaf_returns_parent_root_uri(monkeyp
 
 @pytest.mark.asyncio
 async def test_set_tags_derived_abstract_maps_to_parent_level_zero(monkeypatch):
-    file_uri = "viking://resources/demo/doc.md/.abstract.md"
-    root_uri = "viking://resources/demo"
-    updated_uri = "viking://resources/demo/doc.md"
+    file_uri = "vibe://resources/demo/doc.md/.abstract.md"
+    root_uri = "vibe://resources/demo"
+    updated_uri = "vibe://resources/demo/doc.md"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    fake_vfs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
-    coordinator = ContentWriteCoordinator(viking_fs=fake_vfs)
+    fake_vfs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_vfs)
 
     class _FakeVectorStore:
         def __init__(self):
@@ -1041,11 +1041,11 @@ async def test_set_tags_derived_abstract_maps_to_parent_level_zero(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_set_tags_append_merges_existing_tags(monkeypatch):
-    file_uri = "viking://resources/demo/doc.md"
-    root_uri = "viking://resources/demo"
+    file_uri = "vibe://resources/demo/doc.md"
+    root_uri = "vibe://resources/demo"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    fake_vfs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
-    coordinator = ContentWriteCoordinator(viking_fs=fake_vfs)
+    fake_vfs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_vfs)
 
     class _FakeVectorStore:
         def __init__(self):
@@ -1080,11 +1080,11 @@ async def test_set_tags_append_merges_existing_tags(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_set_tags_clear_ignores_values_and_clears_existing_tags(monkeypatch):
-    file_uri = "viking://resources/demo/doc.md"
-    root_uri = "viking://resources/demo"
+    file_uri = "vibe://resources/demo/doc.md"
+    root_uri = "vibe://resources/demo"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    fake_vfs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
-    coordinator = ContentWriteCoordinator(viking_fs=fake_vfs)
+    fake_vfs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_vfs)
 
     class _FakeVectorStore:
         def __init__(self):
@@ -1114,11 +1114,11 @@ async def test_set_tags_clear_ignores_values_and_clears_existing_tags(monkeypatc
 
 @pytest.mark.asyncio
 async def test_set_tags_empty_replace_is_noop(monkeypatch):
-    file_uri = "viking://resources/demo/doc.md"
-    root_uri = "viking://resources/demo"
+    file_uri = "vibe://resources/demo/doc.md"
+    root_uri = "vibe://resources/demo"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    fake_vfs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
-    coordinator = ContentWriteCoordinator(viking_fs=fake_vfs)
+    fake_vfs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_vfs)
 
     class _FakeVectorStore:
         async def update_search_tags(self, *args, **kwargs):
@@ -1142,11 +1142,11 @@ async def test_set_tags_empty_replace_is_noop(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_set_tags_discards_non_kv_tags(monkeypatch):
-    file_uri = "viking://resources/demo/doc.md"
-    root_uri = "viking://resources/demo"
+    file_uri = "vibe://resources/demo/doc.md"
+    root_uri = "vibe://resources/demo"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    fake_vfs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
-    coordinator = ContentWriteCoordinator(viking_fs=fake_vfs)
+    fake_vfs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_vfs)
 
     class _FakeVectorStore:
         def __init__(self):
@@ -1171,7 +1171,7 @@ async def test_set_tags_discards_non_kv_tags(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_set_tags_recursive_directory_updates_descendants(monkeypatch):
-    root_uri = "viking://resources/demo"
+    root_uri = "vibe://resources/demo"
     file_uri = f"{root_uri}/doc.md"
     abstract_uri = f"{root_uri}/.abstract.md"
     overview_uri = f"{root_uri}/.overview.md"
@@ -1180,7 +1180,7 @@ async def test_set_tags_recursive_directory_updates_descendants(monkeypatch):
     nested_overview_uri = f"{nested_dir_uri}/.overview.md"
     nested_file_uri = f"{nested_dir_uri}/note.md"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    fake_vfs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
+    fake_vfs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
     fake_vfs.tree_entries = [
         {"uri": abstract_uri, "isDir": False},
         {"uri": overview_uri, "isDir": False},
@@ -1190,7 +1190,7 @@ async def test_set_tags_recursive_directory_updates_descendants(monkeypatch):
         {"uri": nested_overview_uri, "isDir": False},
         {"uri": nested_file_uri, "isDir": False},
     ]
-    coordinator = ContentWriteCoordinator(viking_fs=fake_vfs)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_vfs)
 
     class _FakeVectorStore:
         def __init__(self):
@@ -1249,18 +1249,18 @@ async def test_set_tags_recursive_directory_updates_descendants(monkeypatch):
 async def test_set_tags_recursive_directory_all_missing_vector_records_returns_zero_counts(
     monkeypatch,
 ):
-    root_uri = "viking://resources/demo"
+    root_uri = "vibe://resources/demo"
     file_uri = f"{root_uri}/doc.md"
     abstract_uri = f"{root_uri}/.abstract.md"
     overview_uri = f"{root_uri}/.overview.md"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    fake_vfs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
+    fake_vfs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
     fake_vfs.tree_entries = [
         {"uri": abstract_uri, "isDir": False},
         {"uri": overview_uri, "isDir": False},
         {"uri": file_uri, "isDir": False},
     ]
-    coordinator = ContentWriteCoordinator(viking_fs=fake_vfs)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_vfs)
 
     class _FakeVectorStore:
         def __init__(self):
@@ -1295,15 +1295,15 @@ async def test_set_tags_recursive_directory_all_missing_vector_records_returns_z
 async def test_set_tags_non_recursive_directory_all_missing_vector_records_returns_zero_counts(
     monkeypatch,
 ):
-    root_uri = "viking://resources/demo"
+    root_uri = "vibe://resources/demo"
     file_uri = f"{root_uri}/doc.md"
     abstract_uri = f"{root_uri}/.abstract.md"
     overview_uri = f"{root_uri}/.overview.md"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    fake_vfs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
+    fake_vfs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
     fake_vfs.content[abstract_uri] = "abstract"
     fake_vfs.content[overview_uri] = "overview"
-    coordinator = ContentWriteCoordinator(viking_fs=fake_vfs)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_vfs)
 
     class _FakeVectorStore:
         def __init__(self):
@@ -1337,11 +1337,11 @@ async def test_set_tags_non_recursive_directory_all_missing_vector_records_retur
 
 @pytest.mark.asyncio
 async def test_set_tags_single_uri_missing_vector_record_returns_zero_counts(monkeypatch):
-    file_uri = "viking://resources/demo/doc.md"
-    root_uri = "viking://resources/demo"
+    file_uri = "vibe://resources/demo/doc.md"
+    root_uri = "vibe://resources/demo"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    fake_vfs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
-    coordinator = ContentWriteCoordinator(viking_fs=fake_vfs)
+    fake_vfs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_vfs)
 
     class _FakeVectorStore:
         def __init__(self):
@@ -1372,11 +1372,11 @@ async def test_set_tags_single_uri_missing_vector_record_returns_zero_counts(mon
 
 @pytest.mark.asyncio
 async def test_set_tags_does_not_return_write_queue_fields(monkeypatch):
-    file_uri = "viking://resources/demo/doc.md"
-    root_uri = "viking://resources/demo"
+    file_uri = "vibe://resources/demo/doc.md"
+    root_uri = "vibe://resources/demo"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    fake_vfs = _FakeVikingFS(file_uri=file_uri, root_uri=root_uri)
-    coordinator = ContentWriteCoordinator(viking_fs=fake_vfs)
+    fake_vfs = _FakeVibeFS(file_uri=file_uri, root_uri=root_uri)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_vfs)
 
     class _FakeVectorStore:
         async def update_search_tags(self, uri: str, tags, *, mode: str, ctx=None):

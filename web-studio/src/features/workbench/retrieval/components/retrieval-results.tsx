@@ -18,7 +18,7 @@ import type {
   GroupedFindResult,
 } from '#/shared/api/retrieval'
 import { cn } from '#/shared/lib/utils'
-import { retrievalResultNameFromUri } from '#/shared/lib/viking-uri'
+import { retrievalResultNameFromUri } from '#/shared/lib/vibe-uri'
 import { Button } from '#/shared/ui/button'
 
 import { LoadingHint } from '#/features/workbench/retrieval/components/loading-hint'

@@ -5,9 +5,9 @@ Memory graph generator — builds a self-contained D3.js force-directed HTML gra
 from all links stored in MEMORY_FIELDS across one or more memory spaces.
 
 Usage:
-    graph = MemoryGraph(viking_fs)
-    path = await graph.gen_graph("viking://user/{space}/memories", ctx=ctx)
-    path = await graph.build_graph(["viking://user/a/memories", "viking://user/b/memories"], "viking://user/default/memories/.graph.html", ctx=ctx)
+    graph = MemoryGraph(vibe_fs)
+    path = await graph.gen_graph("vibe://user/{space}/memories", ctx=ctx)
+    path = await graph.build_graph(["vibe://user/a/memories", "vibe://user/b/memories"], "vibe://user/default/memories/.graph.html", ctx=ctx)
 """
 
 import hashlib
@@ -18,7 +18,7 @@ from vibeking.observability.log_safety import safe_uri_for_log
 from vibeking.server.identity import RequestContext
 from vibeking.session.memory.utils.link_renderer import LinkRenderer
 from vibeking.session.memory.utils.memory_file_utils import MemoryFileUtils
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.telemetry import tracer
 from vibeking_cli.utils import get_logger
 
@@ -48,13 +48,13 @@ def _color_for_link_type(link_type: str) -> str:
 class MemoryGraph:
     """Generate an Obsidian-style force-directed graph of memory links."""
 
-    def __init__(self, viking_fs=None):
-        self._viking_fs = viking_fs
+    def __init__(self, vibe_fs=None):
+        self._vibe_fs = vibe_fs
 
-    def _get_viking_fs(self):
-        if self._viking_fs is None:
-            self._viking_fs = get_viking_fs()
-        return self._viking_fs
+    def _get_vibe_fs(self):
+        if self._vibe_fs is None:
+            self._vibe_fs = get_vibe_fs()
+        return self._vibe_fs
 
     @staticmethod
     def _build_content_preview(content: str, limit: int = 600) -> str:
@@ -84,15 +84,15 @@ class MemoryGraph:
         space_uris: List[str],
         ctx: RequestContext,
     ) -> tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-        viking_fs = self._get_viking_fs()
-        if not viking_fs:
-            raise ValueError("VikingFS not available")
+        vibe_fs = self._get_vibe_fs()
+        if not vibe_fs:
+            raise ValueError("VibeFS not available")
 
         nodes: Dict[str, Dict[str, Any]] = {}
         edges: List[Dict[str, Any]] = []
 
         for space_uri in space_uris:
-            entries = await viking_fs.tree(
+            entries = await vibe_fs.tree(
                 space_uri,
                 node_limit=1000000,
                 level_limit=None,
@@ -115,7 +115,7 @@ class MemoryGraph:
 
             for uri in md_uris:
                 try:
-                    content = await viking_fs.read_file(uri, ctx=ctx)
+                    content = await vibe_fs.read_file(uri, ctx=ctx)
                     if not content:
                         continue
                     mf = MemoryFileUtils.read(content, uri=uri)
@@ -196,14 +196,14 @@ class MemoryGraph:
         if not output_uri:
             raise ValueError("output_uri must not be empty")
 
-        viking_fs = self._get_viking_fs()
-        if not viking_fs:
-            raise ValueError("VikingFS not available")
+        vibe_fs = self._get_vibe_fs()
+        if not vibe_fs:
+            raise ValueError("VibeFS not available")
 
         nodes, edges = await self._collect_graph_data(space_uris, ctx)
         html = _render_graph_html(nodes, edges)
         try:
-            await viking_fs.write_file(output_uri, html, ctx=ctx)
+            await vibe_fs.write_file(output_uri, html, ctx=ctx)
             tracer.info(f"[build_graph] Generated graph: {output_uri}")
         except Exception as e:
             logger.debug(
@@ -419,10 +419,10 @@ function resolveRelativeUri(baseUri, relativeUri) {{
   if (!relativeUri) {{
     return '';
   }}
-  if (relativeUri.startsWith('viking://')) {{
+  if (relativeUri.startsWith('vibe://')) {{
     return relativeUri;
   }}
-  if (!baseUri.startsWith('viking://')) {{
+  if (!baseUri.startsWith('vibe://')) {{
     return relativeUri;
   }}
 
@@ -477,7 +477,7 @@ function renderMarkdown(text, baseUri = '') {{
   html = html.replace(/^>\s?(.*)$/gm, '<blockquote>$1</blockquote>');
   html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {{
     const resolvedUri = resolveRelativeUri(baseUri, href);
-    if (resolvedUri.startsWith('viking://')) {{
+    if (resolvedUri.startsWith('vibe://')) {{
       return `<a href="${{href}}" data-target-uri="${{resolvedUri}}">${{label}}</a>`;
     }}
     return `<a href="${{href}}">${{label}}</a>`;

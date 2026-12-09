@@ -152,9 +152,9 @@ const activity = {
         'Rename or move inside the shared Resources directory. The old URI will stop working. Vector records, scheduled syncs, and Compile configuration migrate according to the existing rules.',
       sourceLabel: 'Current resource',
       targetLabel: 'Full target URI',
-      targetPlaceholder: 'viking://resources/',
+      targetPlaceholder: 'vibe://resources/',
       targetHint:
-        'Only children of viking://resources/ are allowed. The target must differ from the current URI.',
+        'Only children of vibe://resources/ are allowed. The target must differ from the current URI.',
       cancel: 'Cancel',
       copyConfirm: 'Copy',
       moveConfirm: 'Move',
@@ -220,7 +220,7 @@ const activity = {
       noHistory: 'No command history',
       welcomeTitle: 'Terminal connected to the filesystem',
       welcomeBody:
-        'Run /status, /ls, /find, /search, /read, /write, or /add-resource. Use --uri viking://resources/... to limit a search to a directory.',
+        'Run /status, /ls, /find, /search, /read, /write, or /add-resource. Use --uri vibe://resources/... to limit a search to a directory.',
       scopeLabel: 'cwd: {{uri}}',
       globalScope: 'global',
       opened: 'Resource opened',
@@ -229,10 +229,10 @@ const activity = {
         'VibeKing API responded normally; found {{count}} nodes under the root.',
       lsBody: 'Showing {{count}} nodes under {{uri}}.',
       fileEmpty: 'File is empty; opened in the middle preview.',
-      searchUsage: 'Usage: {{name}} <query> [--uri viking://resources/...]',
+      searchUsage: 'Usage: {{name}} <query> [--uri vibe://resources/...]',
       searchScopeLine: 'Search scope: {{scope}}',
       patternUsage:
-        'Usage: {{name}} <pattern> [--uri viking://...] [--node-limit n]',
+        'Usage: {{name}} <pattern> [--uri vibe://...] [--node-limit n]',
       patternHits: '{{count}} matches under {{uri}}.',
       helpParameters: 'Parameters',
       parameterName: 'Parameter',
@@ -251,8 +251,8 @@ const activity = {
       helpSubcommands: 'Subcommands',
       noParameters: 'No parameters',
       currentScopeAction: 'Use current directory',
-      readUsage: 'Usage: /read viking://resources/...',
-      enterUri: 'Please enter a viking:// URI',
+      readUsage: 'Usage: /read vibe://resources/...',
+      enterUri: 'Please enter a vibe:// URI',
       hits: 'Hit {{resources}} resources, {{memories}} memories, {{skills}} skills.',
       resourceProcessing: 'Task submitted and processing. Task ID: {{taskId}}',
       resourceCompleted: 'Import completed. Opened {{uri}}.',
@@ -291,18 +291,18 @@ const activity = {
       memoryCompleted: 'Background processing completed for session {{id}}.',
       skillCompleted: 'Skill processing completed; view it on the Skills page.',
       addSkillUsage:
-        'Usage: /add-skill <Git URL> [-p viking://agent/skills]. Upload local files on the Skills page.',
+        'Usage: /add-skill <Git URL> [-p vibe://agent/skills]. Upload local files on the Skills page.',
       addResourceUsage:
         'Usage: /add-resource <URL> [--to <URI>|--parent <URI>] [--args <JSON>] [--reason <text>]. Use Add Resource above the file tree for visual import.',
-      mkdirUsage: 'Usage: /mkdir <viking://URI> [--description "text"]',
-      mvUsage: 'Usage: /mv <source viking://URI> <target viking://URI>',
+      mkdirUsage: 'Usage: /mkdir <vibe://URI> [--description "text"]',
+      mvUsage: 'Usage: /mv <source vibe://URI> <target vibe://URI>',
       cpUsage:
-        'Usage: /cp <source viking://URI> <target viking://URI> [-r|--recursive]',
+        'Usage: /cp <source vibe://URI> <target vibe://URI> [-r|--recursive]',
       mkdirCreated: 'Created directory: {{uri}}',
       mvCompleted: 'Moved: {{from}} → {{to}}',
       cpCompleted: 'Copied: {{from}} → {{to}}',
       rmUsage:
-        'Usage: /rm <viking://URI> [-r|--recursive]. An explicit target is required.',
+        'Usage: /rm <vibe://URI> [-r|--recursive]. An explicit target is required.',
       rmConfirm: 'Delete {{uri}}? This cannot be undone.',
       rmConfirmRecursive:
         'Delete {{uri}} and all files and subdirectories inside it? This cannot be undone.',
@@ -335,7 +335,7 @@ const activity = {
         addResource: {
           title: 'Add a resource',
           command: '/add-resource',
-          code: 'Import docs or files into viking://resources',
+          code: 'Import docs or files into vibe://resources',
         },
         addSkill: {
           title: 'Add a Skill',
@@ -370,11 +370,11 @@ const activity = {
         compileFrom: {
           name: '--from <source directory>',
           description:
-            'Required. A viking:// source path; repeat for multiple sources.',
+            'Required. A vibe:// source path; repeat for multiple sources.',
         },
         compileTo: {
           name: '--to <output directory>',
-          description: 'Required. The viking:// directory for compiled output.',
+          description: 'Required. The vibe:// directory for compiled output.',
         },
         compileSkill: {
           name: '--skill <Skill URI>',
@@ -393,7 +393,7 @@ const activity = {
         },
         skillParent: {
           name: '-p <URI>',
-          description: 'Optional Skill root; defaults to viking://~/skills.',
+          description: 'Optional Skill root; defaults to vibe://~/skills.',
         },
         resourceSource: {
           name: '<URL>',
@@ -431,11 +431,11 @@ const activity = {
         sourceUri: {
           name: '<source URI>',
           description:
-            'Required explicit Viking URI of the source file or directory.',
+            'Required explicit Vibe URI of the source file or directory.',
         },
         targetUri: {
           name: '<target URI>',
-          description: 'Required explicit destination Viking URI.',
+          description: 'Required explicit destination Vibe URI.',
         },
         directoryDescription: {
           name: '--description <text>',
@@ -562,13 +562,13 @@ const activity = {
         uri: {
           name: 'uri',
           description:
-            'A viking:// resource path. It may be optional or required by command usage.',
+            'A vibe:// resource path. It may be optional or required by command usage.',
         },
       },
       commandExamples: {
         compile: {
           default: {
-            code: '/compile --from viking://resources/source --to viking://resources/output --skill viking://~/skills/daily-report',
+            code: '/compile --from vibe://resources/source --to vibe://resources/output --skill vibe://~/skills/daily-report',
             description: 'Compile a source directory with an installed Skill',
           },
         },
@@ -596,7 +596,7 @@ const activity = {
             description: 'List the current directory',
           },
           target: {
-            code: '/ls viking://resources/',
+            code: '/ls vibe://resources/',
             description: 'List a specified directory',
           },
         },
@@ -610,7 +610,7 @@ const activity = {
             description: 'Use the highlighted directory',
           },
           scoped: {
-            code: '/search agent --uri viking://resources/',
+            code: '/search agent --uri vibe://resources/',
             description: 'Search only within a directory',
           },
         },
@@ -624,13 +624,13 @@ const activity = {
             description: 'Use the highlighted directory',
           },
           scoped: {
-            code: '/find agent --uri viking://resources/',
+            code: '/find agent --uri vibe://resources/',
             description: 'Find only within a directory',
           },
         },
         read: {
           file: {
-            code: '/read viking://resources/file.md',
+            code: '/read vibe://resources/file.md',
             description: 'Read and open a file',
           },
         },
@@ -640,50 +640,50 @@ const activity = {
             description: 'Open the add-resource form',
           },
           remote: {
-            code: `ov add-resource https://github.com/your-org/your-repo --to viking://resources/your-repo --args '{"branch":"main"}'`,
+            code: `ov add-resource https://github.com/your-org/your-repo --to vibe://resources/your-repo --args '{"branch":"main"}'`,
             description: 'Import the main branch of a Git repository',
           },
         },
         mkdir: {
           default: {
-            code: '/mkdir viking://resources/new-docs --description "Project docs"',
+            code: '/mkdir vibe://resources/new-docs --description "Project docs"',
             description: 'Create a directory with a description',
           },
         },
         mv: {
           default: {
-            code: '/mv viking://resources/old.md viking://resources/new.md',
+            code: '/mv vibe://resources/old.md vibe://resources/new.md',
             description: 'Move or rename a file or directory',
           },
         },
         cp: {
           file: {
-            code: '/cp viking://resources/notes.md viking://resources/notes-copy.md',
+            code: '/cp vibe://resources/notes.md vibe://resources/notes-copy.md',
             description: 'Copy one file',
           },
           directory: {
-            code: '/cp viking://resources/docs viking://resources/docs-copy --recursive',
+            code: '/cp vibe://resources/docs vibe://resources/docs-copy --recursive',
             description: 'Copy a directory recursively',
           },
         },
         rm: {
           file: {
-            code: '/rm viking://resources/notes.md',
+            code: '/rm vibe://resources/notes.md',
             description: 'Delete a file after confirmation',
           },
           directory: {
-            code: '/rm viking://resources/old-docs --recursive',
+            code: '/rm vibe://resources/old-docs --recursive',
             description:
               'Delete a directory and its contents after confirmation',
           },
         },
         write: {
           default: {
-            code: '/write viking://resources/notes.md --content "New content"',
+            code: '/write vibe://resources/notes.md --content "New content"',
             description: 'Replace file content',
           },
           append: {
-            code: '/write viking://resources/notes.md --content "More content" --append',
+            code: '/write vibe://resources/notes.md --content "More content" --append',
             description: 'Append to an existing file',
           },
         },
@@ -693,7 +693,7 @@ const activity = {
             description: 'Find text in resources',
           },
           scoped: {
-            code: '/grep "VibeKing" --uri viking://resources/',
+            code: '/grep "VibeKing" --uri vibe://resources/',
             description: 'Find text under one directory',
           },
         },
@@ -703,7 +703,7 @@ const activity = {
             description: 'Match Markdown file paths',
           },
           scoped: {
-            code: '/glob "**/*.md" --uri viking://resources/',
+            code: '/glob "**/*.md" --uri vibe://resources/',
             description: 'Match paths under one directory',
           },
         },
@@ -785,25 +785,25 @@ const activity = {
             description: 'Show the current directory tree',
           },
           target: {
-            code: '/tree viking://resources/',
+            code: '/tree vibe://resources/',
             description: 'Show a specified directory tree',
           },
         },
         stat: {
           target: {
-            code: '/stat viking://resources/file.md',
+            code: '/stat vibe://resources/file.md',
             description: 'Show resource metadata',
           },
         },
         abstract: {
           target: {
-            code: '/abstract viking://resources/',
+            code: '/abstract vibe://resources/',
             description: 'Read the directory abstract',
           },
         },
         overview: {
           target: {
-            code: '/overview viking://resources/',
+            code: '/overview vibe://resources/',
             description: 'Read the directory overview',
           },
         },

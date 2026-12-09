@@ -19,7 +19,7 @@ from vibeking.utils.git_auth import GIT_AUTH_FAILED
 from vibeking_cli.utils.config.parser_config import FeishuConfig
 from tests.utils.watch_fixtures import shape_watch
 
-TARGET = "viking://resources/doc"
+TARGET = "vibe://resources/doc"
 OWNER = {"account_id": "default", "user_id": "default"}
 
 
@@ -54,7 +54,7 @@ async def make_runtime(watch_vfs, watch_tracker, service):
     async def factory(*, store_type=FileWatchStore, **kwargs):
         manager = WatchManager(
             store_type(watch_vfs),
-            viking_fs=watch_vfs,
+            vibe_fs=watch_vfs,
             tracker=watch_tracker,
             resource_service=service,
         )
@@ -118,8 +118,8 @@ async def test_leader_loop_dispatches_due_watches(make_runtime, service):
 async def test_busy_watches_do_not_hold_capacity(make_runtime, service):
     runtime = await make_runtime(max_concurrency=1)
     runtime.DUE_BATCH = 2
-    busy = [await create_watch(runtime, f"viking://resources/busy{i}") for i in range(3)]
-    free = await create_watch(runtime, "viking://resources/free")
+    busy = [await create_watch(runtime, f"vibe://resources/busy{i}") for i in range(3)]
+    free = await create_watch(runtime, "vibe://resources/free")
     locks = runtime.watch_manager.locks
     async with (
         locks.tree("default", busy[0].to_uri),
@@ -164,8 +164,8 @@ async def test_selected_run_executes_old_parameters_after_pause(make_runtime, se
 @pytest.mark.asyncio
 async def test_stop_releases_selected_runs_before_submission(make_runtime, service, watch_tracker):
     runtime = await make_runtime(max_concurrency=2)
-    await create_watch(runtime, "viking://resources/selected-a")
-    await create_watch(runtime, "viking://resources/selected-b")
+    await create_watch(runtime, "vibe://resources/selected-a")
+    await create_watch(runtime, "vibe://resources/selected-b")
     assert await runtime.dispatch_due() == 2
     await runtime.stop(timeout=1)
     assert await runtime.watch_manager.store.running() == []
@@ -186,7 +186,7 @@ async def test_dispatch_is_bounded_by_concurrency(make_runtime, service, watch_t
     service.refresh_resource.side_effect = refresh
     runtime = await make_runtime(max_concurrency=2, store_type=CountingFileWatchStore)
     for index in range(3):
-        await create_watch(runtime, f"viking://resources/doc{index}")
+        await create_watch(runtime, f"vibe://resources/doc{index}")
     assert sum(await asyncio.gather(*[runtime.dispatch_due() for _ in range(3)])) == 2
     assert await runtime.dispatch_due() == 0
     release.set()
@@ -216,16 +216,16 @@ async def test_dispatch_is_bounded_by_concurrency(make_runtime, service, watch_t
     assert service.refresh_resource.await_count == 3
 
     # Explicit manual runs and first imports also occupy background capacity.
-    manual = await create_watch(restarted, "viking://resources/manual", due=False)
+    manual = await create_watch(restarted, "vibe://resources/manual", due=False)
     assert await restarted.watch_manager.trigger(manual.task_id)
     initial = await watch_tracker.create("add_resource", resource_id="initial", **OWNER)
     await create_watch(
         restarted,
-        "viking://resources/initial",
+        "vibe://resources/initial",
         due=False,
         initial_run_id=initial.task_id,
     )
-    waiting = await create_watch(restarted, "viking://resources/waiting")
+    waiting = await create_watch(restarted, "vibe://resources/waiting")
     await restarted.sweep()
     assert await restarted.dispatch_due() == 0
     for record in await watch_tracker.list_tasks(**OWNER):
@@ -383,9 +383,9 @@ async def test_delete_tasks_cancels_a_connector_run_task(make_runtime, watch_tra
 @pytest.mark.asyncio
 async def test_restart_runs_only_watches_that_came_due(make_runtime, service):
     first = await make_runtime()
-    overdue = await create_watch(first, "viking://resources/overdue")
-    future = await create_watch(first, "viking://resources/future", due=False)
-    paused = await create_watch(first, "viking://resources/paused", is_active=False)
+    overdue = await create_watch(first, "vibe://resources/overdue")
+    future = await create_watch(first, "vibe://resources/future", due=False)
+    paused = await create_watch(first, "vibe://resources/paused", is_active=False)
     await first.stop()
     await first.watch_manager.close()
     second = await make_runtime()

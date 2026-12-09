@@ -28,8 +28,8 @@ from vibeking.server.upload_token_store import download_token_store, upload_toke
 from vibeking_cli.exceptions import VibeKingError, PermissionDeniedError
 from vibeking_cli.session.user_id import UserIdentifier
 
-TARGET = "viking://resources/specs/design.pdf"
-OTHER = "viking://resources/specs/secret.pdf"
+TARGET = "vibe://resources/specs/design.pdf"
+OTHER = "vibe://resources/specs/secret.pdf"
 
 
 @pytest.fixture(autouse=True)

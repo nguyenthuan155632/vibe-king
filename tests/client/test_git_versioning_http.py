@@ -4,7 +4,7 @@
 
 These exercise the AsyncHTTPClient.snapshot namespace surface, routed through
 AsyncHTTPClient -> real FastAPI server (via httpx
-ASGITransport) -> real VibeKingService -> real VikingFS.
+ASGITransport) -> real VibeKingService -> real VibeFS.
 
 The full stack is genuine: real httpx response parsing, real envelope
 handling, real X-Snapshot-* header round-tripping. No mocks at the
@@ -94,7 +94,7 @@ async def http_service(http_temp_dir: Path, monkeypatch):
     await svc.initialize()
     await svc.recover()
     await svc.start_background()
-    svc.viking_fs.query_embedder = fake_embedder_cls()
+    svc.vibe_fs.query_embedder = fake_embedder_cls()
 
     test_ctx = RequestContext(
         user=UserIdentifier("git_http_test_account", "git_http_test_user"),
@@ -162,14 +162,14 @@ async def _write_blob(service: VibeKingService, uri: str, body: bytes) -> None:
         user=UserIdentifier("git_http_test_account", "git_http_test_user"),
         role=Role.ROOT,
     )
-    await service.viking_fs.write_file(uri, body, ctx=ctx)
+    await service.vibe_fs.write_file(uri, body, ctx=ctx)
 
 
 async def test_http_log_filters_repeated_paths_end_to_end(http_app, http_service, http_git_client):
-    target_uri = "viking://resources/http_log_paths/a.md"
-    directory_uri = "viking://resources/http_log_paths/docs"
+    target_uri = "vibe://resources/http_log_paths/a.md"
+    directory_uri = "vibe://resources/http_log_paths/docs"
     child_uri = f"{directory_uri}/guide.md"
-    unrelated_uri = "viking://resources/http_log_paths_other.md"
+    unrelated_uri = "vibe://resources/http_log_paths_other.md"
 
     transport = httpx.ASGITransport(app=http_app)
     async with httpx.AsyncClient(
@@ -224,7 +224,7 @@ async def test_http_log_filters_repeated_paths_end_to_end(http_app, http_service
 
 async def test_http_show_blob_byte_exact_roundtrip(http_git_client, http_service):
     client = http_git_client
-    blob_uri = "viking://resources/http_show_blob.txt"
+    blob_uri = "vibe://resources/http_show_blob.txt"
     expected = b"byte exact \x00\x01\x02 payload\n"
 
     await _write_blob(http_service, blob_uri, expected)
@@ -241,7 +241,7 @@ async def test_http_show_blob_byte_exact_roundtrip(http_git_client, http_service
 async def test_http_show_metadata_without_path(http_git_client, http_service):
     client = http_git_client
 
-    await _write_blob(http_service, "viking://resources/http_meta.md", b"metadata")
+    await _write_blob(http_service, "vibe://resources/http_meta.md", b"metadata")
     commit = await client.snapshot.commit(message="meta commit")
 
     meta = await client.snapshot.show(commit["commit_oid"])
@@ -253,30 +253,30 @@ async def test_http_show_metadata_without_path(http_git_client, http_service):
 async def test_http_restore_dry_run_does_not_mutate(http_git_client, http_service):
     client = http_git_client
 
-    await _write_blob(http_service, "viking://resources/proj/a.md", b"v1")
+    await _write_blob(http_service, "vibe://resources/proj/a.md", b"v1")
     v1 = await client.snapshot.commit(message="v1")
     assert OID_RE.match(v1["commit_oid"])
 
-    await _write_blob(http_service, "viking://resources/proj/a.md", b"v2")
+    await _write_blob(http_service, "vibe://resources/proj/a.md", b"v2")
     v2 = await client.snapshot.commit(message="v2")
     assert v2["commit_oid"] != v1["commit_oid"]
 
     log_before = await client.snapshot.log(limit=10)
 
     dry = await client.snapshot.restore(
-        project_dir="viking://resources/proj",
+        project_dir="vibe://resources/proj",
         source_commit=v1["commit_oid"],
         dry_run=True,
     )
 
     assert "diff" in dry or dry.get("result") == "noop"
 
-    blob_after = await client.snapshot.show(v2["commit_oid"], path="viking://resources/proj/a.md")
+    blob_after = await client.snapshot.show(v2["commit_oid"], path="vibe://resources/proj/a.md")
     assert blob_after["bytes"] == b"v2"
 
     log_after = await client.snapshot.log(limit=10)
     assert [entry["oid"] for entry in log_after] == [entry["oid"] for entry in log_before]
-    assert await client.read("viking://resources/proj/a.md") == "v2"
+    assert await client.read("vibe://resources/proj/a.md") == "v2"
 
 
 _AUTH_HEADERS = {
@@ -297,8 +297,8 @@ async def test_http_sdk_snapshot_ignore_roundtrip(http_git_client, http_service)
     assert await client.snapshot.get_gitignore() == "*.log\n"
 
     # The rule affects a commit performed through the same SDK namespace.
-    await _write_blob(http_service, "viking://resources/sdk_keep.md", b"keep")
-    await _write_blob(http_service, "viking://resources/sdk_skip.log", b"skip")
+    await _write_blob(http_service, "vibe://resources/sdk_keep.md", b"keep")
+    await _write_blob(http_service, "vibe://resources/sdk_skip.log", b"skip")
     commit = await client.snapshot.commit(message="sdk ignore")
     assert commit["result"] == "created"
     assert commit["ignored"] == 1

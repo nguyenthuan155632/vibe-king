@@ -142,7 +142,7 @@ fn pre_parse_config_gate_covers_known_group_server_commands() {
         &["ov", "privacy", "delete"],
         &["ov", "privacy", "scan"],
         &["ov", "observer", "queue"],
-        &["ov", "observer", "vikingdb"],
+        &["ov", "observer", "vectordb"],
         &["ov", "observer", "models"],
         &["ov", "observer", "retrieval"],
         &["ov", "observer", "filesystem"],
@@ -290,18 +290,18 @@ fn plain_help_ignores_option_values() {
             "read",
             "--account",
             "help",
-            "viking://resource",
+            "vibe://resource",
         ]))
         .is_none()
     );
     assert!(plain_help_misuse(&os_args(&["ov", "grep", "--uri", "help", "TODO",])).is_none());
 
     for args in [
-        &["ov", "mkdir", "--description", "help", "viking://notes"][..],
+        &["ov", "mkdir", "--description", "help", "vibe://notes"][..],
         &[
             "ov",
             "write",
-            "viking://notes/todo.md",
+            "vibe://notes/todo.md",
             "--from-file",
             "help",
         ],

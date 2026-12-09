@@ -39,24 +39,24 @@ describe('Filesystem expanded directory persistence', () => {
       'vibeking.playground.expandedUris',
       'account-a\u0000alice',
     )
-    localStorage.setItem(legacyKey, JSON.stringify(['viking://resources/old']))
+    localStorage.setItem(legacyKey, JSON.stringify(['vibe://resources/old']))
     expect(readFilesystemExpandedUris('account-a\u0000alice')).toEqual([
-      'viking://resources/old/',
+      'vibe://resources/old/',
     ])
 
     writeFilesystemExpandedUris('account-a\u0000alice', [
-      'viking://user/default',
-      'viking://resources/',
+      'vibe://user/default',
+      'vibe://resources/',
     ])
 
     expect(readFilesystemExpandedUris('account-a\u0000alice')).toEqual([
-      'viking://user/default/',
-      'viking://resources/',
+      'vibe://user/default/',
+      'vibe://resources/',
     ])
     expect(readFilesystemExpandedUris('account-a\u0000bob')).toEqual([])
     expect(JSON.parse(localStorage.getItem(legacyKey)!)).toEqual([
-      'viking://user/default',
-      'viking://resources/',
+      'vibe://user/default',
+      'vibe://resources/',
     ])
   })
 })

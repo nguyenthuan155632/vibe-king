@@ -64,7 +64,7 @@ python3 scripts/validate_ara.py <artifact-dir>
 Then ingest with the OV CLI:
 
 ```bash
-ov add-resource <artifact-dir> --to viking://resources/papers/<slug> --wait
+ov add-resource <artifact-dir> --to vibe://resources/papers/<slug> --wait
 ```
 
 Before ingest, use `ov -o json stat <target-uri>` to check whether the target already exists. After ingest, verify with `ov -o json stat <target-uri>` and `ov tree <target-uri>`.

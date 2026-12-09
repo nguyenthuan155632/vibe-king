@@ -1,4 +1,4 @@
-# VikingVectorIndex
+# VibeVectorIndex
 
 A high-performance vector database module for the VibeKing project, designed for AI Agent scenarios. It provides vector storage, retrieval, and aggregation analysis.
 
@@ -18,7 +18,7 @@ A high-performance vector database module for the VibeKing project, designed for
 
 ### Overall Architecture
 
-VikingVectorIndex uses a layered architecture:
+VibeVectorIndex uses a layered architecture:
 
 ```
 Application Layer (user code/API)
@@ -35,7 +35,7 @@ C++ Engine (abi3 binding)
 
 ### Three-Table Storage Model
 
-VikingVectorIndex uses three tables to separate responsibilities:
+VibeVectorIndex uses three tables to separate responsibilities:
 
 **C Table (Candidate Table)**
 - Stores the latest vector and scalar data
@@ -450,7 +450,7 @@ The `VectorIndex` section of the local `index_meta.json` stores the engine's int
 
 `IndexMeta._get_user_meta()` performs the reverse conversion; `collection.get_index_meta_data(index_name)` returns the user-facing `"Distance": "cosine"`. This on-disk format does not record the engine's score scale: starting with v0.4.22, local pure dense cosine scores use `clamp((cosine_similarity + 1) / 2, 0, 1)`, with no need to rebuild existing indexes. Plain IP scores are unchanged and remain the inner product. Scores post-processed by sparse fusion, time decay, rerank, and similar steps cannot use this formula directly.
 
-At runtime, the actual metric and pure dense score scale of the current account's indexes can be queried via [`GET /api/v1/observer/vikingdb?format=json`](../../../docs/en/api/18-observer.md#observer-vikingdb).
+At runtime, the actual metric and pure dense score scale of the current account's indexes can be queried via [`GET /api/v1/observer/vectordb?format=json`](../../../docs/en/api/18-observer.md#observer-vectordb).
 
 #### 3.2 Update an Index
 

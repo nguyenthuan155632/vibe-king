@@ -99,7 +99,7 @@ async def test_search_http_results_persist_without_counting_internal_queries(
             []
             if query == "empty"
             else [
-                MatchedContext(uri=f"viking://resources/{i}.md", context_type=ContextType.RESOURCE)
+                MatchedContext(uri=f"vibe://resources/{i}.md", context_type=ContextType.RESOURCE)
                 for i in range(3)
             ]
         )

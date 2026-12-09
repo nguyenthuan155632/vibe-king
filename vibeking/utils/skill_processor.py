@@ -53,11 +53,11 @@ from vibeking.server.user_config import ResolvedPrivacyConfig
 from vibeking.service.task_tracker_concurrency import run_to_completion
 from vibeking.storage.catalog import declare_item
 from vibeking.storage.pathlock_transfer import PathLockGuard
-from vibeking.storage.viking_fs import VikingFS
-from vibeking.storage.vikingdb_manager import VikingDBManager
+from vibeking.storage.vibe_fs import VibeFS
+from vibeking.storage.vectordb_manager import VectorDBManager
 from vibeking.telemetry import get_current_telemetry, register_telemetry
 from vibeking.utils.ingest_options import IngestOptions
-from vibeking.utils.path_safety import safe_join_viking_uri
+from vibeking.utils.path_safety import safe_join_vibe_uri
 from vibeking.utils.zip_safe import safe_extract_zip
 from vibeking_cli.exceptions import (
     ConflictError,
@@ -130,20 +130,20 @@ class SkillProcessor:
     Workflow:
     1. Parse skill data (directory, file, string, or dict)
     2. Use skill metadata as L0 and skill instructions as L1
-    3. Write skill content to VikingFS
+    3. Write skill content to VibeFS
     4. Write auxiliary files
     5. Index to vector store
     """
 
     def __init__(
         self,
-        vikingdb: VikingDBManager,
+        vectordb: VectorDBManager,
         privacy_config_service: Optional[UserPrivacyConfigService] = None,
         vlm_resolver: Optional[VLMResolver] = None,
         privacy_sanitizer: Optional[PrivacySanitizer] = None,
     ):
         """Initialize skill processor."""
-        self.vikingdb = vikingdb
+        self.vectordb = vectordb
         self._privacy_config_service = privacy_config_service
         self._privacy_sanitizer = privacy_sanitizer or (
             PrivacySanitizer(privacy_config_service)
@@ -155,7 +155,7 @@ class SkillProcessor:
     async def process_skill(
         self,
         data: Any,
-        viking_fs: VikingFS,
+        vibe_fs: VibeFS,
         ctx: RequestContext,
         allow_local_path_resolution: bool = True,
         source_path_hint: Optional[str] = None,
@@ -173,9 +173,9 @@ class SkillProcessor:
 
         Args:
             data: Skill data (directory, file path, string, or dict)
-            viking_fs: VikingFS instance for storage
+            vibe_fs: VibeFS instance for storage
             user: Username for context
-            target_uri: Optional root URI override (e.g. ``viking://agent/skills``).
+            target_uri: Optional root URI override (e.g. ``vibe://agent/skills``).
                 When omitted, defaults to ``{user_root}/skills``.
 
         Returns:
@@ -198,7 +198,7 @@ class SkillProcessor:
         )
         return await self.process_prepared_skill(
             preparation,
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             ctx=ctx,
             apply_privacy=apply_privacy,
             privacy_change_reason=privacy_change_reason,
@@ -213,7 +213,7 @@ class SkillProcessor:
     async def process_prepared_skill(
         self,
         preparation: SkillProcessingPreparation,
-        viking_fs: VikingFS,
+        vibe_fs: VibeFS,
         ctx: RequestContext,
         *,
         apply_privacy: bool = True,
@@ -242,8 +242,8 @@ class SkillProcessor:
 
             async def acquire_package_lock() -> None:
                 nonlocal lease
-                lease = await viking_fs._async_agfs.pathlock_acquire_tree(
-                    viking_fs._uri_to_path(skill_dir_uri, ctx=ctx),
+                lease = await vibe_fs._async_agfs.pathlock_acquire_tree(
+                    vibe_fs._uri_to_path(skill_dir_uri, ctx=ctx),
                     **({"owner_lease_ref": owner_lease_ref} if owner_lease_ref is not None else {}),
                 )
 
@@ -254,13 +254,13 @@ class SkillProcessor:
                 skill_package_hash,
             )
 
-            previous_history = await read_skill_history(viking_fs, ctx, skill_dir_uri)
-            skill_exists = await viking_fs.exists(f"{skill_dir_uri}/SKILL.md", ctx=ctx)
+            previous_history = await read_skill_history(vibe_fs, ctx, skill_dir_uri)
+            skill_exists = await vibe_fs.exists(f"{skill_dir_uri}/SKILL.md", ctx=ctx)
             operation = "update" if skill_exists else "create"
             if before_hash is None:
                 before_hash = (previous_history or {}).get("current_revision")
                 if before_hash is None and skill_exists:
-                    before_hash = await skill_package_hash(viking_fs, ctx, skill_dir_uri)
+                    before_hash = await skill_package_hash(vibe_fs, ctx, skill_dir_uri)
             # Privacy changes finish under the package lease even if installation is cancelled.
             if apply_privacy:
                 skill_dict = await run_to_completion(
@@ -276,13 +276,13 @@ class SkillProcessor:
                 # Leave SKILL.md unwritten if the declaration needs to be retried.
                 with suppress(UnimplementedError):
                     declaration = await run_to_completion(
-                        lambda: declare_item(viking_fs, skill_dir_uri, ctx, new_skill=True)
+                        lambda: declare_item(vibe_fs, skill_dir_uri, ctx, new_skill=True)
                     )
                     item_root = declaration.get("_item_root")
             write_start = time.perf_counter()
             await run_to_completion(
                 lambda: self._write_skill_content(
-                    viking_fs=viking_fs,
+                    vibe_fs=vibe_fs,
                     skill_dict=skill_dict,
                     skill_dir_uri=skill_dir_uri,
                     ctx=ctx,
@@ -292,7 +292,7 @@ class SkillProcessor:
 
             await run_to_completion(
                 lambda: self._write_auxiliary_files(
-                    viking_fs=viking_fs,
+                    vibe_fs=vibe_fs,
                     auxiliary_files=auxiliary_files,
                     base_path=base_path,
                     skill_dir_uri=skill_dir_uri,
@@ -316,12 +316,12 @@ class SkillProcessor:
 
                 await run_to_completion(
                     lambda: write_skill_source_metadata(
-                        viking_fs, ctx, result, source_metadata, lease_ref=lease
+                        vibe_fs, ctx, result, source_metadata, lease_ref=lease
                     )
                 )
-            after_hash = await skill_package_hash(viking_fs, ctx, skill_dir_uri)
+            after_hash = await skill_package_hash(vibe_fs, ctx, skill_dir_uri)
             history = await record_skill_change(
-                viking_fs,
+                vibe_fs,
                 ctx,
                 skill_dir_uri,
                 operation=operation,
@@ -346,7 +346,7 @@ class SkillProcessor:
                 nonlocal lease
                 await self._enqueue_skill_package(
                     skill_dir_uri,
-                    viking_fs,
+                    vibe_fs,
                     ctx,
                     lease,
                     source_path=skill_dict.get("source_path", ""),
@@ -361,7 +361,7 @@ class SkillProcessor:
             return result
         finally:
             if lease is not None:
-                await run_to_completion(lambda: viking_fs._async_agfs.pathlock_release(lease))
+                await run_to_completion(lambda: vibe_fs._async_agfs.pathlock_release(lease))
             if cleanup_path:
                 shutil.rmtree(cleanup_path, ignore_errors=True)
 
@@ -513,23 +513,23 @@ class SkillProcessor:
         """Resolve the skill storage root URI.
 
         Defaults to the per-user private skills root.  Callers may pass
-        ``viking://agent/skills`` (or a future agent-scope subpath) to publish
+        ``vibe://agent/skills`` (or a future agent-scope subpath) to publish
         the skill under the account-global ``/agent`` scope.
         """
         if target_uri:
             normalized = target_uri.rstrip("/")
-            if normalized.startswith("viking://agent/skills"):
-                return "viking://agent/skills"
+            if normalized.startswith("vibe://agent/skills"):
+                return "vibe://agent/skills"
             user_root = f"{canonical_user_root(ctx)}/skills"
             if normalized == user_root.rstrip("/"):
                 return user_root
             raise InvalidArgumentError(
-                f"Unsupported skill root URI: {target_uri}; use {user_root} or viking://agent/skills",
+                f"Unsupported skill root URI: {target_uri}; use {user_root} or vibe://agent/skills",
                 details={
                     "field": "target_uri",
                     "allowed": [
                         f"{canonical_user_root(ctx)}/skills",
-                        "viking://agent/skills",
+                        "vibe://agent/skills",
                     ],
                 },
             )
@@ -784,13 +784,13 @@ class SkillProcessor:
 
     async def _write_skill_content(
         self,
-        viking_fs: VikingFS,
+        vibe_fs: VibeFS,
         skill_dict: Dict[str, Any],
         skill_dir_uri: str,
         ctx: RequestContext,
         lease_ref: Dict[str, Any],
     ) -> None:
-        await viking_fs.write_file(
+        await vibe_fs.write_file(
             f"{skill_dir_uri}/SKILL.md",
             SkillLoader.to_skill_md(skill_dict),
             ctx=ctx,
@@ -799,21 +799,21 @@ class SkillProcessor:
 
     async def _write_auxiliary_files(
         self,
-        viking_fs: VikingFS,
+        vibe_fs: VibeFS,
         auxiliary_files: List[Path],
         base_path: Optional[Path],
         skill_dir_uri: str,
         ctx: RequestContext,
         lease_ref: Optional[Dict[str, Any]] = None,
     ):
-        """Write auxiliary files to VikingFS."""
+        """Write auxiliary files to VibeFS."""
         for aux_file in auxiliary_files:
             if base_path:
                 rel_path = aux_file.relative_to(base_path)
                 rel_uri_path = rel_path.as_posix()
             else:
                 rel_uri_path = aux_file.name
-            aux_uri = safe_join_viking_uri(skill_dir_uri, rel_uri_path)
+            aux_uri = safe_join_vibe_uri(skill_dir_uri, rel_uri_path)
 
             file_bytes = aux_file.read_bytes()
             try:
@@ -823,14 +823,14 @@ class SkillProcessor:
                 is_text = False
 
             if is_text:
-                await viking_fs.write_file(
+                await vibe_fs.write_file(
                     aux_uri,
                     file_bytes.decode("utf-8"),
                     ctx=ctx,
                     lease_ref=lease_ref,
                 )
             else:
-                await viking_fs.write_file_bytes(
+                await vibe_fs.write_file_bytes(
                     aux_uri,
                     file_bytes,
                     ctx=ctx,
@@ -840,7 +840,7 @@ class SkillProcessor:
     async def _enqueue_skill_package(
         self,
         uri: str,
-        viking_fs: VikingFS,
+        vibe_fs: VibeFS,
         ctx: RequestContext,
         lease: Dict[str, Any],
         *,
@@ -852,7 +852,7 @@ class SkillProcessor:
 
         telemetry = get_current_telemetry()
         register_telemetry(telemetry)
-        lock_guard = PathLockGuard(viking_fs._async_agfs, lease)
+        lock_guard = PathLockGuard(vibe_fs._async_agfs, lease)
         msg = SemanticMsg(
             uri=uri,
             context_type="skill",

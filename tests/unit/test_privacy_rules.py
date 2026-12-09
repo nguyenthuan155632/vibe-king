@@ -20,7 +20,7 @@ HEX = "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
 
 
 def test_unicode_spans_preserve_markdown_and_existing_references():
-    reference = "{{ ov_privacy:alice:viking://~/privacy/credential/" + SECRET + "#/values/key }}"
+    reference = "{{ ov_privacy:alice:vibe://~/privacy/credential/" + SECRET + "#/values/key }}"
     content = f"标题🙂 `API_KEY={SECRET}`；{reference}\nAuthorization: Bearer {SECRET}"
     matches = find_privacy_matches(content)
     assert [content[m.start : m.end] for m in matches] == [SECRET, SECRET]

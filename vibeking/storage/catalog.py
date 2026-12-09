@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""Item declarations backed by VikingDB directory records."""
+"""Item declarations backed by VectorDB directory records."""
 
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ async def declare_item(
 
     if is_system_uri(uri):
         raise InvalidArgumentError("Item declarations are not supported for the system namespace")
-    # Fresh mkdir and resource roots already went through VikingFS.mkdir.
+    # Fresh mkdir and resource roots already went through VibeFS.mkdir.
     if existing_only or new_skill:
         await fs._ensure_access(uri, ctx, action=AclAction.WRITE)
     storage = fs._get_vector_store()

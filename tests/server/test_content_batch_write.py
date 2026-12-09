@@ -22,7 +22,7 @@ from vibeking.storage.context_update_plan import (
     FileRefreshIntent,
 )
 from vibeking.storage.queuefs.queue_middleware import EnqueueReceipt
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking.telemetry.context import bind_telemetry
 from vibeking.telemetry.operation import OperationTelemetry
 from vibeking.utils.content_hash import content_md5
@@ -90,7 +90,7 @@ class _VFS:
 
     def _uri_to_path(self, uri, ctx=None):
         del ctx
-        return "/virtual/" + uri.removeprefix("viking://")
+        return "/virtual/" + uri.removeprefix("vibe://")
 
     async def stat(self, uri, ctx=None, skip_count=False):
         del ctx
@@ -138,10 +138,10 @@ async def test_system_write_is_file_only_without_queue_work(
     wait,
     defer_processing,
 ):
-    root = "viking://system/memory/memory_templates/custom/demo"
+    root = "vibe://system/memory/memory_templates/custom/demo"
     uri = f"{root}/template.md"
     vfs = _VFS(root)
-    coordinator = FSService(viking_fs=vfs)
+    coordinator = FSService(vibe_fs=vfs)
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ADMIN)
 
     result = await coordinator.write(
@@ -168,7 +168,7 @@ async def test_system_write_is_file_only_without_queue_work(
 async def test_system_batch_write_is_file_only_without_queue_work(
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://system/memory/memory_templates/custom/demo"
+    root = "vibe://system/memory/memory_templates/custom/demo"
     first = f"{root}/first.md"
     second = f"{root}/second.md"
     vfs = _VFS(root, {first: "old"})
@@ -202,8 +202,8 @@ async def test_system_batch_write_is_file_only_without_queue_work(
 @pytest.mark.parametrize(
     "root",
     [
-        "viking://system/compile/example-skills",
-        "viking://system/memory/memory_templates/builtin",
+        "vibe://system/compile/example-skills",
+        "vibe://system/memory/memory_templates/builtin",
     ],
 )
 async def test_root_can_write_builtin_binary_assets_without_indexing(
@@ -213,7 +213,7 @@ async def test_root_can_write_builtin_binary_assets_without_indexing(
     uri = f"{root}/demo/assets/icon.bin"
     content = b"\x89PNG\r\n\x1a\nasset"
     vfs = _VFS(root)
-    vfs._ensure_access = VikingFS(agfs=SimpleNamespace())._ensure_access
+    vfs._ensure_access = VibeFS(agfs=SimpleNamespace())._ensure_access
     coordinator = ContentWriteCoordinator(vfs)
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
 
@@ -252,7 +252,7 @@ async def test_root_can_write_builtin_binary_assets_without_indexing(
 async def test_single_write_rejects_skill_before_lock_or_dispatch(
     path, wait, defer, _coordinator_queue_for_unit_tests
 ):
-    uri = f"viking://{path}"
+    uri = f"vibe://{path}"
     vfs = _VFS(uri.rsplit("/", 1)[0])
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
     with pytest.raises(InvalidArgumentError, match="use the Skill API"):
@@ -266,7 +266,7 @@ async def test_single_write_rejects_skill_before_lock_or_dispatch(
 
 @pytest.mark.asyncio
 async def test_user_skill_namespace_batch_write_remains_rejected():
-    root = "viking://user/default/skills"
+    root = "vibe://user/default/skills"
     coordinator = ContentWriteCoordinator(_VFS(root))
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
 
@@ -289,7 +289,7 @@ async def test_user_skill_namespace_batch_write_remains_rejected():
 
 @pytest.mark.asyncio
 async def test_system_write_rejects_indexed_metadata():
-    root = "viking://system/memory/memory_templates/custom/demo"
+    root = "vibe://system/memory/memory_templates/custom/demo"
     uri = f"{root}/template.md"
     coordinator = ContentWriteCoordinator(_VFS(root))
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ADMIN)
@@ -305,7 +305,7 @@ async def test_system_write_rejects_indexed_metadata():
 
 @pytest.mark.asyncio
 async def test_system_set_tags_rejects_capability_before_write_access():
-    uri = "viking://system/memory/memory_templates/custom/demo/template.md"
+    uri = "vibe://system/memory/memory_templates/custom/demo/template.md"
     ensure_access = AsyncMock(side_effect=AssertionError("write access must not be checked"))
     coordinator = ContentWriteCoordinator(SimpleNamespace(_ensure_access=ensure_access))
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
@@ -358,15 +358,15 @@ def _last_content_write_refresh(queue_fixture):
 @pytest.mark.asyncio
 async def test_batch_snapshots_tagged_files_once(service, monkeypatch):
     ctx = RequestContext(user=service.user, role=Role.USER)
-    root = "viking://resources/batch-tagged"
-    await service.viking_fs.write_file(f"{root}/seed.md", "seed", ctx=ctx)
+    root = "vibe://resources/batch-tagged"
+    await service.vibe_fs.write_file(f"{root}/seed.md", "seed", ctx=ctx)
     monkeypatch.setattr(
         service.fs,
         "_directory_has_compile_tag",
         AsyncMock(return_value=True),
     )
     commit = AsyncMock(return_value={"result": "created", "commit_oid": "a" * 40})
-    monkeypatch.setattr(service.viking_fs, "commit", commit)
+    monkeypatch.setattr(service.vibe_fs, "commit", commit)
     ops = [{"uri": f"{root}/{i}.md", "content": "changed"} for i in range(100)]
     await service.fs.batch_write(
         root_uri=root, operations=ops, ctx=ctx, defer_processing=True, use_snapshot=True
@@ -380,7 +380,7 @@ async def test_batch_snapshots_tagged_files_once(service, monkeypatch):
 async def test_deferred_writes_commit_snapshots_and_complete_tasks_without_queue(
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     uri = f"{root}/page.md"
     vfs = _VFS(root)
 
@@ -390,7 +390,7 @@ async def test_deferred_writes_commit_snapshots_and_complete_tasks_without_queue
         return {"commit_oid": "a" * 40}
 
     vfs.commit = AsyncMock(side_effect=snapshot)
-    coordinator = FSService(viking_fs=vfs)
+    coordinator = FSService(vibe_fs=vfs)
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
     result = await coordinator.write(
         uri=uri,
@@ -431,7 +431,7 @@ async def test_deferred_writes_commit_snapshots_and_complete_tasks_without_queue
 
 @pytest.mark.asyncio
 async def test_batch_accepts_more_than_256_operations(monkeypatch):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     vfs = _VFS(root)
     coordinator = ContentWriteCoordinator(vfs)
 
@@ -466,7 +466,7 @@ async def test_batch_accepts_more_than_256_operations(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_batch_create_replace_and_upsert_overwrite_or_create(monkeypatch):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     existing = f"{root}/existing.md"
     created_by_replace = f"{root}/replace.md"
     created_by_upsert = f"{root}/upsert.md"
@@ -514,7 +514,7 @@ async def test_batch_create_replace_and_upsert_overwrite_or_create(monkeypatch):
 async def test_batch_revision_guard_preserves_conflicts_and_unchanged_results(
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     same = f"{root}/same.md"
     stale = f"{root}/stale.md"
     changed = f"{root}/changed.md"
@@ -561,7 +561,7 @@ async def test_batch_revision_guard_preserves_conflicts_and_unchanged_results(
 
 @pytest.mark.asyncio
 async def test_batch_rejects_invalid_conflict_history_before_writing():
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     first = f"{root}/a.md"
     invalid = f"{root}/b.md"
     vfs = _VFS(root, {first: "old", invalid: "old\n<!-- CONFLICTS_CONTENT\nnot-json\n-->"})
@@ -583,7 +583,7 @@ async def test_batch_rejects_invalid_conflict_history_before_writing():
 
 @pytest.mark.asyncio
 async def test_batch_missing_append_creates_its_initial_body(monkeypatch):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     page = f"{root}/page.md"
     vfs = _VFS(root)
     coordinator = ContentWriteCoordinator(vfs)
@@ -610,12 +610,12 @@ async def test_batch_resource_files_compile_independent_rnfv_plans(
     monkeypatch,
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     first = f"{root}/docs/a.md"
     second = f"{root}/docs/b.md"
     vfs = _VFS(root, {first: "old A"})
 
-    class _VikingDB:
+    class _VectorDB:
         def __init__(self):
             self.calls = []
 
@@ -634,8 +634,8 @@ async def test_batch_resource_files_compile_independent_rnfv_plans(
                 for uri in uris
             }
 
-    vikingdb = _VikingDB()
-    coordinator = ContentWriteCoordinator(vfs, vikingdb=vikingdb)
+    vectordb = _VectorDB()
+    coordinator = ContentWriteCoordinator(vfs, vectordb=vectordb)
     snapshots = []
     commits = []
     direct_actions = []
@@ -701,7 +701,7 @@ async def test_batch_resource_files_compile_independent_rnfv_plans(
 
     assert result["updated"] == [first]
     assert result["created"] == [second]
-    assert vikingdb.calls[0][0] == [first]
+    assert vectordb.calls[0][0] == [first]
     assert len(snapshots) == 2
     assert all(snapshot["root_is_file"] is True for snapshot in snapshots)
     assert all(snapshot["vector_scope"] == "self" for snapshot in snapshots)
@@ -728,7 +728,7 @@ async def test_batch_resource_files_compile_independent_rnfv_plans(
 
 @pytest.mark.asyncio
 async def test_batch_existing_files_defer_full_vector_reads_to_embedding_worker(monkeypatch):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     operations = [
         {"uri": f"{root}/docs/{index}.md", "content": f"new {index}", "mode": "replace"}
         for index in range(64)
@@ -737,7 +737,7 @@ async def test_batch_existing_files_defer_full_vector_reads_to_embedding_worker(
         root, {operation["uri"]: f"old {index}" for index, operation in enumerate(operations)}
     )
 
-    class _VikingDB:
+    class _VectorDB:
         def __init__(self):
             self.inventory_calls = []
             self.hydrate_incremental_records = AsyncMock(
@@ -759,8 +759,8 @@ async def test_batch_existing_files_defer_full_vector_reads_to_embedding_worker(
                 for index, uri in enumerate(uris)
             }
 
-    vikingdb = _VikingDB()
-    coordinator = ContentWriteCoordinator(vfs, vikingdb=vikingdb)
+    vectordb = _VectorDB()
+    coordinator = ContentWriteCoordinator(vfs, vectordb=vectordb)
     monkeypatch.setattr(
         content_write_module.Summarizer,
         "refresh_file_parents",
@@ -777,9 +777,9 @@ async def test_batch_existing_files_defer_full_vector_reads_to_embedding_worker(
     )
 
     assert result["updated"] == sorted(operation["uri"] for operation in operations)
-    assert len(vikingdb.inventory_calls) == 1
-    assert vikingdb.inventory_calls[0][0] == sorted(operation["uri"] for operation in operations)
-    vikingdb.hydrate_incremental_records.assert_not_awaited()
+    assert len(vectordb.inventory_calls) == 1
+    assert vectordb.inventory_calls[0][0] == sorted(operation["uri"] for operation in operations)
+    vectordb.hydrate_incremental_records.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -787,11 +787,11 @@ async def test_batch_same_content_with_missing_abstract_enqueues_file_refresh(
     monkeypatch,
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     uri = f"{root}/docs/a.md"
     vfs = _VFS(root, {uri: "unchanged"})
 
-    class _VikingDB:
+    class _VectorDB:
         async def get_incremental_inventory_by_uris(self, uris, **kwargs):
             del kwargs
             return {
@@ -813,7 +813,7 @@ async def test_batch_same_content_with_missing_abstract_enqueues_file_refresh(
         "refresh_file_parents",
         refresh_file_parents,
     )
-    coordinator = ContentWriteCoordinator(vfs, vikingdb=_VikingDB())
+    coordinator = ContentWriteCoordinator(vfs, vectordb=_VectorDB())
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
 
     await coordinator.batch_write(
@@ -838,11 +838,11 @@ async def test_batch_vectors_only_existing_file_enqueues_merge_patch_without_hyd
     monkeypatch,
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     uri = f"{root}/a.md"
     vfs = _VFS(root, {uri: "old"})
 
-    class _VikingDB:
+    class _VectorDB:
         hydrate_incremental_records = AsyncMock(
             side_effect=AssertionError("batch preparation must not hydrate full vector records")
         )
@@ -870,7 +870,7 @@ async def test_batch_vectors_only_existing_file_enqueues_merge_patch_without_hyd
         return True
 
     monkeypatch.setattr(content_write_module, "enqueue_direct_index_actions", enqueue)
-    coordinator = ContentWriteCoordinator(vfs, vikingdb=_VikingDB())
+    coordinator = ContentWriteCoordinator(vfs, vectordb=_VectorDB())
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
 
     await coordinator.batch_write(
@@ -904,7 +904,7 @@ async def test_batch_vectors_only_existing_file_enqueues_merge_patch_without_hyd
 async def test_batch_conflict_resolution_preserves_history_and_index_tags(
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     uri = f"{root}/a.md"
     previous = (
         "Conflicting content\n\n<!-- CONFLICTS_CONTENT\n"
@@ -912,7 +912,7 @@ async def test_batch_conflict_resolution_preserves_history_and_index_tags(
     )
     vfs = _VFS(root, {uri: previous})
 
-    class _VikingDB:
+    class _VectorDB:
         async def get_incremental_inventory_by_uris(self, uris, **kwargs):
             return {
                 uri: {
@@ -926,7 +926,7 @@ async def test_batch_conflict_resolution_preserves_history_and_index_tags(
                 }
             }
 
-    coordinator = ContentWriteCoordinator(vfs, vikingdb=_VikingDB())
+    coordinator = ContentWriteCoordinator(vfs, vectordb=_VectorDB())
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
 
     await coordinator.batch_write(
@@ -966,16 +966,16 @@ async def test_batch_conflict_resolution_preserves_history_and_index_tags(
 
 @pytest.mark.asyncio
 async def test_batch_resource_plan_allows_clear_tags_without_tags(monkeypatch):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     uri = f"{root}/a.md"
     vfs = _VFS(root, {uri: "old"})
 
-    class _VikingDB:
+    class _VectorDB:
         async def get_incremental_inventory_by_uris(self, uris, **kwargs):
             del kwargs
             return {item: {} for item in uris}
 
-    coordinator = ContentWriteCoordinator(vfs, vikingdb=_VikingDB())
+    coordinator = ContentWriteCoordinator(vfs, vectordb=_VectorDB())
     seen = {}
 
     async def build_snapshot(**kwargs):
@@ -1010,7 +1010,7 @@ async def test_batch_applies_operation_acl_and_forwards_file_options(
     monkeypatch,
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     uri = f"{root}/a.md"
     vfs = _VFS(root)
     prepared_update = AclUpdate(
@@ -1052,7 +1052,7 @@ async def test_batch_same_content_applies_tags(
     monkeypatch,
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     uri = f"{root}/a.md"
     vfs = _VFS(root, {uri: "same"})
     coordinator = ContentWriteCoordinator(vfs)
@@ -1081,7 +1081,7 @@ async def test_batch_same_content_applies_tags(
 async def test_batch_hands_off_file_locks_after_one_aggregated_refresh(
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     a = f"{root}/a.md"
     b = f"{root}/b.md"
     vfs = _VFS(root)
@@ -1121,7 +1121,7 @@ async def test_batch_hands_off_file_locks_after_one_aggregated_refresh(
 async def test_batch_retries_after_root_enqueue_failure(
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     target = f"{root}/a.md"
     vfs = _VFS(root)
     coordinator = ContentWriteCoordinator(vfs)
@@ -1154,7 +1154,7 @@ async def test_batch_retries_after_root_enqueue_failure(
 async def test_batch_cancellation_waits_for_root_enqueue_settlement(
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     target = f"{root}/a.md"
     vfs = _VFS(root)
     coordinator = ContentWriteCoordinator(vfs)
@@ -1194,17 +1194,17 @@ async def test_batch_cancellation_waits_for_root_enqueue_settlement(
 async def test_batch_passes_final_md5s_and_old_abstracts_to_refresh(
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     existing = f"{root}/existing.md"
     created = f"{root}/new.md"
     vfs = _VFS(root, {existing: "old"})
 
-    class _VikingDB:
+    class _VectorDB:
         async def get_l2_diff_records_by_uris(self, uris, *, ctx):
             assert uris == [existing]
             return {existing: {"abstract": "old abstract", "md5": "old-md5"}}
 
-    coordinator = ContentWriteCoordinator(vfs, vikingdb=_VikingDB())
+    coordinator = ContentWriteCoordinator(vfs, vectordb=_VectorDB())
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
 
     await coordinator.batch_write(
@@ -1227,7 +1227,7 @@ async def test_batch_passes_final_md5s_and_old_abstracts_to_refresh(
 
 @pytest.mark.asyncio
 async def test_batch_replace_memory_preserves_metadata(monkeypatch):
-    root = "viking://user/default/memories/preferences"
+    root = "vibe://user/default/memories/preferences"
     memory_uri = f"{root}/theme.md"
     metadata = {
         "tags": ["ui", "preference"],
@@ -1264,7 +1264,7 @@ async def test_batch_replace_memory_preserves_metadata(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_batch_upserts_binary_content(_coordinator_queue_for_unit_tests):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     image = f"{root}/figure.png"
     original = b"\x89PNG\r\n\x1a\nold"
     replacement = b"\x89PNG\r\n\x1a\nnew"
@@ -1293,7 +1293,7 @@ async def test_batch_upserts_binary_content(_coordinator_queue_for_unit_tests):
 @pytest.mark.asyncio
 async def test_batch_rejects_invalid_binary_payload_and_memory_binary():
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    resource_root = "viking://resources/wiki"
+    resource_root = "vibe://resources/wiki"
     coordinator = ContentWriteCoordinator(_VFS(resource_root))
     with pytest.raises(InvalidArgumentError, match="content_base64 is invalid"):
         await coordinator.batch_write(
@@ -1309,7 +1309,7 @@ async def test_batch_rejects_invalid_binary_payload_and_memory_binary():
             wait=False,
         )
 
-    memory_root = "viking://user/default/memories/preferences/wiki"
+    memory_root = "vibe://user/default/memories/preferences/wiki"
     coordinator = ContentWriteCoordinator(_VFS(memory_root))
     with pytest.raises(InvalidArgumentError, match="not supported for memories"):
         await coordinator.batch_write(
@@ -1330,7 +1330,7 @@ async def test_batch_rejects_invalid_binary_payload_and_memory_binary():
 async def test_batch_partial_failure_refreshes_successful_files_and_retry_is_safe(
     _coordinator_queue_for_unit_tests,
 ):
-    root = "viking://resources/wiki"
+    root = "vibe://resources/wiki"
     a = f"{root}/a.md"
     b = f"{root}/b.md"
     vfs = _VFS(root, fail_uri=b)
@@ -1360,7 +1360,7 @@ async def test_batch_partial_failure_refreshes_successful_files_and_retry_is_saf
 @pytest.mark.parametrize("namespace", ["resources", "memories/preferences"])
 async def test_batch_refreshes_directory_after_editing_its_abstract(service, namespace):
     ctx = RequestContext(user=service.user, role=Role.USER)
-    root = f"viking://user/{ctx.user.user_space_name()}/{namespace}/mixed-batch"
+    root = f"vibe://user/{ctx.user.user_space_name()}/{namespace}/mixed-batch"
     abstract = f"{root}/.abstract.md"
     overview = f"{root}/.overview.md"
     added = f"{root}/theme.md"
@@ -1382,8 +1382,8 @@ async def test_batch_refreshes_directory_after_editing_its_abstract(service, nam
     assert result["created"] == [added]
     assert result["updated"] == [abstract]
     await asyncio.wait_for(service.resources.wait_processed(), timeout=10)
-    assert "Directory purpose." in await service.viking_fs.read_file(abstract, ctx=ctx)
-    assert "theme.md" in await service.viking_fs.read_file(overview, ctx=ctx)
+    assert "Directory purpose." in await service.vibe_fs.read_file(abstract, ctx=ctx)
+    assert "theme.md" in await service.vibe_fs.read_file(overview, ctx=ctx)
 
 
 @pytest.mark.asyncio

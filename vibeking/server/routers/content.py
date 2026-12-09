@@ -15,7 +15,7 @@ from vibeking.core.namespace import (
     resolve_uri,
 )
 from vibeking.core.path_variables import resolve_path_variables
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.pyagfs.exceptions import AGFSClientError, AGFSNotFoundError
 from vibeking.resource.processing_mode import DEFAULT_PROCESSING_MODE, ProcessingMode
 from vibeking.server.auth import (
@@ -180,7 +180,7 @@ def _authorize_reindex_uri(uri: str, ctx: RequestContext) -> str:
 
 @router.get("/read", response_model=Response)
 async def read(
-    uri: str = Query(..., description="Viking URI"),
+    uri: str = Query(..., description="Vibe URI"),
     offset: int = Query(0, description="Starting line number (0-indexed)"),
     limit: int = Query(-1, description="Number of lines to read, -1 means read to end"),
     raw: bool = Query(
@@ -192,11 +192,11 @@ async def read(
     """Read file content (L2), including the node definition before live tool results."""
     service = get_service()
     # If the argument is a raw 32-hex vector record id, skip URI validation
-    # (id lookup + access check happens inside VikingFS.read_file).
+    # (id lookup + access check happens inside VibeFS.read_file).
     if is_vector_record_id(uri):
         resolved = uri
     else:
-        resolved = validate_request_viking_uri(resolve_path_variables(uri), _ctx)
+        resolved = validate_request_vibe_uri(resolve_path_variables(uri), _ctx)
     try:
         if raw:
             result = await service.fs.read(resolved, ctx=_ctx, offset=offset, limit=limit)
@@ -219,12 +219,12 @@ async def read(
 
 @router.get("/abstract")
 async def abstract(
-    uri: str = Query(..., description="Viking URI"),
+    uri: str = Query(..., description="Vibe URI"),
     _ctx: RequestContext = Depends(get_request_context),
 ):
     """Read L0 abstract."""
     service = get_service()
-    uri = validate_request_viking_uri(resolve_path_variables(uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(uri), _ctx)
     try:
         result = await service.fs.abstract(uri, ctx=_ctx)
     except AGFSNotFoundError:
@@ -239,12 +239,12 @@ async def abstract(
 
 @router.get("/overview")
 async def overview(
-    uri: str = Query(..., description="Viking URI"),
+    uri: str = Query(..., description="Vibe URI"),
     _ctx: RequestContext = Depends(get_request_context),
 ):
     """Read L1 overview."""
     service = get_service()
-    uri = validate_request_viking_uri(resolve_path_variables(uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(uri), _ctx)
     try:
         result = await service.fs.overview(uri, ctx=_ctx)
     except AGFSNotFoundError:
@@ -260,7 +260,7 @@ async def overview(
 @router.get("/download")
 async def download(
     request: Request,
-    uri: Optional[str] = Query(None, description="Viking URI"),
+    uri: Optional[str] = Query(None, description="Vibe URI"),
     _ctx: RequestContext = Depends(get_download_request_context),
 ):
     """Download file as raw bytes (for images, binaries, etc.).
@@ -274,7 +274,7 @@ async def download(
     if not uri:
         raise HTTPException(status_code=400, detail="uri is required")
     service = get_service()
-    uri = validate_request_viking_uri(resolve_path_variables(uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(uri), _ctx)
     try:
         content = await service.fs.read_file_bytes(uri, ctx=_ctx)
     except AGFSNotFoundError:
@@ -308,7 +308,7 @@ async def write(
 ):
     """Write text content to a file (replace, append, or create) and refresh semantics/vectors."""
     service = get_service()
-    uri = validate_request_viking_uri(resolve_path_variables(request.uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(request.uri), _ctx)
     execution = await run_operation(
         operation="content.write",
         telemetry=request.telemetry,
@@ -341,10 +341,10 @@ async def batch_write(
 ):
     """Apply file writes and refresh their indexes once after the batch is written."""
     service = get_service()
-    root_uri = validate_request_viking_uri(resolve_path_variables(request.root_uri), _ctx)
+    root_uri = validate_request_vibe_uri(resolve_path_variables(request.root_uri), _ctx)
     operations = [operation.model_dump(exclude_none=True) for operation in request.operations]
     for operation in operations:
-        operation["uri"] = validate_request_viking_uri(
+        operation["uri"] = validate_request_vibe_uri(
             resolve_path_variables(operation["uri"]), _ctx
         )
     execution = await run_operation(
@@ -375,7 +375,7 @@ async def set_tags(
 ):
     """Set explicit retrieval tags metadata for one file or directory."""
     service = get_service()
-    uri = validate_request_viking_uri(resolve_path_variables(request.uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(request.uri), _ctx)
     tags = [] if request.mode == "clear" else request.tags or []
 
     async def update_tags():
@@ -436,7 +436,7 @@ async def ensure_directory_index(
 ):
     """Seed L0 only when both summaries are absent and ensure existing levels are indexed."""
     service = get_service()
-    uri = validate_request_viking_uri(resolve_path_variables(request.uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(request.uri), _ctx)
     execution = await run_operation(
         operation="content.ensure_directory_index",
         telemetry=request.telemetry,
@@ -460,7 +460,7 @@ async def reindex(
     ctx: RequestContext = require_role(Role.ROOT, Role.ADMIN, Role.USER),
 ):
     """Reindex semantic/vector artifacts for a URI-scoped maintenance target."""
-    uri = validate_request_viking_uri(resolve_path_variables(body.uri), ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(body.uri), ctx)
     uri = _authorize_reindex_uri(uri, ctx)
     service = get_service()
     reindex_kwargs = {

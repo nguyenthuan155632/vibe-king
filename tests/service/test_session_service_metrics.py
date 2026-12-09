@@ -37,18 +37,18 @@ async def test_commit_async_keeps_working_when_session_metrics_fail(service, mon
 
     assert result["archived"] is True
     assert result["session_id"] == "sess-1"
-    archived = await service.viking_fs.read_file(f"{result['archive_uri']}/messages.jsonl", ctx=ctx)
+    archived = await service.vibe_fs.read_file(f"{result['archive_uri']}/messages.jsonl", ctx=ctx)
     assert json.loads(archived)["parts"][0]["text"] == "remember this message"
-    assert await service.viking_fs.read_file(f"{session.uri}/messages.jsonl", ctx=ctx) == ""
+    assert await service.vibe_fs.read_file(f"{session.uri}/messages.jsonl", ctx=ctx) == ""
 
 
 @pytest.mark.asyncio
 async def test_sessions_returns_empty_and_logs_when_storage_listing_fails(monkeypatch):
-    service = SessionService(viking_fs=Mock())
+    service = SessionService(vibe_fs=Mock())
     ctx = _make_ctx()
     debug = Mock()
 
-    service._viking_fs.ls = AsyncMock(side_effect=RuntimeError("ls failed"))
+    service._vibe_fs.ls = AsyncMock(side_effect=RuntimeError("ls failed"))
     monkeypatch.setattr(session_service_module.logger, "debug", debug)
 
     assert await service.sessions(ctx) == []
@@ -82,13 +82,13 @@ async def test_user_memory_policy_prefers_user_setting_and_falls_back_to_server_
         await session.add_message_async("user", [TextPart("remember this message")])
         committed = await sessions.commit_async(session.session_id, ctx)
         archive_meta = json.loads(
-            await service.viking_fs.read_file(f"{committed['archive_uri']}/.meta.json", ctx=ctx)
+            await service.vibe_fs.read_file(f"{committed['archive_uri']}/.meta.json", ctx=ctx)
         )
         return archive_meta["phase1"]["queue_message"]["memory_policy"]
 
     assert (await commit_reading_policy())["memory_types"] == ["profile"]
     await patch_user_config(
-        service.viking_fs,
+        service.vibe_fs,
         ctx,
         UserSettingsPatch.model_validate({"memory_policy": {"memory_types": ["events"]}}),
     )

@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
 
-"""FastAPI server for VikingDB vector database service.
+"""FastAPI server for VectorDB vector database service.
 
-This module provides a REST API server for VikingDB operations including
+This module provides a REST API server for VectorDB operations including
 collection management, data operations, indexing, and vector search.
 """
 
@@ -18,7 +18,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from vibeking.storage.vectordb.service import api_fastapi
-from vibeking.storage.vectordb.service.api_fastapi import VikingDBException, error_response
+from vibeking.storage.vectordb.service.api_fastapi import VectorDBException, error_response
 from vibeking_cli.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -38,7 +38,7 @@ async def lifespan(app: FastAPI):
         app: The FastAPI application instance
     """
     # Startup
-    logger.info("============ VikingDB Server Starting =============")
+    logger.info("============ VectorDB Server Starting =============")
     random.seed(time.time_ns())
 
     yield
@@ -48,25 +48,25 @@ async def lifespan(app: FastAPI):
     while _active_requests > 0:
         await asyncio.sleep(0.1)
     api_fastapi.clear_resource()
-    logger.info("============ VikingDB Server Stopped =============")
+    logger.info("============ VectorDB Server Stopped =============")
 
 
 # Create FastAPI application instance
 app = FastAPI(
-    title="VikingDB API",
+    title="VectorDB API",
     description="Vector database service API for managing collections, data, indexes, and search operations",
     version="1.0.0",
     lifespan=lifespan,
 )
 
 
-@app.exception_handler(VikingDBException)
-async def vikingdb_exception_handler(request: Request, exc: VikingDBException) -> JSONResponse:
-    """Handle VikingDB-specific exceptions.
+@app.exception_handler(VectorDBException)
+async def vectordb_exception_handler(request: Request, exc: VectorDBException) -> JSONResponse:
+    """Handle VectorDB-specific exceptions.
 
     Args:
         request: The incoming HTTP request
-        exc: The VikingDBException that was raised
+        exc: The VectorDBException that was raised
 
     Returns:
         JSONResponse with error details
@@ -123,7 +123,7 @@ def root() -> Dict[str, str]:
     Returns:
         Dict containing server name and version
     """
-    return {"message": "VikingDB API Server", "version": "1.0.0"}
+    return {"message": "VectorDB API Server", "version": "1.0.0"}
 
 
 @app.get("/health")
@@ -138,7 +138,7 @@ def health() -> Dict[str, Any]:
 
 if __name__ == "__main__":
     try:
-        logger.info("Starting VikingDB server on 0.0.0.0:5000")
+        logger.info("Starting VectorDB server on 0.0.0.0:5000")
         uvicorn.run(app, host="0.0.0.0", port=5000, log_level="info")
     except Exception as e:
-        logger.error("Failed to start VikingDB server: %s", type(e).__name__)
+        logger.error("Failed to start VectorDB server: %s", type(e).__name__)

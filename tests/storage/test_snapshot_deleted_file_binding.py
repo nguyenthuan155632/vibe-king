@@ -20,7 +20,7 @@ from vibeking.pyagfs.exceptions import AGFSNotFoundError
 from vibeking.server.identity import RequestContext, Role
 from vibeking.service.fs_service import FSService
 from vibeking.storage.errors import LockAcquisitionError
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.session.user_id import UserIdentifier
 
 
@@ -54,7 +54,7 @@ def snapshot_env(snapshot_binding_config):
     client = client_type(**kwargs)
     try:
         client.mount("localfs", "/local", {"local_dir": str(fs_root)})
-        yield VikingFS(agfs=client), fs_root
+        yield VibeFS(agfs=client), fs_root
     finally:
         client.close()
 
@@ -69,7 +69,7 @@ def _ctx(role):
 async def test_commit_deleted_file_stays_absent(snapshot_env, role, filename):
     vfs, fs_root = snapshot_env
     ctx = _ctx(role)
-    uri = f"viking://user/alice/memories/experiences/{filename}"
+    uri = f"vibe://user/alice/memories/experiences/{filename}"
     target = fs_root / f"test/user/alice/memories/experiences/{filename}"
 
     await vfs.write_file(uri, "original experience", ctx=ctx)
@@ -99,7 +99,7 @@ async def test_commit_deleted_file_stays_absent(snapshot_env, role, filename):
 async def test_commit_deleted_directory_stays_absent(snapshot_env):
     vfs, fs_root = snapshot_env
     ctx = _ctx(Role.USER)
-    directory = "viking://user/alice/memories/experiences/topic"
+    directory = "vibe://user/alice/memories/experiences/topic"
     child = f"{directory}/note.md"
     target = fs_root / "test/user/alice/memories/experiences/topic"
 
@@ -120,7 +120,7 @@ async def test_commit_deleted_directory_stays_absent(snapshot_env):
 async def test_commit_lock_kinds_follow_target_state(snapshot_env, monkeypatch):
     vfs, _fs_root = snapshot_env
     ctx = _ctx(Role.USER)
-    base = "viking://user/alice/memories/experiences"
+    base = "vibe://user/alice/memories/experiences"
     await vfs.write_file(f"{base}/dir/a.md", "a", ctx=ctx)
     await vfs.write_file(f"{base}/file.md", "f", ctx=ctx)
     await vfs.commit(message="seed", paths=[base], ctx=ctx)
@@ -157,10 +157,10 @@ async def test_missing_target_tree_lock_blocks_recreation(
         client_type, _ = get_binding_client()
         client = client_type(**kwargs)
         client.mount("localfs", "/local", {"local_dir": str(fs_root)})
-        peer = VikingFS(agfs=client)._async_agfs
+        peer = VibeFS(agfs=client)._async_agfs
 
     ctx = _ctx(Role.USER)
-    uri = "viking://user/alice/memories/experiences/deleted.md"
+    uri = "vibe://user/alice/memories/experiences/deleted.md"
     path = "/local/test/user/alice/memories/experiences/deleted.md"
     target = fs_root / "test/user/alice/memories/experiences/deleted.md"
     await vfs.write_file(uri, "old content", ctx=ctx)
@@ -190,7 +190,7 @@ async def test_missing_target_tree_lock_blocks_recreation(
 async def test_global_snapshot_shows_only_shared_changes(snapshot_env):
     vfs, fs_root = snapshot_env
     ctx = _ctx(Role.GLOBAL)
-    uri = "viking://user/bob/resources"
+    uri = "vibe://user/bob/resources"
     home = fs_root / "test/user/bob"
     (home / "resources").mkdir(parents=True)
     for name in ("shared.md", "private.md"):
@@ -201,5 +201,5 @@ async def test_global_snapshot_shows_only_shared_changes(snapshot_env):
     )
     vfs.set_data_policy_service(UserDataPolicyService(vfs))
     assert (await vfs.commit(message="snapshot", paths=[uri], ctx=ctx))["changed"] == 2
-    page = await FSService(viking_fs=vfs).diff_paths([uri], from_ref=None, to_ref="main", ctx=ctx)
+    page = await FSService(vibe_fs=vfs).diff_paths([uri], from_ref=None, to_ref="main", ctx=ctx)
     assert page["changes"] == [{"uri": f"{uri}/shared.md", "change_type": "added"}]

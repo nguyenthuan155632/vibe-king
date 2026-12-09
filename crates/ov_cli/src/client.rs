@@ -76,7 +76,7 @@ fn normalize_image_input(image: Option<String>) -> Result<Option<String>> {
     if value.starts_with("data:image/")
         || value.starts_with("http://")
         || value.starts_with("https://")
-        || value.starts_with("viking://")
+        || value.starts_with("vibe://")
     {
         return Ok(Some(value));
     }
@@ -3130,7 +3130,7 @@ mod tests {
 
     #[tokio::test]
     async fn write_omits_legacy_defaults_and_preserves_non_default_processing_mode() {
-        let uri = "viking://resources/demo.md";
+        let uri = "vibe://resources/demo.md";
         for (processing_mode, expected_mode) in [
             ("semantic_and_vectors", None),
             ("vectors_only", Some(json!("vectors_only"))),
@@ -3208,9 +3208,9 @@ mod tests {
         let config = client
             .create_compile_task(
                 compile_name,
-                &["viking://resources/a".into()],
-                "viking://resources/b",
-                "viking://agent/skills/wiki",
+                &["vibe://resources/a".into()],
+                "vibe://resources/b",
+                "vibe://agent/skills/wiki",
                 None,
                 args.as_object(),
             )
@@ -3241,7 +3241,7 @@ mod tests {
         let _ = take_test_progress();
         let error = client
             .export_ovpack(
-                "viking://resources/demo",
+                "vibe://resources/demo",
                 Some(destination.path().to_str().unwrap()),
                 false,
                 None,
@@ -3356,7 +3356,7 @@ mod tests {
         let start = Instant::now();
         let result = client
             .export_ovpack(
-                "viking://resources",
+                "vibe://resources",
                 Some(bundle_dir.path().to_str().unwrap()),
                 false,
                 Some(256_000_000),

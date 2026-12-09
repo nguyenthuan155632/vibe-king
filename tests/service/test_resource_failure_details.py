@@ -28,7 +28,7 @@ async def test_resource_outcome_survives_task_wait_and_http(
         "vibeking.storage.queuefs.add_resource_processor.get_task_tracker", lambda: watch_tracker
     )
     service = ResourceService(
-        viking_fs=watch_vfs, resource_processor=object(), skill_processor=object()
+        vibe_fs=watch_vfs, resource_processor=object(), skill_processor=object()
     )
     side_effect = None
     if outcome == "failed":
@@ -46,7 +46,7 @@ async def test_resource_outcome_survives_task_wait_and_http(
         side_effect=side_effect,
         return_value={
             "status": "partial",
-            "root_uri": "viking://resources/docs",
+            "root_uri": "vibe://resources/docs",
             "meta": {"resolved_head_sha": "revision"},
             "import_complete": False,
             "failed_files": failures,
@@ -55,7 +55,7 @@ async def test_resource_outcome_survives_task_wait_and_http(
     processor = AddResourceProcessor(service, "add_resource", watch_vfs)
     msg = AddResourceMsg(
         task_id="outcome-test",
-        root_uri="viking://resources/docs",
+        root_uri="vibe://resources/docs",
         account_id="acct",
         user_id="alice",
         role="user",
@@ -113,7 +113,7 @@ async def test_failed_resource_wait_exposes_queue_work_errors(
 
     work_error = {
         "message": "Failed to generate embedding: image dimensions are too small",
-        "uri": "viking://resources/matrix/pixel.png",
+        "uri": "vibe://resources/matrix/pixel.png",
         "err_brief": "The content could not be processed; it may be corrupted or unsupported.",
     }
     if work_code is not None:
@@ -127,7 +127,7 @@ async def test_failed_resource_wait_exposes_queue_work_errors(
     monkeypatch.setattr("vibeking.service.task_tracker.get_task_tracker", lambda: tracker)
 
     service = ResourceService(
-        viking_fs=watch_vfs,
+        vibe_fs=watch_vfs,
         resource_processor=SimpleNamespace(),
         skill_processor=object(),
     )
@@ -136,7 +136,7 @@ async def test_failed_resource_wait_exposes_queue_work_errors(
 
     result = await service.add_resource(
         path="https://example.com/pixel.png",
-        to="viking://resources/matrix",
+        to="vibe://resources/matrix",
         wait=True,
         ctx=RequestContext(user=UserIdentifier("acct", "alice"), role=Role.USER),
     )

@@ -22,7 +22,7 @@ use crate::git::error::GitError;
 /// First-segment internal scope names that are pruned.
 ///
 /// Combines `INTERNAL_SCOPES` (system/tasks/temp/queue/upload) and
-/// `VikingFS._INTERNAL_NAMES` from the design.
+/// `VibeFS._INTERNAL_NAMES` from the design.
 const INTERNAL_FIRST_SEGMENTS: &[&str] = &["_system", "tasks", "temp", "queue", "upload"];
 
 /// Returns true if this account-relative path must be excluded from commits.

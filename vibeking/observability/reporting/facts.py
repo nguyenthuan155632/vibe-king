@@ -265,7 +265,7 @@ def file_metadata(uri, ctx=None, *, is_dir=False):
     if classification.context_type == "skill" and "skills" in parts:
         index = parts.index("skills") + 2
         if len(parts) >= index:
-            data["skill_uri"] = "viking://" + "/".join(parts[:index])
+            data["skill_uri"] = "vibe://" + "/".join(parts[:index])
     return data
 
 

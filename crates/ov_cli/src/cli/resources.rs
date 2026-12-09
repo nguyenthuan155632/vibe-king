@@ -6,7 +6,7 @@ use clap::Subcommand;
 pub(crate) enum AttrsCommands {
     /// Get logical extended attributes
     Get {
-        /// Viking URI to get attributes for
+        /// Vibe URI to get attributes for
         #[arg(value_name = "uri")]
         uri: String,
         /// Optional attrs key, for example tags, memory, or memory.tags
@@ -15,7 +15,7 @@ pub(crate) enum AttrsCommands {
     },
     /// Update explicit retrieval tags metadata for a file or directory
     SetTags {
-        /// Viking URI
+        /// Vibe URI
         uri: String,
         /// Comma-separated k=v tags, e.g. env=prod,team=search
         #[arg(long = "tags", value_delimiter = ',')]
@@ -29,7 +29,7 @@ pub(crate) enum AttrsCommands {
     },
     /// Update explicit retrieval tags metadata for multiple URIs
     BatchSetTags {
-        /// Viking URIs
+        /// Vibe URIs
         #[arg(value_name = "uri", required = true, num_args = 1..)]
         uris: Vec<String>,
         /// Comma-separated tag updates
@@ -101,7 +101,7 @@ pub(crate) enum CompileCommands {
     /// Consolidate existing memories in place without external sources
     Memory {
         /// Existing writable memory directory; ~ identifies the current request user
-        #[arg(long, value_name = "uri", default_value = "viking://~/memories")]
+        #[arg(long, value_name = "uri", default_value = "vibe://~/memories")]
         to: String,
         /// Additional instructions for memory consolidation
         #[arg(long, value_name = "text")]

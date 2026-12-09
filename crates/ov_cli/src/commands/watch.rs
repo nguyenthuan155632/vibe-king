@@ -1,7 +1,7 @@
 // Watch management subcommand handlers (RFC #2104).
 //
 // Mirrors the REST `/watches` endpoints with full parity. Each handler
-// auto-detects whether `key` is a viking:// URI or a task_id and routes to
+// auto-detects whether `key` is a vibe:// URI or a task_id and routes to
 // the appropriate `*_by_uri` or `*_by_id` HTTP client method.
 
 use crate::client::HttpClient;
@@ -18,22 +18,22 @@ enum KeyKind {
     TaskId,
 }
 
-/// Classify a positional key. Case-insensitive `viking://` matches as a URI;
+/// Classify a positional key. Case-insensitive `vibe://` matches as a URI;
 /// any other `://`-bearing string is rejected as a likely typo (avoids the
 /// silent "task_id not found" experience when the user meant a URI but used
 /// the wrong scheme / capitalization / single-slash).
 fn classify_key(key: &str) -> Result<KeyKind> {
-    if key.starts_with("viking://") {
+    if key.starts_with("vibe://") {
         return Ok(KeyKind::Uri);
     }
-    if key.to_ascii_lowercase().starts_with("viking://") {
+    if key.to_ascii_lowercase().starts_with("vibe://") {
         return Err(Error::Parse(format!(
-            "URI scheme is case-sensitive — use lowercase `viking://` (got {key:?})"
+            "URI scheme is case-sensitive — use lowercase `vibe://` (got {key:?})"
         )));
     }
     if key.contains("://") {
         return Err(Error::Parse(format!(
-            "Key {key:?} looks like a URI but does not start with `viking://`. \
+            "Key {key:?} looks like a URI but does not start with `vibe://`. \
              If you meant a task_id, drop the scheme."
         )));
     }
@@ -191,12 +191,12 @@ mod tests {
     use crate::error::Error;
 
     #[test]
-    fn classify_viking_uri_as_uri() {
+    fn classify_vibe_uri_as_uri() {
         assert_eq!(
-            classify_key("viking://resources/foo/bar").unwrap(),
+            classify_key("vibe://resources/foo/bar").unwrap(),
             KeyKind::Uri
         );
-        assert_eq!(classify_key("viking://resources").unwrap(), KeyKind::Uri);
+        assert_eq!(classify_key("vibe://resources").unwrap(), KeyKind::Uri);
     }
 
     #[test]
@@ -210,8 +210,8 @@ mod tests {
     }
 
     #[test]
-    fn classify_rejects_uppercase_viking_scheme() {
-        let err = classify_key("Viking://resources/foo").expect_err("should reject");
+    fn classify_rejects_uppercase_vibe_scheme() {
+        let err = classify_key("Vibe://resources/foo").expect_err("should reject");
         match err {
             Error::Parse(msg) => assert!(msg.contains("case-sensitive"), "got: {msg}"),
             other => panic!("expected Parse error, got {other:?}"),

@@ -38,7 +38,7 @@ async def test_update_lock_blocks_same_package_until_failed_update_finishes(
     name = f"update-lock-{competing_operation}"
     added = await _add_skill(client, name, "Original")
     root = added["root_uri"]
-    fs = service.viking_fs
+    fs = service.vibe_fs
     hidden_uri = f"{root}/.custom.json"
     await fs.write_file(hidden_uri, '{"original": true}', ctx=_ctx())
     original_definition = await fs.read_file_bytes(f"{root}/SKILL.md", ctx=_ctx())

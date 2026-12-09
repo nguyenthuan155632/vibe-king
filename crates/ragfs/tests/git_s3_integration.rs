@@ -198,7 +198,7 @@ async fn s3_object_store_round_trip() {
         .await
         .expect("build S3ObjectStore");
 
-    let (oid, body) = loose_object(b"hello viking s3 round-trip");
+    let (oid, body) = loose_object(b"hello vibe s3 round-trip");
 
     // First write succeeds.
     store.put(&account, &oid, body.clone()).await.expect("put #1");
@@ -421,7 +421,7 @@ async fn s3_e2e_commit_then_show_blob_round_trip() {
     let (svc, _work_dir, acct_root) = make_s3_service(cfg, &account).await;
 
     // Binary-ish payload to guard against any string-vs-bytes regression.
-    let body: &[u8] = b"hello viking s3 e2e \x00\x01\x02\nline2\n";
+    let body: &[u8] = b"hello vibe s3 e2e \x00\x01\x02\nline2\n";
     std::fs::create_dir_all(acct_root.join("resources")).expect("mkdir resources");
     std::fs::write(acct_root.join("resources/a.md"), body).expect("write a.md");
 

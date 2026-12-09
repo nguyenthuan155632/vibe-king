@@ -17,10 +17,10 @@ export function locationLabel(uri: string, userRoot: string) {
       scope: 'personalSpace' as const,
       path: clean.slice(mine.length + 1),
     }
-  if (clean === 'viking://resources' || clean.startsWith('viking://resources/'))
+  if (clean === 'vibe://resources' || clean.startsWith('vibe://resources/'))
     return {
       scope: 'sharedSpace' as const,
-      path: clean.slice('viking://resources/'.length),
+      path: clean.slice('vibe://resources/'.length),
     }
   return { scope: 'otherLocation' as const, path: clean }
 }
@@ -28,7 +28,7 @@ export function locationLabel(uri: string, userRoot: string) {
 export function targetError(uri: string) {
   if (!uri.trim()) return 'targetRequired' as const
   if (
-    !uri.startsWith('viking://') ||
+    !uri.startsWith('vibe://') ||
     /[\\\r\n]/.test(uri) ||
     uri
       .slice(9)
@@ -37,9 +37,9 @@ export function targetError(uri: string) {
   )
     return 'invalidUri' as const
   if (
-    /^viking:\/\/(?:resources|user\/[^/]+\/resources)\/?$/.test(uri) ||
-    uri === 'viking://' ||
-    uri.startsWith('viking://system/')
+    /^vibe:\/\/(?:resources|user\/[^/]+\/resources)\/?$/.test(uri) ||
+    uri === 'vibe://' ||
+    uri.startsWith('vibe://system/')
   )
     return 'targetRootInvalid' as const
   return null

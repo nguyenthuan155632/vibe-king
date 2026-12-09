@@ -42,7 +42,7 @@ async def test_split_sections_keep_source_order_within_character_budget():
     parser = MarkdownParser()
     children = [f"## Chapter {i}\n\n" + "文" * 750 for i in range(1, 4)]
     content = "\n\n".join(["# Guide\n\nIntroduction", *children, "# Appendix\n\nNotes"])
-    layout = await parser._compute_layout(content, "viking://temp/test", resource_name="doc")
+    layout = await parser._compute_layout(content, "vibe://temp/test", resource_name="doc")
     sections = [op.content for op in layout.ops if op.kind == "write"]
     assert all(len(section) <= 2000 for section in sections)
     assert "\n\n".join(sections) == content

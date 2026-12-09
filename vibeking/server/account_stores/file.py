@@ -39,7 +39,7 @@ from vibeking.server.api_keys.models import (
 )
 from vibeking.server.identity import Role
 from vibeking.storage.errors import LockAcquisitionError, ResourceBusyError
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.exceptions import (
     AlreadyExistsError,
     FailedPreconditionError,
@@ -97,7 +97,7 @@ class FileStore(AccountStore):
 
     def __init__(
         self,
-        viking_fs: VikingFS,
+        vibe_fs: VibeFS,
         *,
         params: dict[str, object] | None = None,
         api_key_hashing_enabled: bool = False,
@@ -107,7 +107,7 @@ class FileStore(AccountStore):
     ):
         params = dict(params or {})
         reserved = {
-            "viking_fs",
+            "vibe_fs",
             "api_key_hashing_enabled",
             "bootstrap_default_account",
         }
@@ -130,8 +130,8 @@ class FileStore(AccountStore):
                 f"Unknown file account store parameters: {', '.join(sorted(params))}"
             )
 
-        self._viking_fs = viking_fs
-        self._async_agfs = AsyncAGFSClient(viking_fs.agfs)
+        self._vibe_fs = vibe_fs
+        self._async_agfs = AsyncAGFSClient(vibe_fs.agfs)
         self._api_key_hashing_enabled = api_key_hashing_enabled
         self._bootstrap_default_account = bootstrap_default_account
         self._read_only = configured_read_only

@@ -2,7 +2,7 @@
 
 ## The flow owns the behaviour
 
-`lib/flow/` decides everything a session does: which requests are sent, when a session commits, and what the model is told. `runStage(host, event, payload, { detached, cfg, outcome })` in `lib/flow/index.mjs` runs one host event; the caller hands the result to `host.emit`. The stages are in `start.mjs` (offline-queue replay, profile, skill catalog, optional archive overview), `prompt.mjs` (recall, and anything an earlier event could not deliver), `capture.mjs` (turn end, compaction, session end), `commit.mjs`, `pointer.mjs` (the session-history note) and `tool.mjs` (the `viking://` guard and `session_history` defaults).
+`lib/flow/` decides everything a session does: which requests are sent, when a session commits, and what the model is told. `runStage(host, event, payload, { detached, cfg, outcome })` in `lib/flow/index.mjs` runs one host event; the caller hands the result to `host.emit`. The stages are in `start.mjs` (offline-queue replay, profile, skill catalog, optional archive overview), `prompt.mjs` (recall, and anything an earlier event could not deliver), `capture.mjs` (turn end, compaction, session end), `commit.mjs`, `pointer.mjs` (the session-history note) and `tool.mjs` (the `vibe://` guard and `session_history` defaults).
 
 ## What a host hands the flow
 

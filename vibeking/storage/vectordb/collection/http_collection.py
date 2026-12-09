@@ -54,7 +54,7 @@ def get_or_create_http_collection(
     """
     if meta_data is None:
         meta_data = {}
-    url = "http://{}:{}/CreateVikingdbCollection".format(host, port)
+    url = "http://{}:{}/CreateVectordbCollection".format(host, port)
     if "Fields" in meta_data:
         meta_data["Fields"] = json.dumps(meta_data["Fields"])
     if "FullText" in meta_data:
@@ -62,7 +62,7 @@ def get_or_create_http_collection(
     if "ScalarIndex" in meta_data:
         meta_data["ScalarIndex"] = json.dumps(meta_data["ScalarIndex"])
     response = requests.post(url, headers=headers, json=meta_data, timeout=DEFAULT_TIMEOUT)
-    # logger.info(f"CreateVikingdbCollection response: {response.text}")
+    # logger.info(f"CreateVectordbCollection response: {response.text}")
     if response.status_code == 200:
         http_collection = HttpCollection(host, port, meta_data)
         return Collection(http_collection)
@@ -70,10 +70,10 @@ def get_or_create_http_collection(
         raise Exception(f"Failed to get or create collection: {response.text}")
 
 
-def list_vikingdb_collections(
+def list_vectordb_collections(
     host: str = "127.0.0.1", port: int = 5000, project_name: str = "default"
 ):
-    """List all VikingDB collections.
+    """List all VectorDB collections.
 
     Args:
         host: Host address of the HTTP service.
@@ -83,7 +83,7 @@ def list_vikingdb_collections(
     Returns:
         List[Dict[str, Any]]: A list of collection information.
     """
-    url = "http://{}:{}/ListVikingdbCollection".format(host, port)
+    url = "http://{}:{}/ListVectordbCollection".format(host, port)
     response = requests.get(
         url,
         headers=headers,
@@ -92,7 +92,7 @@ def list_vikingdb_collections(
         },
         timeout=DEFAULT_TIMEOUT,
     )
-    # logger.info(f"ListVikingdbCollection response: {response.text}")
+    # logger.info(f"ListVectordbCollection response: {response.text}")
     if response.status_code != 200:
         return []
     result = json.loads(response.text)
@@ -121,21 +121,21 @@ class HttpCollection(ICollection):
             data["Fields"] = json.dumps(fields)
         if description is not None:
             data["Description"] = description
-        url = self.url_prefix + "UpdateVikingdbCollection"
+        url = self.url_prefix + "UpdateVectordbCollection"
         response = requests.post(
             url,
             headers=headers,
             json=data,
             timeout=DEFAULT_TIMEOUT,
         )
-        # logger.info(f"UpdateVikingdbCollection response: {response.text}")
+        # logger.info(f"UpdateVectordbCollection response: {response.text}")
         if response.status_code != 200:
             return {}
         result = json.loads(response.text)
         return result.get("data", {})
 
     def get_meta_data(self):
-        url = self.url_prefix + "GetVikingdbCollection"
+        url = self.url_prefix + "GetVectordbCollection"
         response = requests.get(
             url,
             headers=headers,
@@ -155,7 +155,7 @@ class HttpCollection(ICollection):
         pass
 
     def drop(self):
-        url = self.url_prefix + "DeleteVikingdbCollection"
+        url = self.url_prefix + "DeleteVectordbCollection"
         response = requests.post(
             url,
             headers=headers,
@@ -165,14 +165,14 @@ class HttpCollection(ICollection):
             },
             timeout=DEFAULT_TIMEOUT,
         )
-        # logger.info(f"DeleteVikingdbCollection response: {response.text}")
+        # logger.info(f"DeleteVectordbCollection response: {response.text}")
         if response.status_code != 200:
             return {}
         result = json.loads(response.text)
         return result.get("data", {})
 
     def create_index(self, index_name: str, meta_data: Dict[str, Any]):
-        url = self.url_prefix + "CreateVikingdbIndex"
+        url = self.url_prefix + "CreateVectordbIndex"
         data = copy.deepcopy(meta_data)
         data["IndexName"] = index_name
         data["ProjectName"] = self.project_name
@@ -183,7 +183,7 @@ class HttpCollection(ICollection):
         if "ScalarIndex" in meta_data:
             data["ScalarIndex"] = json.dumps(meta_data["ScalarIndex"])
         response = requests.post(url, headers=headers, json=data, timeout=DEFAULT_TIMEOUT)
-        # logger.info(f"CreateVikingdbCollection response: {response.text}")
+        # logger.info(f"CreateVectordbCollection response: {response.text}")
         if response.status_code != 200:
             raise Exception(f"Failed to create index: {response.text}")
 
@@ -199,7 +199,7 @@ class HttpCollection(ICollection):
     def list_indexes(
         self,
     ):
-        url = self.url_prefix + "ListVikingdbIndex"
+        url = self.url_prefix + "ListVectordbIndex"
         response = requests.get(
             url,
             headers=headers,
@@ -209,7 +209,7 @@ class HttpCollection(ICollection):
             },
             timeout=DEFAULT_TIMEOUT,
         )
-        # logger.info(f"ListVikingdbIndex response: {response.text}")
+        # logger.info(f"ListVectordbIndex response: {response.text}")
         if response.status_code != 200:
             return []
         result = json.loads(response.text)
@@ -230,21 +230,21 @@ class HttpCollection(ICollection):
             data["ScalarIndex"] = json.dumps(scalar_index)
         if description is not None:
             data["Description"] = description
-        url = self.url_prefix + "UpdateVikingdbIndex"
+        url = self.url_prefix + "UpdateVectordbIndex"
         response = requests.post(
             url,
             headers=headers,
             json=data,
             timeout=DEFAULT_TIMEOUT,
         )
-        # logger.info(f"UpdateVikingdbIndex response: {response.text}")
+        # logger.info(f"UpdateVectordbIndex response: {response.text}")
         if response.status_code != 200:
             return {}
         result = json.loads(response.text)
         return result.get("data", {})
 
     def get_index_meta_data(self, index_name: str):
-        url = self.url_prefix + "GetVikingdbIndex"
+        url = self.url_prefix + "GetVectordbIndex"
         response = requests.get(
             url,
             headers=headers,
@@ -255,14 +255,14 @@ class HttpCollection(ICollection):
             },
             timeout=DEFAULT_TIMEOUT,
         )
-        # logger.info(f"GetVikingdbIndex response: {response.text}")
+        # logger.info(f"GetVectordbIndex response: {response.text}")
         if response.status_code != 200:
             return {}
         result = json.loads(response.text)
         return result.get("data", {})
 
     def drop_index(self, index_name: str):
-        url = self.url_prefix + "DeleteVikingdbIndex"
+        url = self.url_prefix + "DeleteVectordbIndex"
         response = requests.post(
             url,
             headers=headers,
@@ -273,14 +273,14 @@ class HttpCollection(ICollection):
             },
             timeout=DEFAULT_TIMEOUT,
         )
-        # logger.info(f"DeleteVikingdbIndex response: {response.text}")
+        # logger.info(f"DeleteVectordbIndex response: {response.text}")
         if response.status_code != 200:
             return {}
         result = json.loads(response.text)
         return result.get("data", {})
 
     def upsert_data(self, data_list: List[Dict[str, Any]], ttl: int = 0):
-        url = self.url_prefix + "api/vikingdb/data/upsert"
+        url = self.url_prefix + "api/vectordb/data/upsert"
         response = requests.post(
             url,
             headers=headers,
@@ -299,7 +299,7 @@ class HttpCollection(ICollection):
         return result.get("data", [])
 
     def update_data(self, data_list: List[Dict[str, Any]]):
-        url = self.url_prefix + "api/vikingdb/data/update"
+        url = self.url_prefix + "api/vectordb/data/update"
         response = requests.post(
             url,
             headers=headers,
@@ -316,7 +316,7 @@ class HttpCollection(ICollection):
         return result.get("data", [])
 
     def fetch_data(self, primary_keys: List[Any]) -> FetchDataInCollectionResult:
-        url = self.url_prefix + "api/vikingdb/data/fetch_in_collection"
+        url = self.url_prefix + "api/vectordb/data/fetch_in_collection"
         response = requests.get(
             url,
             headers=headers,
@@ -352,7 +352,7 @@ class HttpCollection(ICollection):
         return fetch_result
 
     def delete_data(self, primary_keys: List[Any]):
-        url = self.url_prefix + "api/vikingdb/data/delete"
+        url = self.url_prefix + "api/vectordb/data/delete"
         response = requests.post(
             url,
             headers=headers,
@@ -368,7 +368,7 @@ class HttpCollection(ICollection):
         return result.get("data", {})
 
     def delete_all_data(self):
-        url = self.url_prefix + "api/vikingdb/data/delete"
+        url = self.url_prefix + "api/vectordb/data/delete"
         response = requests.post(
             url,
             headers=headers,
@@ -397,7 +397,7 @@ class HttpCollection(ICollection):
         advance: Optional[Dict[str, Any]] = None,
         return_detail_info: bool = False,
     ) -> SearchResult:
-        url = self.url_prefix + "api/vikingdb/data/search/vector"
+        url = self.url_prefix + "api/vectordb/data/search/vector"
         response = requests.post(
             url,
             headers=headers,
@@ -432,7 +432,7 @@ class HttpCollection(ICollection):
         filters: Optional[Dict[str, Any]] = None,
         output_fields: Optional[List[str]] = None,
     ) -> SearchResult:
-        url = self.url_prefix + "api/vikingdb/data/search/id"
+        url = self.url_prefix + "api/vectordb/data/search/id"
         response = requests.post(
             url,
             headers=headers,
@@ -476,7 +476,7 @@ class HttpCollection(ICollection):
         filters: Optional[Dict[str, Any]] = None,
         output_fields: Optional[List[str]] = None,
     ) -> SearchResult:
-        url = self.url_prefix + "api/vikingdb/data/search/multi_modal"
+        url = self.url_prefix + "api/vectordb/data/search/multi_modal"
         response = requests.post(
             url,
             headers=headers,
@@ -520,7 +520,7 @@ class HttpCollection(ICollection):
         output_fields: Optional[List[str]] = None,
         advance: Optional[Dict[str, Any]] = None,
     ) -> SearchResult:
-        url = self.url_prefix + "api/vikingdb/data/search/random"
+        url = self.url_prefix + "api/vectordb/data/search/random"
         payload = {
             "project": self.project_name,
             "collection_name": self.collection_name,
@@ -574,7 +574,7 @@ class HttpCollection(ICollection):
         # bm25_k1/bm25_b/advance only exist for interface parity with
         # Collection.search_by_keywords; the built-in keyword-search service
         # serves local collections, which do not support these options.
-        url = self.url_prefix + "api/vikingdb/data/search/keywords"
+        url = self.url_prefix + "api/vectordb/data/search/keywords"
         payload = {
             "project": self.project_name,
             "collection_name": self.collection_name,
@@ -622,7 +622,7 @@ class HttpCollection(ICollection):
         filters: Optional[Dict[str, Any]] = None,
         output_fields: Optional[List[str]] = None,
     ) -> SearchResult:
-        url = self.url_prefix + "api/vikingdb/data/search/scalar"
+        url = self.url_prefix + "api/vectordb/data/search/scalar"
         response = requests.post(
             url,
             headers=headers,
@@ -663,7 +663,7 @@ class HttpCollection(ICollection):
         filters: Optional[Dict[str, Any]] = None,
         cond: Optional[Dict[str, Any]] = None,
     ) -> AggregateResult:
-        url = self.url_prefix + "api/vikingdb/data/aggregate"
+        url = self.url_prefix + "api/vectordb/data/aggregate"
         response = requests.post(
             url,
             headers=headers,

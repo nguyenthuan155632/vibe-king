@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict
 from starlette.background import BackgroundTask
 
 from vibeking.core.path_variables import resolve_path_variables
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.server.auth import (
     get_request_context,
     require_auth_role,
@@ -121,7 +121,7 @@ async def export_ovpack(
     """Export context as a single .ovpack stream or multi-part OVPack bundle."""
     service = get_service()
 
-    uri = validate_request_viking_uri(resolve_path_variables(body.uri), ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(body.uri), ctx)
     max_part_size = normalize_max_part_size(body.max_part_size)
     if max_part_size is not None:
         args = {
@@ -226,7 +226,7 @@ async def backup_ovpack(
     except Exception as exc:
         if os.path.exists(temp_file):
             os.unlink(temp_file)
-        mapped = map_exception(exc, resource="viking://", resource_type="resource")
+        mapped = map_exception(exc, resource="vibe://", resource_type="resource")
         if mapped is not None:
             raise mapped from exc
         raise
@@ -244,7 +244,7 @@ async def import_ovpack(
     store = TempUploadStore.build(request.app.state.config)
 
     is_bundle = _validate_pack_upload_input(body)
-    parent = validate_request_viking_uri(
+    parent = validate_request_vibe_uri(
         resolve_path_variables(body.parent), ctx, field_name="parent"
     )
     if not body.wait:

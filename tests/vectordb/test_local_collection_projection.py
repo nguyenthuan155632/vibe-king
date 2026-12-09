@@ -84,7 +84,7 @@ def test_search_by_vector_projects_only_final_decayed_results(tmp_path, monkeypa
             [
                 {
                     "id": str(index),
-                    "uri": f"viking://resources/{index}",
+                    "uri": f"vibe://resources/{index}",
                     "vector": [similarity, (1 - similarity**2) ** 0.5, 0, 0],
                     **(
                         {
@@ -121,7 +121,7 @@ def test_search_by_vector_projects_only_final_decayed_results(tmp_path, monkeypa
             [original_scores["3"], original_scores["4"]]
         )
         assert [item["_time_score"] for item in result] == [1.0, 1.0]
-        assert [item["uri"] for item in result] == ["viking://resources/3", "viking://resources/4"]
+        assert [item["uri"] for item in result] == ["vibe://resources/3", "vibe://resources/4"]
         assert all("vector" not in item and "updated_at" not in item for item in result)
         assert sum(len(call.args[0]) for call in fetch.call_args_list) == 2
 

@@ -1,6 +1,6 @@
 /**
  * A tool call before it runs. `host.tool` says what the call is; the decision
- * is made here: a file tool pointed at a viking:// URI is denied, a shell
+ * is made here: a file tool pointed at a vibe:// URI is denied, a shell
  * command that carries one gets a notice, and a session_history call that
  * names no session is given this one's.
  *

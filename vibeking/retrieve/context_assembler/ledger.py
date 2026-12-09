@@ -86,8 +86,8 @@ class RecallLedger:
         if dedup_turns <= 0 or session is None:
             return None
         session_uri = str(getattr(session, "uri", "") or "")
-        viking_fs = getattr(service, "viking_fs", None)
-        if not session_uri or viking_fs is None:
+        vibe_fs = getattr(service, "vibe_fs", None)
+        if not session_uri or vibe_fs is None:
             return None
 
         ledger = cls(
@@ -98,7 +98,7 @@ class RecallLedger:
             dedup_turns=dedup_turns,
         )
         try:
-            raw = await viking_fs.read_file(ledger._uri, ctx=ctx)
+            raw = await vibe_fs.read_file(ledger._uri, ctx=ctx)
             parsed = json.loads(raw) if raw else {}
             if isinstance(parsed, dict):
                 ledger._data = parsed
@@ -146,8 +146,8 @@ class RecallLedger:
 
     async def record(self, entries: Iterable[Any]) -> None:
         """Upsert served URIs at the current turn; failures are non-fatal."""
-        viking_fs = getattr(self._service, "viking_fs", None)
-        if viking_fs is None:
+        vibe_fs = getattr(self._service, "vibe_fs", None)
+        if vibe_fs is None:
             return
         stored = dict(self._entries())
         for entry in entries:
@@ -175,7 +175,7 @@ class RecallLedger:
             "entries": pruned,
         }
         try:
-            await viking_fs.write_file(
+            await vibe_fs.write_file(
                 uri=self._uri,
                 content=json.dumps(payload, ensure_ascii=False),
                 ctx=self._ctx,

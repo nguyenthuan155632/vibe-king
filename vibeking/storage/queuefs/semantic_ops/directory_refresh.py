@@ -31,7 +31,7 @@ async def enqueue_directory_refresh(
 ) -> tuple[FreshnessAction, str | None]:
     """Record directory changes and schedule a refresh when they reach the threshold."""
     from vibeking.storage.queuefs import get_queue_manager
-    from vibeking.storage.viking_fs import get_viking_fs
+    from vibeking.storage.vibe_fs import get_vibe_fs
 
     directory_uri = directory_uri.rstrip("/")
     context_type = context_type_for_uri(directory_uri)
@@ -83,7 +83,7 @@ async def enqueue_directory_refresh(
         config = get_vibeking_config().semantic
         try:
             decision = await plan_abstract_overview_refresh(
-                viking_fs=get_viking_fs(),
+                vibe_fs=get_vibe_fs(),
                 dir_uri=directory_uri,
                 changed_entries=changed_entries,
                 ctx=ctx,

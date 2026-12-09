@@ -53,8 +53,8 @@ def test_search_tag_allows_dot_dash_underscore():
         "team=-search",
         "team=search,platform",
         "team,owner=search",
-        "viking://user/alice/memories/experiences/workflow.md=1",
-        "viking://user/%41lice/memories/experiences/%45xchange%3d%46low.md=1",
+        "vibe://user/alice/memories/experiences/workflow.md=1",
+        "vibe://user/%41lice/memories/experiences/%45xchange%3d%46low.md=1",
     ],
 )
 def test_search_tag_accepts_special_characters(tag):

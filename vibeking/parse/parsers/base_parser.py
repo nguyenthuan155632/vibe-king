@@ -99,13 +99,13 @@ class BaseParser(ABC):
 
         return raw.decode("latin-1")
 
-    def _get_viking_fs(self):
+    def _get_vibe_fs(self):
         """
-        Get the VikingFS singleton instance.
+        Get the VibeFS singleton instance.
 
         Returns:
-            VikingFS instance
+            VibeFS instance
         """
-        from vibeking.storage.viking_fs import get_viking_fs
+        from vibeking.storage.vibe_fs import get_vibe_fs
 
-        return get_viking_fs()
+        return get_vibe_fs()

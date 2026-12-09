@@ -3,7 +3,7 @@ const arranger = {
   description:
     'Organize business knowledge and live data into context that agents can read directly, with less tool and argument guesswork. Suitable for AI-assisted operations, investment research, and other scenarios.',
   shortDescription: 'Organize static knowledge and live data',
-  pathLabel: 'Root Viking URI',
+  pathLabel: 'Root Vibe URI',
   loading: 'Loading context',
   searchPlaceholder: 'Filter loaded nodes',
   emptySummary: 'No directory summary',
@@ -13,7 +13,7 @@ const arranger = {
     liveTitle: 'Live context',
     pathHint:
       'Enter a directory URI. Paths are saved in this browser for selection next time.',
-    pathPlaceholder: 'Enter a Viking URI, e.g. viking://resources/arranger',
+    pathPlaceholder: 'Enter a Vibe URI, e.g. vibe://resources/arranger',
     pathHistory: 'Choose a recent path',
     pathTitle: 'Choose a directory to arrange',
     staticDescription:
@@ -244,7 +244,7 @@ const arranger = {
     rootImmutable: 'The loaded root cannot be changed.',
     selectTool: 'Select a valid MCP tool.',
     singlePathSegment: 'Name must be one path segment.',
-    validVikingUri: 'A valid viking:// URI is required.',
+    validVibeUri: 'A valid vibe:// URI is required.',
   },
   values: {
     false: 'No',

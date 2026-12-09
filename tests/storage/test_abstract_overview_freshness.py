@@ -63,11 +63,11 @@ def _files(dir_uri, *, total=161, pending=3):
 
 @pytest.mark.asyncio
 async def test_refresh_decision_reuses_sidecar_reads_and_only_marks_large_directories():
-    dir_uri = "viking://resources/wide"
+    dir_uri = "vibe://resources/wide"
     fs = _FakeFS(_files(dir_uri, pending=15))
 
     first = await plan_abstract_overview_refresh(
-        viking_fs=fs,
+        vibe_fs=fs,
         dir_uri=dir_uri,
         changed_entries=1,
         ctx=None,
@@ -76,7 +76,7 @@ async def test_refresh_decision_reuses_sidecar_reads_and_only_marks_large_direct
         lock_timeout_secs=1.0,
     )
     second = await plan_abstract_overview_refresh(
-        viking_fs=fs,
+        vibe_fs=fs,
         dir_uri=dir_uri,
         changed_entries=1,
         ctx=None,
@@ -91,10 +91,10 @@ async def test_refresh_decision_reuses_sidecar_reads_and_only_marks_large_direct
     for raw in fs.files.values():
         assert parse_abstract_overview(raw).metadata["freshness"]["pending_child_changes"] == 17
 
-    small_uri = "viking://resources/small"
+    small_uri = "vibe://resources/small"
     small_fs = _FakeFS(_files(small_uri, total=1, pending=0))
     small = await plan_abstract_overview_refresh(
-        viking_fs=small_fs,
+        vibe_fs=small_fs,
         dir_uri=small_uri,
         changed_entries=1,
         ctx=None,
@@ -106,11 +106,11 @@ async def test_refresh_decision_reuses_sidecar_reads_and_only_marks_large_direct
 
 @pytest.mark.asyncio
 async def test_write_result_ignores_metadata_only_changes_and_preserves_new_pending():
-    dir_uri = "viking://resources/wide"
+    dir_uri = "vibe://resources/wide"
     fs = _FakeFS(_files(dir_uri, pending=5))
 
     result = await write_abstract_overview(
-        viking_fs=fs,
+        vibe_fs=fs,
         dir_uri=dir_uri,
         overview="overview",
         abstract="abstract",
@@ -129,13 +129,13 @@ async def test_write_result_ignores_metadata_only_changes_and_preserves_new_pend
 
 @pytest.mark.asyncio
 async def test_concurrent_pending_marks_do_not_overwrite_each_other():
-    dir_uri = "viking://resources/wide"
+    dir_uri = "vibe://resources/wide"
     fs = _FakeFS(_files(dir_uri, pending=3))
 
     await asyncio.gather(
         *(
             plan_abstract_overview_refresh(
-                viking_fs=fs,
+                vibe_fs=fs,
                 dir_uri=dir_uri,
                 changed_entries=1,
                 ctx=None,
@@ -152,13 +152,13 @@ async def test_concurrent_pending_marks_do_not_overwrite_each_other():
 
 @pytest.mark.asyncio
 async def test_partial_sidecar_baseline_refreshes_immediately():
-    dir_uri = "viking://resources/wide"
+    dir_uri = "vibe://resources/wide"
     files = _files(dir_uri, pending=3)
     files[f"{dir_uri}/.abstract.md"] = "---\n"
     fs = _FakeFS(files)
 
     decision = await plan_abstract_overview_refresh(
-        viking_fs=fs,
+        vibe_fs=fs,
         dir_uri=dir_uri,
         changed_entries=1,
         ctx=None,
@@ -176,7 +176,7 @@ async def test_pending_snapshot_of_missing_directory_does_not_lock():
     fs = _FakeFS({})
     assert (
         await read_abstract_overview_pending_snapshot(
-            viking_fs=fs, dir_uri="viking://resources/gone", ctx=None
+            vibe_fs=fs, dir_uri="vibe://resources/gone", ctx=None
         )
         == 0
     )
@@ -185,9 +185,9 @@ async def test_pending_snapshot_of_missing_directory_does_not_lock():
 
 @pytest.mark.asyncio
 async def test_pending_snapshot_reads_existing_sidecars_under_lock():
-    dir_uri = "viking://resources/present"
+    dir_uri = "vibe://resources/present"
     fs = _FakeFS(_files(dir_uri, pending=3))
     assert (
-        await read_abstract_overview_pending_snapshot(viking_fs=fs, dir_uri=dir_uri, ctx=None) == 3
+        await read_abstract_overview_pending_snapshot(vibe_fs=fs, dir_uri=dir_uri, ctx=None) == 3
     )
     assert fs.lock_timeouts == [0.0]

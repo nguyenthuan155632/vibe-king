@@ -84,7 +84,7 @@ def _patch_language_config(monkeypatch):
     )
 
 
-class InMemoryVikingFS:
+class InMemoryVibeFS:
     def __init__(self, files: dict[str, str] | None = None):
         self.files = dict(files or {})
         self.writes = []
@@ -145,14 +145,14 @@ class RecordingPathlockClient:
         self.events.append(("release", lease))
 
 
-class PathlockedInMemoryVikingFS(InMemoryVikingFS):
+class PathlockedInMemoryVibeFS(InMemoryVibeFS):
     def __init__(self, files: dict[str, str] | None = None):
         super().__init__(files)
         self.events: list[tuple] = []
         self._async_agfs = RecordingPathlockClient(self.events)
 
     def _uri_to_path(self, uri: str, ctx=None) -> str:
-        return "/" + _canonical_user_uri(uri, ctx).removeprefix("viking://")
+        return "/" + _canonical_user_uri(uri, ctx).removeprefix("vibe://")
 
     async def write_file(self, uri: str, content: str, ctx=None, lease_ref=None):
         self.events.append(("write", uri, lease_ref))
@@ -160,10 +160,10 @@ class PathlockedInMemoryVikingFS(InMemoryVikingFS):
 
 
 def _canonical_user_uri(uri: str, ctx=None) -> str:
-    if not uri.startswith("viking://user/memories/"):
+    if not uri.startswith("vibe://user/memories/"):
         return uri
     user_id = getattr(getattr(ctx, "user", None), "user_id", None) or "u"
-    return uri.replace("viking://user/memories/", f"viking://user/{user_id}/memories/", 1)
+    return uri.replace("vibe://user/memories/", f"vibe://user/{user_id}/memories/", 1)
 
 
 def _ctx() -> RequestContext:
@@ -176,7 +176,7 @@ def _registry() -> MemoryTypeRegistry:
         MemoryTypeSchema(
             memory_type="cases",
             description="case memory",
-            directory="viking://user/{{ user_space }}/memories/cases",
+            directory="vibe://user/{{ user_space }}/memories/cases",
             filename_template="{{ case_name }}.md",
             operation_mode="add_only",
             peer_enabled=False,
@@ -208,7 +208,7 @@ def _registry() -> MemoryTypeRegistry:
         MemoryTypeSchema(
             memory_type="notes",
             description="note memory",
-            directory="viking://user/{{ user_space }}/memories/notes",
+            directory="vibe://user/{{ user_space }}/memories/notes",
             filename_template="{{ note_name }}.md",
             operation_mode="upsert",
             fields=[
@@ -232,7 +232,7 @@ def _case_op(name: str) -> ResolvedOperation:
     return ResolvedOperation(
         old_memory_file_content=None,
         memory_type="cases",
-        uris=[f"viking://user/u/memories/cases/{name}.md"],
+        uris=[f"vibe://user/u/memories/cases/{name}.md"],
         memory_fields={
             "case_name": name,
             "task_signature": f"{name} signature",
@@ -246,7 +246,7 @@ def _note_op(name: str) -> ResolvedOperation:
     return ResolvedOperation(
         old_memory_file_content=None,
         memory_type="notes",
-        uris=[f"viking://user/u/memories/notes/{name}.md"],
+        uris=[f"vibe://user/u/memories/notes/{name}.md"],
         memory_fields={
             "note_name": name,
             "content": f"{name} content",
@@ -261,7 +261,7 @@ def _note_op_with_source(name: str, extraction_id: str) -> ResolvedOperation:
 
 
 def _note_update_op(name: str) -> ResolvedOperation:
-    uri = f"viking://user/u/memories/notes/{name}.md"
+    uri = f"vibe://user/u/memories/notes/{name}.md"
     old_file = MemoryFile(
         uri=uri,
         content=f"old {name}",
@@ -288,7 +288,7 @@ def _note_update_op(name: str) -> ResolvedOperation:
 
 def _note_delete_file(name: str) -> MemoryFile:
     return MemoryFile(
-        uri=f"viking://user/u/memories/notes/{name}.md",
+        uri=f"vibe://user/u/memories/notes/{name}.md",
         content=f"delete {name}",
         memory_type="notes",
         extra_fields={"note_name": name},
@@ -298,14 +298,14 @@ def _note_delete_file(name: str) -> MemoryFile:
 def _peer_note_op(name: str, peer_id: str) -> ResolvedOperation:
     op = _note_op(name)
     op.memory_fields["peer_id"] = peer_id
-    op.uris = [f"viking://user/u/peers/{peer_id}/memories/notes/{name}.md"]
+    op.uris = [f"vibe://user/u/peers/{peer_id}/memories/notes/{name}.md"]
     return op
 
 
 async def test_operation_to_patch_omits_raw_operation_metadata():
     schema = _registry().get("notes")
     old_file = MemoryFile(
-        uri="viking://user/u/memories/notes/note.md",
+        uri="vibe://user/u/memories/notes/note.md",
         content="old content",
         memory_type="notes",
         extra_fields={"note_name": "note"},
@@ -313,7 +313,7 @@ async def test_operation_to_patch_omits_raw_operation_metadata():
     op = ResolvedOperation(
         old_memory_file_content=old_file,
         memory_type="notes",
-        uris=["viking://user/u/memories/notes/note.md"],
+        uris=["vibe://user/u/memories/notes/note.md"],
         memory_fields={
             "note_name": "note",
             "content": StrPatch(
@@ -329,8 +329,8 @@ async def test_operation_to_patch_omits_raw_operation_metadata():
 
 
 async def test_deletes_reacquire_persisted_relation_locks_before_writes(monkeypatch):
-    deleted_uri = "viking://user/u/memories/notes/deleted.md"
-    neighbor_uri = "viking://user/u/memories/notes/neighbor.md"
+    deleted_uri = "vibe://user/u/memories/notes/deleted.md"
+    neighbor_uri = "vibe://user/u/memories/notes/neighbor.md"
     replacement = _note_op("replacement")
     deleted_file = MemoryFile(
         uri=deleted_uri,
@@ -351,14 +351,14 @@ async def test_deletes_reacquire_persisted_relation_locks_before_writes(monkeypa
         memory_type="notes",
         extra_fields={"note_name": "neighbor"},
     )
-    fs = PathlockedInMemoryVikingFS(
+    fs = PathlockedInMemoryVibeFS(
         {
             deleted_uri: MemoryFileUtils.write(deleted_file),
             neighbor_uri: MemoryFileUtils.write(neighbor_file),
         }
     )
-    purged_uri = "viking://user/u/memories/notes/purged.md"
-    new_neighbor_uri = "viking://user/u/memories/cases/added.md"
+    purged_uri = "vibe://user/u/memories/notes/purged.md"
+    new_neighbor_uri = "vibe://user/u/memories/cases/added.md"
     purged_file = MemoryFile(uri=purged_uri, memory_type="notes", content="obsolete")
     new_link = StoredLink(from_uri=new_neighbor_uri, to_uri=purged_uri).model_dump()
     fs.files[purged_uri] = MemoryFileUtils.write(
@@ -381,11 +381,11 @@ async def test_deletes_reacquire_persisted_relation_locks_before_writes(monkeypa
     )
     fs.search = AsyncMock(return_value=[])
     monkeypatch.setattr(
-        "vibeking.session.memory.streaming_memory_updater.get_viking_fs",
+        "vibeking.session.memory.streaming_memory_updater.get_vibe_fs",
         lambda: fs,
     )
     monkeypatch.setattr(
-        "vibeking.session.memory.memory_updater.get_viking_fs",
+        "vibeking.session.memory.memory_updater.get_vibe_fs",
         lambda: fs,
     )
     operations = ResolvedOperations(
@@ -415,18 +415,18 @@ async def test_deletes_reacquire_persisted_relation_locks_before_writes(monkeypa
 
 
 async def test_streaming_apply_migrates_between_directories_under_one_lease(monkeypatch):
-    source_uri = "viking://user/u/memories/notes/source/old.md"
-    target_uri = "viking://user/u/memories/notes/target/new.md"
+    source_uri = "vibe://user/u/memories/notes/source/old.md"
+    target_uri = "vibe://user/u/memories/notes/target/new.md"
     old_file = MemoryFile(
         uri=source_uri,
         content="old content",
         memory_type="notes",
         extra_fields={"note_name": "old"},
     )
-    fs = PathlockedInMemoryVikingFS({source_uri: MemoryFileUtils.write(old_file)})
+    fs = PathlockedInMemoryVibeFS({source_uri: MemoryFileUtils.write(old_file)})
     fs.search = AsyncMock(return_value=[])
     for module in ("streaming_memory_updater", "memory_updater"):
-        monkeypatch.setattr(f"vibeking.session.memory.{module}.get_viking_fs", lambda: fs)
+        monkeypatch.setattr(f"vibeking.session.memory.{module}.get_vibe_fs", lambda: fs)
 
     registry = _registry()
     registry.get("notes").fields[0].merge_op = MergeOp.REPLACE
@@ -473,7 +473,7 @@ async def test_operation_to_patch_skips_failed_field_preview_update():
     schema = MemoryTypeSchema(
         memory_type="notes",
         description="note memory",
-        directory="viking://user/{{ user_space }}/memories/notes",
+        directory="vibe://user/{{ user_space }}/memories/notes",
         filename_template="{{ note_name }}.md",
         operation_mode="upsert",
         fields=[
@@ -495,7 +495,7 @@ async def test_operation_to_patch_skips_failed_field_preview_update():
         ],
     )
     old_file = MemoryFile(
-        uri="viking://user/u/memories/notes/note.md",
+        uri="vibe://user/u/memories/notes/note.md",
         content="old content",
         memory_type="notes",
         extra_fields={
@@ -506,7 +506,7 @@ async def test_operation_to_patch_skips_failed_field_preview_update():
     op = ResolvedOperation(
         old_memory_file_content=old_file,
         memory_type="notes",
-        uris=["viking://user/u/memories/notes/note.md"],
+        uris=["vibe://user/u/memories/notes/note.md"],
         memory_fields={
             "note_name": "note",
             "content": StrPatch(
@@ -527,9 +527,9 @@ async def test_operation_to_patch_skips_failed_field_preview_update():
 
 @pytest.mark.asyncio
 async def test_streaming_memory_updater_records_directory_changes_after_write(monkeypatch):
-    directory = "viking://user/u/memories/cases"
+    directory = "vibe://user/u/memories/cases"
     sidecars = {".abstract.md": ContextLevel.ABSTRACT, ".overview.md": ContextLevel.OVERVIEW}
-    fs = PathlockedInMemoryVikingFS(
+    fs = PathlockedInMemoryVibeFS(
         {
             f"{directory}/{name}": render_abstract_overview(
                 level, directory, "Existing cases", {"freshness": freshness_metadata(160, 32)}
@@ -538,7 +538,7 @@ async def test_streaming_memory_updater_records_directory_changes_after_write(mo
         }
     )
     fs.search = AsyncMock(return_value=[])
-    monkeypatch.setattr("vibeking.storage.viking_fs._base._instance", fs)
+    monkeypatch.setattr("vibeking.storage.vibe_fs._base._instance", fs)
     monkeypatch.setattr(VibeKingConfigSingleton, "_instance", VibeKingConfig())
 
     updater = StreamingMemoryUpdater(
@@ -563,7 +563,7 @@ async def test_streaming_memory_updater_records_directory_changes_after_write(mo
 
     assert result.request_count == 1
     assert result.operations.upsert_operations[0].memory_type == "cases"
-    written_uri = "viking://user/u/memories/cases/重复预订处理.md"
+    written_uri = "vibe://user/u/memories/cases/重复预订处理.md"
     assert result.apply_result.written_uris == [written_uri]
     assert "重复预订处理" in fs.files[written_uri]
     for name in sidecars:
@@ -573,14 +573,14 @@ async def test_streaming_memory_updater_records_directory_changes_after_write(mo
 
 @pytest.mark.asyncio
 async def test_cached_updater_restores_vectorization_for_tool_and_skill_memories(monkeypatch):
-    fs = InMemoryVikingFS({})
+    fs = InMemoryVibeFS({})
     fs.search = AsyncMock(return_value=[])
     monkeypatch.setattr(
-        "vibeking.session.memory.streaming_memory_updater.get_viking_fs",
+        "vibeking.session.memory.streaming_memory_updater.get_vibe_fs",
         lambda: fs,
     )
     monkeypatch.setattr(
-        "vibeking.session.memory.memory_updater.get_viking_fs",
+        "vibeking.session.memory.memory_updater.get_vibe_fs",
         lambda: fs,
     )
 
@@ -590,7 +590,7 @@ async def test_cached_updater_restores_vectorization_for_tool_and_skill_memories
             MemoryTypeSchema(
                 memory_type=memory_type,
                 description=f"{memory_type} memory",
-                directory=f"viking://user/{{{{ user_space }}}}/memories/{memory_type}",
+                directory=f"vibe://user/{{{{ user_space }}}}/memories/{memory_type}",
                 filename_template=f"{{{{ {name_field} }}}}.md",
                 operation_mode="add_only",
                 content_template=f"{memory_type}: {{{{ {name_field} }}}}",
@@ -608,18 +608,18 @@ async def test_cached_updater_restores_vectorization_for_tool_and_skill_memories
     degraded = await get_streaming_memory_updater(
         key=key,
         registry=registry,
-        vikingdb=None,
+        vectordb=None,
     )
-    vikingdb = AsyncMock()
-    vikingdb.enqueue_embedding_msg.return_value = True
+    vectordb = AsyncMock()
+    vectordb.enqueue_embedding_msg.return_value = True
     restored = await get_streaming_memory_updater(
         key=key,
         registry=registry,
-        vikingdb=vikingdb,
+        vectordb=vectordb,
     )
 
     assert restored is degraded
-    assert restored.vikingdb is vikingdb
+    assert restored.vectordb is vectordb
 
     operations = []
     for memory_type, name_field, name in (
@@ -630,7 +630,7 @@ async def test_cached_updater_restores_vectorization_for_tool_and_skill_memories
             ResolvedOperation(
                 old_memory_file_content=None,
                 memory_type=memory_type,
-                uris=[f"viking://user/u/memories/{memory_type}/{name}.md"],
+                uris=[f"vibe://user/u/memories/{memory_type}/{name}.md"],
                 memory_fields={name_field: name},
             )
         )
@@ -650,25 +650,25 @@ async def test_cached_updater_restores_vectorization_for_tool_and_skill_memories
     assert sorted(result.apply_result.written_uris) == sorted(
         operation.uris[0] for operation in operations
     )
-    assert vikingdb.enqueue_embedding_msg.await_count == 2
+    assert vectordb.enqueue_embedding_msg.await_count == 2
 
 
 @pytest.mark.asyncio
 async def test_streaming_memory_updater_fast_path_filters_links(monkeypatch):
-    fs = InMemoryVikingFS(
+    fs = InMemoryVibeFS(
         {
-            "viking://user/u/memories/events/existing.md": (
+            "vibe://user/u/memories/events/existing.md": (
                 'existing\n<!-- MEMORY_FIELDS\n{"memory_type":"events","content":"existing"}\n-->'
             )
         }
     )
     fs.search = AsyncMock(return_value=[])
     monkeypatch.setattr(
-        "vibeking.session.memory.streaming_memory_updater.get_viking_fs",
+        "vibeking.session.memory.streaming_memory_updater.get_vibe_fs",
         lambda: fs,
     )
     monkeypatch.setattr(
-        "vibeking.session.memory.memory_updater.get_viking_fs",
+        "vibeking.session.memory.memory_updater.get_vibe_fs",
         lambda: fs,
     )
 
@@ -683,7 +683,7 @@ async def test_streaming_memory_updater_fast_path_filters_links(monkeypatch):
     op1 = _case_op("并发案例A")
     link = StoredLink(
         from_uri=op1.uris[0],
-        to_uri="viking://user/u/memories/events/existing.md",
+        to_uri="vibe://user/u/memories/events/existing.md",
         link_type="related_to",
         weight=0.8,
         match_text="并发",
@@ -692,7 +692,7 @@ async def test_streaming_memory_updater_fast_path_filters_links(monkeypatch):
     duplicate_link = link.model_copy(update={"weight": 0.6, "description": "short"})
     missing_link = StoredLink(
         from_uri=op1.uris[0],
-        to_uri="viking://user/u/memories/events/missing.md",
+        to_uri="vibe://user/u/memories/events/missing.md",
         link_type="related_to",
         weight=0.9,
         match_text="缺失",
@@ -728,16 +728,16 @@ async def test_streaming_memory_updater_batches_non_append_only_submits(tmp_path
     )
     from vibeking.observability.events import get_event_bus, try_publish_event
     from vibeking.observability.reporting import runtime
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
     from vibeking.telemetry.span_models import RootSpanAttributes
     from tests.utils.mock_agfs import MockLocalAGFS
 
     _patch_language_config(monkeypatch)
     monkeypatch.setattr(runtime, "_reporter", object())
-    fs = VikingFS(agfs=MockLocalAGFS(root_path=tmp_path))
+    fs = VibeFS(agfs=MockLocalAGFS(root_path=tmp_path))
     monkeypatch.setattr(fs, "search", AsyncMock(return_value=[]))
     for module in ("streaming_memory_updater", "memory_updater"):
-        monkeypatch.setattr(f"vibeking.session.memory.{module}.get_viking_fs", lambda: fs)
+        monkeypatch.setattr(f"vibeking.session.memory.{module}.get_vibe_fs", lambda: fs)
 
     async def merge(_self):
         try_publish_event("vlm.call", {"prompt_tokens": 17, "completion_tokens": 3})
@@ -870,11 +870,11 @@ async def test_submit_plans_cross_session_writes_and_deletes_together(monkeypatc
         uri: MemoryFileUtils.write(update.old_memory_file_content),
         duplicate.uri: MemoryFileUtils.write(duplicate),
     }
-    fs = InMemoryVikingFS(files)
+    fs = InMemoryVibeFS(files)
     fs.rm = AsyncMock(wraps=fs.rm)
     if case == "write_failure":
         fs.write_file = AsyncMock(side_effect=OSError("injected write failure"))
-    monkeypatch.setattr("vibeking.storage.viking_fs._base._instance", fs)
+    monkeypatch.setattr("vibeking.storage.vibe_fs._base._instance", fs)
     monkeypatch.setattr(VibeKingConfigSingleton, "_instance", VibeKingConfig())
     monkeypatch.setattr(
         PatchMergeContextProvider, "search_files", AsyncMock(return_value=list(files))
@@ -963,8 +963,8 @@ async def test_submit_plans_cross_session_writes_and_deletes_together(monkeypatc
 async def test_same_session_uri_conflicts(monkeypatch, case, calls, expected):
     add, edit = _note_op("conflict"), _note_update_op("conflict")
     target, other = edit.old_memory_file_content, _note_delete_file("obsolete")
-    fs = InMemoryVikingFS({f.uri: MemoryFileUtils.write(f) for f in (target, other)})
-    monkeypatch.setattr("vibeking.storage.viking_fs._base._instance", fs)
+    fs = InMemoryVibeFS({f.uri: MemoryFileUtils.write(f) for f in (target, other)})
+    monkeypatch.setattr("vibeking.storage.vibe_fs._base._instance", fs)
     monkeypatch.setattr(VibeKingConfigSingleton, "_instance", VibeKingConfig())
     monkeypatch.setattr(PatchMergeContextProvider, "search_files", AsyncMock(return_value=[]))
     upserts = [edit] if case in {"edit_delete", "forget", "unchanged", "parse_error"} else [add]
@@ -1086,8 +1086,8 @@ def test_scope_memory_update_result_to_submitter_filters_shared_batch_by_source(
 
 
 def test_split_request_by_merge_group_keeps_rename_source_for_add_and_delete():
-    old_uri = "viking://user/u/memories/notes/old.md"
-    new_uri = "viking://user/u/memories/notes/new.md"
+    old_uri = "vibe://user/u/memories/notes/old.md"
+    new_uri = "vibe://user/u/memories/notes/new.md"
     old_file = MemoryFile(
         uri=old_uri,
         content="old body",
@@ -1192,7 +1192,7 @@ def test_split_request_keeps_unresolved_upserts_separate_from_delete_groups():
 
 
 def test_split_request_by_merge_group_infers_peer_from_uri_when_field_missing():
-    peer_uri = "viking://user/u/peers/conv-42/memories/notes/peer_note.md"
+    peer_uri = "vibe://user/u/peers/conv-42/memories/notes/peer_note.md"
     op = ResolvedOperation(
         old_memory_file_content=None,
         memory_fields={"note_name": "peer_note", "content": "peer content"},
@@ -1221,7 +1221,7 @@ def test_enforce_merge_group_peer_id_rewrites_merged_output_scope():
         old_memory_file_content=None,
         memory_fields={"note_name": "peer_note", "content": "peer content"},
         memory_type="notes",
-        uris=["viking://user/u/memories/notes/peer_note.md"],
+        uris=["vibe://user/u/memories/notes/peer_note.md"],
     )
 
     enforce_merge_group_peer_id(
@@ -1233,7 +1233,7 @@ def test_enforce_merge_group_peer_id_rewrites_merged_output_scope():
     )
 
     assert op.memory_fields["peer_id"] == "conv-42"
-    assert op.uris == ["viking://user/u/peers/conv-42/memories/notes/peer_note.md"]
+    assert op.uris == ["vibe://user/u/peers/conv-42/memories/notes/peer_note.md"]
 
 
 def test_enforce_merge_group_reapplies_portable_uri_without_changing_memory_name():
@@ -1241,7 +1241,7 @@ def test_enforce_merge_group_reapplies_portable_uri_without_changing_memory_name
         old_memory_file_content=None,
         memory_fields={"note_name": "Desktop /new", "content": "peer content"},
         memory_type="notes",
-        uris=["viking://user/u/memories/notes/temporary.md"],
+        uris=["vibe://user/u/memories/notes/temporary.md"],
     )
 
     enforce_merge_group_peer_id(
@@ -1253,7 +1253,7 @@ def test_enforce_merge_group_reapplies_portable_uri_without_changing_memory_name
     )
 
     assert op.memory_fields["note_name"] == "Desktop /new"
-    assert op.uris == ["viking://user/u/peers/conv-42/memories/notes/Desktop__new.md"]
+    assert op.uris == ["vibe://user/u/peers/conv-42/memories/notes/Desktop__new.md"]
 
 
 def test_enforce_merge_group_self_scope_removes_peer_id():
@@ -1265,7 +1265,7 @@ def test_enforce_merge_group_self_scope_removes_peer_id():
             "peer_id": "conv-42",
         },
         memory_type="notes",
-        uris=["viking://user/u/peers/conv-42/memories/notes/self_note.md"],
+        uris=["vibe://user/u/peers/conv-42/memories/notes/self_note.md"],
     )
 
     enforce_merge_group_peer_id(
@@ -1277,7 +1277,7 @@ def test_enforce_merge_group_self_scope_removes_peer_id():
     )
 
     assert "peer_id" not in op.memory_fields
-    assert op.uris == ["viking://user/u/memories/notes/self_note.md"]
+    assert op.uris == ["vibe://user/u/memories/notes/self_note.md"]
 
 
 def test_enforce_merge_group_peer_enabled_false_keeps_self_scope():
@@ -1291,7 +1291,7 @@ def test_enforce_merge_group_peer_enabled_false_keeps_self_scope():
             "peer_id": "conv-42",
         },
         memory_type="cases",
-        uris=["viking://user/u/peers/conv-42/memories/cases/case_note.md"],
+        uris=["vibe://user/u/peers/conv-42/memories/cases/case_note.md"],
     )
 
     enforce_merge_group_peer_id(
@@ -1303,7 +1303,7 @@ def test_enforce_merge_group_peer_enabled_false_keeps_self_scope():
     )
 
     assert "peer_id" not in op.memory_fields
-    assert op.uris == ["viking://user/u/memories/cases/case_note.md"]
+    assert op.uris == ["vibe://user/u/memories/cases/case_note.md"]
 
 
 @pytest.mark.asyncio
@@ -1319,14 +1319,14 @@ def test_enforce_merge_group_peer_enabled_false_keeps_self_scope():
     ],
 )
 async def test_template_snapshot_updates_same_uri(monkeypatch, template_change):
-    uri = "viking://user/u/memories/notes/profile.md"
+    uri = "vibe://user/u/memories/notes/profile.md"
     original = "City: Beijing\nRole: engineer"
     expected = "City: Shanghai\nRole: scientist"
     old = MemoryFile(uri=uri, memory_type="notes", content=original)
     raw = MemoryFileUtils.write(old)
-    fs = InMemoryVikingFS({uri: raw})
+    fs = InMemoryVibeFS({uri: raw})
     for module in ("streaming_memory_updater", "memory_updater"):
-        monkeypatch.setattr(f"vibeking.session.memory.{module}.get_viking_fs", lambda: fs)
+        monkeypatch.setattr(f"vibeking.session.memory.{module}.get_vibe_fs", lambda: fs)
     requests = []
     for index, replacement in enumerate(
         ("City: Shanghai\nRole: engineer", "City: Beijing\nRole: scientist")
@@ -1417,12 +1417,12 @@ async def test_template_snapshot_updates_same_uri(monkeypatch, template_change):
     "kinds", [("add", "add"), ("update", "delete"), ("delete", "update"), ("delete", "delete")]
 )
 async def test_template_snapshot_conflicts_cover_adds_and_deletes(monkeypatch, kinds):
-    uri = "viking://user/u/memories/notes/profile.md"
+    uri = "vibe://user/u/memories/notes/profile.md"
     old = MemoryFile(uri=uri, memory_type="notes", content="Original")
-    fs = InMemoryVikingFS({uri: MemoryFileUtils.write(old)} if "add" not in kinds else {})
+    fs = InMemoryVibeFS({uri: MemoryFileUtils.write(old)} if "add" not in kinds else {})
     original_files = dict(fs.files)
     for module in ("streaming_memory_updater", "memory_updater"):
-        monkeypatch.setattr(f"vibeking.session.memory.{module}.get_viking_fs", lambda: fs)
+        monkeypatch.setattr(f"vibeking.session.memory.{module}.get_vibe_fs", lambda: fs)
     requests = []
     for index, kind in enumerate(kinds):
         registry = _registry()
@@ -1458,11 +1458,11 @@ async def test_template_snapshot_conflicts_cover_adds_and_deletes(monkeypatch, k
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("alias", ["viking://user/memories/notes/profile.md", "case_variant"])
+@pytest.mark.parametrize("alias", ["vibe://user/memories/notes/profile.md", "case_variant"])
 async def test_template_snapshot_conflicts_compare_storage_paths(monkeypatch, alias):
-    fs = PathlockedInMemoryVikingFS()
+    fs = PathlockedInMemoryVibeFS()
     monkeypatch.setattr(
-        "vibeking.session.memory.streaming_memory_updater.get_viking_fs", lambda: fs
+        "vibeking.session.memory.streaming_memory_updater.get_vibe_fs", lambda: fs
     )
     requests = []
     for index in range(2):
@@ -1515,7 +1515,7 @@ async def test_template_snapshot_conflicts_check_merged_targets_before_writes(mo
 
     async def retarget_merge(batch):
         merged = batch[0].operations.model_copy(deep=True)
-        merged.upsert_operations[0].uris = [f"viking://user/u/memories/notes/{target}.md"]
+        merged.upsert_operations[0].uris = [f"vibe://user/u/memories/notes/{target}.md"]
         return merged
 
     merge = AsyncMock(side_effect=retarget_merge)
@@ -1523,7 +1523,7 @@ async def test_template_snapshot_conflicts_check_merged_targets_before_writes(mo
     monkeypatch.setattr(StreamingMemoryUpdater, "_merge_requests", merge)
     monkeypatch.setattr(StreamingMemoryUpdater, "_apply_operations", apply)
     monkeypatch.setattr(
-        "vibeking.session.memory.streaming_memory_updater.get_viking_fs", lambda: None
+        "vibeking.session.memory.streaming_memory_updater.get_vibe_fs", lambda: None
     )
     updater = StreamingMemoryUpdater(registry=_registry())
     try:
@@ -1537,9 +1537,9 @@ async def test_template_snapshot_conflicts_check_merged_targets_before_writes(mo
 
 @pytest.mark.asyncio
 async def test_streaming_memory_updater_separates_template_snapshots(monkeypatch):
-    fs = InMemoryVikingFS({})
+    fs = InMemoryVibeFS({})
     for module in ("streaming_memory_updater", "memory_updater"):
-        monkeypatch.setattr(f"vibeking.session.memory.{module}.get_viking_fs", lambda: fs)
+        monkeypatch.setattr(f"vibeking.session.memory.{module}.get_vibe_fs", lambda: fs)
     updater = StreamingMemoryUpdater(
         registry=_registry(),
         config=StreamingMemoryUpdaterConfig(
@@ -1571,7 +1571,7 @@ async def test_streaming_memory_updater_separates_template_snapshots(monkeypatch
         await updater.close()
     for index, result in enumerate(results, 1):
         assert not result.apply_result.errors
-        uri = f"viking://user/u/memories/notes/note{index}.md"
+        uri = f"vibe://user/u/memories/notes/note{index}.md"
         content = MemoryFileUtils.read(fs.files[uri], uri=uri).content
         assert f"# Version {index}" in content
         assert f"# Version {3 - index}" not in content
@@ -1579,14 +1579,14 @@ async def test_streaming_memory_updater_separates_template_snapshots(monkeypatch
 
 @pytest.mark.asyncio
 async def test_streaming_memory_updater_batches_per_merge_group(monkeypatch):
-    fs = InMemoryVikingFS({})
+    fs = InMemoryVibeFS({})
     fs.search = AsyncMock(return_value=[])
     monkeypatch.setattr(
-        "vibeking.session.memory.streaming_memory_updater.get_viking_fs",
+        "vibeking.session.memory.streaming_memory_updater.get_vibe_fs",
         lambda: fs,
     )
     monkeypatch.setattr(
-        "vibeking.session.memory.memory_updater.get_viking_fs",
+        "vibeking.session.memory.memory_updater.get_vibe_fs",
         lambda: fs,
     )
 
@@ -1656,14 +1656,14 @@ async def test_streaming_memory_updater_batches_per_merge_group(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_streaming_memory_updater_submit_waits_for_all_merge_groups(monkeypatch):
-    fs = InMemoryVikingFS({})
+    fs = InMemoryVibeFS({})
     fs.search = AsyncMock(return_value=[])
     monkeypatch.setattr(
-        "vibeking.session.memory.streaming_memory_updater.get_viking_fs",
+        "vibeking.session.memory.streaming_memory_updater.get_vibe_fs",
         lambda: fs,
     )
     monkeypatch.setattr(
-        "vibeking.session.memory.memory_updater.get_viking_fs",
+        "vibeking.session.memory.memory_updater.get_vibe_fs",
         lambda: fs,
     )
 
@@ -1853,14 +1853,14 @@ async def test_failed_merge_group_waits_for_other_group_to_finish(
 
 @pytest.mark.asyncio
 async def test_streaming_memory_updater_applies_cross_group_links_after_all_groups(monkeypatch):
-    fs = PathlockedInMemoryVikingFS({})
+    fs = PathlockedInMemoryVibeFS({})
     fs.search = AsyncMock(return_value=[])
     monkeypatch.setattr(
-        "vibeking.session.memory.streaming_memory_updater.get_viking_fs",
+        "vibeking.session.memory.streaming_memory_updater.get_vibe_fs",
         lambda: fs,
     )
     monkeypatch.setattr(
-        "vibeking.session.memory.memory_updater.get_viking_fs",
+        "vibeking.session.memory.memory_updater.get_vibe_fs",
         lambda: fs,
     )
 
@@ -1930,7 +1930,7 @@ async def test_classify_memory_merge_mode_forces_cross_extraction_merge():
 
 async def test_classify_memory_merge_mode_treats_noop_str_patch_as_unchanged():
     old_file = MemoryFile(
-        uri="viking://user/u/memories/notes/note.md",
+        uri="vibe://user/u/memories/notes/note.md",
         content="old content",
         memory_type="notes",
         extra_fields={"note_name": "note"},
@@ -1938,7 +1938,7 @@ async def test_classify_memory_merge_mode_treats_noop_str_patch_as_unchanged():
     op = ResolvedOperation(
         old_memory_file_content=old_file,
         memory_type="notes",
-        uris=["viking://user/u/memories/notes/note.md"],
+        uris=["vibe://user/u/memories/notes/note.md"],
         memory_fields={
             "note_name": "note",
             "content": StrPatch(
@@ -1955,7 +1955,7 @@ async def test_classify_memory_merge_mode_treats_noop_str_patch_as_unchanged():
 
 async def test_classify_memory_merge_mode_detects_changed_str_patch_after_preview():
     old_file = MemoryFile(
-        uri="viking://user/u/memories/notes/note.md",
+        uri="vibe://user/u/memories/notes/note.md",
         content="old content",
         memory_type="notes",
         extra_fields={"note_name": "note"},
@@ -1963,7 +1963,7 @@ async def test_classify_memory_merge_mode_detects_changed_str_patch_after_previe
     op = ResolvedOperation(
         old_memory_file_content=old_file,
         memory_type="notes",
-        uris=["viking://user/u/memories/notes/note.md"],
+        uris=["vibe://user/u/memories/notes/note.md"],
         memory_fields={
             "note_name": "note",
             "content": StrPatch(
@@ -1982,14 +1982,14 @@ async def test_classify_memory_merge_mode_detects_changed_str_patch_after_previe
 async def test_streaming_memory_updater_persists_source_extraction_id_trace_id_and_hides_from_read(
     monkeypatch,
 ):
-    fs = InMemoryVikingFS({})
+    fs = InMemoryVibeFS({})
     fs.search = AsyncMock(return_value=[])
     monkeypatch.setattr(
-        "vibeking.session.memory.streaming_memory_updater.get_viking_fs",
+        "vibeking.session.memory.streaming_memory_updater.get_vibe_fs",
         lambda: fs,
     )
     monkeypatch.setattr(
-        "vibeking.session.memory.memory_updater.get_viking_fs",
+        "vibeking.session.memory.memory_updater.get_vibe_fs",
         lambda: fs,
     )
 
@@ -2023,7 +2023,7 @@ async def test_streaming_memory_updater_persists_source_extraction_id_trace_id_a
     from vibeking.session.memory.tools import MemoryReadTool
 
     read_result = await MemoryReadTool().execute(
-        ToolContext(viking_fs=fs, request_ctx=_ctx(), read_file_contents={}),
+        ToolContext(vibe_fs=fs, request_ctx=_ctx(), read_file_contents={}),
         uri=op.uris[0],
     )
 
@@ -2049,8 +2049,8 @@ async def test_render_operation_after_file_content_persists_source_trace_id():
 @pytest.mark.asyncio
 async def test_cross_extraction_merge_preserves_existing_uri_without_explicit_delete(monkeypatch):
     _patch_language_config(monkeypatch)
-    existing_uri = "viking://user/u/memories/notes/existing.md"
-    winner_uri = "viking://user/u/memories/notes/winner.md"
+    existing_uri = "vibe://user/u/memories/notes/existing.md"
+    winner_uri = "vibe://user/u/memories/notes/winner.md"
     old_file = __import__(
         "vibeking.session.memory.dataclass", fromlist=["MemoryFile"]
     ).MemoryFile(
@@ -2095,14 +2095,14 @@ async def test_cross_extraction_merge_preserves_existing_uri_without_explicit_de
         "vibeking.session.memory.streaming_memory_updater.ExtractLoop.run",
         fake_run,
     )
-    fs = InMemoryVikingFS({existing_uri: "old"})
+    fs = InMemoryVibeFS({existing_uri: "old"})
     fs.search = AsyncMock(return_value=[])
     monkeypatch.setattr(
-        "vibeking.session.memory.streaming_memory_updater.get_viking_fs",
+        "vibeking.session.memory.streaming_memory_updater.get_vibe_fs",
         lambda: fs,
     )
     monkeypatch.setattr(
-        "vibeking.session.memory.memory_updater.get_viking_fs",
+        "vibeking.session.memory.memory_updater.get_vibe_fs",
         lambda: fs,
     )
 
@@ -2123,7 +2123,7 @@ async def test_cross_extraction_merge_preserves_existing_uri_without_explicit_de
 async def test_force_merge_sends_delete_only_group_through_patch_merge(monkeypatch):
     _patch_language_config(monkeypatch)
     delete_file = _note_delete_file("obsolete")
-    replacement_uri = "viking://user/u/memories/notes/replacement.md"
+    replacement_uri = "vibe://user/u/memories/notes/replacement.md"
     merge_called = False
 
     async def fake_run(self):
@@ -2143,10 +2143,10 @@ async def test_force_merge_sends_delete_only_group_through_patch_merge(monkeypat
         "vibeking.session.memory.streaming_memory_updater.ExtractLoop.run",
         fake_run,
     )
-    fs = InMemoryVikingFS({delete_file.uri: delete_file.content})
+    fs = InMemoryVibeFS({delete_file.uri: delete_file.content})
     fs.search = AsyncMock(return_value=[])
     monkeypatch.setattr(
-        "vibeking.session.memory.streaming_memory_updater.get_viking_fs",
+        "vibeking.session.memory.streaming_memory_updater.get_vibe_fs",
         lambda: fs,
     )
 
@@ -2172,7 +2172,7 @@ async def test_force_merge_sends_delete_only_group_through_patch_merge(monkeypat
 @pytest.mark.asyncio
 async def test_force_merge_does_not_drop_add_only_delete():
     delete_file = MemoryFile(
-        uri="viking://user/u/memories/cases/obsolete.md",
+        uri="vibe://user/u/memories/cases/obsolete.md",
         content="obsolete",
         memory_type="cases",
         extra_fields={"case_name": "obsolete"},
@@ -2194,7 +2194,7 @@ async def test_force_merge_does_not_drop_add_only_delete():
 @pytest.mark.asyncio
 async def test_patch_merge_uses_original_messages_for_output_language(monkeypatch):
     _patch_language_config(monkeypatch)
-    existing_uri = "viking://user/u/memories/notes/code.md"
+    existing_uri = "vibe://user/u/memories/notes/code.md"
     old_file = MemoryFile(
         uri=existing_uri,
         content="old",
@@ -2211,7 +2211,7 @@ async def test_patch_merge_uses_original_messages_for_output_language(monkeypatc
         old_memory_file_content=None,
         memory_fields={"topic": "code", "content": "new"},
         memory_type="notes",
-        uris=["viking://user/u/memories/notes/code_new.md"],
+        uris=["vibe://user/u/memories/notes/code_new.md"],
     )
     captured_languages = []
 
@@ -2231,14 +2231,14 @@ async def test_patch_merge_uses_original_messages_for_output_language(monkeypatc
         "vibeking.session.memory.streaming_memory_updater.ExtractLoop.run",
         fake_run,
     )
-    fs = InMemoryVikingFS({existing_uri: "old"})
+    fs = InMemoryVibeFS({existing_uri: "old"})
     fs.search = AsyncMock(return_value=[])
     monkeypatch.setattr(
-        "vibeking.session.memory.streaming_memory_updater.get_viking_fs",
+        "vibeking.session.memory.streaming_memory_updater.get_vibe_fs",
         lambda: fs,
     )
     monkeypatch.setattr(
-        "vibeking.session.memory.memory_updater.get_viking_fs",
+        "vibeking.session.memory.memory_updater.get_vibe_fs",
         lambda: fs,
     )
 
@@ -2270,17 +2270,17 @@ class TestFilterValidLinksTransientErrors:
     async def _filter(self, monkeypatch, read_file):
         fs = SimpleNamespace(read_file=AsyncMock(side_effect=read_file))
         monkeypatch.setattr(
-            "vibeking.session.memory.streaming_memory_updater.safe_get_viking_fs",
+            "vibeking.session.memory.streaming_memory_updater.safe_get_vibe_fs",
             lambda: fs,
         )
         return await filter_valid_links(
             [
                 StoredLink(
-                    from_uri="viking://user/u/memories/cases/a.md",
-                    to_uri="viking://user/u/memories/cases/b.md",
+                    from_uri="vibe://user/u/memories/cases/a.md",
+                    to_uri="vibe://user/u/memories/cases/b.md",
                 )
             ],
-            upsert_operations=self._ops("viking://user/u/memories/cases/a.md"),
+            upsert_operations=self._ops("vibe://user/u/memories/cases/a.md"),
             delete_file_contents=[],
             ctx=_ctx(),
         )

@@ -6,7 +6,7 @@ from vibeking.storage.collection_schemas import CollectionSchemas
 def test_context_collection_contains_content_field_for_fulltext():
     schema = CollectionSchemas.context_collection("ctx", 8)
     field_names = {field["FieldName"] for field in schema["Fields"]}
-    # content field is required for VikingDB FullText (bm25) search
+    # content field is required for VectorDB FullText (bm25) search
     assert "content" in field_names
     # embedding_content is not a schema field
     assert "embedding_content" not in field_names

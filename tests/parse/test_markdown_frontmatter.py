@@ -3,7 +3,7 @@
 """Tests for YAML frontmatter handling in MarkdownParser.
 
 Frontmatter is parsed into ``ParseResult.meta`` but that metadata is never written
-to VikingFS, so removing the block from the stored body loses the fields for good.
+to VibeFS, so removing the block from the stored body loses the fields for good.
 These tests pin the contract: parse always, remove only when explicitly configured.
 """
 
@@ -37,7 +37,7 @@ def _written(layout) -> list[str]:
 @pytest.mark.asyncio
 async def test_frontmatter_is_kept_in_stored_body_by_default() -> None:
     layout = await MarkdownParser()._compute_layout(
-        DOCUMENT, "viking://temp/test", source_path="/tmp/stuck-pr-watch.md"
+        DOCUMENT, "vibe://temp/test", source_path="/tmp/stuck-pr-watch.md"
     )
 
     assert _written(layout) == [DOCUMENT]
@@ -49,7 +49,7 @@ async def test_frontmatter_is_kept_when_config_omits_the_option() -> None:
     # The registry passes a bare ParserConfig when no [parsers.markdown] section
     # exists; that must not silently enable removal.
     layout = await MarkdownParser(config=ParserConfig())._compute_layout(
-        DOCUMENT, "viking://temp/test", source_path="/tmp/stuck-pr-watch.md"
+        DOCUMENT, "vibe://temp/test", source_path="/tmp/stuck-pr-watch.md"
     )
 
     assert _written(layout) == [DOCUMENT]
@@ -116,7 +116,7 @@ async def test_frontmatter_title_and_body(newline: str, extract_frontmatter: boo
     document = "---\ntitle: Release Notes\nowner: team\n---\n".replace("\n", newline) + body
 
     layout = await MarkdownParser(extract_frontmatter=extract_frontmatter)._compute_layout(
-        document, "viking://temp/test", source_path="/tmp/notes.md"
+        document, "vibe://temp/test", source_path="/tmp/notes.md"
     )
 
     assert layout.doc_title == "Release Notes"
@@ -136,7 +136,7 @@ sources:
 """
 
     layout = await MarkdownParser()._compute_layout(
-        document, "viking://temp/test", source_path="/tmp/topic.md"
+        document, "vibe://temp/test", source_path="/tmp/topic.md"
     )
 
     assert layout.doc_title == "topic"

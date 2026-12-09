@@ -175,13 +175,13 @@ async def test_media_concurrency_bounds_staging_and_inference(monkeypatch):
         ),
         output_language_override="en",
     )
-    monkeypatch.setattr(media_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(media_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(media_utils, "get_vibeking_config", lambda: config)
 
     tasks = [
         asyncio.create_task(
             media_utils.generate_video_summary(
-                f"viking://resources/video/clip-{index}.mp4",
+                f"vibe://resources/video/clip-{index}.mp4",
                 f"clip-{index}.mp4",
                 llm_sem=asyncio.Semaphore(64),
                 vlm=config_vlm,
@@ -215,11 +215,11 @@ async def test_image_summary_downsamples_large_model_input(monkeypatch):
             large_image_threshold_dimension=100,
         ),
     )
-    monkeypatch.setattr(media_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(media_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(media_utils, "get_vibeking_config", lambda: config)
 
     result = await media_utils.generate_image_summary(
-        "viking://resources/docs/large.jpg",
+        "vibe://resources/docs/large.jpg",
         "large.jpg",
         vlm=vlm,
     )
@@ -240,7 +240,7 @@ async def test_unknown_size_media_stops_at_hard_staging_limit(
     model_config = SimpleNamespace(get_client_instance=lambda: client)
     monkeypatch.setattr(media_utils, "_MEDIA_READ_CHUNK_BYTES", 4)
     monkeypatch.setattr(media_utils, "MAX_MEDIA_FILE_BYTES", 8)
-    monkeypatch.setattr(media_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(media_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         media_utils,
         "get_vibeking_config",
@@ -248,7 +248,7 @@ async def test_unknown_size_media_stops_at_hard_staging_limit(
     )
 
     result = await media_utils.generate_video_summary(
-        "viking://resources/video/unknown-size.mp4",
+        "vibe://resources/video/unknown-size.mp4",
         "unknown-size.mp4",
         vlm=client,
     )
@@ -265,7 +265,7 @@ async def test_media_summary_stat_skips_directory_vector_count(monkeypatch):
     fs = _FS()
     client = _CapturingPathClient()
     model_config = SimpleNamespace(get_client_instance=lambda: client)
-    monkeypatch.setattr(media_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(media_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         media_utils,
         "get_vibeking_config",
@@ -273,13 +273,13 @@ async def test_media_summary_stat_skips_directory_vector_count(monkeypatch):
     )
 
     await media_utils.generate_video_summary(
-        "viking://resources/video/clip.mp4",
+        "vibe://resources/video/clip.mp4",
         "clip.mp4",
         vlm=client,
     )
 
     fs.stat.assert_awaited_once_with(
-        "viking://resources/video/clip.mp4",
+        "vibe://resources/video/clip.mp4",
         ctx=None,
         skip_count=True,
     )
@@ -294,7 +294,7 @@ async def test_success_normalizes_markdown_and_filename_heading(
     client = _lazy_client(return_value=raw)
     model_config = SimpleNamespace(get_client_instance=lambda: client)
     fs = _FS()
-    monkeypatch.setattr(media_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(media_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(media_utils, "render_prompt", render_prompt)
     monkeypatch.setattr(
         media_utils,
@@ -303,7 +303,7 @@ async def test_success_normalizes_markdown_and_filename_heading(
     )
 
     result = await media_utils.generate_video_summary(
-        "viking://resources/video/quarterly.mov",
+        "vibe://resources/video/quarterly.mov",
         "quarterly.mov",
         vlm=client,
         output_language_override="zh-CN",
@@ -325,7 +325,7 @@ async def test_provider_failure_returns_empty_summary(monkeypatch):
         get_client_instance=lambda: client,
     )
     fs = _FS()
-    monkeypatch.setattr(media_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(media_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         media_utils,
         "get_vibeking_config",
@@ -333,7 +333,7 @@ async def test_provider_failure_returns_empty_summary(monkeypatch):
     )
 
     result = await media_utils.generate_video_summary(
-        "viking://resources/video/clip.mp4",
+        "vibe://resources/video/clip.mp4",
         "clip.mp4",
         vlm=client,
     )

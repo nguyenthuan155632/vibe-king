@@ -18,7 +18,7 @@ from vibeking.server.identity import RequestContext, Role
 from vibeking.service.task_store import PersistentTaskStore
 from vibeking.service.task_tracker import TaskTracker
 from vibeking_cli.session.user_id import UserIdentifier
-from tests.utils.watch_fixtures import local_viking_fs
+from tests.utils.watch_fixtures import local_vibe_fs
 
 
 @pytest.fixture(autouse=True)
@@ -224,7 +224,7 @@ async def test_cleanup_stops_at_first_live_upload(monkeypatch: pytest.MonkeyPatc
             assert auto_pathlock is False
             removed.append(uri)
 
-    monkeypatch.setattr(temp_upload_store, "get_viking_fs", lambda: _FakeVfs())
+    monkeypatch.setattr(temp_upload_store, "get_vibe_fs", lambda: _FakeVfs())
 
     listed, scanned, removed_count, next_due = await store._cleanup_shared_uploads(
         SimpleNamespace(account_id="account-a", user=SimpleNamespace())
@@ -271,7 +271,7 @@ async def test_cleanup_full_page_expired_clears_due_at(monkeypatch: pytest.Monke
         ):
             removed.append(uri)
 
-    monkeypatch.setattr(temp_upload_store, "get_viking_fs", lambda: _FakeVfs())
+    monkeypatch.setattr(temp_upload_store, "get_vibe_fs", lambda: _FakeVfs())
 
     listed, scanned, removed_count, next_due = await store._cleanup_shared_uploads(
         SimpleNamespace(account_id="account-a", user=SimpleNamespace())
@@ -312,7 +312,7 @@ async def test_cleanup_remove_failure_clears_due_at_and_stops(monkeypatch: pytes
         ):
             raise RuntimeError("boom")
 
-    monkeypatch.setattr(temp_upload_store, "get_viking_fs", lambda: _FakeVfs())
+    monkeypatch.setattr(temp_upload_store, "get_vibe_fs", lambda: _FakeVfs())
 
     listed, scanned, removed_count, next_due = await store._cleanup_shared_uploads(
         SimpleNamespace(account_id="account-a", user=SimpleNamespace())
@@ -352,7 +352,7 @@ async def test_cleanup_skips_invalid_dirs_by_default(monkeypatch: pytest.MonkeyP
         ):
             removed.append(uri)
 
-    monkeypatch.setattr(temp_upload_store, "get_viking_fs", lambda: _FakeVfs())
+    monkeypatch.setattr(temp_upload_store, "get_vibe_fs", lambda: _FakeVfs())
 
     listed, scanned, removed_count, _ = await store._cleanup_shared_uploads(
         SimpleNamespace(account_id="account-a", user=SimpleNamespace())
@@ -397,7 +397,7 @@ async def test_cleanup_removes_invalid_dirs_when_enabled(monkeypatch: pytest.Mon
             assert auto_pathlock is False
             removed.append(uri)
 
-    monkeypatch.setattr(temp_upload_store, "get_viking_fs", lambda: _FakeVfs())
+    monkeypatch.setattr(temp_upload_store, "get_vibe_fs", lambda: _FakeVfs())
 
     listed, scanned, removed_count, next_due = await store._cleanup_shared_uploads(
         SimpleNamespace(account_id="account-a", user=SimpleNamespace())
@@ -446,7 +446,7 @@ async def test_cleanup_invalid_dir_remove_failure_does_not_stop_scan(
                 raise RuntimeError("boom")
             removed.append(uri)
 
-    monkeypatch.setattr(temp_upload_store, "get_viking_fs", lambda: _FakeVfs())
+    monkeypatch.setattr(temp_upload_store, "get_vibe_fs", lambda: _FakeVfs())
 
     listed, scanned, removed_count, next_due = await store._cleanup_shared_uploads(
         SimpleNamespace(account_id="account-a", user=SimpleNamespace())
@@ -466,8 +466,8 @@ async def test_cleanup_reads_only_tasks_referenced_by_expired_buckets(
 ):
     no_active_pack_uploads.undo()
     _reset_state()
-    vfs = local_viking_fs(tmp_path / "agfs")
-    monkeypatch.setattr(temp_upload_store, "get_viking_fs", lambda: vfs)
+    vfs = local_vibe_fs(tmp_path / "agfs")
+    monkeypatch.setattr(temp_upload_store, "get_vibe_fs", lambda: vfs)
     writer = TaskTracker(PersistentTaskStore(vfs._async_agfs))
     reader_store = PersistentTaskStore(vfs._async_agfs)
     reader = TaskTracker(reader_store)
@@ -480,7 +480,7 @@ async def test_cleanup_reads_only_tasks_referenced_by_expired_buckets(
     for ctx in (owner, cleaner):
         await writer.create(
             "add_resource",
-            "viking://resources/example",
+            "vibe://resources/example",
             account_id=ctx.account_id,
             user_id=ctx.user.user_id,
         )
@@ -562,7 +562,7 @@ async def test_cleanup_buckets_not_starved_by_live_legacy(monkeypatch: pytest.Mo
         ):
             removed.append(uri)
 
-    monkeypatch.setattr(temp_upload_store, "get_viking_fs", lambda: _FakeVfs())
+    monkeypatch.setattr(temp_upload_store, "get_vibe_fs", lambda: _FakeVfs())
 
     listed, scanned, removed_count, next_due = await store._cleanup_shared_uploads(
         SimpleNamespace(account_id="account-a", user=SimpleNamespace())
@@ -578,8 +578,8 @@ async def test_cleanup_buckets_not_starved_by_live_legacy(monkeypatch: pytest.Mo
 @pytest.mark.asyncio
 async def test_read_shared_meta_uses_bucket_path_for_new_id(monkeypatch, tmp_path):
     config = ServerConfig(temp_upload=TempUploadConfig(ttl_seconds=0))
-    viking_fs = local_viking_fs(tmp_path / "agfs")
-    monkeypatch.setattr(temp_upload_store, "get_viking_fs", lambda: viking_fs)
+    vibe_fs = local_vibe_fs(tmp_path / "agfs")
+    monkeypatch.setattr(temp_upload_store, "get_vibe_fs", lambda: vibe_fs)
     ctx = RequestContext(user=UserIdentifier("account-a", "alice"), role=Role.ROOT)
     content = b"stored upload"
     upload_id = await temp_upload_store.TempUploadStore(config).save_upload(
@@ -588,10 +588,10 @@ async def test_read_shared_meta_uses_bucket_path_for_new_id(monkeypatch, tmp_pat
     bucket, leaf = upload_id.removeprefix("shared_").split("-", 1)
     assert len(bucket) == 10 and bucket.isdigit()
     assert len(leaf) == 32
-    directory = f"viking://upload/{bucket}/{leaf}"
-    assert await viking_fs.read_file_bytes(f"{directory}/content", ctx=ctx) == content
-    reader = AsyncMock(wraps=viking_fs.read_file)
-    monkeypatch.setattr(viking_fs, "read_file", reader)
+    directory = f"vibe://upload/{bucket}/{leaf}"
+    assert await vibe_fs.read_file_bytes(f"{directory}/content", ctx=ctx) == content
+    reader = AsyncMock(wraps=vibe_fs.read_file)
+    monkeypatch.setattr(vibe_fs, "read_file", reader)
 
     resolved = await temp_upload_store.TempUploadStore(config).resolve_shared_reference(
         upload_id, ctx
@@ -608,10 +608,10 @@ async def test_read_shared_meta_uses_bucket_path_for_new_id(monkeypatch, tmp_pat
         _UploadFile([large_content[:10], large_content[10:]]), "shared", ctx
     )
     c_bucket, c_leaf = chunked_id.removeprefix("shared_").split("-", 1)
-    c_dir = f"viking://upload/{c_bucket}/{c_leaf}"
-    assert await viking_fs.read_file_bytes(f"{c_dir}/content/0", ctx=ctx) == large_content[:8]
-    assert await viking_fs.read_file_bytes(f"{c_dir}/content/1", ctx=ctx) == large_content[8:16]
-    assert await viking_fs.read_file_bytes(f"{c_dir}/content/2", ctx=ctx) == large_content[16:]
+    c_dir = f"vibe://upload/{c_bucket}/{c_leaf}"
+    assert await vibe_fs.read_file_bytes(f"{c_dir}/content/0", ctx=ctx) == large_content[:8]
+    assert await vibe_fs.read_file_bytes(f"{c_dir}/content/1", ctx=ctx) == large_content[8:16]
+    assert await vibe_fs.read_file_bytes(f"{c_dir}/content/2", ctx=ctx) == large_content[16:]
     chunked_ref = await temp_upload_store.TempUploadStore(config).resolve_shared_reference(
         chunked_id, ctx
     )
@@ -627,20 +627,20 @@ async def test_read_shared_meta_uses_bucket_path_for_new_id(monkeypatch, tmp_pat
     async with temp_upload_store.TempUploadStore(config).hold_pack_uploads(
         [upload_id, chunked_id], ctx
     ) as leases:
-        assert leases == [(f"viking://upload/{bucket}", None)]
+        assert leases == [(f"vibe://upload/{bucket}", None)]
 
 
 @pytest.mark.asyncio
 async def test_read_shared_meta_uses_flat_path_for_legacy_id(monkeypatch, tmp_path):
-    viking_fs = local_viking_fs(tmp_path / "agfs")
-    monkeypatch.setattr(temp_upload_store, "get_viking_fs", lambda: viking_fs)
+    vibe_fs = local_vibe_fs(tmp_path / "agfs")
+    monkeypatch.setattr(temp_upload_store, "get_vibe_fs", lambda: vibe_fs)
     ctx = RequestContext(user=UserIdentifier("account-a", "alice"), role=Role.ROOT)
     stored_id = _make_upload_id(time.time())
     upload_id = f"shared_{stored_id}"
-    directory = f"viking://upload/{stored_id}"
+    directory = f"vibe://upload/{stored_id}"
     content = b"legacy content"
-    await viking_fs.write_file_bytes(f"{directory}/content", content, ctx=ctx)
-    await viking_fs.write_file(
+    await vibe_fs.write_file_bytes(f"{directory}/content", content, ctx=ctx)
+    await vibe_fs.write_file(
         f"{directory}/meta",
         json.dumps(
             {
@@ -655,8 +655,8 @@ async def test_read_shared_meta_uses_flat_path_for_legacy_id(monkeypatch, tmp_pa
         ),
         ctx=ctx,
     )
-    reader = AsyncMock(wraps=viking_fs.read_file)
-    monkeypatch.setattr(viking_fs, "read_file", reader)
+    reader = AsyncMock(wraps=vibe_fs.read_file)
+    monkeypatch.setattr(vibe_fs, "read_file", reader)
 
     resolved = await temp_upload_store.TempUploadStore(ServerConfig()).resolve_for_consume(
         upload_id, ctx

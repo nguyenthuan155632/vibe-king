@@ -12,7 +12,7 @@ from vibeking.storage.queuefs.reindex_msg import ReindexMsg
 def test_reindex_msg_round_trips_only_request_descriptor():
     message = ReindexMsg(
         task_id="task-1",
-        uri="viking://resources/demo",
+        uri="vibe://resources/demo",
         object_type="resource",
         mode="semantic_and_vectors",
         force=True,
@@ -40,7 +40,7 @@ def test_reindex_processor_restores_actor_peer_and_acl_bypass_context():
 
     message = ReindexMsg(
         task_id="task-1",
-        uri="viking://resources/demo",
+        uri="vibe://resources/demo",
         object_type="resource",
         mode="vectors_only",
         account_id="account-1",
@@ -58,7 +58,7 @@ def test_reindex_processor_restores_actor_peer_and_acl_bypass_context():
 
 def test_reindex_msg_rejects_missing_descriptor_fields():
     with pytest.raises(ValueError, match="task_id"):
-        ReindexMsg.from_dict({"uri": "viking://resources/demo"})
+        ReindexMsg.from_dict({"uri": "vibe://resources/demo"})
 
 
 @pytest.mark.asyncio
@@ -82,10 +82,10 @@ async def test_reindex_processor_terminalizes_root_after_descendants(monkeypatch
     monkeypatch.setattr(
         "vibeking.service.reindex_executor.ReindexExecutor._run", AsyncMock(return_value=result)
     )
-    viking_fs = SimpleNamespace(_async_agfs=SimpleNamespace(pathlock_release=AsyncMock()))
-    processor = ReindexProcessor(viking_fs)
+    vibe_fs = SimpleNamespace(_async_agfs=SimpleNamespace(pathlock_release=AsyncMock()))
+    processor = ReindexProcessor(vibe_fs)
     processor._adopt_or_reacquire = AsyncMock(return_value={"lease": "root"})
-    task = await tracker.create("admin_reindex", resource_id="viking://resources/demo", **owner)
+    task = await tracker.create("admin_reindex", resource_id="vibe://resources/demo", **owner)
     assert (
         await tracker.register_work(task.task_id, "root-work", "Reindex", **owner)
         is WorkRegistration.CREATED
@@ -104,7 +104,7 @@ async def test_reindex_processor_terminalizes_root_after_descendants(monkeypatch
     monkeypatch.setattr(tracker, "wait_for_task_work", wait_for_task_work)
     message = ReindexMsg(
         task_id=task.task_id,
-        uri="viking://resources/demo",
+        uri="vibe://resources/demo",
         object_type="resource",
         mode="vectors_only",
         **owner,
@@ -175,7 +175,7 @@ async def test_reindex_processor_restores_root_telemetry_for_executor(monkeypatc
     processor._adopt_or_reacquire = AsyncMock(return_value={"lease": "root"})
     message = ReindexMsg(
         task_id="task-1",
-        uri="viking://resources/demo",
+        uri="vibe://resources/demo",
         object_type="resource",
         mode="semantic_and_vectors",
         account_id="account-1",
@@ -215,12 +215,12 @@ async def test_reindex_processor_replay_of_completed_task_skips_force_rebuild(mo
         "vibeking.service.reindex_executor.ReindexExecutor._run",
         AsyncMock(return_value={"status": "completed"}),
     )
-    viking_fs = SimpleNamespace(_async_agfs=SimpleNamespace(pathlock_release=AsyncMock()))
-    processor = ReindexProcessor(viking_fs)
+    vibe_fs = SimpleNamespace(_async_agfs=SimpleNamespace(pathlock_release=AsyncMock()))
+    processor = ReindexProcessor(vibe_fs)
     processor._adopt_or_reacquire = AsyncMock(return_value={"lease": "must-not-adopt"})
     message = ReindexMsg(
         task_id="task-1",
-        uri="viking://resources/demo",
+        uri="vibe://resources/demo",
         object_type="resource",
         mode="semantic_and_vectors",
         force=True,
@@ -261,7 +261,7 @@ async def test_reindex_processor_requeues_lock_handoff_failure_before_ack(monkey
     processor._adopt_or_reacquire = AsyncMock(side_effect=LockAcquisitionError("busy"))
     message = ReindexMsg(
         task_id="task-1",
-        uri="viking://resources/demo",
+        uri="vibe://resources/demo",
         object_type="resource",
         mode="vectors_only",
         account_id="account-1",
@@ -303,7 +303,7 @@ async def test_reindex_processor_fails_after_lock_handoff_retry_limit(monkeypatc
     processor._adopt_or_reacquire = AsyncMock(side_effect=LockAcquisitionError("busy"))
     message = ReindexMsg(
         task_id="task-1",
-        uri="viking://resources/demo",
+        uri="vibe://resources/demo",
         object_type="resource",
         mode="vectors_only",
         account_id="account-1",
@@ -329,7 +329,7 @@ async def test_reindex_processor_cancellation_releases_root_lock_handoff():
     processor = ReindexProcessor(SimpleNamespace(_async_agfs=agfs))
     message = ReindexMsg(
         task_id="task-1",
-        uri="viking://resources/demo",
+        uri="vibe://resources/demo",
         object_type="resource",
         mode="vectors_only",
         account_id="account-1",
@@ -365,7 +365,7 @@ async def test_reindex_processor_releases_adopted_lease_when_executor_startup_fa
         stat=AsyncMock(side_effect=OSError("storage unavailable")),
     )
     service = SimpleNamespace(
-        viking_fs=fs, vikingdb_manager=SimpleNamespace(has_queue_manager=True)
+        vibe_fs=fs, vectordb_manager=SimpleNamespace(has_queue_manager=True)
     )
     monkeypatch.setattr("vibeking.service.reindex_executor.get_service", lambda: service)
     processor = ReindexProcessor(fs)
@@ -373,7 +373,7 @@ async def test_reindex_processor_releases_adopted_lease_when_executor_startup_fa
     processor._adopt_or_reacquire = AsyncMock(return_value=lease)
     message = ReindexMsg(
         task_id="task-1",
-        uri="viking://resources/demo",
+        uri="vibe://resources/demo",
         object_type="resource",
         mode="vectors_only",
         account_id="account-1",

@@ -17,8 +17,8 @@ from vibeking_cli.utils.config.vectordb_config import VectorDBBackendConfig
 
 
 @pytest.fixture
-def mock_vikingdb():
-    """Create a mock VikingDB manager."""
+def mock_vectordb():
+    """Create a mock VectorDB manager."""
     return AsyncMock()
 
 
@@ -29,8 +29,8 @@ def mock_ctx():
 
 
 @pytest.fixture
-def aggregator(mock_vikingdb):
-    return StatsAggregator(mock_vikingdb)
+def aggregator(mock_vectordb):
+    return StatsAggregator(mock_vectordb)
 
 
 def _make_memory_record(
@@ -42,7 +42,7 @@ def _make_memory_record(
     """Helper to build a mock memory record."""
     now = datetime.now(timezone.utc)
     return {
-        "uri": f"viking://memories/{category}/test-item",
+        "uri": f"vibe://memories/{category}/test-item",
         "context_type": "memory",
         "active_count": active_count,
         "updated_at": (updated_at or now).isoformat(),
@@ -52,9 +52,9 @@ def _make_memory_record(
 
 class TestStatsAggregator:
     @pytest.mark.asyncio
-    async def test_empty_store(self, aggregator, mock_vikingdb, mock_ctx):
+    async def test_empty_store(self, aggregator, mock_vectordb, mock_ctx):
         """Stats for an empty memory store should return zeros."""
-        mock_vikingdb.filter = AsyncMock(return_value=[])
+        mock_vectordb.filter = AsyncMock(return_value=[])
 
         result = await aggregator.get_memory_stats(mock_ctx)
 
@@ -63,7 +63,7 @@ class TestStatsAggregator:
         assert result["hotness_distribution"] == {"cold": 0, "warm": 0, "hot": 0}
 
     @pytest.mark.asyncio
-    async def test_counts_by_category(self, aggregator, mock_vikingdb, mock_ctx):
+    async def test_counts_by_category(self, aggregator, mock_vectordb, mock_ctx):
         """Records should be bucketed into the correct category."""
         now = datetime.now(timezone.utc)
         records = [
@@ -71,7 +71,7 @@ class TestStatsAggregator:
             _make_memory_record("cases", active_count=3, updated_at=now),
             _make_memory_record("tools", active_count=1, updated_at=now),
         ]
-        mock_vikingdb.filter = AsyncMock(return_value=records)
+        mock_vectordb.filter = AsyncMock(return_value=records)
 
         result = await aggregator.get_memory_stats(mock_ctx)
 
@@ -80,13 +80,13 @@ class TestStatsAggregator:
         assert result["total_memories"] == 3
 
     @pytest.mark.asyncio
-    async def test_category_filter(self, aggregator, mock_vikingdb, mock_ctx):
+    async def test_category_filter(self, aggregator, mock_vectordb, mock_ctx):
         """Passing a category filter should only query that category."""
         now = datetime.now(timezone.utc)
         records = [
             _make_memory_record("patterns", active_count=2, updated_at=now),
         ]
-        mock_vikingdb.filter = AsyncMock(return_value=records)
+        mock_vectordb.filter = AsyncMock(return_value=records)
 
         result = await aggregator.get_memory_stats(mock_ctx, category="patterns")
 
@@ -94,7 +94,7 @@ class TestStatsAggregator:
         assert len(result["by_category"]) == 1
 
     @pytest.mark.asyncio
-    async def test_hotness_buckets(self, aggregator, mock_vikingdb, mock_ctx):
+    async def test_hotness_buckets(self, aggregator, mock_vectordb, mock_ctx):
         """Records should be classified into cold/warm/hot based on score."""
         now = datetime.now(timezone.utc)
         # Recent + high access -> hot
@@ -103,7 +103,7 @@ class TestStatsAggregator:
         cold_record = _make_memory_record(
             "cases", active_count=0, updated_at=now - timedelta(days=60)
         )
-        mock_vikingdb.filter = AsyncMock(return_value=[hot_record, cold_record])
+        mock_vectordb.filter = AsyncMock(return_value=[hot_record, cold_record])
 
         result = await aggregator.get_memory_stats(mock_ctx, category="cases")
 
@@ -112,7 +112,7 @@ class TestStatsAggregator:
         assert dist["cold"] >= 1
 
     @pytest.mark.asyncio
-    async def test_staleness_metrics(self, aggregator, mock_vikingdb, mock_ctx):
+    async def test_staleness_metrics(self, aggregator, mock_vectordb, mock_ctx):
         """Staleness should detect records not accessed in 7 and 30 days."""
         now = datetime.now(timezone.utc)
         old_record = _make_memory_record(
@@ -121,7 +121,7 @@ class TestStatsAggregator:
             updated_at=now - timedelta(days=40),
             created_at=now - timedelta(days=50),
         )
-        mock_vikingdb.filter = AsyncMock(return_value=[old_record])
+        mock_vectordb.filter = AsyncMock(return_value=[old_record])
 
         result = await aggregator.get_memory_stats(mock_ctx, category="events")
 
@@ -130,9 +130,9 @@ class TestStatsAggregator:
         assert result["staleness"]["oldest_memory_age_days"] >= 49
 
     @pytest.mark.asyncio
-    async def test_query_error_returns_empty(self, aggregator, mock_vikingdb, mock_ctx):
-        """If VikingDB query fails, the category should show 0 records."""
-        mock_vikingdb.filter = AsyncMock(side_effect=Exception("connection error"))
+    async def test_query_error_returns_empty(self, aggregator, mock_vectordb, mock_ctx):
+        """If VectorDB query fails, the category should show 0 records."""
+        mock_vectordb.filter = AsyncMock(side_effect=Exception("connection error"))
 
         result = await aggregator.get_memory_stats(mock_ctx, category="cases")
 
@@ -148,7 +148,7 @@ class TestStatsAggregator:
             pytest.skip("local persistent vectordb engine is not available")
 
         monkeypatch.setattr(
-            "vibeking.storage.viking_vector_index_backend.init_cpp_logging", lambda: None
+            "vibeking.storage.vibe_vector_index_backend.init_cpp_logging", lambda: None
         )
         monkeypatch.setattr("vibeking.storage.vectordb_adapters.base.random", Random(1))
         backend = vector_backend_factory(
@@ -164,7 +164,7 @@ class TestStatsAggregator:
             records.append(
                 {
                     "id": str(index),
-                    "uri": f"viking://user/alice/memories/{category}/{index}.md",
+                    "uri": f"vibe://user/alice/memories/{category}/{index}.md",
                     "context_type": "memory",
                     "created_at": timestamp,
                     "updated_at": timestamp,

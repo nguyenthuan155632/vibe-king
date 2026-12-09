@@ -27,16 +27,16 @@ class PatchAddLocationsRequest(AddTargetsConfig):
     model_config = ConfigDict(extra="forbid")
 
 
-def _viking_fs():
-    viking_fs = get_service().viking_fs
-    if viking_fs is None:
-        raise NotInitializedError("VikingFS")
-    return viking_fs
+def _vibe_fs():
+    vibe_fs = get_service().vibe_fs
+    if vibe_fs is None:
+        raise NotInitializedError("VibeFS")
+    return vibe_fs
 
 
 async def _response(request: Request, ctx: RequestContext) -> dict[str, Any]:
-    viking_fs = _viking_fs()
-    user_config = await read_user_config(viking_fs, ctx)
+    vibe_fs = _vibe_fs()
+    user_config = await read_user_config(vibe_fs, ctx)
     effective = resolve_add_targets(
         resolve_user_add_targets(user_config, request.app.state.config),
         ctx=ctx,
@@ -67,7 +67,7 @@ async def patch_add_locations(
     _ctx: RequestContext = Depends(get_request_context),
 ):
     await patch_user_config(
-        _viking_fs(), _ctx, UserSettingsPatch(add_targets=body)
+        _vibe_fs(), _ctx, UserSettingsPatch(add_targets=body)
     )
     return Response(status="ok", result=await _response(request, _ctx)).model_dump(
         exclude_none=True
@@ -79,7 +79,7 @@ async def delete_add_locations(
     request: Request,
     _ctx: RequestContext = Depends(get_request_context),
 ):
-    await patch_user_config(_viking_fs(), _ctx, UserSettingsPatch(add_targets=None))
+    await patch_user_config(_vibe_fs(), _ctx, UserSettingsPatch(add_targets=None))
     return Response(status="ok", result=await _response(request, _ctx)).model_dump(
         exclude_none=True
     )

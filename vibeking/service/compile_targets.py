@@ -824,9 +824,9 @@ def new_run(task: Any, executor_user_id: str | None = None) -> dict:
 class CompileLifecycle:
     """Execute full and registered compiles with one recoverable snapshot lifecycle."""
 
-    def __init__(self, store: CompileStore, viking_fs: Any) -> None:
+    def __init__(self, store: CompileStore, vibe_fs: Any) -> None:
         self.store = self._store = store
-        self._fs = viking_fs
+        self._fs = vibe_fs
         self.resolve_groups = None
         self.creation_guard: Callable[[str, str], Awaitable[bool]] | None = None
         self._cleanup_scan: Optional[AsyncIterator[tuple[str, str, str, str]]] = None
@@ -2054,7 +2054,7 @@ async def retry_git(action: Any) -> Any:
 
 
 async def commit_snapshot(
-    viking_fs: Any,
+    vibe_fs: Any,
     paths: List[str],
     message: str,
     ctx: RequestContext,
@@ -2072,7 +2072,7 @@ async def commit_snapshot(
     while True:
         try:
             result = await retry_git(
-                lambda: viking_fs.commit(message=message, paths=paths, ctx=ctx, **kwargs)
+                lambda: vibe_fs.commit(message=message, paths=paths, ctx=ctx, **kwargs)
             )
             break
         except AGFSNotSupportedError:

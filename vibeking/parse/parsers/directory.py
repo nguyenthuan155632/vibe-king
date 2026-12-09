@@ -10,9 +10,9 @@ CodeRepositoryParser:
 1. Scan → classify files with ``scan_directory()``
 2. For each file:
    - Files routed to UnderstandingAPI or a dedicated internal parser →
-     ``parser.parse()`` handles conversion and VikingFS temp creation; results
+     ``parser.parse()`` handles conversion and VibeFS temp creation; results
      are merged into the main temp.
-   - Files WITHOUT a parser (code, config, …) → written directly to VikingFS.
+   - Files WITHOUT a parser (code, config, …) → written directly to VibeFS.
 3. Return ``ParseResult`` so that ``TreeBuilder.finalize_from_temp``
    can move the content to AGFS and enqueue semantic processing.
 """
@@ -42,7 +42,7 @@ from vibeking.parse.output import (
 from vibeking.parse.parsers.base_parser import BaseParser
 from vibeking.parse.parsers.media.constants import MEDIA_EXTENSIONS
 from vibeking.parse.parsers.upload_utils import detect_and_convert_encoding, is_text_file
-from vibeking.storage.viking_fs import LS_ALL_NODES
+from vibeking.storage.vibe_fs import LS_ALL_NODES
 from vibeking.utils.path_safety import (
     normalize_storage_path_segments,
     normalize_storage_target_uri,
@@ -70,10 +70,10 @@ _UNDERSTANDING_LIMITERS: WeakKeyDictionary[
 
 def _normalize_output_target(path: str, writer: Optional[ParseArtifactWriter]) -> str:
     """Normalize a parser output path without assuming its artifact backend."""
-    if path.startswith("viking://"):
+    if path.startswith("vibe://"):
         return normalize_storage_target_uri(path)
     if writer is None:
-        raise ValueError("non-Viking output paths require an artifact writer")
+        raise ValueError("non-Vibe output paths require an artifact writer")
     root = writer.ref.root.rstrip("/")
     relative_path = normalize_storage_path_segments(writer.relative_path(path))
     return f"{root}/{relative_path}" if relative_path else root
@@ -139,7 +139,7 @@ class DirectoryParser(BaseParser):
                 ``directly_upload_media``.
 
         Returns:
-            ``ParseResult`` with ``temp_dir_path`` pointing to VikingFS temp.
+            ``ParseResult`` with ``temp_dir_path`` pointing to VibeFS temp.
         """
         start_time = time.time()
         source_path = Path(source).resolve()
@@ -349,8 +349,8 @@ class DirectoryParser(BaseParser):
                 if use_understanding:
                     understanding_jobs.append(job)
 
-            viking_fs = self._get_viking_fs() if output_store is None else None
-            writer = await create_parse_artifact_writer(output_store, viking_fs=viking_fs)
+            vibe_fs = self._get_vibe_fs() if output_store is None else None
+            writer = await create_parse_artifact_writer(output_store, vibe_fs=vibe_fs)
             output_store = writer.store
             temp_uri = writer.ref.root
             target_uri = _normalize_output_target(f"{temp_uri}/{dir_name}", writer)
@@ -442,7 +442,7 @@ class DirectoryParser(BaseParser):
                                 cf,
                                 sub_result,
                                 target_uri,
-                                viking_fs,
+                                vibe_fs,
                                 target_writer=writer,
                                 preserve_structure=preserve_structure,
                                 split_content=split_content,
@@ -471,7 +471,7 @@ class DirectoryParser(BaseParser):
                     detail = await self._upload_file_directly(
                         cf,
                         target_uri,
-                        viking_fs,
+                        vibe_fs,
                         warnings,
                         target_writer=writer,
                         preserve_structure=preserve_structure,
@@ -482,7 +482,7 @@ class DirectoryParser(BaseParser):
                         cf,
                         file_parser,
                         target_uri,
-                        viking_fs,
+                        vibe_fs,
                         warnings,
                         target_writer=writer,
                         output_store=output_store,
@@ -582,12 +582,12 @@ class DirectoryParser(BaseParser):
                             and output_store.backend == pending_ref.backend
                             else store_for_artifact_ref(
                                 pending_ref,
-                                viking_fs=self._get_viking_fs(),
+                                vibe_fs=self._get_vibe_fs(),
                             )
                         )
                         await pending_store.cleanup(pending_ref)
                     elif pending_result.temp_dir_path:
-                        await self._get_viking_fs().delete_temp(pending_result.temp_dir_path)
+                        await self._get_vibe_fs().delete_temp(pending_result.temp_dir_path)
                 except Exception as exc:
                     logger.info(
                         "Temporary artifact cleanup failed path=%s error_type=%s",
@@ -900,7 +900,7 @@ class DirectoryParser(BaseParser):
         classified_file: "ClassifiedFile",
         sub_result: ParseResult,
         target_uri: str,
-        viking_fs: Any,
+        vibe_fs: Any,
         *,
         target_writer: Optional[ParseArtifactWriter] = None,
         preserve_structure: bool,
@@ -927,7 +927,7 @@ class DirectoryParser(BaseParser):
             source_store = (
                 target_writer.store
                 if source_ref.backend == target_writer.store.backend
-                else store_for_artifact_ref(source_ref, viking_fs=viking_fs)
+                else store_for_artifact_ref(source_ref, vibe_fs=vibe_fs)
             )
             target_rel = target_writer.relative_path(dest)
             try:
@@ -948,14 +948,14 @@ class DirectoryParser(BaseParser):
 
         try:
             merged = await DirectoryParser._merge_temp(
-                viking_fs,
+                vibe_fs,
                 sub_result.temp_dir_path,
                 dest,
                 flatten_single_output=bool(not split_content and preserve_structure),
             )
         except BaseException:
             try:
-                await viking_fs.delete_temp(sub_result.temp_dir_path)
+                await vibe_fs.delete_temp(sub_result.temp_dir_path)
             except Exception as exc:
                 logger.info(
                     "Temporary artifact cleanup failed path=%s error_type=%s",
@@ -971,7 +971,7 @@ class DirectoryParser(BaseParser):
         classified_file: "ClassifiedFile",
         parser: Optional[Union[BaseParser, "ParserRouter"]],
         target_uri: str,
-        viking_fs: Any,
+        vibe_fs: Any,
         warnings: List[str],
         target_writer: Optional[ParseArtifactWriter] = None,
         output_store: Any = None,
@@ -980,11 +980,11 @@ class DirectoryParser(BaseParser):
         split_content: bool = True,
         parse_options: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Process one file into the VikingFS directory temp.
+        """Process one file into the VibeFS directory temp.
 
         - Files WITH a parser → ``parser.parse()`` → merge output into
           *target_uri* at the correct relative location.
-        - Files WITHOUT a parser → read and write directly to VikingFS.
+        - Files WITHOUT a parser → read and write directly to VibeFS.
 
         Args:
             preserve_structure: When True, files keep their relative directory
@@ -1013,7 +1013,7 @@ class DirectoryParser(BaseParser):
                     classified_file,
                     sub_result,
                     target_uri,
-                    viking_fs,
+                    vibe_fs,
                     target_writer=target_writer,
                     preserve_structure=preserve_structure,
                     split_content=split_content,
@@ -1045,7 +1045,7 @@ class DirectoryParser(BaseParser):
                 if target_writer is not None:
                     await target_writer.write_bytes(dst_uri, content)
                 else:
-                    await viking_fs.write_file(dst_uri, content)
+                    await vibe_fs.write_file(dst_uri, content)
                 return {"ok": True, "meta": {}, "error": None}
             except Exception as exc:
                 warnings.append(f"Failed to upload {rel_path}: {exc}")
@@ -1055,7 +1055,7 @@ class DirectoryParser(BaseParser):
     async def _upload_file_directly(
         classified_file: "ClassifiedFile",
         target_uri: str,
-        viking_fs: Any,
+        vibe_fs: Any,
         warnings: List[str],
         target_writer: Optional[ParseArtifactWriter] = None,
         preserve_structure: bool = True,
@@ -1087,14 +1087,14 @@ class DirectoryParser(BaseParser):
             if target_writer is not None:
                 await target_writer.write_bytes(dst_uri, content)
             else:
-                await viking_fs.write_file(dst_uri, content)
+                await vibe_fs.write_file(dst_uri, content)
             return {"ok": True, "meta": {}, "error": None}
         except Exception as exc:
             warnings.append(f"Failed to upload {rel_path}: {exc}")
             return {"ok": False, "meta": {}, "error": str(exc)}
 
     # ------------------------------------------------------------------
-    # VikingFS merge helpers
+    # VibeFS merge helpers
     # ------------------------------------------------------------------
 
     @staticmethod
@@ -1104,7 +1104,7 @@ class DirectoryParser(BaseParser):
 
     @staticmethod
     async def _merge_temp(
-        viking_fs: Any,
+        vibe_fs: Any,
         src_temp_uri: str,
         dest_uri: str,
         *,
@@ -1121,7 +1121,7 @@ class DirectoryParser(BaseParser):
         Returns False for a tree with no visible files, without creating any
         destination directories. Sidecars alone do not count as content.
         """
-        entries = await viking_fs.ls(src_temp_uri, show_all_hidden=True, node_limit=LS_ALL_NODES)
+        entries = await vibe_fs.ls(src_temp_uri, show_all_hidden=True, node_limit=LS_ALL_NODES)
 
         async def has_content(parent_uri: str, children: List[Dict[str, Any]]) -> bool:
             for entry in children:
@@ -1130,7 +1130,7 @@ class DirectoryParser(BaseParser):
                     continue
                 if DirectoryParser._is_dir_entry(entry):
                     child_uri = entry.get("uri", f"{parent_uri.rstrip('/')}/{name}")
-                    child_entries = await viking_fs.ls(
+                    child_entries = await vibe_fs.ls(
                         child_uri, show_all_hidden=True, node_limit=LS_ALL_NODES
                     )
                     if await has_content(child_uri, child_entries):
@@ -1141,7 +1141,7 @@ class DirectoryParser(BaseParser):
 
         if not await has_content(src_temp_uri, entries):
             try:
-                await viking_fs.delete_temp(src_temp_uri)
+                await vibe_fs.delete_temp(src_temp_uri)
             except Exception:
                 pass
             return False
@@ -1163,7 +1163,7 @@ class DirectoryParser(BaseParser):
                     "uri",
                     f"{src_temp_uri.rstrip('/')}/{wrapper['name']}",
                 )
-                wrapper_entries = await viking_fs.ls(
+                wrapper_entries = await vibe_fs.ls(
                     wrapper_uri,
                     show_all_hidden=True,
                     node_limit=LS_ALL_NODES,
@@ -1179,8 +1179,8 @@ class DirectoryParser(BaseParser):
                 ]
                 if len(payloads) == 1 and not DirectoryParser._is_dir_entry(payloads[0]):
                     payload = payloads[0]
-                    await viking_fs.mkdir(dest_uri, exist_ok=True)
-                    destination_entries = await viking_fs.ls(
+                    await vibe_fs.mkdir(dest_uri, exist_ok=True)
+                    destination_entries = await vibe_fs.ls(
                         dest_uri,
                         show_all_hidden=True,
                         node_limit=LS_ALL_NODES,
@@ -1199,9 +1199,9 @@ class DirectoryParser(BaseParser):
                             "uri",
                             f"{wrapper_uri.rstrip('/')}/{payload['name']}",
                         )
-                        await viking_fs.move_file(src, destination_uri)
+                        await vibe_fs.move_file(src, destination_uri)
                         try:
-                            await viking_fs.delete_temp(src_temp_uri)
+                            await vibe_fs.delete_temp(src_temp_uri)
                         except Exception:
                             pass
                         return True
@@ -1218,11 +1218,11 @@ class DirectoryParser(BaseParser):
             src = entry.get("uri", f"{src_temp_uri.rstrip('/')}/{name}")
             dst = normalize_storage_target_uri(f"{dest_uri.rstrip('/')}/{name}")
             if DirectoryParser._is_dir_entry(entry):
-                await DirectoryParser._recursive_move(viking_fs, src, dst)
+                await DirectoryParser._recursive_move(vibe_fs, src, dst)
             else:
-                await viking_fs.move_file(src, dst)
+                await vibe_fs.move_file(src, dst)
         try:
-            await viking_fs.delete_temp(src_temp_uri)
+            await vibe_fs.delete_temp(src_temp_uri)
         except Exception:
             pass
         return True
@@ -1283,14 +1283,14 @@ class DirectoryParser(BaseParser):
 
     @staticmethod
     async def _recursive_move(
-        viking_fs: Any,
+        vibe_fs: Any,
         src_uri: str,
         dst_uri: str,
     ) -> None:
-        """Recursively move a VikingFS directory tree (hidden files filtered,
+        """Recursively move a VibeFS directory tree (hidden files filtered,
         allowlisted sidecars carried)."""
-        await viking_fs.mkdir(dst_uri, exist_ok=True)
-        entries = await viking_fs.ls(src_uri, show_all_hidden=True, node_limit=LS_ALL_NODES)
+        await vibe_fs.mkdir(dst_uri, exist_ok=True)
+        entries = await vibe_fs.ls(src_uri, show_all_hidden=True, node_limit=LS_ALL_NODES)
         for entry in entries:
             name = entry.get("name", "")
             if not name or name in (".", ".."):
@@ -1304,6 +1304,6 @@ class DirectoryParser(BaseParser):
             s = f"{src_uri.rstrip('/')}/{name}"
             d = normalize_storage_target_uri(f"{dst_uri.rstrip('/')}/{name}")
             if DirectoryParser._is_dir_entry(entry):
-                await DirectoryParser._recursive_move(viking_fs, s, d)
+                await DirectoryParser._recursive_move(vibe_fs, s, d)
             else:
-                await viking_fs.move_file(s, d)
+                await vibe_fs.move_file(s, d)

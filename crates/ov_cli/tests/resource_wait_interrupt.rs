@@ -66,7 +66,7 @@ async fn ctrl_c_exits_130_without_cancelling_server_task() {
             let dir = tempfile::tempdir().unwrap();
             std::fs::write(dir.path().join("ovcli.conf"), json!({"url":url,"output":config_output}).to_string()).unwrap();
             let mut args = vec!["add-resource", "https://example.com/docs",
-                "--to", "viking://resources/demo/docs", "--wait"];
+                "--to", "vibe://resources/demo/docs", "--wait"];
             if let Some(format) = cli_output {
                 args.extend(["--output", format]);
             }

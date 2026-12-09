@@ -178,7 +178,7 @@ def verify_isolation(url: str, api_key: str, account: str):
         )
         sc.initialize()
 
-        target_uri = f"viking://user/{search_user}/peers/{search_agent}/memories"
+        target_uri = f"vibe://user/{search_user}/peers/{search_agent}/memories"
         results = sc.find(query, target_uri=target_uri, limit=5)
         found = False
         if hasattr(results, "memories") and results.memories:

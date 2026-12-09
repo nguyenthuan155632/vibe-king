@@ -71,7 +71,7 @@ class TestAddMessage:
                     "parts": [
                         TextPart("Hello batch"),
                         ContextPart(
-                            uri="viking://resources/test-doc",
+                            uri="vibe://resources/test-doc",
                             context_type="resource",
                             abstract="Test document",
                         ),
@@ -87,7 +87,7 @@ class TestAddMessage:
                             tool_id="tool_123",
                             tool_name="search_tool",
                             tool_uri=f"{session.uri}/tools/tool_123",
-                            skill_uri="viking://user/skills/search",
+                            skill_uri="vibe://user/skills/search",
                             tool_status="completed",
                             tool_output="Found a result",
                         ),
@@ -102,7 +102,7 @@ class TestAddMessage:
         assert [message["role"] for message in context["messages"]] == ["user", "assistant"]
         assert context["messages"][0]["peer_id"] == "user-123"
         assert context["messages"][0]["created_at"] == "2026-05-01T12:00:00Z"
-        assert context["messages"][0]["parts"][1]["uri"] == "viking://resources/test-doc"
+        assert context["messages"][0]["parts"][1]["uri"] == "vibe://resources/test-doc"
         assert context["messages"][1]["peer_id"] == "assistant-123"
         assert context["messages"][1]["parts"][1]["tool_status"] == "completed"
         assert context["messages"][1]["parts"][1]["tool_output"] == "Found a result"

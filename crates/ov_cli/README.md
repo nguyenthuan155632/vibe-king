@@ -2,7 +2,7 @@
 
 Command-line interface for [VibeKing](https://git.vibeking.invalid/vibe-king), an Agent-native context database.
 
-This package builds the native `ov` binary. Use it to configure an VibeKing endpoint, import resources, browse `viking://` paths, retrieve context, inspect server status, manage sessions, and run administrative workflows.
+This package builds the native `ov` binary. Use it to configure an VibeKing endpoint, import resources, browse `vibe://` paths, retrieve context, inspect server status, manage sessions, and run administrative workflows.
 
 ## Installation
 
@@ -99,15 +99,15 @@ ov status
 ov add-resource https://raw.vibeking.invalid/vibe-king/refs/heads/main/docs/en/about/01-about-us.md --wait
 
 # Browse context
-ov ls viking://resources
-ov tree viking://resources -L 2
-ov read viking://resources/...
+ov ls vibe://resources
+ov tree vibe://resources -L 2
+ov read vibe://resources/...
 # Read lines 11 through 15 (zero-based offset; limit -1 reads to the end)
-ov read viking://resources/... --offset 10 --limit 5
+ov read vibe://resources/... --offset 10 --limit 5
 
 # Retrieve context
 ov find "what is vibeking"
-ov grep "vibeking" --uri viking://resources
+ov grep "vibeking" --uri vibe://resources
 ```
 
 Run `ov --help` and `ov <command> --help` for the exact command surface of your installed version.
@@ -136,8 +136,8 @@ Run `ov --help` and `ov <command> --help` for the exact command surface of your 
 
 ```bash
 # The destination parent must exist. Existing files are overwritten; directories are merged.
-ov cp viking://resources/docs/guide.md viking://resources/archive/guide-copy.md
-ov cp -r viking://resources/docs viking://resources/docs-backup
+ov cp vibe://resources/docs/guide.md vibe://resources/archive/guide-copy.md
+ov cp -r vibe://resources/docs vibe://resources/docs-backup
 ```
 
 ### Content Access
@@ -192,7 +192,7 @@ ov session commit s1 --no-event-tags
 - `task status` / `task list` - Track async tasks.
 - `task watch` - Manage auto-refresh watch tasks.
 - `observer queue` - Queue status.
-- `observer vikingdb` - VikingDB status.
+- `observer vectordb` - VectorDB status.
 - `observer models` - VLM, embedding, and rerank model status.
 - `observer retrieval` - Retrieval quality metrics.
 - `observer filesystem` - Filesystem operation metrics.
@@ -243,7 +243,7 @@ Use `--sudo` for commands that require the configured `root_api_key`.
 The default output is human-readable table/card rendering. Use JSON for scripts:
 
 ```bash
-ov -o json ls viking://resources
+ov -o json ls vibe://resources
 ov -o json config list
 ```
 
@@ -263,32 +263,32 @@ ov add-resource ./dir \
   --exclude "*.tmp,*.log"
 
 # Import into a predictable parent path
-ov add-resource ./docs -p "viking://resources/docs/{calendar:today}" --wait
+ov add-resource ./docs -p "vibe://resources/docs/{calendar:today}" --wait
 
 # Search with filters
 ov find "API authentication" --threshold 0.7 --limit 5
-ov find "authentication" --uri viking://resources/project --level 0,1
+ov find "authentication" --uri vibe://resources/project --level 0,1
 
 # Assemble context with event time decay, or inspect the complete JSON result
 ov search "recent decisions" --mode context --events-time-decay-protection 7d
 ov -o json search "authentication" --mode context
 
 # Recursive list
-ov ls viking://resources --recursive
+ov ls vibe://resources --recursive
 
 # Write caller-provided tags, then filter or project them
-ov write viking://resources/docs/api.md --content "# API" \
+ov write vibe://resources/docs/api.md --content "# API" \
   --tags team=search,env=prod
-ov ls viking://resources/docs --tags team=search,env=prod --fields tags
-ov grep "TODO" --uri viking://resources/docs --tags team=search,env=prod
-ov glob "**/*.md" --uri viking://resources/docs --tags team=search,env=prod
+ov ls vibe://resources/docs --tags team=search,env=prod --fields tags
+ov grep "TODO" --uri vibe://resources/docs --tags team=search,env=prod
+ov glob "**/*.md" --uri vibe://resources/docs --tags team=search,env=prod
 
 # Save now without indexing, then explicitly process it later
-ov write viking://resources/docs/draft.md --content "# Draft" --defer-processing
-ov reindex viking://resources/docs/draft.md --wait
+ov write vibe://resources/docs/draft.md --content "# Draft" --defer-processing
+ov reindex vibe://resources/docs/draft.md --wait
 
 # Temporarily override identity from CLI flags
-ov --account acme --user alice ls viking://
+ov --account acme --user alice ls vibe://
 
 # Use a root API key for administrative commands
 ov --sudo admin create-account acme --admin alice --seed alice-seed
@@ -296,8 +296,8 @@ ov admin register-user acme bob --role user --seed bob-seed
 ov admin regenerate-key acme bob --seed bob-new-seed
 
 # Glob search
-ov glob "**/*.md" --uri viking://resources
-ov glob "**/*.md" --uri viking://resources -f tags
+ov glob "**/*.md" --uri vibe://resources
+ov glob "**/*.md" --uri vibe://resources -f tags
 
 # Session workflow
 SESSION=$(ov -o json session new | jq -r '.result.session_id')
@@ -305,9 +305,9 @@ ov session add-message "$SESSION" --role user --content "Hello"
 ov session commit "$SESSION"
 
 # Watch task management
-ov add-resource https://example.com/docs --to viking://resources/docs --watch-interval 60
+ov add-resource https://example.com/docs --to vibe://resources/docs --watch-interval 60
 ov task watch ls
-ov task watch trigger viking://resources/docs
+ov task watch trigger vibe://resources/docs
 ```
 
 ## Development

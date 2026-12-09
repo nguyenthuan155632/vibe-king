@@ -67,7 +67,7 @@ impl TreeState {
     const ROOT_SCOPES: &'static [&'static str] = &["agent", "resources", "session", "user"];
 
     pub async fn load_root(&mut self, client: &HttpClient, uri: &str) {
-        let is_root = uri == "viking://" || uri == "viking:///" || uri == "/";
+        let is_root = uri == "vibe://" || uri == "vibe:///" || uri == "/";
 
         if is_root {
             // Create a single "/" root directory node, which when expanded will show the scopes
@@ -87,7 +87,7 @@ impl TreeState {
             // Preload the children (root scopes) so they're ready when expanding
             let mut scope_nodes = Vec::new();
             for scope in Self::ROOT_SCOPES {
-                let scope_uri = format!("viking://{}", scope);
+                let scope_uri = format!("vibe://{}", scope);
                 let mut node = TreeNode {
                     entry: FsEntry {
                         uri: scope_uri.clone(),
@@ -338,7 +338,7 @@ impl TreeState {
         selected_uri != "/"
             && !Self::ROOT_SCOPES
                 .iter()
-                .any(|s| selected_uri == format!("viking://{}", s))
+                .any(|s| selected_uri == format!("vibe://{}", s))
     }
 }
 
@@ -351,24 +351,24 @@ mod tests {
     fn parse_ls_entries_accepts_listing_envelope() {
         let entries = parse_ls_entries(json!({
             "result": [
-                {"uri": "viking://resources/a.md", "isDir": false}
+                {"uri": "vibe://resources/a.md", "isDir": false}
             ],
             "has_more": false
         }))
         .unwrap();
 
         assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0].uri, "viking://resources/a.md");
+        assert_eq!(entries[0].uri, "vibe://resources/a.md");
     }
 
     #[test]
     fn parse_ls_entries_accepts_legacy_array() {
         let entries = parse_ls_entries(json!([
-            {"uri": "viking://resources/a.md", "isDir": false}
+            {"uri": "vibe://resources/a.md", "isDir": false}
         ]))
         .unwrap();
 
         assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0].uri, "viking://resources/a.md");
+        assert_eq!(entries[0].uri, "vibe://resources/a.md");
     }
 }

@@ -8,7 +8,7 @@ use tokio::{
     time::timeout,
 };
 
-const TOKEN: &str = "{{ov_privacy:alice:viking://~/privacy/credential/demo#/values/token}}";
+const TOKEN: &str = "{{ov_privacy:alice:vibe://~/privacy/credential/demo#/values/token}}";
 
 fn privacy(dir: &Path, url: &str) -> Command {
     let config = dir.join("ovcli.conf");
@@ -89,8 +89,8 @@ async fn resolver<const N: usize>(
 #[cfg(unix)]
 #[tokio::test]
 async fn resolves_environment_and_arguments_and_masks_both_streams() {
-    const LOGIN: &str = "{{ov_privacy:alice:viking://~/privacy/credential/demo#/values/login}}";
-    const RETIRED: &str = "{{ov_privacy:alice:viking://~/privacy/credential/demo#/values/retired}}";
+    const LOGIN: &str = "{{ov_privacy:alice:vibe://~/privacy/credential/demo#/values/login}}";
+    const RETIRED: &str = "{{ov_privacy:alice:vibe://~/privacy/credential/demo#/values/retired}}";
 
     let dir = tempfile::tempdir().unwrap();
     let value = format!("quoted 'fixture' $\n{LOGIN}");

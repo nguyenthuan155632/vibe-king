@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { Streamdown } from 'streamdown'
 
 import { cn } from '#/shared/lib/utils'
-import { cleanVikingUri, VIKING_URI_RE } from '#/shared/lib/viking-uri'
+import { cleanVibeUri, VIBE_URI_RE } from '#/shared/lib/vibe-uri'
 
 const plugins = { code, cjk }
 const TOOL_REF_PAGE_SIZE = 5
@@ -137,7 +137,7 @@ export function ToolCallBlock({
   onResourceClick,
 }: ToolCallBlockProps) {
   const { t } = useTranslation('sessions')
-  const refs = useMemo(() => extractVikingUris(result), [result])
+  const refs = useMemo(() => extractVibeUris(result), [result])
   const [visibleRefCount, setVisibleRefCount] = useState(TOOL_REF_PAGE_SIZE)
   const visibleRefs = refs.slice(0, visibleRefCount)
   const hiddenRefCount = Math.max(0, refs.length - visibleRefs.length)
@@ -241,7 +241,7 @@ function ToolStatusIcon({
   return <CheckCircle2Icon className="size-3 text-primary/70" />
 }
 
-function extractVikingUris(text: string | undefined): string[] {
+function extractVibeUris(text: string | undefined): string[] {
   if (!text) return []
   const seen = new Set<string>()
 
@@ -287,7 +287,7 @@ function collectStructuredUris(
     if (isUriArrayKey(parentKey)) {
       for (const item of value) {
         if (typeof item !== 'string') continue
-        const uri = cleanVikingUri(item)
+        const uri = cleanVibeUri(item)
         if (uri) seen.add(uri)
       }
       return
@@ -301,7 +301,7 @@ function collectStructuredUris(
 
   for (const [key, nested] of Object.entries(value)) {
     if (isUriScalarKey(key) && typeof nested === 'string') {
-      const uri = cleanVikingUri(nested)
+      const uri = cleanVibeUri(nested)
       if (uri) seen.add(uri)
       continue
     }
@@ -318,9 +318,9 @@ function collectStructuredUris(
 }
 
 function collectUrisFromText(text: string, seen: Set<string>): void {
-  const matches = text.match(VIKING_URI_RE) ?? []
+  const matches = text.match(VIBE_URI_RE) ?? []
   for (const match of matches) {
-    const uri = cleanVikingUri(match)
+    const uri = cleanVibeUri(match)
     if (uri) seen.add(uri)
   }
 }
@@ -330,7 +330,7 @@ function collectMemoryBlockUrisFromText(text: string, seen: Set<string>): void {
   for (const block of memoryBlocks) {
     const uriMatch = block.match(/<uri>([\s\S]*?)<\/uri>/)
     if (!uriMatch) continue
-    const uri = cleanVikingUri(uriMatch[1])
+    const uri = cleanVibeUri(uriMatch[1])
     if (uri) seen.add(uri)
   }
 }

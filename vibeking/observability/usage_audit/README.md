@@ -231,11 +231,11 @@ Only `2xx/3xx` requests enter the context commit statistics.
 The context data volume on the Dashboard landing view is a query of the current state, not an
 accumulation of historical events:
 
-- `files`: reads `stat.count` of `viking://resources`
+- `files`: reads `stat.count` of `vibe://resources`
 - `skills`: reads `stat.count` of the current Agent's `skills` root directory
 - `memories`: reads `stat.count` of the `memories` root directories of the current User and the current Agent and sums them
 
-`stat.count` is the directory count field exposed by the underlying `VikingFS.stat()`. Usage/Audit
+`stat.count` is the directory count field exposed by the underlying `VibeFS.stat()`. Usage/Audit
 does not build vector filters itself, nor does it derive the current inventory from historical
 write events.
 

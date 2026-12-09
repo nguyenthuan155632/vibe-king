@@ -1,7 +1,7 @@
 # Basic Usage Example: VibeKing Python SDK
 
 This example is the shortest path to understanding VibeKing's core Python SDK workflow:
-initialize a client, ingest a resource, browse the `viking://` filesystem, retrieve context,
+initialize a client, ingest a resource, browse the `vibe://` filesystem, retrieve context,
 and create a session that can later be committed into long-term memory.
 
 It is intentionally SDK-first. If you want production deployment, shared access, or MCP client
@@ -64,7 +64,7 @@ See the dedicated [Server Mode Quick Start](../../docs/en/getting-started/03-qui
 
 1. Initialize a client and verify health.
 2. Add a resource from a URL.
-3. Inspect the resulting `viking://resources/...` tree.
+3. Inspect the resulting `vibe://resources/...` tree.
 4. Wait for semantic processing.
 5. Load L0/L1/L2 context with `abstract`, `overview`, and `read`.
 6. Run retrieval with `find`.
@@ -121,16 +121,16 @@ Imports return a `task_id` by default. Query `client.get_task(result["task_id"])
 VibeKing organizes context as a virtual filesystem:
 
 ```python
-files = client.ls(uri="viking://resources/")
-tree = client.tree(uri="viking://resources/my-project", level_limit=3)
-content = client.read(uri="viking://resources/my-project/README.md")
+files = client.ls(uri="vibe://resources/")
+tree = client.tree(uri="vibe://resources/my-project", level_limit=3)
+content = client.read(uri="vibe://resources/my-project/README.md")
 ```
 
 This same URI model applies to memories and skills as well:
 
-- `viking://resources/`
-- `viking://~/memories/`
-- `viking://~/skills/`
+- `vibe://resources/`
+- `vibe://~/memories/`
+- `vibe://~/skills/`
 
 ### Retrieval
 
@@ -139,19 +139,19 @@ Use `find` for fast semantic search and `search` for more advanced retrieval:
 ```python
 results = client.find(
     query="how does authentication work",
-    options={"target_uri": "viking://resources/my-project", "limit": 5},
+    options={"target_uri": "vibe://resources/my-project", "limit": 5},
 )
 
 results = client.search(
     query="database configuration and failure handling",
-    options={"target_uri": "viking://resources/", "limit": 10},
+    options={"target_uri": "vibe://resources/", "limit": 10},
 )
 ```
 
 Use tiered loading after retrieval:
 
 ```python
-uri = "viking://resources/my-project/docs/api.md"
+uri = "vibe://resources/my-project/docs/api.md"
 
 abstract = client.abstract(uri=uri)
 overview = client.overview(uri=uri)
@@ -162,7 +162,7 @@ Use `grep` when you need literal text matching instead of semantic retrieval:
 
 ```python
 result = client.grep(
-    uri="viking://resources/my-project",
+    uri="vibe://resources/my-project",
     pattern="Agent",
     case_insensitive=True,
 )
@@ -200,7 +200,7 @@ After commit, you can retrieve those memories through normal search APIs:
 ```python
 memories = client.find(
     query="user programming preferences",
-    target_uri="viking://~/memories/",
+    target_uri="vibe://~/memories/",
 )
 ```
 

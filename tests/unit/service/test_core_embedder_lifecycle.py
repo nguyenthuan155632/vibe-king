@@ -76,7 +76,7 @@ async def test_service_waits_for_account_embedder_before_closing_storage(monkeyp
         def stop(self) -> None:
             pass
 
-    class _VikingDBManager:
+    class _VectorDBManager:
         def mark_closing(self) -> None:
             events.append("storage-mark")
             storage_closing.set()
@@ -123,7 +123,7 @@ async def test_service_waits_for_account_embedder_before_closing_storage(monkeyp
     service._watch_manager = None
     service._session_auto_commit_scheduler = None
     service._queue_manager = _QueueManager()
-    service._vikingdb_manager = _VikingDBManager()
+    service._vectordb_manager = _VectorDBManager()
     service._agfs_client = None
     service._embedding_provider = provider
     service._embedder = None

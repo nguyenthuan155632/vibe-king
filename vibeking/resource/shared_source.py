@@ -3,7 +3,7 @@
 """Shared-upload SOURCE references for durable resource ingestion.
 
 Unlike :mod:`vibeking.resource.staged_source`, a shared upload already lives in
-durable VikingFS storage (``viking://upload/...``) with its own TTL cleanup, so
+durable VibeFS storage (``vibe://upload/...``) with its own TTL cleanup, so
 the SOURCE phase does not copy it into a task-owned temp bundle. The API only
 validates and records a reference; the worker downloads the content once into a
 worker-local file for parsing. Ownership of the shared object stays with the
@@ -21,7 +21,7 @@ from vibeking.parse.accessors.base import LocalResource, SourceType
 from vibeking.server.error_mapping import is_not_found_error
 from vibeking.server.identity import RequestContext, Role
 
-_SHARED_UPLOAD_ROOT = "viking://upload"
+_SHARED_UPLOAD_ROOT = "vibe://upload"
 
 
 def _write_bytes(path: str, content: bytes) -> None:
@@ -45,7 +45,7 @@ async def copy_shared_upload_to_file(
     *,
     chunk_count: int = 0,
 ) -> None:
-    """Stream shared upload content from VikingFS into a local file."""
+    """Stream shared upload content from VibeFS into a local file."""
     if chunk_count <= 0:
         content = await vfs.read_file_bytes(content_uri, ctx=ctx)
         await asyncio.to_thread(_write_bytes, str(local_path), content)
@@ -111,7 +111,7 @@ class SharedSource:
 async def materialize_shared_source(
     shared: "SharedSource",
     *,
-    viking_fs: Any,
+    vibe_fs: Any,
     ctx: RequestContext,
 ) -> LocalResource:
     """Download a shared upload into a worker-local file for parsing.
@@ -128,7 +128,7 @@ async def materialize_shared_source(
         internal_ctx = RequestContext(user=ctx.user, role=Role.ROOT)
         chunk_count = int(shared.meta.get("chunk_count") or 0)
         await copy_shared_upload_to_file(
-            viking_fs,
+            vibe_fs,
             shared.content_uri,
             local_path,
             internal_ctx,

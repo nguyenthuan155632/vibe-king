@@ -51,13 +51,13 @@ class PlaybackStats:
         total_original_latency_ms: Total original latency
         total_playback_latency_ms: Total playback latency
         fs_stats: Statistics for FS operations
-        vikingdb_stats: Statistics for VikingDB operations
-        viking_fs_success_count: VikingFS operation success count
-        viking_fs_error_count: VikingFS operation error count
+        vectordb_stats: Statistics for VectorDB operations
+        vibe_fs_success_count: VibeFS operation success count
+        vibe_fs_error_count: VibeFS operation error count
         agfs_fs_success_count: AGFS FS operation success count
         agfs_fs_error_count: AGFS FS operation error count
-        total_agfs_calls: Total number of AGFS calls across all VikingFS operations
-        total_viking_fs_operations: Total number of VikingFS operations with AGFS calls
+        total_agfs_calls: Total number of AGFS calls across all VibeFS operations
+        total_vibe_fs_operations: Total number of VibeFS operations with AGFS calls
     """
 
     total_records: int = 0
@@ -66,25 +66,25 @@ class PlaybackStats:
     total_original_latency_ms: float = 0.0
     total_playback_latency_ms: float = 0.0
     fs_stats: Dict[str, Dict[str, Any]] = None
-    vikingdb_stats: Dict[str, Dict[str, Any]] = None
-    viking_fs_success_count: int = 0
-    viking_fs_error_count: int = 0
+    vectordb_stats: Dict[str, Dict[str, Any]] = None
+    vibe_fs_success_count: int = 0
+    vibe_fs_error_count: int = 0
     agfs_fs_success_count: int = 0
     agfs_fs_error_count: int = 0
     total_agfs_calls: int = 0
-    total_viking_fs_operations: int = 0
+    total_vibe_fs_operations: int = 0
 
     def __post_init__(self):
         if self.fs_stats is None:
             self.fs_stats = {}
-        if self.vikingdb_stats is None:
-            self.vikingdb_stats = {}
+        if self.vectordb_stats is None:
+            self.vectordb_stats = {}
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary."""
-        viking_fs_success_rate = (
-            self.viking_fs_success_count / self.total_viking_fs_operations * 100
-            if self.total_viking_fs_operations > 0
+        vibe_fs_success_rate = (
+            self.vibe_fs_success_count / self.total_vibe_fs_operations * 100
+            if self.total_vibe_fs_operations > 0
             else 0
         )
         agfs_fs_total = self.agfs_fs_success_count + self.agfs_fs_error_count
@@ -92,8 +92,8 @@ class PlaybackStats:
             self.agfs_fs_success_count / agfs_fs_total * 100 if agfs_fs_total > 0 else 0
         )
         avg_agfs_calls = (
-            self.total_agfs_calls / self.total_viking_fs_operations
-            if self.total_viking_fs_operations > 0
+            self.total_agfs_calls / self.total_vibe_fs_operations
+            if self.total_vibe_fs_operations > 0
             else 0
         )
 
@@ -108,11 +108,11 @@ class PlaybackStats:
                 if self.total_playback_latency_ms > 0
                 else 0
             ),
-            "viking_fs_stats": {
-                "success_count": self.viking_fs_success_count,
-                "error_count": self.viking_fs_error_count,
-                "success_rate_percent": viking_fs_success_rate,
-                "total_operations": self.total_viking_fs_operations,
+            "vibe_fs_stats": {
+                "success_count": self.vibe_fs_success_count,
+                "error_count": self.vibe_fs_error_count,
+                "success_rate_percent": vibe_fs_success_rate,
+                "total_operations": self.total_vibe_fs_operations,
                 "avg_agfs_calls_per_operation": avg_agfs_calls,
             },
             "agfs_fs_stats": {
@@ -122,7 +122,7 @@ class PlaybackStats:
                 "total_calls": agfs_fs_total,
             },
             "fs_stats": self.fs_stats,
-            "vikingdb_stats": self.vikingdb_stats,
+            "vectordb_stats": self.vectordb_stats,
         }
 
 
@@ -179,7 +179,7 @@ class IOPlayback:
         compare_response: bool = False,
         fail_fast: bool = False,
         enable_fs: bool = True,
-        enable_vikingdb: bool = True,
+        enable_vectordb: bool = True,
         check_agfs_calls: bool = True,
     ):
         """
@@ -190,21 +190,21 @@ class IOPlayback:
             compare_response: Whether to compare playback response with original
             fail_fast: Stop on first error
             enable_fs: Whether to play FS operations
-            enable_vikingdb: Whether to play VikingDB operations
+            enable_vectordb: Whether to play VectorDB operations
             check_agfs_calls: Whether to check AGFS calls match recorded calls
         """
         self.config_file = config_file
         self.compare_response = compare_response
         self.fail_fast = fail_fast
         self.enable_fs = enable_fs
-        self.enable_vikingdb = enable_vikingdb
+        self.enable_vectordb = enable_vectordb
         self.check_agfs_calls = check_agfs_calls
-        self._viking_fs = None
+        self._vibe_fs = None
         self._vector_store = None
 
     def _path_to_uri(self, path: str) -> str:
-        """Convert AGFS path to VikingFS URI."""
-        return self._viking_fs._path_to_uri(path)
+        """Convert AGFS path to VibeFS URI."""
+        return self._vibe_fs._path_to_uri(path)
 
     def _init_backends(self) -> None:
         """Initialize backend clients from config."""
@@ -214,8 +214,8 @@ class IOPlayback:
             os.environ[VIBEKING_CONFIG_ENV] = self.config_file
 
         from vibeking.config.vlm import ClusterVLMResolver
-        from vibeking.storage.viking_fs import init_viking_fs
-        from vibeking.storage.viking_vector_index_backend import VikingVectorIndexBackend
+        from vibeking.storage.vibe_fs import init_vibe_fs
+        from vibeking.storage.vibe_vector_index_backend import VibeVectorIndexBackend
         from vibeking.utils.agfs_utils import RagfsBindingConfig, create_agfs_client
         from vibeking_cli.utils.config import get_vibeking_config
         from vibeking_cli.utils.config.vectordb_config import VectorDBBackendConfig
@@ -227,7 +227,7 @@ class IOPlayback:
         agfs_client = create_agfs_client(RagfsBindingConfig(agfs=agfs_config))
 
         vector_store = None
-        if self.enable_vikingdb:
+        if self.enable_vectordb:
             vectordb_config = config.storage.vectordb
             backend_config = VectorDBBackendConfig(
                 backend=vectordb_config.backend or "local",
@@ -237,11 +237,11 @@ class IOPlayback:
             )
             if vectordb_config.volcengine:
                 backend_config.volcengine = vectordb_config.volcengine
-            vector_store = VikingVectorIndexBackend(config=backend_config)
+            vector_store = VibeVectorIndexBackend(config=backend_config)
 
         if self.enable_fs:
-            # Use init_viking_fs which handles mode (HTTP/Binding) automatically based on agfs_config
-            self._viking_fs = init_viking_fs(
+            # Use init_vibe_fs which handles mode (HTTP/Binding) automatically based on agfs_config
+            self._vibe_fs = init_vibe_fs(
                 agfs=agfs_client,
                 vector_store=vector_store,
                 vlm_resolver=ClusterVLMResolver(lambda: config),
@@ -250,7 +250,7 @@ class IOPlayback:
 
         logger.info(
             f"[IOPlayback] Initialized with config: {self.config_file}, "
-            f"fs={self.enable_fs}, vikingdb={self.enable_vikingdb}"
+            f"fs={self.enable_fs}, vectordb={self.enable_vectordb}"
         )
 
     async def _play_fs_operation(self, record: IORecord) -> PlaybackResult:
@@ -275,9 +275,9 @@ class IOPlayback:
             collector = None
             original_agfs = None
             if self.check_agfs_calls and hasattr(record, "agfs_calls") and record.agfs_calls:
-                collector = _AGFSCallCollector(self._viking_fs.agfs)
-                original_agfs = self._viking_fs.agfs
-                self._viking_fs.agfs = collector
+                collector = _AGFSCallCollector(self._vibe_fs.agfs)
+                original_agfs = self._vibe_fs.agfs
+                self._vibe_fs.agfs = collector
 
             def process_arg(arg: Any) -> Any:
                 if isinstance(arg, dict) and "__bytes__" in arg:
@@ -291,11 +291,11 @@ class IOPlayback:
             processed_args = [process_arg(arg) for arg in args]
             processed_kwargs = {k: process_arg(v) for k, v in kwargs.items()}
 
-            method = getattr(self._viking_fs, operation)
+            method = getattr(self._vibe_fs, operation)
             await method(*processed_args, **processed_kwargs)
 
             if collector and original_agfs:
-                self._viking_fs.agfs = original_agfs
+                self._vibe_fs.agfs = original_agfs
                 result.response_match = self._compare_agfs_calls(record.agfs_calls, collector.calls)
                 if not result.response_match:
                     result.playback_error = "AGFS calls mismatch"
@@ -305,7 +305,7 @@ class IOPlayback:
 
         except Exception as e:
             if original_agfs:
-                self._viking_fs.agfs = original_agfs
+                self._vibe_fs.agfs = original_agfs
             result.playback_latency_ms = (time.time() - start_time) * 1000
             playback_error = str(e)
 
@@ -393,8 +393,8 @@ class IOPlayback:
 
         return False
 
-    async def _play_vikingdb_operation(self, record: IORecord) -> PlaybackResult:
-        """Play a single VikingDB operation."""
+    async def _play_vectordb_operation(self, record: IORecord) -> PlaybackResult:
+        """Play a single VectorDB operation."""
         result = PlaybackResult(record=record)
         start_time = time.time()
 
@@ -488,7 +488,7 @@ class IOPlayback:
             elif operation == "collection_exists":
                 await self._vector_store.collection_exists()
             else:
-                raise ValueError(f"Unknown VikingDB operation: {operation}")
+                raise ValueError(f"Unknown VectorDB operation: {operation}")
 
             result.playback_latency_ms = (time.time() - start_time) * 1000
             result.playback_success = True
@@ -503,7 +503,7 @@ class IOPlayback:
             else:
                 result.playback_success = False
                 result.playback_error = playback_error
-                logger.error(f"[IOPlayback] VikingDB {operation} failed: {e}")
+                logger.error(f"[IOPlayback] VectorDB {operation} failed: {e}")
 
         return result
 
@@ -514,9 +514,9 @@ class IOPlayback:
                 return PlaybackResult(record=record, playback_success=True)
             return await self._play_fs_operation(record)
         else:
-            if not self.enable_vikingdb:
+            if not self.enable_vectordb:
                 return PlaybackResult(record=record, playback_success=True)
-            return await self._play_vikingdb_operation(record)
+            return await self._play_vectordb_operation(record)
 
     async def play(
         self,
@@ -533,7 +533,7 @@ class IOPlayback:
             record_file: Path to the record JSONL file
             limit: Maximum number of records to play
             offset: Number of records to skip
-            io_type: Filter by IO type (fs or vikingdb)
+            io_type: Filter by IO type (fs or vectordb)
             operation: Filter by operation name
 
         Returns:
@@ -541,9 +541,9 @@ class IOPlayback:
         """
 
         need_fs = self.enable_fs and (io_type is None or io_type == "fs")
-        need_vikingdb = self.enable_vikingdb and (io_type is None or io_type == "vikingdb")
+        need_vectordb = self.enable_vectordb and (io_type is None or io_type == "vectordb")
 
-        if need_fs or need_vikingdb:
+        if need_fs or need_vectordb:
             self._init_backends()
 
         records = []
@@ -561,7 +561,7 @@ class IOPlayback:
                 continue
             if r.io_type == IOType.FS.value and not self.enable_fs:
                 continue
-            if r.io_type == IOType.VIKINGDB.value and not self.enable_vikingdb:
+            if r.io_type == IOType.VECTORDB.value and not self.enable_vectordb:
                 continue
             filtered_records.append(r)
 
@@ -596,11 +596,11 @@ class IOPlayback:
                 stats.fs_stats[op_key]["total_playback_latency_ms"] += result.playback_latency_ms
 
                 if hasattr(record, "agfs_calls") and record.agfs_calls:
-                    stats.total_viking_fs_operations += 1
+                    stats.total_vibe_fs_operations += 1
                     if result.playback_success:
-                        stats.viking_fs_success_count += 1
+                        stats.vibe_fs_success_count += 1
                     else:
-                        stats.viking_fs_error_count += 1
+                        stats.vibe_fs_error_count += 1
 
                     stats.total_agfs_calls += len(record.agfs_calls)
                     for call in record.agfs_calls:
@@ -609,15 +609,15 @@ class IOPlayback:
                         else:
                             stats.agfs_fs_error_count += 1
             else:
-                if op_key not in stats.vikingdb_stats:
-                    stats.vikingdb_stats[op_key] = {
+                if op_key not in stats.vectordb_stats:
+                    stats.vectordb_stats[op_key] = {
                         "count": 0,
                         "total_original_latency_ms": 0.0,
                         "total_playback_latency_ms": 0.0,
                     }
-                stats.vikingdb_stats[op_key]["count"] += 1
-                stats.vikingdb_stats[op_key]["total_original_latency_ms"] += record.latency_ms
-                stats.vikingdb_stats[op_key]["total_playback_latency_ms"] += (
+                stats.vectordb_stats[op_key]["count"] += 1
+                stats.vectordb_stats[op_key]["total_original_latency_ms"] += record.latency_ms
+                stats.vectordb_stats[op_key]["total_playback_latency_ms"] += (
                     result.playback_latency_ms
                 )
 

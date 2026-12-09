@@ -12,8 +12,8 @@ export function resolveConnectionDataRoot(
   scope: 'root' | 'user' = 'user',
 ): string {
   return scope === 'user' && connection.userId
-    ? `viking://user/${connection.userId}/`
-    : 'viking://'
+    ? `vibe://user/${connection.userId}/`
+    : 'vibe://'
 }
 
 /** Diagnostic probes intentionally report access states instead of blocking setup. */

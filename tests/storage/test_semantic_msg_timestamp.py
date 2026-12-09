@@ -11,7 +11,7 @@ from vibeking.storage.queuefs.semantic_msg import SemanticMsg
 def test_new_message_timestamp_is_own_creation_time(monkeypatch):
     clock = datetime(2026, 1, 1, tzinfo=timezone.utc)
     monkeypatch.setattr(semantic_msg, "datetime", SimpleNamespace(now=lambda: clock))
-    fields = {"uri": "viking://resources/a", "context_type": "resource", "account_id": "default"}
+    fields = {"uri": "vibe://resources/a", "context_type": "resource", "account_id": "default"}
     first = SemanticMsg(**fields).to_json()
     first_timestamp = int(clock.timestamp())
 

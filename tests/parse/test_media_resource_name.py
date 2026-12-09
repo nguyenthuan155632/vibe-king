@@ -32,9 +32,9 @@ def _png_bytes(width: int = 10, height: int = 10) -> bytes:
     return buf.getvalue()
 
 
-def _fake_viking_fs() -> MagicMock:
+def _fake_vibe_fs() -> MagicMock:
     fs = MagicMock()
-    fs.create_temp_uri = MagicMock(return_value="viking://temp/abc123")
+    fs.create_temp_uri = MagicMock(return_value="vibe://temp/abc123")
     fs.mkdir = AsyncMock()
     fs.write_file_bytes = AsyncMock()
     return fs
@@ -121,8 +121,8 @@ async def test_image_parser_honors_resource_name(tmp_path):
     upload.write_bytes(_png_bytes())
 
     parser = ImageParser(config=ImageConfig())
-    fake_fs = _fake_viking_fs()
-    with patch("vibeking.parse.parsers.media.image.get_viking_fs", return_value=fake_fs):
+    fake_fs = _fake_vibe_fs()
+    with patch("vibeking.parse.parsers.media.image.get_vibe_fs", return_value=fake_fs):
         result = await parser.parse(str(upload), resource_name="vacation")
 
     assert result.root.meta["original_filename"] == "vacation.png"
@@ -141,8 +141,8 @@ async def test_image_parser_falls_back_to_temp_name(tmp_path):
     upload.write_bytes(_png_bytes())
 
     parser = ImageParser(config=ImageConfig())
-    fake_fs = _fake_viking_fs()
-    with patch("vibeking.parse.parsers.media.image.get_viking_fs", return_value=fake_fs):
+    fake_fs = _fake_vibe_fs()
+    with patch("vibeking.parse.parsers.media.image.get_vibe_fs", return_value=fake_fs):
         result = await parser.parse(str(upload))
 
     assert result.root.meta["original_filename"] == "upload_0123456789abcdef.png"

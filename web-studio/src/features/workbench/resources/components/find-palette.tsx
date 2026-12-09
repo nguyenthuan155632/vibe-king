@@ -13,16 +13,16 @@ import { useRetrievalQuery } from '#/features/workbench/retrieval/hooks/use-retr
 import type { RetrievalMode } from '#/features/workbench/retrieval/types/retrieval'
 import { useTransientScrollbar } from '#/shared/hooks/use-transient-scrollbar'
 import { cn } from '#/shared/lib/utils'
-import { retrievalResultNameFromUri } from '#/shared/lib/viking-uri'
+import { retrievalResultNameFromUri } from '#/shared/lib/vibe-uri'
 
 import { DirBrowser } from '#/features/workbench/resources/components/dir-browser'
 import { LazyFilePreview } from '#/features/workbench/resources/components/lazy-file-preview'
 import { useListNavigation } from '#/features/workbench/resources/hooks/use-list-navigation'
 import {
-  useVikingFsList,
-  useVikingFsStat,
-  useVikingFsTree,
-} from '#/features/workbench/resources/hooks/viking-fm'
+  useVibeFsList,
+  useVibeFsStat,
+  useVibeFsTree,
+} from '#/features/workbench/resources/hooks/vibe-fm'
 import {
   filterResourceSearchEntries,
   getResourceSearchSpec,
@@ -33,7 +33,7 @@ import {
 import {
   parentUri as getParentUri,
   normalizeDirUri,
-} from '#/shared/lib/viking-fs'
+} from '#/shared/lib/vibe-fs'
 import type { PaletteSearchMode } from '#/features/workbench/resources/lib/palette-mode'
 import {
   PALETTE_ROOT_URI,
@@ -43,7 +43,7 @@ import {
   isResetGlobalCommand,
   parsePaletteMode,
 } from '#/features/workbench/resources/lib/palette-mode'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 import { useDebouncedValue } from '#/shared/hooks/use-debounced-value'
 
 interface FindPaletteProps {
@@ -117,7 +117,7 @@ export function FindPalette({
     [mode, findTargetUri],
   )
 
-  const idleBrowseQuery = useVikingFsList(
+  const idleBrowseQuery = useVibeFsList(
     findTargetUri,
     { output: 'agent', showAllHidden: true },
     showIdleBrowse,
@@ -128,7 +128,7 @@ export function FindPalette({
   )
 
   const isNameMode = searchMode === 'name'
-  const treeQuery = useVikingFsTree(
+  const treeQuery = useVibeFsTree(
     searchSpec?.rootUri || PALETTE_ROOT_URI,
     { output: 'agent', showAllHidden: true, nodeLimit: 2000, levelLimit: 100 },
     isNameMode && mode.kind === 'search' && Boolean(searchSpec),
@@ -181,7 +181,7 @@ export function FindPalette({
 
   // Directory listing lifted up from DirBrowser so the cursor (activeIndex) and
   // keyboard handling can live in one place. DirBrowser is now a pure view.
-  const dirListQuery = useVikingFsList(
+  const dirListQuery = useVibeFsList(
     mode.kind === 'dirBrowse' ? mode.uri : PALETTE_ROOT_URI,
     { output: 'agent', showAllHidden: true, nodeLimit: 200 },
     mode.kind === 'dirBrowse',
@@ -220,7 +220,7 @@ export function FindPalette({
       ? activeEntry.uri
       : undefined
   const debouncedStatUri = useDebouncedValue(statTargetUri, 150)
-  const statQuery = useVikingFsStat(debouncedStatUri)
+  const statQuery = useVibeFsStat(debouncedStatUri)
   const previewEntry = useMemo(() => {
     if (!activeEntry) return null
     if (statQuery.data && debouncedStatUri === activeEntry.uri) {
@@ -716,11 +716,11 @@ function DirResultList({
   onOpenDir,
 }: {
   className?: string
-  items: VikingFsEntry[]
+  items: VibeFsEntry[]
   activeIndex: number
   onActiveChange: (index: number) => void
-  onSelect: (entry: VikingFsEntry) => void
-  onOpenDir: (entry: VikingFsEntry) => void
+  onSelect: (entry: VibeFsEntry) => void
+  onOpenDir: (entry: VibeFsEntry) => void
 }) {
   const { t } = useTranslation('resources')
   const { isScrolling, onScroll } = useTransientScrollbar()

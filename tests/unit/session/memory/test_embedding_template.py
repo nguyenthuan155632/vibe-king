@@ -115,10 +115,10 @@ class TestEmbeddingTextConstruction:
         registry = MemoryTypeRegistry(load_schemas=False)
         memory_dir = builtin_memory_templates_dir()
         registry.load_from_yaml(str(memory_dir / "trajectories.yaml"))
-        uri = "viking://user/alice/memories/trajectories/exchange.md"
-        updater = MemoryUpdater(registry=registry, vikingdb=Mock())
-        updater._viking_fs = Mock()
-        updater._viking_fs.read_file = AsyncMock(
+        uri = "vibe://user/alice/memories/trajectories/exchange.md"
+        updater = MemoryUpdater(registry=registry, vectordb=Mock())
+        updater._vibe_fs = Mock()
+        updater._vibe_fs.read_file = AsyncMock(
             return_value=MemoryFileUtils.write(
                 MemoryFile(
                     uri=uri,
@@ -131,7 +131,7 @@ class TestEmbeddingTextConstruction:
                 )
             )
         )
-        updater._vikingdb.enqueue_embedding_msg = AsyncMock(return_value=True)
+        updater._vectordb.enqueue_embedding_msg = AsyncMock(return_value=True)
         result = MemoryUpdateResult()
         result.add_written(uri)
 
@@ -149,7 +149,7 @@ class TestEmbeddingTextConstruction:
                 ingest_options=IngestOptions(search_tags=tags, search_tag_mode=mode),
             )
 
-        embedding_msg = updater._vikingdb.enqueue_embedding_msg.await_args.args[0]
+        embedding_msg = updater._vectordb.enqueue_embedding_msg.await_args.args[0]
         assert embedding_msg.context_data["search_tags"] == tags
         assert embedding_msg.context_data["_upsert_options"] == {"search_tag_mode": expected_mode}
 
@@ -158,11 +158,11 @@ class TestEmbeddingTextConstruction:
         registry = MemoryTypeRegistry(load_schemas=False)
         memory_dir = builtin_memory_templates_dir()
         registry.load_from_yaml(str(memory_dir / "trajectories.yaml"))
-        experience_uri = "viking://user/alice/memories/experiences/exchange.md"
-        trajectory_uri = "viking://user/alice/memories/trajectories/exchange.md"
-        updater = MemoryUpdater(registry=registry, vikingdb=Mock())
-        updater._viking_fs = Mock()
-        updater._viking_fs.read_file = AsyncMock(
+        experience_uri = "vibe://user/alice/memories/experiences/exchange.md"
+        trajectory_uri = "vibe://user/alice/memories/trajectories/exchange.md"
+        updater = MemoryUpdater(registry=registry, vectordb=Mock())
+        updater._vibe_fs = Mock()
+        updater._vibe_fs.read_file = AsyncMock(
             return_value=MemoryFileUtils.write(
                 MemoryFile(
                     uri=trajectory_uri,
@@ -175,7 +175,7 @@ class TestEmbeddingTextConstruction:
                 )
             )
         )
-        updater._vikingdb.enqueue_embedding_msg = AsyncMock(return_value=True)
+        updater._vectordb.enqueue_embedding_msg = AsyncMock(return_value=True)
         result = MemoryUpdateResult()
         result.add_written(trajectory_uri)
         ctx = SimpleNamespace(user=None, account_id="default")
@@ -196,7 +196,7 @@ class TestEmbeddingTextConstruction:
                 },
             )
 
-        embedding_msg = updater._vikingdb.enqueue_embedding_msg.await_args.args[0]
+        embedding_msg = updater._vectordb.enqueue_embedding_msg.await_args.args[0]
         assert embedding_msg.context_data["search_tags"] == [experience_source_tag(experience_uri)]
         assert embedding_msg.context_data["_upsert_options"] == {
             "search_tag_mode": "append",
@@ -205,23 +205,23 @@ class TestEmbeddingTextConstruction:
 
     @pytest.mark.asyncio
     async def test_direct_refresh_does_not_infer_the_memory_type_from_a_peer_path(self):
-        uri = "viking://user/alice/peers/memories/memories/events/event.md"
-        viking_fs = Mock(read_file=AsyncMock(return_value="# Event body"))
-        vikingdb = Mock(has_queue_manager=True)
-        vikingdb.enqueue_embedding_msg = AsyncMock(return_value=True)
+        uri = "vibe://user/alice/peers/memories/memories/events/event.md"
+        vibe_fs = Mock(read_file=AsyncMock(return_value="# Event body"))
+        vectordb = Mock(has_queue_manager=True)
+        vectordb.enqueue_embedding_msg = AsyncMock(return_value=True)
         with patch(
             "vibeking.session.memory.memory_type_registry.get_default_registry",
             return_value=MemoryTypeRegistry(load_schemas=False),
         ):
             refreshed = await MemoryUpdater.refresh_file_embedding(
-                viking_fs=viking_fs,
-                vikingdb=vikingdb,
+                vibe_fs=vibe_fs,
+                vectordb=vectordb,
                 uri=uri,
                 memory_type="memories",
                 ctx=SimpleNamespace(user=None, account_id="default"),
             )
         assert refreshed
-        message = vikingdb.enqueue_embedding_msg.await_args.args[0]
+        message = vectordb.enqueue_embedding_msg.await_args.args[0]
         assert "search_tags" not in message.context_data
         assert "_upsert_options" not in message.context_data
 
@@ -231,7 +231,7 @@ class TestEmbeddingTextConstruction:
         registry._types["entities"] = registry._parse_memory_type(
             {
                 "memory_type": "entities",
-                "directory": "viking://user/{{ user_space }}/memories/entities",
+                "directory": "vibe://user/{{ user_space }}/memories/entities",
                 "filename_template": "{{ name }}.md",
                 "embedding_template": "{{ category }} -> {{ name }} -> {{ content }}",
                 "fields": [
@@ -242,22 +242,22 @@ class TestEmbeddingTextConstruction:
             }
         )
 
-        updater = MemoryUpdater(registry=registry, vikingdb=Mock())
-        updater._viking_fs = Mock()
-        updater._viking_fs.read_file = AsyncMock(
+        updater = MemoryUpdater(registry=registry, vectordb=Mock())
+        updater._vibe_fs = Mock()
+        updater._vibe_fs.read_file = AsyncMock(
             return_value=MemoryFileUtils.write(
                 MemoryFile(
-                    uri="viking://user/alice/memories/entities/person/alice.md",
+                    uri="vibe://user/alice/memories/entities/person/alice.md",
                     memory_type="entities",
                     content="Plain body",
                     extra_fields={"category": "person", "name": "alice"},
                 )
             )
         )
-        updater._vikingdb.enqueue_embedding_msg = AsyncMock(return_value=True)
+        updater._vectordb.enqueue_embedding_msg = AsyncMock(return_value=True)
 
         result = MemoryUpdateResult()
-        result.add_written("viking://user/alice/memories/entities/person/alice.md")
+        result.add_written("vibe://user/alice/memories/entities/person/alice.md")
         ctx = SimpleNamespace(user=None, account_id="default")
 
         with patch.object(EmbeddingMsgConverter, "from_context") as mock_from_context:
@@ -272,7 +272,7 @@ class TestEmbeddingTextConstruction:
                 ctx,
                 extract_context=None,
                 uri_memory_type_map={
-                    "viking://user/alice/memories/entities/person/alice.md": "entities"
+                    "vibe://user/alice/memories/entities/person/alice.md": "entities"
                 },
             )
 
@@ -285,7 +285,7 @@ class TestEmbeddingTextConstruction:
         registry._types["notes"] = registry._parse_memory_type(
             {
                 "memory_type": "notes",
-                "directory": "viking://user/{{ user_space }}/memories/notes",
+                "directory": "vibe://user/{{ user_space }}/memories/notes",
                 "filename_template": "{{ slug }}.md",
                 "fields": [
                     {"name": "slug", "type": "string"},
@@ -294,22 +294,22 @@ class TestEmbeddingTextConstruction:
             }
         )
 
-        updater = MemoryUpdater(registry=registry, vikingdb=Mock())
-        updater._viking_fs = Mock()
-        updater._viking_fs.read_file = AsyncMock(
+        updater = MemoryUpdater(registry=registry, vectordb=Mock())
+        updater._vibe_fs = Mock()
+        updater._vibe_fs.read_file = AsyncMock(
             return_value=MemoryFileUtils.write(
                 MemoryFile(
-                    uri="viking://user/alice/memories/notes/example.md",
+                    uri="vibe://user/alice/memories/notes/example.md",
                     memory_type="notes",
                     content="Fallback plain body",
                     extra_fields={"slug": "example"},
                 )
             )
         )
-        updater._vikingdb.enqueue_embedding_msg = AsyncMock(return_value=True)
+        updater._vectordb.enqueue_embedding_msg = AsyncMock(return_value=True)
 
         result = MemoryUpdateResult()
-        result.add_written("viking://user/alice/memories/notes/example.md")
+        result.add_written("vibe://user/alice/memories/notes/example.md")
         ctx = SimpleNamespace(user=None, account_id="default")
 
         with patch.object(EmbeddingMsgConverter, "from_context") as mock_from_context:
@@ -323,7 +323,7 @@ class TestEmbeddingTextConstruction:
                 result,
                 ctx,
                 extract_context=None,
-                uri_memory_type_map={"viking://user/alice/memories/notes/example.md": "notes"},
+                uri_memory_type_map={"vibe://user/alice/memories/notes/example.md": "notes"},
             )
 
         vector_text = mock_from_context.call_args[0][0].get_vectorization_text()
@@ -335,7 +335,7 @@ class TestEmbeddingTextConstruction:
         registry._types["events"] = registry._parse_memory_type(
             {
                 "memory_type": "events",
-                "directory": "viking://user/{{ user_space }}/memories/events",
+                "directory": "vibe://user/{{ user_space }}/memories/events",
                 "filename_template": "{{ event_name }}.md",
                 "embedding_template": "{{ extract_context.get_year(ranges) }} {{ content }}",
                 "fields": [
@@ -346,22 +346,22 @@ class TestEmbeddingTextConstruction:
             }
         )
 
-        updater = MemoryUpdater(registry=registry, vikingdb=Mock())
-        updater._viking_fs = Mock()
-        updater._viking_fs.read_file = AsyncMock(
+        updater = MemoryUpdater(registry=registry, vectordb=Mock())
+        updater._vibe_fs = Mock()
+        updater._vibe_fs.read_file = AsyncMock(
             return_value=MemoryFileUtils.write(
                 MemoryFile(
-                    uri="viking://user/alice/memories/events/trip.md",
+                    uri="vibe://user/alice/memories/events/trip.md",
                     memory_type="events",
                     content="Trip summary",
                     extra_fields={"event_name": "trip", "ranges": "0-1"},
                 )
             )
         )
-        updater._vikingdb.enqueue_embedding_msg = AsyncMock(return_value=True)
+        updater._vectordb.enqueue_embedding_msg = AsyncMock(return_value=True)
 
         result = MemoryUpdateResult()
-        result.add_written("viking://user/alice/memories/events/trip.md")
+        result.add_written("vibe://user/alice/memories/events/trip.md")
         ctx = SimpleNamespace(user=None, account_id="default")
         extract_context = SimpleNamespace(get_year=lambda ranges: "2026")
 
@@ -376,7 +376,7 @@ class TestEmbeddingTextConstruction:
                 result,
                 ctx,
                 extract_context=extract_context,
-                uri_memory_type_map={"viking://user/alice/memories/events/trip.md": "events"},
+                uri_memory_type_map={"vibe://user/alice/memories/events/trip.md": "events"},
             )
 
         vector_text = mock_from_context.call_args[0][0].get_vectorization_text()
@@ -388,7 +388,7 @@ class TestEmbeddingTextConstruction:
         registry._types["events"] = registry._parse_memory_type(
             {
                 "memory_type": "events",
-                "directory": "viking://user/{{ user_space }}/memories/events",
+                "directory": "vibe://user/{{ user_space }}/memories/events",
                 "filename_template": "{{ event_name }}.md",
                 "embedding_template": "{{ extract_context.get_year(ranges) }} {{ content }}",
                 "fields": [
@@ -399,22 +399,22 @@ class TestEmbeddingTextConstruction:
             }
         )
 
-        updater = MemoryUpdater(registry=registry, vikingdb=Mock())
-        updater._viking_fs = Mock()
-        updater._viking_fs.read_file = AsyncMock(
+        updater = MemoryUpdater(registry=registry, vectordb=Mock())
+        updater._vibe_fs = Mock()
+        updater._vibe_fs.read_file = AsyncMock(
             return_value=MemoryFileUtils.write(
                 MemoryFile(
-                    uri="viking://user/alice/memories/events/trip.md",
+                    uri="vibe://user/alice/memories/events/trip.md",
                     memory_type="events",
                     content="Trip summary",
                     extra_fields={"event_name": "trip", "ranges": "0-1"},
                 )
             )
         )
-        updater._vikingdb.enqueue_embedding_msg = AsyncMock(return_value=True)
+        updater._vectordb.enqueue_embedding_msg = AsyncMock(return_value=True)
 
         result = MemoryUpdateResult()
-        result.add_written("viking://user/alice/memories/events/trip.md")
+        result.add_written("vibe://user/alice/memories/events/trip.md")
         ctx = SimpleNamespace(user=None, account_id="default")
 
         with patch.object(EmbeddingMsgConverter, "from_context") as mock_from_context:
@@ -428,7 +428,7 @@ class TestEmbeddingTextConstruction:
                 result,
                 ctx,
                 extract_context=None,
-                uri_memory_type_map={"viking://user/alice/memories/events/trip.md": "events"},
+                uri_memory_type_map={"vibe://user/alice/memories/events/trip.md": "events"},
             )
 
         vector_text = mock_from_context.call_args[0][0].get_vectorization_text()
@@ -440,7 +440,7 @@ class TestEmbeddingTextConstruction:
         registry._types["events"] = registry._parse_memory_type(
             {
                 "memory_type": "events",
-                "directory": "viking://user/{{ user_space }}/memories/events",
+                "directory": "vibe://user/{{ user_space }}/memories/events",
                 "filename_template": "{{ event_name }}.md",
                 "embedding_template": "{{ missing_field }} {{ content }}",
                 "fields": [
@@ -450,22 +450,22 @@ class TestEmbeddingTextConstruction:
             }
         )
 
-        updater = MemoryUpdater(registry=registry, vikingdb=Mock())
-        updater._viking_fs = Mock()
-        updater._viking_fs.read_file = AsyncMock(
+        updater = MemoryUpdater(registry=registry, vectordb=Mock())
+        updater._vibe_fs = Mock()
+        updater._vibe_fs.read_file = AsyncMock(
             return_value=MemoryFileUtils.write(
                 MemoryFile(
-                    uri="viking://user/alice/memories/events/trip.md",
+                    uri="vibe://user/alice/memories/events/trip.md",
                     memory_type="events",
                     content="Trip summary",
                     extra_fields={"event_name": "trip"},
                 )
             )
         )
-        updater._vikingdb.enqueue_embedding_msg = AsyncMock(return_value=True)
+        updater._vectordb.enqueue_embedding_msg = AsyncMock(return_value=True)
 
         result = MemoryUpdateResult()
-        result.add_written("viking://user/alice/memories/events/trip.md")
+        result.add_written("vibe://user/alice/memories/events/trip.md")
         ctx = SimpleNamespace(user=None, account_id="default")
 
         with patch.object(EmbeddingMsgConverter, "from_context") as mock_from_context:
@@ -479,7 +479,7 @@ class TestEmbeddingTextConstruction:
                 result,
                 ctx,
                 extract_context=None,
-                uri_memory_type_map={"viking://user/alice/memories/events/trip.md": "events"},
+                uri_memory_type_map={"vibe://user/alice/memories/events/trip.md": "events"},
             )
 
         vector_text = mock_from_context.call_args[0][0].get_vectorization_text()
@@ -491,7 +491,7 @@ class TestEmbeddingTextConstruction:
         registry._types["events"] = registry._parse_memory_type(
             {
                 "memory_type": "events",
-                "directory": "viking://user/{{ user_space }}/memories/events",
+                "directory": "vibe://user/{{ user_space }}/memories/events",
                 "filename_template": "{{ event_name }}.md",
                 "fields": [
                     {"name": "event_name", "type": "string"},
@@ -501,22 +501,22 @@ class TestEmbeddingTextConstruction:
         )
 
         long_content = "你" * 20_000  # 60,000 UTF-8 bytes
-        updater = MemoryUpdater(registry=registry, vikingdb=Mock())
-        updater._viking_fs = Mock()
-        updater._viking_fs.read_file = AsyncMock(
+        updater = MemoryUpdater(registry=registry, vectordb=Mock())
+        updater._vibe_fs = Mock()
+        updater._vibe_fs.read_file = AsyncMock(
             return_value=MemoryFileUtils.write(
                 MemoryFile(
-                    uri="viking://user/alice/memories/events/trip.md",
+                    uri="vibe://user/alice/memories/events/trip.md",
                     memory_type="events",
                     content=long_content,
                     extra_fields={"event_name": "trip"},
                 )
             )
         )
-        updater._vikingdb.enqueue_embedding_msg = AsyncMock(return_value=True)
+        updater._vectordb.enqueue_embedding_msg = AsyncMock(return_value=True)
 
         result = MemoryUpdateResult()
-        result.add_written("viking://user/alice/memories/events/trip.md")
+        result.add_written("vibe://user/alice/memories/events/trip.md")
         ctx = SimpleNamespace(user=None, account_id="default")
 
         with patch.object(EmbeddingMsgConverter, "from_context") as mock_from_context:
@@ -530,7 +530,7 @@ class TestEmbeddingTextConstruction:
                 result,
                 ctx,
                 extract_context=None,
-                uri_memory_type_map={"viking://user/alice/memories/events/trip.md": "events"},
+                uri_memory_type_map={"vibe://user/alice/memories/events/trip.md": "events"},
             )
 
         memory_context = mock_from_context.call_args[0][0]

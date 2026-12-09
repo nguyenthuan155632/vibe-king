@@ -18,25 +18,25 @@ import {
 describe('buildExperiencesUri', () => {
   it('builds the experiences directory URI for a user', () => {
     expect(buildExperiencesUri('default')).toBe(
-      'viking://user/default/memories/experiences',
+      'vibe://user/default/memories/experiences',
     )
     expect(buildExperiencesUri('glm-4.7')).toBe(
-      'viking://user/glm-4.7/memories/experiences',
+      'vibe://user/glm-4.7/memories/experiences',
     )
   })
 
   it('encodes user ids with reserved characters', () => {
     expect(buildExperiencesUri('user/with/slashes')).toBe(
-      'viking://user/user%2Fwith%2Fslashes/memories/experiences',
+      'vibe://user/user%2Fwith%2Fslashes/memories/experiences',
     )
   })
 
   it('falls back to the default user for empty ids', () => {
     expect(buildExperiencesUri('')).toBe(
-      'viking://user/default/memories/experiences',
+      'vibe://user/default/memories/experiences',
     )
     expect(buildExperiencesUri('  ')).toBe(
-      'viking://user/default/memories/experiences',
+      'vibe://user/default/memories/experiences',
     )
   })
 })
@@ -45,29 +45,29 @@ describe('getExperienceDisplayName', () => {
   it('strips the markdown extension from the file name', () => {
     expect(
       getExperienceDisplayName(
-        'viking://user/default/memories/experiences/exchange.md',
+        'vibe://user/default/memories/experiences/exchange.md',
       ),
     ).toBe('exchange')
     expect(
       getExperienceDisplayName(
-        'viking://user/default/memories/exchanges/Refund_Flow.MD',
+        'vibe://user/default/memories/exchanges/Refund_Flow.MD',
       ),
     ).toBe('Refund_Flow')
   })
 
   it('returns the raw segment when there is no extension', () => {
     expect(
-      getExperienceDisplayName('viking://user/default/memories/experiences/x'),
+      getExperienceDisplayName('vibe://user/default/memories/experiences/x'),
     ).toBe('x')
   })
 })
 
 describe('normalizeTrajectoryPage', () => {
   const payload = {
-    experience_uri: 'viking://user/u/memories/experiences/e.md',
+    experience_uri: 'vibe://user/u/memories/experiences/e.md',
     items: [
       {
-        uri: 'viking://user/u/memories/trajectories/t1.md',
+        uri: 'vibe://user/u/memories/trajectories/t1.md',
         name: 't1.md',
         description: 'Handle an exchange request',
         created_at: '2026-08-05T02:00:00Z',
@@ -92,7 +92,7 @@ describe('normalizeTrajectoryPage', () => {
 
   it('derives has_more when the flag is missing', () => {
     const page = normalizeTrajectoryPage(
-      { items: [{ uri: 'viking://t/1', name: 't' }], total: 2, offset: 0 },
+      { items: [{ uri: 'vibe://t/1', name: 't' }], total: 2, offset: 0 },
       'fallback',
     )
     expect(page?.hasMore).toBe(true)
@@ -118,7 +118,7 @@ describe('normalizeOutcomeDistribution', () => {
           { outcome: 'failure', count: 1 },
         ],
       },
-      'viking://user/u/memories/experiences/e.md',
+      'vibe://user/u/memories/experiences/e.md',
     )
 
     expect(result.distribution).toEqual([
@@ -235,22 +235,22 @@ describe('last-seen tracking', () => {
   it('reports unseen experiences as updated until marked seen', () => {
     expect(
       isExperienceUpdatedSinceLastSeen(
-        'viking://user/u/memories/experiences/e.md',
+        'vibe://user/u/memories/experiences/e.md',
         '2026-08-05T02:00:00Z',
       ),
     ).toBe(true)
 
-    markExperiencesSeen([{ uri: 'viking://user/u/memories/experiences/e.md' }])
+    markExperiencesSeen([{ uri: 'vibe://user/u/memories/experiences/e.md' }])
 
     expect(
       isExperienceUpdatedSinceLastSeen(
-        'viking://user/u/memories/experiences/e.md',
+        'vibe://user/u/memories/experiences/e.md',
         '2026-08-05T02:00:00Z',
       ),
     ).toBe(false)
     expect(
       isExperienceUpdatedSinceLastSeen(
-        'viking://user/u/memories/experiences/e.md',
+        'vibe://user/u/memories/experiences/e.md',
         undefined,
       ),
     ).toBe(false)

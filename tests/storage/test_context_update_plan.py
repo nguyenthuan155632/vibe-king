@@ -40,10 +40,10 @@ def test_context_plan_has_explicit_actions_and_compact_semantic_roundtrip():
         ),
     )
     plan = ContextUpdatePlan(
-        root_uri="viking://resources/repo",
+        root_uri="vibe://resources/repo",
         context_type="resource",
         semantic_plan=SemanticPlan(
-            root_uri="viking://resources/repo",
+            root_uri="vibe://resources/repo",
             context_type="resource",
             tree=SemanticTreeSnapshot(
                 (
@@ -74,7 +74,7 @@ def test_index_actions_reject_unconsumed_field_patch_state():
     with pytest.raises(ValueError, match="upsert uses resolved upsert_fields"):
         DirectIndexAction(
             "upsert",
-            "viking://resources/repo/a.py",
+            "vibe://resources/repo/a.py",
             2,
             "a-l2",
             field_patch=patch,
@@ -88,12 +88,12 @@ def test_context_plan_reads_legacy_flat_patch_fields():
 
     restored = ContextUpdatePlan.from_dict(
         {
-            "root_uri": "viking://resources/repo",
+            "root_uri": "vibe://resources/repo",
             "context_type": "resource",
             "direct_index_actions": [
                 {
                     "action": "update_fields",
-                    "uri": "viking://resources/repo/a.py",
+                    "uri": "vibe://resources/repo/a.py",
                     "level": 2,
                     "record_id": "a-l2",
                     "fields": {"search_tags": ["scope=new"]},
@@ -141,7 +141,7 @@ def test_after_content_commit_keeps_only_derived_actions():
     )
 
     plan = ContextUpdatePlan(
-        "viking://resources/repo",
+        "vibe://resources/repo",
         "resource",
         content_tree_actions=(
             ContentTreeAction(
@@ -153,7 +153,7 @@ def test_after_content_commit_keeps_only_derived_actions():
             ),
         ),
         direct_index_actions=(
-            DirectIndexAction("delete", "viking://resources/repo/old.py", 2, "old-l2"),
+            DirectIndexAction("delete", "vibe://resources/repo/old.py", 2, "old-l2"),
         ),
     )
 
@@ -175,7 +175,7 @@ def test_context_plan_rejects_conflicting_record_operations():
     )
 
     semantic = SemanticPlan(
-        root_uri="viking://resources/repo",
+        root_uri="vibe://resources/repo",
         context_type="resource",
         tree=SemanticTreeSnapshot(
             (
@@ -219,7 +219,7 @@ def test_semantic_plan_rejects_disconnected_or_mistyped_actions():
 
     with pytest.raises(ValueError, match="root"):
         SemanticPlan(
-            "viking://resources/repo",
+            "vibe://resources/repo",
             "resource",
             SemanticTreeSnapshot(
                 (
@@ -239,7 +239,7 @@ def test_semantic_plan_rejects_disconnected_or_mistyped_actions():
         SemanticTreeEntry("a.py", "file", "modified", "aggregate", md5="m")
     with pytest.raises(ValueError, match="ancestor.*aggregate"):
         SemanticPlan(
-            "viking://resources/repo",
+            "vibe://resources/repo",
             "resource",
             SemanticTreeSnapshot(
                 (
@@ -299,7 +299,7 @@ def test_semantic_plan_validates_ancestors_without_rescanning_entries():
     )
 
     SemanticPlan(
-        "viking://resources/repo",
+        "vibe://resources/repo",
         "resource",
         SemanticTreeSnapshot(entries),
     )
@@ -315,7 +315,7 @@ def test_semantic_plan_serialization_ignores_legacy_parent_propagation():
     )
 
     plan = SemanticPlan(
-        "viking://resources/repo",
+        "vibe://resources/repo",
         "resource",
         SemanticTreeSnapshot((SemanticTreeEntry("", "directory", "unchanged", "aggregate"),)),
     )
@@ -336,7 +336,7 @@ def test_semantic_plan_rejects_missing_higher_ancestor_independent_of_entry_orde
 
     with pytest.raises(ValueError, match="lacks ancestor 'a'.*a/b/c.py"):
         SemanticPlan(
-            "viking://resources/repo",
+            "vibe://resources/repo",
             "resource",
             SemanticTreeSnapshot(
                 (
@@ -398,7 +398,7 @@ async def test_resolver_compares_missing_fingerprints_with_bounded_reads(monkeyp
 
     paths = [f"{i}.py" for i in range(8)]
     snapshot = RNFVSnapshot(
-        RequestIntent("viking://resources/repo", "semantic_and_vectors"),
+        RequestIntent("vibe://resources/repo", "semantic_and_vectors"),
         NewArtifactSnapshot({p: NewEntry() for p in paths}),
         FormalTreeSnapshot({p: FormalEntry() for p in paths}),
         VectorIndexSnapshot({}, frozenset({"id", "uri", "level", "md5"})),
@@ -447,7 +447,7 @@ async def test_resolver_rejects_incomplete_snapshot_before_io():
     )
 
     snapshot = RNFVSnapshot(
-        RequestIntent("viking://resources/repo", "semantic_and_vectors"),
+        RequestIntent("vibe://resources/repo", "semantic_and_vectors"),
         NewArtifactSnapshot({}, complete=False),
         FormalTreeSnapshot({}),
         VectorIndexSnapshot({}, frozenset({"id", "uri", "level", "md5"})),
@@ -475,7 +475,7 @@ async def test_resolver_hashes_new_file_when_manifest_md5_is_missing():
     from vibeking.utils.content_hash import content_md5
 
     snapshot = RNFVSnapshot(
-        RequestIntent("viking://resources/repo", "semantic_and_vectors"),
+        RequestIntent("vibe://resources/repo", "semantic_and_vectors"),
         NewArtifactSnapshot({"a.py": NewEntry()}),
         FormalTreeSnapshot({}),
         VectorIndexSnapshot({}, frozenset({"id", "uri", "level", "md5"})),
@@ -508,7 +508,7 @@ async def test_resolver_marks_removed_content_vectors_as_obsolete():
         VectorRecordSnapshot,
     )
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     records = {
         "removed-l2": VectorRecordSnapshot("removed-l2", f"{root}/removed.md", "removed.md", 2),
         "orphan-l2": VectorRecordSnapshot("orphan-l2", f"{root}/orphan.md", "orphan.md", 2),
@@ -545,7 +545,7 @@ async def test_resolver_index_state_uses_canonical_duplicate_record(digest, matc
         VectorRecordSnapshot,
     )
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     records = {
         "z-new": VectorRecordSnapshot("z-new", f"{root}/a.py", "a.py", 2, {"md5": "new"}),
         "a-old": VectorRecordSnapshot("a-old", f"{root}/a.py", "a.py", 2, {"md5": "old"}),
@@ -582,7 +582,7 @@ async def test_resolver_log_separates_files_directories_and_logical_root(monkeyp
         VectorRecordSnapshot,
     )
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     records = {
         "root-l0": VectorRecordSnapshot("root-l0", root, "", 0),
         "root-l1": VectorRecordSnapshot("root-l1", root, "", 1),
@@ -648,23 +648,23 @@ def test_builder_maps_content_semantic_and_direct_index_actions():
     inventory = {
         "changed-id": VectorRecordSnapshot(
             "changed-id",
-            "viking://resources/repo/changed.py",
+            "vibe://resources/repo/changed.py",
             "changed.py",
             2,
             {"md5": "old-md5", "abstract": "old abstract", "search_tags": ["old"]},
         ),
-        "gone-id": VectorRecordSnapshot("gone-id", "viking://resources/repo/gone.py", "gone.py", 2),
+        "gone-id": VectorRecordSnapshot("gone-id", "vibe://resources/repo/gone.py", "gone.py", 2),
         "ghost-id": VectorRecordSnapshot(
-            "ghost-id", "viking://resources/repo/ghost.py", "ghost.py", 2
+            "ghost-id", "vibe://resources/repo/ghost.py", "ghost.py", 2
         ),
     }
 
     from vibeking.storage.context_update_plan import build_context_update_plan
 
     plan = build_context_update_plan(
-        root_uri="viking://resources/repo",
+        root_uri="vibe://resources/repo",
         context_type="resource",
-        request=RequestIntent("viking://resources/repo", "semantic_and_vectors"),
+        request=RequestIntent("vibe://resources/repo", "semantic_and_vectors"),
         diff=diff,
         new_kinds={"": "directory", "changed.py": "file"},
         artifact_paths={"changed.py": "repository/changed.py"},
@@ -697,7 +697,7 @@ def test_level_conflict_deletes_invalid_record_and_rebuilds_valid_slots():
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent, VectorRecordSnapshot
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     plan = build_context_update_plan(
         root_uri=root,
         context_type="resource",
@@ -742,7 +742,7 @@ def test_builder_deletes_duplicate_same_level_records_without_id_conflict():
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent, VectorRecordSnapshot
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     records = {
         record_id: VectorRecordSnapshot(
             record_id,
@@ -794,7 +794,7 @@ def test_healthy_noop_produces_no_actions_or_semantic_plan():
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent, VectorRecordSnapshot
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     records = {
         "root-l0": VectorRecordSnapshot("root-l0", root, "", 0, {"abstract": "root abstract"}),
         "root-l1": VectorRecordSnapshot("root-l1", root, "", 1, {"abstract": "root overview"}),
@@ -852,7 +852,7 @@ def test_shared_semantic_closure_generates_complete_file_without_abstract():
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent, VectorRecordSnapshot
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     plan = build_context_update_plan(
         root_uri=root,
         context_type="resource",
@@ -907,7 +907,7 @@ async def test_healthy_rnfv_clear_request_produces_scalar_only_update():
     )
     from vibeking.utils.ingest_options import IngestOptions
 
-    uri = "viking://resources/repo/a.txt"
+    uri = "vibe://resources/repo/a.txt"
     ingest_options = IngestOptions.from_search_tags(None, mode="clear")
     request = RequestIntent.from_ingest_options(
         target_uri=uri,
@@ -937,7 +937,7 @@ async def test_healthy_rnfv_clear_request_produces_scalar_only_update():
         store=AsyncMock(),
         artifact_ref=object(),
         target=AsyncMock(),
-        vikingdb=AsyncMock(),
+        vectordb=AsyncMock(),
         context_type="resource",
         is_code_repo=False,
         account_id="acc",
@@ -985,7 +985,7 @@ async def test_healthy_rnfv_empty_replace_request_is_noop():
     )
     from vibeking.utils.ingest_options import IngestOptions
 
-    uri = "viking://resources/repo/a.txt"
+    uri = "vibe://resources/repo/a.txt"
     ingest_options = IngestOptions.from_search_tags([], mode="replace")
     request = RequestIntent.from_ingest_options(
         target_uri=uri,
@@ -1015,7 +1015,7 @@ async def test_healthy_rnfv_empty_replace_request_is_noop():
         store=AsyncMock(),
         artifact_ref=object(),
         target=AsyncMock(),
-        vikingdb=AsyncMock(),
+        vectordb=AsyncMock(),
         context_type="resource",
         is_code_repo=False,
         account_id="acc",
@@ -1045,7 +1045,7 @@ def test_healthy_directory_rnfv_clear_updates_all_vector_levels():
     )
     from vibeking.utils.ingest_options import IngestOptions
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     request = RequestIntent.from_ingest_options(
         target_uri=root,
         processing_mode="semantic_and_vectors",
@@ -1121,7 +1121,7 @@ def test_healthy_rnfv_clear_is_noop_when_vector_has_no_tags(existing_tags):
     from vibeking.storage.resource_rnfv import RequestIntent, VectorRecordSnapshot
     from vibeking.utils.ingest_options import IngestOptions
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     fields = {"md5": "same"}
     if existing_tags is not None:
         fields["search_tags"] = existing_tags
@@ -1177,7 +1177,7 @@ def test_healthy_rnfv_non_empty_replace_compares_against_vector_tags(
     from vibeking.storage.resource_rnfv import RequestIntent, VectorRecordSnapshot
     from vibeking.utils.ingest_options import IngestOptions
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     fields = {"md5": "same"}
     if existing_tags is not None:
         fields["search_tags"] = existing_tags
@@ -1229,12 +1229,12 @@ async def test_vectorize_disabled_plan_ignores_stale_vectors_and_compares_formal
         VectorRecordSnapshot,
     )
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     store = AsyncMock()
     store.read_bytes.return_value = b"v1"
     target = AsyncMock()
     target.read_file.return_value = b"v2"
-    vikingdb = AsyncMock()
+    vectordb = AsyncMock()
     snapshot = RNFVSnapshot(
         RequestIntent(root, "vectors_only", vectorize=False),
         NewArtifactSnapshot({"a.txt": NewEntry(md5="hash-v1")}),
@@ -1243,7 +1243,7 @@ async def test_vectorize_disabled_plan_ignores_stale_vectors_and_compares_formal
             {
                 "stale-l2": VectorRecordSnapshot(
                     "stale-l2",
-                    "viking://resources/other/a.txt",
+                    "vibe://resources/other/a.txt",
                     "a.txt",
                     2,
                     {"md5": "hash-v1", "abstract": "stale summary"},
@@ -1259,7 +1259,7 @@ async def test_vectorize_disabled_plan_ignores_stale_vectors_and_compares_formal
         store=store,
         artifact_ref=object(),
         target=target,
-        vikingdb=vikingdb,
+        vectordb=vectordb,
         context_type="resource",
         is_code_repo=False,
         account_id="acc",
@@ -1276,7 +1276,7 @@ async def test_vectorize_disabled_plan_ignores_stale_vectors_and_compares_formal
     assert plan.direct_index_actions == ()
     store.read_bytes.assert_awaited_once()
     target.read_file.assert_awaited_once_with("a.txt")
-    vikingdb.hydrate_incremental_records.assert_not_awaited()
+    vectordb.hydrate_incremental_records.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -1294,7 +1294,7 @@ async def test_vectorize_enabled_keeps_md5_noop_without_formal_content_reads():
         VectorRecordSnapshot,
     )
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     snapshot = RNFVSnapshot(
         RequestIntent(root, "semantic_and_vectors", vectorize=True),
         NewArtifactSnapshot({"a.txt": NewEntry(md5="same")}),
@@ -1334,7 +1334,7 @@ async def test_vectorize_disabled_semantic_plan_regenerates_without_vector_hydra
         VectorIndexSnapshot,
     )
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     store = AsyncMock()
     store.read_bytes.side_effect = lambda _ref, path: {
         "repository/a.txt": b"new a",
@@ -1345,7 +1345,7 @@ async def test_vectorize_disabled_semantic_plan_regenerates_without_vector_hydra
         "a.txt": b"old a",
         "b.txt": b"same b",
     }[path]
-    vikingdb = AsyncMock()
+    vectordb = AsyncMock()
     snapshot = RNFVSnapshot(
         RequestIntent(
             root,
@@ -1368,7 +1368,7 @@ async def test_vectorize_disabled_semantic_plan_regenerates_without_vector_hydra
         store=store,
         artifact_ref=object(),
         target=target,
-        vikingdb=vikingdb,
+        vectordb=vectordb,
         context_type="resource",
         is_code_repo=False,
         account_id="acc",
@@ -1398,7 +1398,7 @@ async def test_vectorize_disabled_semantic_plan_regenerates_without_vector_hydra
     assert all(not entry.repair for entry in plan.semantic_plan.tree.entries)
     assert plan.semantic_plan.ingest_options.search_tags is None
     assert plan.direct_index_actions == ()
-    vikingdb.hydrate_incremental_records.assert_not_awaited()
+    vectordb.hydrate_incremental_records.assert_not_awaited()
 
 
 def test_restore_with_matching_index_reuses_file_summary_and_aggregates_parent():
@@ -1410,7 +1410,7 @@ def test_restore_with_matching_index_reuses_file_summary_and_aggregates_parent()
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent, VectorRecordSnapshot
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     plan = build_context_update_plan(
         root_uri=root,
         context_type="resource",
@@ -1458,7 +1458,7 @@ def test_builder_keeps_append_intent_as_fallback_for_semantic_upsert():
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent, ScalarIntent, VectorRecordSnapshot
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     record = VectorRecordSnapshot(
         "id-a",
         root + "/a.py",
@@ -1517,7 +1517,7 @@ def test_builder_skips_scalar_update_when_vectorization_is_disabled():
         VectorRecordSnapshot,
     )
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     record = VectorRecordSnapshot(
         "a-l2",
         root + "/a.py",
@@ -1566,7 +1566,7 @@ def test_vectors_only_upsert_preserves_existing_custom_scalars():
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent, VectorRecordSnapshot
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     record = VectorRecordSnapshot(
         "external-id",
         root + "/a.py",
@@ -1618,7 +1618,7 @@ def test_vectors_only_restore_with_complete_index_does_not_reembed():
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent, VectorRecordSnapshot
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     record = VectorRecordSnapshot(
         "existing-id",
         root + "/a.py",
@@ -1664,7 +1664,7 @@ def test_vectors_only_unchanged_file_with_extra_level_only_deletes_conflict():
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent, VectorRecordSnapshot
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     plan = build_context_update_plan(
         root_uri=root,
         context_type="resource",
@@ -1708,7 +1708,7 @@ def test_builder_carries_request_ingest_options_into_semantic_plan():
     from vibeking.storage.resource_rnfv import RequestIntent
     from vibeking.utils.ingest_options import IngestOptions
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     plan = build_context_update_plan(
         root_uri=root,
         context_type="resource",
@@ -1745,7 +1745,7 @@ def test_missing_index_for_existing_content_uses_partial_update_repair():
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     plan = build_context_update_plan(
         root_uri=root,
         context_type="resource",
@@ -1781,7 +1781,7 @@ def test_new_or_restored_content_does_not_use_partial_update(content_state):
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     plan = build_context_update_plan(
         root_uri=root,
         context_type="resource",
@@ -1811,7 +1811,7 @@ def test_vectors_only_missing_index_for_existing_content_uses_partial_update_rep
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     plan = build_context_update_plan(
         root_uri=root,
         context_type="resource",
@@ -1845,7 +1845,7 @@ def test_vectors_only_partial_repair_ignores_explicit_replace_empty_tags():
     from vibeking.storage.resource_rnfv import RequestIntent
     from vibeking.utils.ingest_options import IngestOptions
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     plan = build_context_update_plan(
         root_uri=root,
         context_type="resource",
@@ -1883,7 +1883,7 @@ def test_vectors_only_partial_repair_preserves_clear_tags_intent():
     from vibeking.storage.resource_rnfv import RequestIntent
     from vibeking.utils.ingest_options import IngestOptions
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     plan = build_context_update_plan(
         root_uri=root,
         context_type="resource",
@@ -1932,7 +1932,7 @@ def test_builder_backfills_missing_md5_and_merges_scalar_update():
         VectorRecordSnapshot,
     )
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     record = VectorRecordSnapshot(
         "a-l2",
         root + "/a.py",
@@ -1991,7 +1991,7 @@ def test_builder_preserves_existing_record_identity_and_custom_scalars_on_upsert
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent, VectorRecordSnapshot
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     record = VectorRecordSnapshot(
         "external-record-id",
         root + "/a.py",
@@ -2051,7 +2051,7 @@ async def test_snapshot_builder_returns_one_canonical_context_plan():
         VectorIndexSnapshot,
     )
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     snapshot = RNFVSnapshot(
         request=RequestIntent(root, "semantic_and_vectors"),
         new=NewArtifactSnapshot({"a.py": NewEntry(md5="new")}),
@@ -2063,7 +2063,7 @@ async def test_snapshot_builder_returns_one_canonical_context_plan():
         store=AsyncMock(),
         artifact_ref=object(),
         target=AsyncMock(),
-        vikingdb=AsyncMock(),
+        vectordb=AsyncMock(),
         context_type="resource",
         is_code_repo=True,
         account_id="acc",
@@ -2095,7 +2095,7 @@ async def test_snapshot_builder_hydrates_scalars_for_vectors_only_upsert():
         VectorRecordSnapshot,
     )
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     record = VectorRecordSnapshot(
         "existing-id",
         root + "/a.py",
@@ -2112,8 +2112,8 @@ async def test_snapshot_builder_hydrates_scalars_for_vectors_only_upsert():
             frozenset({"id", "uri", "level", "md5", "abstract"}),
         ),
     )
-    vikingdb = AsyncMock()
-    vikingdb.hydrate_incremental_records.return_value = {
+    vectordb = AsyncMock()
+    vectordb.hydrate_incremental_records.return_value = {
         record.record_id: {
             "id": record.record_id,
             "uri": record.uri,
@@ -2129,7 +2129,7 @@ async def test_snapshot_builder_hydrates_scalars_for_vectors_only_upsert():
         store=AsyncMock(),
         artifact_ref=object(),
         target=AsyncMock(),
-        vikingdb=vikingdb,
+        vectordb=vectordb,
         context_type="resource",
         is_code_repo=False,
         account_id="acc",
@@ -2138,7 +2138,7 @@ async def test_snapshot_builder_hydrates_scalars_for_vectors_only_upsert():
         artifact_paths={"a.py": "repository/a.py"},
     )
 
-    vikingdb.hydrate_incremental_records.assert_awaited_once()
+    vectordb.hydrate_incremental_records.assert_awaited_once()
     assert plan.direct_index_actions[0].record_id == record.record_id
     assert plan.direct_index_actions[0].upsert_fields["business_priority"] == 7
 
@@ -2157,7 +2157,7 @@ async def test_file_root_plan_uses_file_refresh_without_directory_semantic_tree(
         VectorRecordSnapshot,
     )
 
-    root = "viking://resources/report.md"
+    root = "vibe://resources/report.md"
     record = VectorRecordSnapshot("report-l2", root, "", 2, {"md5": "old", "abstract": "old"})
     snapshot = RNFVSnapshot(
         RequestIntent(root, "semantic_and_vectors"),
@@ -2165,15 +2165,15 @@ async def test_file_root_plan_uses_file_refresh_without_directory_semantic_tree(
         FormalTreeSnapshot({"": FormalEntry()}),
         VectorIndexSnapshot({"report-l2": record}, frozenset({"id", "uri", "level", "md5"})),
     )
-    vikingdb = AsyncMock()
-    vikingdb.hydrate_incremental_records.return_value = {"report-l2": {"abstract": "old"}}
+    vectordb = AsyncMock()
+    vectordb.hydrate_incremental_records.return_value = {"report-l2": {"abstract": "old"}}
 
     _, plan = await build_context_update_plan_from_snapshot(
         snapshot=snapshot,
         store=AsyncMock(read_bytes=AsyncMock(return_value=b"new")),
         artifact_ref=object(),
         target=AsyncMock(read_file=AsyncMock(return_value=b"old")),
-        vikingdb=vikingdb,
+        vectordb=vectordb,
         context_type="resource",
         is_code_repo=False,
         account_id="acc",
@@ -2206,7 +2206,7 @@ async def test_file_root_plan_refreshes_missing_abstract_when_content_is_indexed
         VectorRecordSnapshot,
     )
 
-    root = "viking://resources/report.md"
+    root = "vibe://resources/report.md"
     snapshot = RNFVSnapshot(
         RequestIntent(root, "semantic_and_vectors"),
         NewArtifactSnapshot({"": NewEntry(md5="same")}),
@@ -2222,7 +2222,7 @@ async def test_file_root_plan_refreshes_missing_abstract_when_content_is_indexed
         store=AsyncMock(),
         artifact_ref=object(),
         target=AsyncMock(),
-        vikingdb=AsyncMock(),
+        vectordb=AsyncMock(),
         context_type="resource",
         is_code_repo=False,
         account_id="acc",
@@ -2249,13 +2249,13 @@ async def test_hydration_promotes_a_dependency_when_its_record_disappears():
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import VectorRecordSnapshot
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     inventory = {
         "changed": VectorRecordSnapshot("changed", f"{root}/a.py", "a.py", 2, {"md5": "old"}),
         "sibling": VectorRecordSnapshot("sibling", f"{root}/b.py", "b.py", 2, {"md5": "same"}),
     }
-    vikingdb = AsyncMock()
-    vikingdb.hydrate_incremental_records.return_value = {
+    vectordb = AsyncMock()
+    vectordb.hydrate_incremental_records.return_value = {
         "changed": {
             "id": "changed",
             "uri": f"{root}/a.py",
@@ -2286,7 +2286,7 @@ async def test_hydration_promotes_a_dependency_when_its_record_disappears():
         ),
         new_kinds={"": "directory", "a.py": "file", "b.py": "file"},
         inventory=inventory,
-        vikingdb=vikingdb,
+        vectordb=vectordb,
         ctx=object(),
     )
 
@@ -2305,13 +2305,13 @@ async def test_hydration_reads_summaries_before_full_scalars_for_active_records(
     from vibeking.storage.resource_diff import ResourceDiffEntry, ResourceDiffResult
     from vibeking.storage.resource_rnfv import RequestIntent, VectorRecordSnapshot
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     inventory = {
         "changed": VectorRecordSnapshot("changed", f"{root}/a.py", "a.py", 2, {"md5": "old"}),
         "sibling": VectorRecordSnapshot("sibling", f"{root}/b.py", "b.py", 2, {"md5": "same"}),
     }
-    vikingdb = AsyncMock()
-    vikingdb.hydrate_incremental_records.side_effect = [
+    vectordb = AsyncMock()
+    vectordb.hydrate_incremental_records.side_effect = [
         {
             "changed": {"abstract": "old a"},
             "sibling": {"abstract": "old b"},
@@ -2341,7 +2341,7 @@ async def test_hydration_reads_summaries_before_full_scalars_for_active_records(
         ),
         new_kinds={"": "directory", "a.py": "file", "b.py": "file"},
         inventory=inventory,
-        vikingdb=vikingdb,
+        vectordb=vectordb,
         ctx=object(),
         request=RequestIntent(root, "semantic_and_vectors"),
     )
@@ -2354,11 +2354,11 @@ async def test_hydration_reads_summaries_before_full_scalars_for_active_records(
         "abstract": "old a",
         "business_priority": 7,
     }
-    assert vikingdb.hydrate_incremental_records.await_args_list[0].kwargs["output_fields"] == {
+    assert vectordb.hydrate_incremental_records.await_args_list[0].kwargs["output_fields"] == {
         "abstract"
     }
-    assert "output_fields" not in vikingdb.hydrate_incremental_records.await_args_list[1].kwargs
-    assert set(vikingdb.hydrate_incremental_records.await_args_list[1].args[0]) == {"changed"}
+    assert "output_fields" not in vectordb.hydrate_incremental_records.await_args_list[1].kwargs
+    assert set(vectordb.hydrate_incremental_records.await_args_list[1].args[0]) == {"changed"}
 
 
 @pytest.mark.asyncio
@@ -2543,19 +2543,19 @@ async def test_resource_processor_dispatches_direct_index_actions_without_semant
         "vibeking.utils.resource_processor.vectorize_directory_meta",
         vectorize_directory,
     )
-    vikingdb = SimpleNamespace(
+    vectordb = SimpleNamespace(
         get_embedder=lambda: None,
         account_uses_content_field=AsyncMock(return_value=False),
     )
-    processor = ResourceProcessor(vikingdb)
+    processor = ResourceProcessor(vectordb)
     processor._vectorize_resource_file = AsyncMock()
     ctx = RequestContext(UserIdentifier("acc", "user"), Role.USER)
     await processor._enqueue_index_actions(
         (
-            DirectIndexAction("delete", "viking://resources/repo/a.py", 2, "id-a"),
+            DirectIndexAction("delete", "vibe://resources/repo/a.py", 2, "id-a"),
             DirectIndexAction(
                 "update_fields",
-                "viking://resources/repo/b.py",
+                "vibe://resources/repo/b.py",
                 2,
                 "id-b",
                 field_patch=FieldPatch(
@@ -2565,7 +2565,7 @@ async def test_resource_processor_dispatches_direct_index_actions_without_semant
             ),
             DirectIndexAction(
                 "update_fields",
-                "viking://resources/repo/clear.py",
+                "vibe://resources/repo/clear.py",
                 2,
                 "id-clear",
                 field_patch=FieldPatch(
@@ -2575,7 +2575,7 @@ async def test_resource_processor_dispatches_direct_index_actions_without_semant
             ),
             DirectIndexAction(
                 "merge",
-                "viking://resources/repo/c.py",
+                "vibe://resources/repo/c.py",
                 2,
                 "id-c",
                 field_patch=FieldPatch(
@@ -2587,7 +2587,7 @@ async def test_resource_processor_dispatches_direct_index_actions_without_semant
             ),
             DirectIndexAction(
                 "merge",
-                "viking://resources/repo",
+                "vibe://resources/repo",
                 0,
                 "repo-l0",
                 field_patch=FieldPatch(
@@ -2598,7 +2598,7 @@ async def test_resource_processor_dispatches_direct_index_actions_without_semant
             ),
             DirectIndexAction(
                 "upsert",
-                "viking://resources/repo",
+                "vibe://resources/repo",
                 1,
                 "repo-l1",
                 md5="overview-md5",
@@ -2606,9 +2606,9 @@ async def test_resource_processor_dispatches_direct_index_actions_without_semant
         ),
         ctx=ctx,
         source_contents={
-            ("viking://resources/repo/c.py", 2): b"print('current')",
-            ("viking://resources/repo", 0): "current abstract",
-            ("viking://resources/repo", 1): "current overview",
+            ("vibe://resources/repo/c.py", 2): b"print('current')",
+            ("vibe://resources/repo", 0): "current abstract",
+            ("vibe://resources/repo", 1): "current overview",
         },
     )
     assert [msg.action.value for msg in enqueued] == [
@@ -2622,7 +2622,7 @@ async def test_resource_processor_dispatches_direct_index_actions_without_semant
     assert enqueued[2].update_fields["search_tags"] == []
     assert enqueued[2].field_modes == {"search_tags": "replace"}
     processor._vectorize_resource_file.assert_awaited_once_with(
-        "viking://resources/repo/c.py",
+        "vibe://resources/repo/c.py",
         ctx=ctx,
         file_md5="new-md5",
         ingest_options=None,
@@ -2636,7 +2636,7 @@ async def test_resource_processor_dispatches_direct_index_actions_without_semant
         file_content=b"print('current')",
     )
     vectorize_directory.assert_awaited_once_with(
-        "viking://resources/repo",
+        "vibe://resources/repo",
         "current abstract",
         "current overview",
         context_type="resource",
@@ -2674,7 +2674,7 @@ async def test_resource_processor_rejects_direct_upsert_without_snapshot_source(
             (
                 DirectIndexAction(
                     "upsert",
-                    "viking://resources/repo",
+                    "vibe://resources/repo",
                     0,
                     "repo-l0",
                     md5="abstract-md5",
@@ -2702,7 +2702,7 @@ async def test_resource_processor_preserves_skill_metadata_in_direct_directory_m
     )
     processor = ResourceProcessor(SimpleNamespace(get_embedder=lambda: None))
     ctx = RequestContext(UserIdentifier("acc", "owner"), Role.USER)
-    uri = "viking://user/owner/skills/demo"
+    uri = "vibe://user/owner/skills/demo"
 
     await processor._enqueue_index_actions(
         (DirectIndexAction("merge", uri, 0, "skill-l0", md5="new"),),
@@ -2767,7 +2767,7 @@ async def test_vectorize_resource_file_seeds_summary_from_existing_abstract(
     ctx = RequestContext(UserIdentifier("acc", "user"), Role.USER)
 
     await context_update_execution.vectorize_resource_file(
-        "viking://resources/repo/a.py",
+        "vibe://resources/repo/a.py",
         ctx=ctx,
         scalar_override={"_record_id": "id-a", **scalar_override},
         action="upsert",
@@ -2799,7 +2799,7 @@ async def test_vectorize_resource_file_carries_acl_without_reapplying_tags(monke
     monkeypatch.setattr("vibeking.utils.embedding_utils.vectorize_file", _fake_vectorize_file)
     ctx = RequestContext(UserIdentifier("acc", "owner"), Role.USER)
     acl_update = AclUpdate(
-        uri="viking://resources/private.md",
+        uri="vibe://resources/private.md",
         acl=AclSpec(
             acl_mode="restricted",
             entries=[{"principal": "user:reader", "level": "read"}],
@@ -2807,7 +2807,7 @@ async def test_vectorize_resource_file_carries_acl_without_reapplying_tags(monke
     )
 
     await context_update_execution.vectorize_resource_file(
-        "viking://resources/private.md",
+        "vibe://resources/private.md",
         ctx=ctx,
         acl_update=acl_update,
         scalar_override={"_record_id": "private-l2", "search_tags": ["team=search"]},
@@ -2828,7 +2828,7 @@ async def test_commit_and_enqueue_plan_forwards_acl_to_direct_actions(monkeypatc
     from vibeking.utils.ingest_options import IngestOptions
     from vibeking_cli.session.user_id import UserIdentifier
 
-    uri = "viking://resources/private.md"
+    uri = "vibe://resources/private.md"
     acl_update = AclUpdate(
         uri=uri,
         acl=AclSpec(acl_mode="restricted", entries=[]),
@@ -2864,7 +2864,7 @@ async def test_commit_and_enqueue_plan_limits_created_file_upsert_to_write_adapt
     from vibeking.storage.context_update_plan import ContextUpdatePlan, FileRefreshIntent
     from vibeking_cli.session.user_id import UserIdentifier
 
-    uri = "viking://resources/new.md"
+    uri = "vibe://resources/new.md"
     refresh = AsyncMock(
         return_value={
             "status": "success",
@@ -2912,7 +2912,7 @@ async def test_direct_index_actions_delete_stale_record_when_embed_is_skipped(mo
         (
             DirectIndexAction(
                 "upsert",
-                "viking://resources/empty.md",
+                "vibe://resources/empty.md",
                 2,
                 "empty-l2",
                 md5="d41d8cd98f00b204e9800998ecf8427e",
@@ -2942,7 +2942,7 @@ async def test_direct_index_action_forwards_existing_summary_to_write_vectorizer
     )
     action = DirectIndexAction(
         "upsert",
-        "viking://resources/repo/a.md",
+        "vibe://resources/repo/a.md",
         2,
         "a-l2",
         md5="new-md5",
@@ -2968,7 +2968,7 @@ def test_semantic_message_roundtrip_uses_explicit_plan():
     from vibeking.storage.queuefs.semantic_msg import SemanticMsg
 
     plan = SemanticPlan(
-        "viking://resources/repo",
+        "vibe://resources/repo",
         "resource",
         tree=SemanticTreeSnapshot(
             (
@@ -3014,7 +3014,7 @@ async def test_v3_tree_reuses_explicit_node_without_listing_its_subtree(monkeypa
     from vibeking.storage.queuefs.semantic_executor import SemanticTreeExecutor
     from vibeking_cli.session.user_id import UserIdentifier
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     calls = []
 
     class FS:
@@ -3031,7 +3031,7 @@ async def test_v3_tree_reuses_explicit_node_without_listing_its_subtree(monkeypa
     fs._async_agfs = fs
     fs.pathlock_acquire_exact_batch = AsyncMock(return_value={"paths": []})
     fs.pathlock_release = AsyncMock()
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fs)
     processor = AsyncMock()
     plan = SemanticPlan(
         root,
@@ -3073,7 +3073,7 @@ async def test_directory_index_slots_choose_exact_levels(monkeypatch):
     from vibeking.storage.queuefs.semantic_executor import SemanticTreeExecutor
     from vibeking_cli.session.user_id import UserIdentifier
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     fs = SimpleNamespace(
         _async_agfs=None,
         _uri_to_path=lambda uri, ctx=None: uri,
@@ -3081,7 +3081,7 @@ async def test_directory_index_slots_choose_exact_levels(monkeypatch):
     fs._async_agfs = fs
     fs.pathlock_acquire_exact_batch = AsyncMock(return_value={"paths": []})
     fs.pathlock_release = AsyncMock()
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_executor.get_vibeking_config",
         lambda: SimpleNamespace(semantic=SimpleNamespace(overview_sample_limit=32)),
@@ -3141,12 +3141,12 @@ async def test_directory_sidecar_write_failure_fails_semantic_plan(monkeypatch):
     from vibeking.storage.queuefs.semantic_executor import SemanticTreeExecutor
     from vibeking_cli.session.user_id import UserIdentifier
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     fs = SimpleNamespace(_async_agfs=None, _uri_to_path=lambda uri, ctx=None: uri)
     fs._async_agfs = fs
     fs.pathlock_acquire_exact_batch = AsyncMock(return_value={"paths": []})
     fs.pathlock_release = AsyncMock()
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_executor.get_vibeking_config",
         lambda: SimpleNamespace(semantic=SimpleNamespace(overview_sample_limit=32)),
@@ -3193,12 +3193,12 @@ async def test_directory_repair_passes_partial_update_per_missing_level(monkeypa
     from vibeking.storage.queuefs.semantic_executor import SemanticTreeExecutor
     from vibeking_cli.session.user_id import UserIdentifier
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     fs = SimpleNamespace(_async_agfs=None, _uri_to_path=lambda uri, ctx=None: uri)
     fs._async_agfs = fs
     fs.pathlock_acquire_exact_batch = AsyncMock(return_value={"paths": []})
     fs.pathlock_release = AsyncMock()
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_executor.get_vibeking_config",
         lambda: SimpleNamespace(semantic=SimpleNamespace(overview_sample_limit=32)),
@@ -3274,12 +3274,12 @@ async def test_directory_output_unchanged_still_applies_planned_scalar_fields(mo
     from vibeking.storage.queuefs.semantic_processor import SemanticProcessor
     from vibeking_cli.session.user_id import UserIdentifier
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     fs = SimpleNamespace(_async_agfs=None, _uri_to_path=lambda uri, ctx=None: uri)
     fs._async_agfs = fs
     fs.pathlock_acquire_exact_batch = AsyncMock(return_value={"paths": []})
     fs.pathlock_release = AsyncMock()
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_executor.get_vibeking_config",
         lambda: SimpleNamespace(semantic=SimpleNamespace(overview_sample_limit=32)),
@@ -3370,7 +3370,7 @@ async def test_code_summary_unchanged_still_reembeds_after_content_change(monkey
     from vibeking.storage.queuefs.semantic_executor import SemanticTreeExecutor
     from vibeking_cli.session.user_id import UserIdentifier
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     fs = SimpleNamespace(
         _async_agfs=None,
         _uri_to_path=lambda uri, ctx=None: uri,
@@ -3379,7 +3379,7 @@ async def test_code_summary_unchanged_still_reembeds_after_content_change(monkey
     fs._async_agfs = fs
     fs.pathlock_acquire_exact_batch = AsyncMock(return_value={"paths": []})
     fs.pathlock_release = AsyncMock()
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_executor.get_vibeking_config",
         lambda: SimpleNamespace(semantic=SimpleNamespace(overview_sample_limit=32)),
@@ -3456,7 +3456,7 @@ async def test_file_repair_passes_partial_update_to_embedding(monkeypatch):
     from vibeking.storage.queuefs.semantic_executor import SemanticTreeExecutor
     from vibeking_cli.session.user_id import UserIdentifier
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     fs = SimpleNamespace(
         _async_agfs=None,
         _uri_to_path=lambda uri, ctx=None: uri,
@@ -3465,7 +3465,7 @@ async def test_file_repair_passes_partial_update_to_embedding(monkeypatch):
     fs._async_agfs = fs
     fs.pathlock_acquire_exact_batch = AsyncMock(return_value={"paths": []})
     fs.pathlock_release = AsyncMock()
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_executor.get_vibeking_config",
         lambda: SimpleNamespace(semantic=SimpleNamespace(overview_sample_limit=32)),
@@ -3530,12 +3530,12 @@ async def test_direct_only_plan_skips_semantic_queue(monkeypatch, action_name):
     from vibeking.utils.resource_processor import ResourceProcessor
     from vibeking_cli.session.user_id import UserIdentifier
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     lock = {"lease_ref": "plan"}
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
     )
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
     processor = ResourceProcessor(SimpleNamespace(get_embedder=lambda: None))
     embedding_queue = SimpleNamespace(enqueue=AsyncMock(return_value="embedding-id"))
     queue_manager = SimpleNamespace(
@@ -3592,7 +3592,7 @@ async def test_direct_only_plan_skips_semantic_queue(monkeypatch, action_name):
     if action_name == "update_fields":
         assert message.update_fields == {"search_tags": ["scope=new"]}
     summarizer.summarize.assert_not_awaited()
-    viking_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
+    vibe_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
 
 
 @pytest.mark.asyncio
@@ -3603,12 +3603,12 @@ async def test_vectors_only_context_plan_does_not_run_legacy_vectorization(monke
     from vibeking.utils.resource_processor import ResourceProcessor
     from vibeking_cli.session.user_id import UserIdentifier
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     lock = {"lease_ref": "plan"}
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
     )
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
     processor = ResourceProcessor(SimpleNamespace(get_embedder=lambda: None))
     processor._enqueue_index_actions = AsyncMock()
     processor._vectorize_prepared_files = AsyncMock(
@@ -3647,9 +3647,9 @@ async def test_direct_index_enqueue_failure_releases_lock():
     from vibeking.utils.resource_processor import ResourceProcessor
     from vibeking_cli.session.user_id import UserIdentifier
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     lock = {"lease_ref": "plan"}
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
     )
     processor = ResourceProcessor(SimpleNamespace(get_embedder=lambda: None))
@@ -3663,7 +3663,7 @@ async def test_direct_index_enqueue_failure_releases_lock():
     with pytest.raises(RuntimeError, match="queue unavailable"):
         with pytest.MonkeyPatch.context() as monkeypatch:
             monkeypatch.setattr(
-                "vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs
+                "vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs
             )
             await processor.finish_prepared_resource(
                 {
@@ -3679,7 +3679,7 @@ async def test_direct_index_enqueue_failure_releases_lock():
                 build_index=True,
             )
 
-    viking_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
+    vibe_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
 
 
 @pytest.mark.asyncio
@@ -3708,7 +3708,7 @@ async def test_semantic_processor_runs_only_plan_execution_roots(monkeypatch):
         def get_stats(self):
             return SimpleNamespace()
 
-    root = "viking://resources/repo"
+    root = "vibe://resources/repo"
     plan = SemanticPlan(
         root,
         "resource",
@@ -3769,7 +3769,7 @@ async def test_semantic_processor_runs_only_plan_execution_roots(monkeypatch):
         ),
     )
     fs = SimpleNamespace(exists=AsyncMock(return_value=True))
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_processor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_processor.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_processor.SemanticTreeExecutor", Executor
     )
@@ -3830,28 +3830,28 @@ async def test_process_resource_does_not_handoff_local_artifact(
     processor.tree_builder.finalize_from_temp = AsyncMock(
         return_value=SimpleNamespace(
             root=SimpleNamespace(
-                uri="viking://resources/repo",
+                uri="vibe://resources/repo",
                 temp_uri=ref.root + "/repository",
             ),
             _root_is_file=False,
         )
     )
     processor._commit_directory_artifact_with_plan = AsyncMock(
-        return_value=ContextUpdatePlan("viking://resources/repo", "resource")
+        return_value=ContextUpdatePlan("vibe://resources/repo", "resource")
     )
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         exists=AsyncMock(return_value=False),
         _uri_to_path=lambda uri, ctx=None: uri,
         bind_request_context=lambda ctx: nullcontext(),
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
     )
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
     processor.acquire_resource_lock = AsyncMock(return_value={"lease_ref": "x"})
 
     result = await processor.process_resource(
         path="x",
         ctx=RequestContext(UserIdentifier("acc", "user"), Role.USER),
-        to="viking://resources/repo",
+        to="vibe://resources/repo",
         defer_post_processing=True,
         build_index=True,
     )

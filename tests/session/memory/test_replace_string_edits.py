@@ -34,14 +34,14 @@ from vibeking.session.memory.merge_op import (
 from vibeking.session.memory.schema_model_generator import SchemaModelGenerator
 from vibeking.session.memory.utils.memory_file_utils import MemoryFileUtils
 
-URI = "viking://user/alice/memories/notes/example.md"
+URI = "vibe://user/alice/memories/notes/example.md"
 OLD = "before\nold line\nafter"
 
 
 def schema():
     return MemoryTypeSchema(
         memory_type="notes",
-        directory="viking://user/{{ user_space }}/memories/notes",
+        directory="vibe://user/{{ user_space }}/memories/notes",
         filename_template="{{ key }}.md",
         fields=[
             MemoryField(name="key", field_type=FieldType.STRING, merge_op=MergeOp.IMMUTABLE),
@@ -201,7 +201,7 @@ async def test_runtime_uses_latest_stored_content_not_the_compiler_snapshot(fiel
     registry = MemoryTypeRegistry(load_schemas=False)
     registry.register(schema())
     updater = MemoryUpdater(registry=registry)
-    updater._viking_fs = fs
+    updater._vibe_fs = fs
     await updater._apply_upsert(operations.upsert_operations[0], None)
     result = MemoryFileUtils.read(stored[URI], uri=URI)
     expected_content = OLD.replace(search, replacement) if field == "content" else OLD
@@ -374,7 +374,7 @@ def new_memory_updater():
     registry = MemoryTypeRegistry(load_schemas=False)
     registry.register(schema())
     updater = MemoryUpdater(registry=registry)
-    updater._viking_fs = fs
+    updater._vibe_fs = fs
     return updater, fs
 
 

@@ -33,7 +33,7 @@ async def test_local_index_rejects_item_search_before_embedding(
 
 
 async def test_local_index_rejects_item_mkdir_and_allows_ordinary_mkdir(client):
-    uri = "viking://resources/item"
+    uri = "vibe://resources/item"
     response = await client.post("/api/v1/fs/mkdir", json={"uri": uri, "as_item": True})
     assert response.status_code == 501, response.text
     assert response.json()["error"]["code"] == "UNIMPLEMENTED"

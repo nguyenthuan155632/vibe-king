@@ -179,7 +179,7 @@ def _normalize_image_input(image: Any) -> str | list[str] | None:
     if isinstance(image, (bytes, bytearray, memoryview)):
         return _image_to_data_uri(image)
     value = os.fspath(image) if isinstance(image, os.PathLike) else str(image)
-    if value.startswith(("data:image/", "http://", "https://", "viking://")):
+    if value.startswith(("data:image/", "http://", "https://", "vibe://")):
         return value
     path = Path(value).expanduser()
     if path.is_file():
@@ -187,19 +187,19 @@ def _normalize_image_input(image: Any) -> str | list[str] | None:
     return value
 
 
-class VikingURI:
+class VibeURI:
     @staticmethod
     def normalize(uri: str) -> str:
         if not uri:
             return uri
-        if uri.startswith("viking://"):
+        if uri.startswith("vibe://"):
             return uri
         if uri == "/":
-            return "viking://"
+            return "vibe://"
         cleaned = uri.strip()
         if cleaned.startswith("/"):
             cleaned = cleaned[1:]
-        return f"viking://{cleaned}"
+        return f"vibe://{cleaned}"
 
     @staticmethod
     def normalize_file_reference(uri_or_id: str) -> str:
@@ -207,7 +207,7 @@ class VikingURI:
         cleaned = uri_or_id.strip()
         if len(cleaned) == 32 and all(char in "0123456789abcdef" for char in cleaned):
             return cleaned
-        return VikingURI.normalize(uri_or_id)
+        return VibeURI.normalize(uri_or_id)
 
 
 class Session:
@@ -329,8 +329,8 @@ class _HTTPObserver:
         return run_async(self._client._get_queue_status())
 
     @property
-    def vikingdb(self) -> Dict[str, Any]:
-        return run_async(self._client._get_vikingdb_status())
+    def vectordb(self) -> Dict[str, Any]:
+        return run_async(self._client._get_vectordb_status())
 
     @property
     def models(self) -> Dict[str, Any]:
@@ -583,9 +583,9 @@ class AsyncHTTPClient:
         target_uri: Union[str, List[str]],
     ) -> Union[str, List[str]]:
         if isinstance(target_uri, list):
-            return [VikingURI.normalize(u) if u else u for u in target_uri]
+            return [VibeURI.normalize(u) if u else u for u in target_uri]
         if target_uri:
-            return VikingURI.normalize(target_uri)
+            return VibeURI.normalize(target_uri)
         return target_uri
 
     @staticmethod
@@ -808,9 +808,9 @@ class AsyncHTTPClient:
             raise ValueError("Cannot specify both 'to' and 'parent' at the same time.")
 
         if to is not None:
-            to = VikingURI.normalize(to)
+            to = VibeURI.normalize(to)
         if parent is not None:
-            parent = VikingURI.normalize(parent)
+            parent = VibeURI.normalize(parent)
         if add_type is not None:
             option_values["add_type"] = add_type
         request_data = self._build_options_payload(
@@ -874,7 +874,7 @@ class AsyncHTTPClient:
     ) -> Dict[str, Any]:
         option_values = dict(_normalize_timeout_options(timeout, options) or {})
         if "target_uri" in option_values:
-            option_values["target_uri"] = VikingURI.normalize(option_values["target_uri"])
+            option_values["target_uri"] = VibeURI.normalize(option_values["target_uri"])
         request_data = self._build_options_payload(
             option_values,
             AddSkillOptions,
@@ -985,7 +985,7 @@ class AsyncHTTPClient:
     ) -> Dict[str, Any]:
         option_values = dict(_normalize_timeout_options(timeout, options) or {})
         if "target_uri" in option_values:
-            option_values["target_uri"] = VikingURI.normalize(option_values["target_uri"])
+            option_values["target_uri"] = VibeURI.normalize(option_values["target_uri"])
         request_data = self._build_options_payload(
             option_values,
             UpdateSkillOptions,
@@ -1039,7 +1039,7 @@ class AsyncHTTPClient:
             "wait": wait,
         }
         if target_uri is not None:
-            payload["target_uri"] = VikingURI.normalize(target_uri)
+            payload["target_uri"] = VibeURI.normalize(target_uri)
         response = await self._request(
             "POST",
             "/api/v1/mcps",
@@ -1053,7 +1053,7 @@ class AsyncHTTPClient:
         target_uri: Optional[str] = None,
     ) -> Dict[str, Any]:
         name_path = self._path_segment(name)
-        params = {"target_uri": VikingURI.normalize(target_uri)} if target_uri is not None else None
+        params = {"target_uri": VibeURI.normalize(target_uri)} if target_uri is not None else None
         if params is None:
             response = await self._request("DELETE", f"/api/v1/mcps/{name_path}")
         else:
@@ -1065,7 +1065,7 @@ class AsyncHTTPClient:
         return self._handle_response(response)
 
     async def list_mcps(self, target_uri: Optional[str] = None) -> Dict[str, Any]:
-        params = {"target_uri": VikingURI.normalize(target_uri)} if target_uri is not None else None
+        params = {"target_uri": VibeURI.normalize(target_uri)} if target_uri is not None else None
         if params is None:
             response = await self._request("GET", "/api/v1/mcps")
         else:
@@ -1080,7 +1080,7 @@ class AsyncHTTPClient:
     ) -> Dict[str, Any]:
         payload: Dict[str, Any] = {"query": query, "limit": limit}
         if target_uri is not None:
-            payload["target_uri"] = VikingURI.normalize(target_uri)
+            payload["target_uri"] = VibeURI.normalize(target_uri)
         response = await self._request(
             "POST",
             "/api/v1/mcps/find",
@@ -1107,7 +1107,7 @@ class AsyncHTTPClient:
         target_uri: Optional[str] = None,
     ) -> Dict[str, Any]:
         name_path = self._path_segment(name)
-        params = {"target_uri": VikingURI.normalize(target_uri)} if target_uri is not None else None
+        params = {"target_uri": VibeURI.normalize(target_uri)} if target_uri is not None else None
         if params is None:
             response = await self._request("GET", f"/api/v1/mcps/{name_path}")
         else:
@@ -1128,7 +1128,7 @@ class AsyncHTTPClient:
         name_path = self._path_segment(name)
         payload: Dict[str, Any] = {"wait": wait}
         if target_uri is not None:
-            payload["target_uri"] = VikingURI.normalize(target_uri)
+            payload["target_uri"] = VibeURI.normalize(target_uri)
         response = await self._request(
             "POST",
             f"/api/v1/mcps/{name_path}/sync",
@@ -1143,7 +1143,7 @@ class AsyncHTTPClient:
     ) -> Dict[str, Any]:
         params: Dict[str, Any] = {"name": name}
         if target_uri is not None:
-            params["target_uri"] = VikingURI.normalize(target_uri)
+            params["target_uri"] = VibeURI.normalize(target_uri)
         response = await self._request("GET", "/api/v1/mcps/status", params=params)
         return self._handle_response(response)
 
@@ -1156,7 +1156,7 @@ class AsyncHTTPClient:
     ) -> Dict[str, Any]:
         """Invoke a discovered or Live Context-referenced tool with explicit arguments."""
         payload: Dict[str, Any] = {
-            "uri": VikingURI.normalize(tool_uri),
+            "uri": VibeURI.normalize(tool_uri),
             "arguments": dict(arguments or {}),
         }
         if timeout_seconds is not None:
@@ -1180,8 +1180,8 @@ class AsyncHTTPClient:
         wait: bool = False,
     ) -> Dict[str, Any]:
         payload: Dict[str, Any] = {
-            "tool_uri": VikingURI.normalize(tool_uri),
-            "node_uri": VikingURI.normalize(node_uri),
+            "tool_uri": VibeURI.normalize(tool_uri),
+            "node_uri": VibeURI.normalize(node_uri),
             "title": title,
             "description": description,
             "timeout_seconds": timeout_seconds,
@@ -1207,8 +1207,8 @@ class AsyncHTTPClient:
         payloads = []
         for mount in mounts:
             payload: Dict[str, Any] = {
-                "tool_uri": VikingURI.normalize(str(mount["tool_uri"])),
-                "node_uri": VikingURI.normalize(str(mount["node_uri"])),
+                "tool_uri": VibeURI.normalize(str(mount["tool_uri"])),
+                "node_uri": VibeURI.normalize(str(mount["node_uri"])),
                 "title": mount["title"],
                 "description": mount.get("description"),
                 "timeout_seconds": mount.get("timeout_seconds", 60),
@@ -1234,7 +1234,7 @@ class AsyncHTTPClient:
             "DELETE",
             "/api/v1/mcps/mount",
             params={
-                "node_uri": VikingURI.normalize(node_uri),
+                "node_uri": VibeURI.normalize(node_uri),
                 "wait": wait,
             },
         )
@@ -1251,7 +1251,7 @@ class AsyncHTTPClient:
             "POST",
             "/api/v1/mcps/batch-unmount",
             json={
-                "node_uris": [VikingURI.normalize(node_uri) for node_uri in node_uris],
+                "node_uris": [VibeURI.normalize(node_uri) for node_uri in node_uris],
                 "wait": wait,
             },
         )
@@ -1269,7 +1269,7 @@ class AsyncHTTPClient:
         if tool is not None:
             params["tool"] = tool
         if target_uri is not None:
-            params["target_uri"] = VikingURI.normalize(target_uri)
+            params["target_uri"] = VibeURI.normalize(target_uri)
         response = await self._request("GET", "/api/v1/mcps/mounts", params=params)
         return self._handle_response(response)
 
@@ -1280,7 +1280,7 @@ class AsyncHTTPClient:
     ) -> Dict[str, Any]:
         params: Dict[str, Any] = {"active_only": active_only}
         if to_uri is not None:
-            params["to_uri"] = VikingURI.normalize(to_uri)
+            params["to_uri"] = VibeURI.normalize(to_uri)
         response = await self._request("GET", "/api/v1/watches", params=params)
         return self._handle_response(response)
 
@@ -1291,7 +1291,7 @@ class AsyncHTTPClient:
     ) -> Dict[str, Any]:
         params = {}
         if to_uri is not None:
-            params["to_uri"] = VikingURI.normalize(to_uri)
+            params["to_uri"] = VibeURI.normalize(to_uri)
         response = await self._request("GET", f"/api/v1/watches/{task_id}", params=params)
         return self._handle_response(response)
 
@@ -1319,7 +1319,7 @@ class AsyncHTTPClient:
         if task_id:
             params = {}
             if to_uri is not None:
-                params["to_uri"] = VikingURI.normalize(to_uri)
+                params["to_uri"] = VibeURI.normalize(to_uri)
             response = await self._request(
                 "PATCH", f"/api/v1/watches/{task_id}", params=params, json=payload
             )
@@ -1327,7 +1327,7 @@ class AsyncHTTPClient:
             response = await self._request(
                 "PATCH",
                 "/api/v1/watches",
-                params={"to_uri": VikingURI.normalize(to_uri)},
+                params={"to_uri": VibeURI.normalize(to_uri)},
                 json=payload,
             )
         return self._handle_response(response)
@@ -1340,11 +1340,11 @@ class AsyncHTTPClient:
         if task_id:
             params = {}
             if to_uri is not None:
-                params["to_uri"] = VikingURI.normalize(to_uri)
+                params["to_uri"] = VibeURI.normalize(to_uri)
             response = await self._request("DELETE", f"/api/v1/watches/{task_id}", params=params)
         else:
             response = await self._request(
-                "DELETE", "/api/v1/watches", params={"to_uri": VikingURI.normalize(to_uri)}
+                "DELETE", "/api/v1/watches", params={"to_uri": VibeURI.normalize(to_uri)}
             )
         return self._handle_response(response)
 
@@ -1356,13 +1356,13 @@ class AsyncHTTPClient:
         if task_id:
             params = {}
             if to_uri is not None:
-                params["to_uri"] = VikingURI.normalize(to_uri)
+                params["to_uri"] = VibeURI.normalize(to_uri)
             response = await self._request(
                 "POST", f"/api/v1/watches/{task_id}/trigger", params=params
             )
         else:
             response = await self._request(
-                "POST", "/api/v1/watches/trigger", params={"to_uri": VikingURI.normalize(to_uri)}
+                "POST", "/api/v1/watches/trigger", params={"to_uri": VibeURI.normalize(to_uri)}
             )
         return self._handle_response(response)
 
@@ -1437,7 +1437,7 @@ class AsyncHTTPClient:
         overview_limit: int = 4000,
     ) -> ListPage:
         params: Dict[str, Any] = {
-            "uri": VikingURI.normalize(uri),
+            "uri": VibeURI.normalize(uri),
             "simple": simple,
             "recursive": recursive,
             "output": output,
@@ -1529,7 +1529,7 @@ class AsyncHTTPClient:
         directories_only: bool = False,
     ) -> TreePage:
         params: Dict[str, Any] = {
-            "uri": VikingURI.normalize(uri),
+            "uri": VibeURI.normalize(uri),
             "output": output,
             "abs_limit": abs_limit,
             "show_all_hidden": show_all_hidden,
@@ -1567,13 +1567,13 @@ class AsyncHTTPClient:
         response = await self._request(
             "GET",
             "/api/v1/fs/stat",
-            params={"uri": VikingURI.normalize_file_reference(uri)},
+            params={"uri": VibeURI.normalize_file_reference(uri)},
         )
         return self._handle_response(response)
 
     async def attrs(self, uri: str) -> Dict[str, Any]:
         response = await self._request(
-            "GET", "/api/v1/fs/attrs", params={"uri": VikingURI.normalize(uri)}
+            "GET", "/api/v1/fs/attrs", params={"uri": VibeURI.normalize(uri)}
         )
         return self._handle_response(response)
 
@@ -1586,7 +1586,7 @@ class AsyncHTTPClient:
         as_item: bool = False,
         item_attrs: Optional[Dict[str, str]] = None,
     ) -> None:
-        payload = {"uri": VikingURI.normalize(uri)}
+        payload = {"uri": VibeURI.normalize(uri)}
         if description is not None:
             payload["description"] = description
         if acl is not None:
@@ -1615,7 +1615,7 @@ class AsyncHTTPClient:
         wait: bool = False,
         timeout: Optional[float] = None,  # Deprecated and ignored.
     ) -> None:
-        params = {"uri": VikingURI.normalize(uri), "recursive": recursive, "wait": wait}
+        params = {"uri": VibeURI.normalize(uri), "recursive": recursive, "wait": wait}
         response = await self._request("DELETE", "/api/v1/fs", params=params)
         self._handle_response(response)
 
@@ -1623,7 +1623,7 @@ class AsyncHTTPClient:
         response = await self._request(
             "POST",
             "/api/v1/fs/mv",
-            json={"from_uri": VikingURI.normalize(from_uri), "to_uri": VikingURI.normalize(to_uri)},
+            json={"from_uri": VibeURI.normalize(from_uri), "to_uri": VibeURI.normalize(to_uri)},
         )
         self._handle_response(response)
 
@@ -1632,7 +1632,7 @@ class AsyncHTTPClient:
             "GET",
             "/api/v1/content/read",
             params={
-                "uri": VikingURI.normalize_file_reference(uri),
+                "uri": VibeURI.normalize_file_reference(uri),
                 "offset": offset,
                 "limit": limit,
             },
@@ -1645,7 +1645,7 @@ class AsyncHTTPClient:
             "GET",
             "/api/v1/content/read",
             params={
-                "uri": VikingURI.normalize_file_reference(uri),
+                "uri": VibeURI.normalize_file_reference(uri),
                 "offset": offset,
                 "limit": limit,
                 "raw": True,
@@ -1658,7 +1658,7 @@ class AsyncHTTPClient:
         response = await self._request(
             "GET",
             "/api/v1/content/download",
-            params={"uri": VikingURI.normalize(uri)},
+            params={"uri": VibeURI.normalize(uri)},
         )
         if not response.is_success:
             self._handle_response_data(response)
@@ -1666,13 +1666,13 @@ class AsyncHTTPClient:
 
     async def abstract(self, uri: str) -> str:
         response = await self._request(
-            "GET", "/api/v1/content/abstract", params={"uri": VikingURI.normalize(uri)}
+            "GET", "/api/v1/content/abstract", params={"uri": VibeURI.normalize(uri)}
         )
         return self._handle_response(response)
 
     async def overview(self, uri: str) -> str:
         response = await self._request(
-            "GET", "/api/v1/content/overview", params={"uri": VikingURI.normalize(uri)}
+            "GET", "/api/v1/content/overview", params={"uri": VibeURI.normalize(uri)}
         )
         return self._handle_response(response)
 
@@ -1689,7 +1689,7 @@ class AsyncHTTPClient:
             _normalize_timeout_options(timeout, options),
             WriteOptions,
             fixed={
-                "uri": VikingURI.normalize(uri),
+                "uri": VibeURI.normalize(uri),
                 "content": content,
                 "mode": mode,
                 "wait": wait,
@@ -1714,13 +1714,13 @@ class AsyncHTTPClient:
         normalized_operations = []
         for operation in operations:
             item = dict(operation)
-            item["uri"] = VikingURI.normalize(str(item.get("uri") or ""))
+            item["uri"] = VibeURI.normalize(str(item.get("uri") or ""))
             normalized_operations.append(item)
         payload = self._build_options_payload(
             _normalize_timeout_options(timeout, options),
             BatchWriteOptions,
             fixed={
-                "root_uri": VikingURI.normalize(root_uri),
+                "root_uri": VibeURI.normalize(root_uri),
                 "operations": normalized_operations,
                 "wait": wait,
             },
@@ -1745,7 +1745,7 @@ class AsyncHTTPClient:
             "POST",
             "/api/v1/content/ensure_directory_index",
             json={
-                "uri": VikingURI.normalize(uri),
+                "uri": VibeURI.normalize(uri),
                 "fallback_abstract": fallback_abstract,
                 "wait": wait,
             },
@@ -1761,7 +1761,7 @@ class AsyncHTTPClient:
         options: Optional[SetTagsOptions] = None,
     ) -> Dict[str, Any]:
         fixed: Dict[str, Any] = {
-            "uri": VikingURI.normalize(uri),
+            "uri": VibeURI.normalize(uri),
             "mode": mode,
             "recursive": recursive,
         }
@@ -1788,7 +1788,7 @@ class AsyncHTTPClient:
         options: Optional[SetTagsOptions] = None,
     ) -> Dict[str, Any]:
         fixed: Dict[str, Any] = {
-            "uris": [VikingURI.normalize(uri) for uri in uris],
+            "uris": [VibeURI.normalize(uri) for uri in uris],
             "mode": mode,
             "recursive": recursive,
         }
@@ -1808,7 +1808,7 @@ class AsyncHTTPClient:
 
     async def acl_get(self, uri: str) -> Dict[str, Any]:
         response = await self._request(
-            "GET", "/api/v1/acl", params={"uri": VikingURI.normalize(uri)}
+            "GET", "/api/v1/acl", params={"uri": VibeURI.normalize(uri)}
         )
         return self._handle_response_data(response).get("result", {})
 
@@ -1821,7 +1821,7 @@ class AsyncHTTPClient:
     ) -> Dict[str, Any]:
         if entries is None and acl_mode is None:
             raise ValueError("Either entries or acl_mode must be provided")
-        payload: Dict[str, Any] = {"uri": VikingURI.normalize(uri)}
+        payload: Dict[str, Any] = {"uri": VibeURI.normalize(uri)}
         if entries is not None:
             payload["entries"] = entries
         if acl_mode is not None:
@@ -1838,7 +1838,7 @@ class AsyncHTTPClient:
             "POST",
             "/api/v1/acl/grant",
             json={
-                "uri": VikingURI.normalize(uri),
+                "uri": VibeURI.normalize(uri),
                 "principal": principal,
                 "level": level,
             },
@@ -1849,13 +1849,13 @@ class AsyncHTTPClient:
         response = await self._request(
             "POST",
             "/api/v1/acl/revoke",
-            json={"uri": VikingURI.normalize(uri), "principal": principal},
+            json={"uri": VibeURI.normalize(uri), "principal": principal},
         )
         return self._handle_response_data(response).get("result", {})
 
     async def acl_delete(self, uri: str) -> Dict[str, Any]:
         response = await self._request(
-            "DELETE", "/api/v1/acl", params={"uri": VikingURI.normalize(uri)}
+            "DELETE", "/api/v1/acl", params={"uri": VibeURI.normalize(uri)}
         )
         return self._handle_response_data(response).get("result", {})
 
@@ -1956,7 +1956,7 @@ class AsyncHTTPClient:
         if level_limit is not None:
             request_json["level_limit"] = level_limit
         if exclude_uri is not None:
-            request_json["exclude_uri"] = VikingURI.normalize(exclude_uri)
+            request_json["exclude_uri"] = VibeURI.normalize(exclude_uri)
         if tags is not None:
             request_json["tags"] = list(tags)
         if include_tags:
@@ -1967,7 +1967,7 @@ class AsyncHTTPClient:
     async def glob(
         self,
         pattern: str,
-        uri: Union[str, List[str]] = "viking://",
+        uri: Union[str, List[str]] = "vibe://",
         node_limit: int = 256,
         extra_fields: Optional[List[str]] = None,
         tags: Optional[List[str]] = None,
@@ -2141,14 +2141,14 @@ class AsyncHTTPClient:
             if isinstance(source, dict):
                 normalized = dict(source)
                 if normalized.get("resource_uri"):
-                    normalized["resource_uri"] = VikingURI.normalize(
+                    normalized["resource_uri"] = VibeURI.normalize(
                         str(normalized["resource_uri"])
                     )
                     sources.append(normalized)
                     continue
                 for target_field in ("to", "parent"):
                     if normalized.get(target_field):
-                        normalized[target_field] = VikingURI.normalize(
+                        normalized[target_field] = VibeURI.normalize(
                             str(normalized[target_field])
                         )
                 path_value = normalized.get("path")
@@ -2171,8 +2171,8 @@ class AsyncHTTPClient:
                 continue
 
             value = os.fspath(source)
-            if value.startswith("viking://"):
-                sources.append({"resource_uri": VikingURI.normalize(value)})
+            if value.startswith("vibe://"):
+                sources.append({"resource_uri": VibeURI.normalize(value)})
                 continue
             path = Path(value).expanduser()
             if path.is_dir():
@@ -2460,7 +2460,7 @@ class AsyncHTTPClient:
         include_vectors: bool = False,
         max_part_size: Optional[int] = None,
     ) -> str:
-        uri = VikingURI.normalize(uri)
+        uri = VibeURI.normalize(uri)
         if max_part_size is not None:
             return await self._export_pack_bundle(
                 "/api/v1/pack/export",
@@ -2517,7 +2517,7 @@ class AsyncHTTPClient:
         on_conflict: Optional[str] = None,
         vector_mode: Optional[str] = None,
     ) -> str:
-        request_data: Dict[str, Any] = {"parent": VikingURI.normalize(parent)}
+        request_data: Dict[str, Any] = {"parent": VibeURI.normalize(parent)}
         if on_conflict is not None:
             request_data["on_conflict"] = on_conflict
         if vector_mode is not None:
@@ -2569,7 +2569,7 @@ class AsyncHTTPClient:
         response = await self._request(
             "POST",
             "/api/v1/system/consistency",
-            json={"uri": VikingURI.normalize(uri)},
+            json={"uri": VibeURI.normalize(uri)},
         )
         return self._handle_response(response)
 
@@ -2594,7 +2594,7 @@ class AsyncHTTPClient:
             options,
             ReindexOptions,
             fixed={
-                "uri": VikingURI.normalize(uri),
+                "uri": VibeURI.normalize(uri),
                 "mode": mode,
                 "wait": wait,
                 "force": force,
@@ -2617,11 +2617,11 @@ class AsyncHTTPClient:
         response = await self._request("GET", "/api/v1/observer/queue", params=params)
         return self._handle_response(response)
 
-    async def _get_vikingdb_status(
+    async def _get_vectordb_status(
         self, format: Optional[Literal["table", "json"]] = None
     ) -> Dict[str, Any]:
         params = {"format": format} if format is not None else None
-        response = await self._request("GET", "/api/v1/observer/vikingdb", params=params)
+        response = await self._request("GET", "/api/v1/observer/vectordb", params=params)
         return self._handle_response(response)
 
     async def _get_models_status(
@@ -2819,7 +2819,7 @@ class AsyncHTTPClient:
         experience_uri: str,
         options: Optional[ExperienceTrajectoryOptions] = None,
     ) -> Dict[str, Any]:
-        params: Dict[str, Any] = {"experience_uri": VikingURI.normalize(experience_uri)}
+        params: Dict[str, Any] = {"experience_uri": VibeURI.normalize(experience_uri)}
         params.update(dict(options or {}))
         response = await self._request(
             "GET",
@@ -2833,7 +2833,7 @@ class AsyncHTTPClient:
         experience_uri: str,
         options: Optional[ExperienceOutcomeOptions] = None,
     ) -> Dict[str, Any]:
-        params: Dict[str, Any] = {"experience_uri": VikingURI.normalize(experience_uri)}
+        params: Dict[str, Any] = {"experience_uri": VibeURI.normalize(experience_uri)}
         params.update(dict(options or {}))
         response = await self._request(
             "GET",
@@ -2884,8 +2884,8 @@ class AsyncHTTPClient:
     def queue_status(self, format: Optional[Literal["table", "json"]] = None) -> Dict[str, Any]:
         return run_async(self._get_queue_status(format=format))
 
-    def vikingdb_status(self, format: Optional[Literal["table", "json"]] = None) -> Dict[str, Any]:
-        return run_async(self._get_vikingdb_status(format=format))
+    def vectordb_status(self, format: Optional[Literal["table", "json"]] = None) -> Dict[str, Any]:
+        return run_async(self._get_vectordb_status(format=format))
 
     def models_status(self, format: Optional[Literal["table", "json"]] = None) -> Dict[str, Any]:
         return run_async(self._get_models_status(format=format))
@@ -3819,7 +3819,7 @@ class SyncHTTPClient:
     def glob(
         self,
         pattern: str,
-        uri: Union[str, List[str]] = "viking://",
+        uri: Union[str, List[str]] = "vibe://",
         node_limit: int = 256,
         extra_fields: Optional[List[str]] = None,
         tags: Optional[List[str]] = None,
@@ -4183,8 +4183,8 @@ class SyncHTTPClient:
     def queue_status(self, format: Optional[Literal["table", "json"]] = None) -> Dict[str, Any]:
         return self._async_client.queue_status(format=format)
 
-    def vikingdb_status(self, format: Optional[Literal["table", "json"]] = None) -> Dict[str, Any]:
-        return self._async_client.vikingdb_status(format=format)
+    def vectordb_status(self, format: Optional[Literal["table", "json"]] = None) -> Dict[str, Any]:
+        return self._async_client.vectordb_status(format=format)
 
     def models_status(self, format: Optional[Literal["table", "json"]] = None) -> Dict[str, Any]:
         return self._async_client.models_status(format=format)

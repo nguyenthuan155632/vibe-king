@@ -59,7 +59,7 @@ async def test_non_auto_modes_skip_new_value_discovery(monkeypatch, request_cont
             "role": "assistant",
             "parts": [
                 TextPart("password=example-password sk-abcdefghijklmnopqrstuv"),
-                ContextPart(uri="viking://resources/doc", abstract="api_key=example-key"),
+                ContextPart(uri="vibe://resources/doc", abstract="api_key=example-key"),
                 ToolPart(
                     tool_input={
                         "password": "example-password",
@@ -93,7 +93,7 @@ async def test_extract_and_restore_complete_messages(privacy, request_context, a
             "role": "user",
             "parts": [
                 TextPart(f"password='中文密码' API_KEY=`{SECRET}`"),
-                ContextPart(uri="viking://resource/doc", abstract=f"api_key={SECOND_SECRET}"),
+                ContextPart(uri="vibe://resource/doc", abstract=f"api_key={SECOND_SECRET}"),
                 ImagePart(url="https://example.test/password=image-reference"),
             ],
         },
@@ -229,8 +229,8 @@ def test_invalid_payload_is_rejected(kind):
     ],
 )
 def test_restore_is_scoped_to_session_content(owner, path, expected):
-    root = "viking://user/alice/sessions"
-    assert get_session_id_from_uri(f"viking://user/{owner}/sessions/demo/{path}", root) == expected
+    root = "vibe://user/alice/sessions"
+    assert get_session_id_from_uri(f"vibe://user/{owner}/sessions/demo/{path}", root) == expected
 
 
 @pytest.mark.parametrize("content", ["not json", '{"parts": null}'])

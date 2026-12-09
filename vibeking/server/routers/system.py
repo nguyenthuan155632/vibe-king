@@ -9,13 +9,13 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from vibeking.core.path_variables import resolve_path_variables
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.pyagfs import AsyncAGFSClient
 from vibeking.server.auth import get_request_context
 from vibeking.server.dependencies import get_service
 from vibeking.server.identity import AuthMode, RequestContext
 from vibeking.server.models import Response
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking_cli.exceptions import UnauthenticatedError
 from vibeking_cli.utils import get_logger
 
@@ -39,10 +39,10 @@ def _is_ready_check_ok(value) -> bool:
 
 async def _probe_agfs_readiness() -> dict[str, object]:
     """Return structured AGFS filesystem readiness."""
-    viking_fs = get_viking_fs()
+    vibe_fs = get_vibe_fs()
     checks: dict[str, object] = {}
 
-    await viking_fs.ls("viking://", ctx=None)
+    await vibe_fs.ls("vibe://", ctx=None)
     checks["filesystem"] = "ok"
 
     return {"status": "ok", "checks": checks}
@@ -127,7 +127,7 @@ async def readiness_check(request: Request):
     try:
         if not initialize_default:
             # This node probe has no Account context; check the shared mount.
-            await AsyncAGFSClient(get_viking_fs().agfs).ls("/local")
+            await AsyncAGFSClient(get_vibe_fs().agfs).ls("/local")
             checks["agfs"] = {"status": "ok", "checks": {"filesystem": "ok"}}
         else:
             checks["agfs"] = await _probe_agfs_readiness()
@@ -141,8 +141,8 @@ async def readiness_check(request: Request):
             # Business collections are resolved by Account, not by this probe.
             checks["vectordb"] = "not_configured"
         else:
-            viking_fs = get_viking_fs()
-            storage = viking_fs._get_vector_store()
+            vibe_fs = get_vibe_fs()
+            storage = vibe_fs._get_vector_store()
             if storage:
                 healthy = await storage.health_check()
                 checks["vectordb"] = "ok" if healthy else "unhealthy"
@@ -263,7 +263,7 @@ async def check_consistency(
 ):
     """Check filesystem/vector-index consistency for a URI subtree."""
     service = get_service()
-    uri = validate_request_viking_uri(resolve_path_variables(request.uri), ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(request.uri), ctx)
     result = await service.check_consistency(
         uri=uri,
         ctx=ctx,

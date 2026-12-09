@@ -9,8 +9,8 @@ import type { TFunction } from 'i18next'
 
 export function skillScope(uri: string) {
   if (uri.startsWith(`${BUILTIN_SKILLS_ROOT}/`)) return 'builtinSkills'
-  if (uri.startsWith('viking://user/')) return 'mySkills'
-  if (uri.startsWith('viking://agent/skills/')) return 'sharedSkills'
+  if (uri.startsWith('vibe://user/')) return 'mySkills'
+  if (uri.startsWith('vibe://agent/skills/')) return 'sharedSkills'
   return 'otherSkills'
 }
 
@@ -45,14 +45,14 @@ export function useCompileSkills() {
     queryFn: ({ signal }) =>
       fetchCompileSkills(
         signal,
-        `viking://user/${connection.userId || 'default'}/skills`,
+        `vibe://user/${connection.userId || 'default'}/skills`,
       ),
     staleTime: 30_000,
   })
   const shared = useQuery({
     queryKey: ['compile-skills', identityScopeKey, 'shared'],
     queryFn: ({ signal }) =>
-      fetchCompileSkills(signal, 'viking://agent/skills'),
+      fetchCompileSkills(signal, 'vibe://agent/skills'),
     staleTime: 30_000,
   })
   const builtin = useQuery({

@@ -8,14 +8,14 @@ describe('parseSessionMemoryDiff', () => {
       parseSessionMemoryDiff(
         JSON.stringify({
           archive_uri:
-            'viking://user/alice/sessions/session-1/history/archive_002',
+            'vibe://user/alice/sessions/session-1/history/archive_002',
           extracted_at: '2026-07-24T08:00:00Z',
           operations: {
             adds: [
               {
                 after: 'new preference',
                 memory_type: 'preferences',
-                uri: 'viking://user/alice/memories/preferences/editor.md',
+                uri: 'vibe://user/alice/memories/preferences/editor.md',
               },
             ],
             updates: [
@@ -23,7 +23,7 @@ describe('parseSessionMemoryDiff', () => {
                 after: 'new profile',
                 before: 'old profile',
                 memory_type: 'profile',
-                uri: 'viking://user/alice/memories/profile.md',
+                uri: 'vibe://user/alice/memories/profile.md',
               },
             ],
             deletes: [],

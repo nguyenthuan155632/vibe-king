@@ -603,7 +603,7 @@ async def test_semantic_processor_binds_registered_operation_telemetry(monkeypat
     resolver = SimpleNamespace(get_vlm=AsyncMock())
     processor = SemanticProcessor(vlm_resolver=resolver)
 
-    class FakeVikingFS:
+    class FakeVibeFS:
         async def exists(self, uri, ctx=None):
             return True
 
@@ -625,8 +625,8 @@ async def test_semantic_processor_binds_registered_operation_telemetry(monkeypat
             return SemanticTreeStats()
 
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
-        lambda: FakeVikingFS(),
+        "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
+        lambda: FakeVibeFS(),
     )
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_processor.SemanticTreeExecutor",
@@ -636,7 +636,7 @@ async def test_semantic_processor_binds_registered_operation_telemetry(monkeypat
     try:
         outcome = await processor.on_dequeue(
             SemanticMsg(
-                uri="viking://resources/demo",
+                uri="vibe://resources/demo",
                 context_type="resource",
                 recursive=False,
                 propagate_to_parent=False,
@@ -660,7 +660,7 @@ async def test_semantic_processor_binds_metric_account_context(monkeypatch):
     processor = SemanticProcessor(vlm_resolver=resolver)
     ran = {"value": False}
 
-    class FakeVikingFS:
+    class FakeVibeFS:
         async def exists(self, uri, ctx=None):
             return True
 
@@ -684,8 +684,8 @@ async def test_semantic_processor_binds_metric_account_context(monkeypatch):
             return SemanticTreeStats()
 
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
-        lambda: FakeVikingFS(),
+        "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
+        lambda: FakeVibeFS(),
     )
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_processor.SemanticTreeExecutor",
@@ -694,7 +694,7 @@ async def test_semantic_processor_binds_metric_account_context(monkeypatch):
 
     outcome = await processor.on_dequeue(
         SemanticMsg(
-            uri="viking://resources/demo",
+            uri="vibe://resources/demo",
             context_type="resource",
             recursive=False,
             propagate_to_parent=False,
@@ -723,7 +723,7 @@ async def test_embedding_handler_binds_registered_operation_telemetry(monkeypatc
         async def embed_async(self, text: str, is_query: bool = False) -> EmbedResult:
             return self.embed(text, is_query=is_query)
 
-    class _DummyVikingDB:
+    class _DummyVectorDB:
         is_closing = False
         uses_content_field = False
 
@@ -736,7 +736,7 @@ async def test_embedding_handler_binds_registered_operation_telemetry(monkeypatc
 
     provider = SimpleNamespace(bind=Mock(return_value=_TelemetryAwareEmbedder()))
     handler = TextEmbeddingHandler(
-        _DummyVikingDB(),
+        _DummyVectorDB(),
         embedding_provider=provider,
     )
     payload = {
@@ -747,7 +747,7 @@ async def test_embedding_handler_binds_registered_operation_telemetry(monkeypatc
                 "telemetry_id": telemetry.telemetry_id,
                 "context_data": {
                     "id": "id-1",
-                    "uri": "viking://resources/sample",
+                    "uri": "vibe://resources/sample",
                     "account_id": "default",
                     "abstract": "sample",
                 },

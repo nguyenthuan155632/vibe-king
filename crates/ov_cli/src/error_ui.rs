@@ -416,7 +416,7 @@ fn contextual_help_command(command: &str) -> Option<String> {
             tokens.get(2).copied(),
             &[
                 "queue",
-                "vikingdb",
+                "vectordb",
                 "models",
                 "transaction",
                 "retrieval",
@@ -964,7 +964,7 @@ Usage: ov [OPTIONS] <COMMAND>
             "freeze-file-status",
             "default",
             "shengmaojia",
-            "viking://user/shengmaojia/GLOBAL_POLICY.md",
+            "vibe://user/shengmaojia/GLOBAL_POLICY.md",
         ]);
         let clap_output = "\
 error: unrecognized subcommand 'freeze-file-status'
@@ -974,7 +974,7 @@ error: unrecognized subcommand 'freeze-file-status'
 Usage: ov admin <COMMAND>
 ";
         let report = report_for_clap_error(&args, clap_output);
-        let expected = "ov --sudo admin frozen-file-status default shengmaojia viking://user/shengmaojia/GLOBAL_POLICY.md";
+        let expected = "ov --sudo admin frozen-file-status default shengmaojia vibe://user/shengmaojia/GLOBAL_POLICY.md";
 
         assert_eq!(report.suggestion.as_deref(), Some(expected));
         assert_eq!(report.actions[0].command, expected);
@@ -1093,11 +1093,11 @@ Usage: ov config [OPTIONS] [COMMAND]
 
     #[test]
     fn compile_refresh_failure_explains_safe_retry() {
-        let command = "ov compile --from viking://resources/source --to viking://resources/wiki --skill viking://agent/skills/wiki";
+        let command = "ov compile --from vibe://resources/source --to vibe://resources/wiki --skill vibe://agent/skills/wiki";
         let error = Error::api_response(
             Some("REFRESH_FAILED".to_string()),
             "Content is already at the requested state, but semantic/index refresh failed: injected overview failure. Re-run the same batch-write or ov compile command; matching files will remain unchanged and refresh will be retried.",
-            Some(serde_json::json!({"root_uri": "viking://resources/wiki"})),
+            Some(serde_json::json!({"root_uri": "vibe://resources/wiki"})),
             500,
         );
         let report = report_for_runtime_error(command, &error);
@@ -1183,7 +1183,7 @@ Usage: ov config [OPTIONS] [COMMAND]
     #[test]
     fn client_error_uses_command_specific_help_action() {
         let error = Error::Client("Specify exactly one of --content or --from-file.".to_string());
-        let report = report_for_runtime_error("ov write viking://resources/a.md", &error);
+        let report = report_for_runtime_error("ov write vibe://resources/a.md", &error);
         let rendered = strip_ansi(&render_report(&report, false));
 
         assert!(rendered.contains("Command Error"));
@@ -1194,7 +1194,7 @@ Usage: ov config [OPTIONS] [COMMAND]
     #[test]
     fn client_error_adds_terminal_punctuation() {
         let error = Error::Client("Specify exactly one of --content or --from-file".to_string());
-        let report = report_for_runtime_error("ov write viking://resources/a.md", &error);
+        let report = report_for_runtime_error("ov write vibe://resources/a.md", &error);
         let rendered = strip_ansi(&render_report(&report, false));
 
         assert!(rendered.contains("Specify exactly one of --content or --from-file."));

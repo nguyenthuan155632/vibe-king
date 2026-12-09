@@ -33,19 +33,19 @@ import {
   normalizeDirUri,
   normalizeFsEntries,
   normalizeReadContent,
-} from '#/shared/lib/viking-fs'
+} from '#/shared/lib/vibe-fs'
 import type {
-  VikingApiError,
-  VikingFsEntry,
-  VikingListQueryOptions,
-  VikingListResult,
-  VikingReadQueryOptions,
-  VikingReadResult,
-  VikingTreeQueryOptions,
-  VikingTreeResult,
-} from '#/shared/types/viking-fs'
+  VibeApiError,
+  VibeFsEntry,
+  VibeListQueryOptions,
+  VibeListResult,
+  VibeReadQueryOptions,
+  VibeReadResult,
+  VibeTreeQueryOptions,
+  VibeTreeResult,
+} from '#/shared/types/vibe-fs'
 
-function toVikingApiError(error: unknown): VikingApiError {
+function toVibeApiError(error: unknown): VibeApiError {
   const normalized = normalizeOvClientError(error)
   return {
     code: normalized.code,
@@ -57,8 +57,8 @@ function toVikingApiError(error: unknown): VikingApiError {
 
 export async function fetchFsList(
   uri: string,
-  options: VikingListQueryOptions = {},
-): Promise<VikingListResult> {
+  options: VibeListQueryOptions = {},
+): Promise<VibeListResult> {
   const normalizedUri = normalizeDirUri(uri)
 
   try {
@@ -84,14 +84,14 @@ export async function fetchFsList(
       entries: normalizeFsEntries(result, normalizedUri),
     }
   } catch (error) {
-    throw toVikingApiError(error)
+    throw toVibeApiError(error)
   }
 }
 
 export async function fetchFsTree(
   rootUri: string,
-  options: VikingTreeQueryOptions = {},
-): Promise<VikingTreeResult> {
+  options: VibeTreeQueryOptions = {},
+): Promise<VibeTreeResult> {
   const normalizedRootUri = normalizeDirUri(rootUri)
 
   try {
@@ -114,14 +114,14 @@ export async function fetchFsTree(
       nodes: normalizeFsEntries(result, normalizedRootUri),
     }
   } catch (error) {
-    throw toVikingApiError(error)
+    throw toVibeApiError(error)
   }
 }
 
 export async function fetchFileContent(
   uri: string,
-  options: VikingReadQueryOptions = {},
-): Promise<VikingReadResult> {
+  options: VibeReadQueryOptions = {},
+): Promise<VibeReadResult> {
   const offset = options.offset ?? 0
   const limit = options.limit ?? -1
 
@@ -147,7 +147,7 @@ export async function fetchFileContent(
       truncated: limit >= 0,
     }
   } catch (error) {
-    throw toVikingApiError(error)
+    throw toVibeApiError(error)
   }
 }
 
@@ -163,7 +163,7 @@ export async function fetchDirectoryLevelContent(
     const result = await getOvResult<unknown>(request)
     return normalizeReadContent(result)
   } catch (error) {
-    throw toVikingApiError(error)
+    throw toVibeApiError(error)
   }
 }
 
@@ -172,7 +172,7 @@ export async function fetchDirectorySidecarContent(
   level: 'abstract' | 'overview',
 ): Promise<string> {
   const directoryUri = normalizeDirUri(uri)
-  if (directoryUri === 'viking://') return ''
+  if (directoryUri === 'vibe://') return ''
   const sidecarUri = `${directoryUri}.${level}.md`
   const result = await fetchFileContent(sidecarUri, {
     limit: -1,
@@ -184,7 +184,7 @@ export async function fetchDirectorySidecarContent(
 export async function fetchFsStat(
   uri: string,
   options: { throwOnError?: boolean } = {},
-): Promise<VikingFsEntry> {
+): Promise<VibeFsEntry> {
   try {
     const result = await getOvResult<FSStatResult>(
       getFsStat({ query: { uri } }),
@@ -210,7 +210,7 @@ export async function fetchFsStat(
   } catch (error) {
     // Callers that need to surface read failures (e.g. clicking a missing or
     // unauthorized URI) opt in; the default keeps the lenient synthetic entry.
-    if (options.throwOnError) throw toVikingApiError(error)
+    if (options.throwOnError) throw toVibeApiError(error)
     return {
       uri,
       name: fileNameFromUri(uri),
@@ -227,7 +227,7 @@ export async function fetchFsStat(
 
 function assertSharedResourceUri(uri: string): void {
   const normalized = uri.replace(/\/$/, '')
-  if (!normalized.startsWith('viking://resources/')) {
+  if (!normalized.startsWith('vibe://resources/')) {
     // Internal guard: the localized UI prevents this path.
     // eslint-disable-next-line studio-i18n/no-literal-message
     throw new Error('Only shared resources are allowed')
@@ -263,7 +263,7 @@ export async function transferSharedResource(
           : undefined,
     }
   } catch (error) {
-    throw toVikingApiError(error)
+    throw toVibeApiError(error)
   }
 }
 
@@ -271,7 +271,7 @@ export async function deleteSharedResource(
   uri: string,
   isDirectory: boolean,
 ): Promise<{ semanticStatus?: string }> {
-  if (!uri.replace(/\/$/, '').startsWith('viking://resources/')) {
+  if (!uri.replace(/\/$/, '').startsWith('vibe://resources/')) {
     // Internal guard: the localized UI prevents this path.
     // eslint-disable-next-line studio-i18n/no-literal-message
     throw new Error('Only shared resources can be deleted')
@@ -289,7 +289,7 @@ export async function deleteSharedResource(
           : undefined,
     }
   } catch (error) {
-    throw toVikingApiError(error)
+    throw toVibeApiError(error)
   }
 }
 
@@ -309,7 +309,7 @@ export async function saveFileContent(
       }),
     )
   } catch (error) {
-    throw toVikingApiError(error)
+    throw toVibeApiError(error)
   }
 }
 

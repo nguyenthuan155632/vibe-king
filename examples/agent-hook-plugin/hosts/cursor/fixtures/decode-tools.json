@@ -11,7 +11,7 @@
           "name": "mcp__vibeking__read",
           "state": {
             "input": {
-              "uris": "viking://~/memories/x.md"
+              "uris": "vibe://~/memories/x.md"
             },
             "output": {
               "content": [
@@ -35,7 +35,7 @@
           "name": "mcp__vibeking__read",
           "state": {
             "input": {
-              "uris": "viking://~/memories/x.md"
+              "uris": "vibe://~/memories/x.md"
             },
             "output": {
               "content": [
@@ -99,7 +99,7 @@
           "tool_name": "mcp__vibeking__read",
           "tool_status": "completed",
           "tool_input": {
-            "uris": "viking://~/memories/x.md"
+            "uris": "vibe://~/memories/x.md"
           },
           "tool_output": "{\"content\":[{\"type\":\"text\",\"text\":\"body\"}],\"isError\":false}"
         }

@@ -60,7 +60,7 @@ async def _add_skill(client, name: str = "api-skill", description: str = "API sk
 
 
 async def test_system_compile_skill_includes_script_integrity(client):
-    root = "viking://system/compile/example-skills"
+    root = "vibe://system/compile/example-skills"
     response = await client.get(
         "/api/v1/skills/llm-wiki",
         params={"target_uri": root, "include_content": True, "include_integrity": True},
@@ -222,7 +222,7 @@ async def test_skills_api_list_show_find_and_delete(client):
 
 
 async def test_skill_ownership_and_change_history_survive_update_and_delete(client):
-    shared_root = "viking://agent/skills"
+    shared_root = "vibe://agent/skills"
     created = await client.post(
         "/api/v1/skills",
         headers={"X-Request-ID": "skill-create-request", "X-VibeKing-User": "uploader"},
@@ -301,7 +301,7 @@ async def test_generic_mutation_apis_cannot_bypass_skill_history(client):
     write = await client.post(
         "/api/v1/content/write",
         json={
-            "uri": "viking://agent/skills/example/SKILL.md",
+            "uri": "vibe://agent/skills/example/SKILL.md",
             "content": "untracked change",
         },
     )
@@ -310,7 +310,7 @@ async def test_generic_mutation_apis_cannot_bypass_skill_history(client):
 
     removed = await client.delete(
         "/api/v1/fs",
-        params={"uri": "viking://agent/skills/example", "recursive": True},
+        params={"uri": "vibe://agent/skills/example", "recursive": True},
     )
     assert removed.status_code == 400
     assert "use the Skill API" in removed.json()["error"]["message"]
@@ -318,7 +318,7 @@ async def test_generic_mutation_apis_cannot_bypass_skill_history(client):
     restored = await client.post(
         "/api/v1/snapshot/restore",
         json={
-            "path": "viking://agent/skills/example/SKILL.md",
+            "path": "vibe://agent/skills/example/SKILL.md",
             "restore_commit_id": "0" * 40,
         },
     )
@@ -448,7 +448,7 @@ async def test_skills_api_update_retains_privacy_until_explicit_delete(client, s
 
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
     await patch_user_config(
-        service.viking_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}})
+        service.vibe_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}})
     )
     await _add_skill(client, "privacy-update-skill", "Original description")
 
@@ -464,7 +464,7 @@ async def test_skills_api_update_retains_privacy_until_explicit_delete(client, s
     session = await service.sessions.create(ctx, "privacy-history")
     await session.add_message_async("user", [TextPart(reference)])
     await patch_user_config(
-        service.viking_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"mode": "off"}})
+        service.vibe_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"mode": "off"}})
     )
     update_response = await client.put(
         "/api/v1/skills/privacy-update-skill",
@@ -510,7 +510,7 @@ async def test_skills_api_update_keeps_privacy_after_post_write_failure(
     assert seeded_privacy.status_code == 200, seeded_privacy.text
 
     await patch_user_config(
-        service.viking_fs,
+        service.vibe_fs,
         RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT),
         UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}}),
     )
@@ -725,7 +725,7 @@ async def test_skills_api_hashes_visible_and_stored_definitions(client, service)
         owner.user.user_id, "credential", "example", "token"
     )
     await patch_user_config(
-        service.viking_fs, owner, UserSettingsPatch.model_validate({"privacy": {"mode": "off"}})
+        service.vibe_fs, owner, UserSettingsPatch.model_validate({"privacy": {"mode": "off"}})
     )
     created = await client.post(
         "/api/v1/skills",
@@ -740,7 +740,7 @@ async def test_skills_api_hashes_visible_and_stored_definitions(client, service)
     await service.privacy_configs.upsert(owner, "skill", name, {"api_key": restored_value})
     await service.privacy_configs.upsert(owner, "credential", "example", {"token": value})
     await patch_user_config(
-        service.viking_fs,
+        service.vibe_fs,
         owner,
         UserSettingsPatch.model_validate({"privacy": {"mode": "registered", "restore": True}}),
     )
@@ -772,14 +772,14 @@ async def test_skills_api_update_accepts_binary_auxiliary_files(client, service)
     owner = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
     reader = RequestContext(user=UserIdentifier(owner.account_id, "reader"), role=Role.USER)
     await patch_user_config(
-        service.viking_fs, owner, UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}})
+        service.vibe_fs, owner, UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}})
     )
     name = "binary-skill"
     created = await client.post(
         "/api/v1/skills",
         json={
             "data": _skill_md(name, "Original binary skill"),
-            "target_uri": "viking://agent/skills",
+            "target_uri": "vibe://agent/skills",
             "wait": True,
         },
     )
@@ -799,7 +799,7 @@ async def test_skills_api_update_accepts_binary_auxiliary_files(client, service)
     assert upload.status_code == 200, upload.text
     source = {
         "temp_file_id": upload.json()["result"]["temp_file_id"],
-        "target_uri": "viking://agent/skills",
+        "target_uri": "vibe://agent/skills",
         "wait": True,
     }
     added = await client.put("/api/v1/skills/" + name, json=source)
@@ -810,7 +810,7 @@ async def test_skills_api_update_accepts_binary_auxiliary_files(client, service)
     await service.privacy_configs.patch_values(owner, "skill", name, {field: rotated})
     await service.privacy_configs.upsert(reader, "skill", name, {field: "MemberSetting42"})
     current = await service.privacy_configs.get_current(owner, "skill", name)
-    stored = await service.viking_fs.read_file(root + "/SKILL.md", ctx=owner)
+    stored = await service.vibe_fs.read_file(root + "/SKILL.md", ctx=owner)
 
     upload = await client.post(
         "/api/v1/resources/temp_upload",
@@ -821,7 +821,7 @@ async def test_skills_api_update_accepts_binary_auxiliary_files(client, service)
     rejected = await client.put("/api/v1/skills/" + name, json=source)
     assert rejected.status_code == 409, rejected.text
     assert original not in rejected.text and rotated not in rejected.text
-    assert await service.viking_fs.read_file(root + "/SKILL.md", ctx=owner) == stored
+    assert await service.vibe_fs.read_file(root + "/SKILL.md", ctx=owner) == stored
     download = await client.get("/api/v1/content/download", params={"uri": root + "/preview.bin"})
     assert download.status_code == 200 and download.content == binary
 
@@ -831,7 +831,7 @@ async def test_skills_api_update_accepts_binary_auxiliary_files(client, service)
             "data": _skill_md(
                 name, "Updated without auxiliary files", build_placeholder(name, field)
             ),
-            "target_uri": "viking://agent/skills",
+            "target_uri": "vibe://agent/skills",
             "wait": True,
         },
     )
@@ -947,7 +947,7 @@ async def test_skill_package_indexes_nested_content_and_returns_actual_hit(
     assert added.status_code == 200, added.text
     root = added.json()["result"]["root_uri"]
     # Both root summary levels retain the package identity in the stored index.
-    records = await service.vikingdb_manager.filter(
+    records = await service.vectordb_manager.filter(
         filter=Eq("uri", root),
         output_fields=["level", "name", "description"],
         ctx=RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT),
@@ -1017,13 +1017,13 @@ async def test_mcp_skill_import_and_vector_rebuild_preserve_l1_frontmatter(clien
 
     async def assert_indexed_body():
         for level in (0, 1):
-            records = await service.vikingdb_manager.filter_in_tenant(
+            records = await service.vectordb_manager.filter_in_tenant(
                 ctx=ctx, target_directories=[root], level=[level]
             )
             assert len(records) == 1
             if level == 1:
                 assert records[0]["abstract"].strip() == expected_body
-        records = await service.vikingdb_manager.get_context_by_uri(
+        records = await service.vectordb_manager.get_context_by_uri(
             f"{root}/SKILL.md", level=2, ctx=ctx
         )
         assert len(records) == 1

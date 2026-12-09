@@ -18,9 +18,9 @@ from vibeking.resource.watch_store_sqlite import SQLiteWatchStore
 from vibeking.resource.watch_types import WatchTask
 from vibeking.service.task_store import PersistentTaskStore
 from vibeking.service.task_tracker import TaskTracker
-from tests.utils.watch_fixtures import local_viking_fs
+from tests.utils.watch_fixtures import local_vibe_fs
 
-TARGET = "viking://resources/probe"
+TARGET = "vibe://resources/probe"
 OWNER = {"account_id": "default", "user_id": "default"}
 
 
@@ -43,7 +43,7 @@ async def main():
             await store.close()
 
     root = Path(material)
-    fs = local_viking_fs(root / "agfs")
+    fs = local_vibe_fs(root / "agfs")
     tracker = TaskTracker(PersistentTaskStore(fs._async_agfs))
     seen = []
 
@@ -57,7 +57,7 @@ async def main():
 
     service = WatchManager(
         FileWatchStore(fs),
-        viking_fs=fs,
+        vibe_fs=fs,
         tracker=tracker,
         resource_service=SimpleNamespace(refresh_resource=refresh, _connector=None),
     )

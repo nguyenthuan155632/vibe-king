@@ -22,13 +22,13 @@ async def session_search(offline_resource_api, service, monkeypatch):
     client, root = offline_resource_api
     complete = AsyncMock()
     monkeypatch.setattr(
-        service.viking_fs._vlm_resolver,
+        service.vibe_fs._vlm_resolver,
         "get_query_planner",
         AsyncMock(return_value=SimpleNamespace(get_completion_async=complete)),
     )
 
     embedded = []
-    provider = service.viking_fs._embedding_provider
+    provider = service.vibe_fs._embedding_provider
     original_embed = provider.embed
 
     async def record_embed(account_id, content, *, is_query=False):
@@ -97,7 +97,7 @@ async def test_search_expands_session_context_and_keeps_caller_scope(
 
 async def test_search_uses_raw_query_when_intent_is_disabled(session_search, service, monkeypatch):
     search, complete, embedded = session_search
-    monkeypatch.setattr(service.viking_fs, "retrieval_config", RetrievalConfig(enable_intent=False))
+    monkeypatch.setattr(service.vibe_fs, "retrieval_config", RetrievalConfig(enable_intent=False))
     load_session = Mock()
     monkeypatch.setattr(service.sessions, "session", load_session)
 
@@ -115,7 +115,7 @@ async def test_search_uses_raw_query_when_intent_fails(
 ):
     search, complete, embedded = session_search
     monkeypatch.setattr(
-        service.viking_fs, "retrieval_config", RetrievalConfig(recall_intent_timeout_s=0.02)
+        service.vibe_fs, "retrieval_config", RetrievalConfig(recall_intent_timeout_s=0.02)
     )
 
     async def fail(_prompt):

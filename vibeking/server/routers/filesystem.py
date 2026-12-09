@@ -9,7 +9,7 @@ from pydantic import BaseModel, StrictBool, model_validator
 
 from vibeking.core.namespace import canonical_user_root
 from vibeking.core.path_variables import resolve_path_variables
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.pyagfs.exceptions import AGFSClientError, AGFSNotFoundError
 from vibeking.server.auth import get_request_context
 from vibeking.server.dependencies import get_service
@@ -32,7 +32,7 @@ def _reject_managed_tools_uri(
     uris: list[str],
     ctx: RequestContext,
 ) -> None:
-    roots = ("viking://agent/tools", f"{canonical_user_root(ctx)}/tools")
+    roots = ("vibe://agent/tools", f"{canonical_user_root(ctx)}/tools")
     for uri in uris:
         if any(uri == root or uri.startswith(f"{root}/") for root in roots):
             raise InvalidArgumentError(
@@ -43,7 +43,7 @@ def _reject_managed_tools_uri(
 
 @router.get("/ls")
 async def ls(
-    uri: str = Query(..., description="File or directory Viking URI"),
+    uri: str = Query(..., description="File or directory Vibe URI"),
     simple: bool = Query(False, description="Return only relative path list"),
     recursive: bool = Query(False, description="List all subdirectories recursively"),
     output: str = Query("agent", description="Output format: original or agent"),
@@ -74,7 +74,7 @@ async def ls(
     service = get_service()
     actual_node_limit = limit if limit is not None else node_limit
     # Resolve path variables
-    uri = validate_request_viking_uri(resolve_path_variables(uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(uri), _ctx)
     try:
         page = await service.fs.ls(
             uri,
@@ -108,7 +108,7 @@ async def ls(
 
 @router.get("/tree")
 async def tree(
-    uri: str = Query(..., description="File or directory Viking URI"),
+    uri: str = Query(..., description="File or directory Vibe URI"),
     output: str = Query("agent", description="Output format: original or agent"),
     abs_limit: int = Query(256, description="Maximum returned abstract length"),
     include_abstract: Optional[bool] = Query(
@@ -134,7 +134,7 @@ async def tree(
     service = get_service()
     actual_node_limit = limit if limit is not None else node_limit
     # Resolve path variables
-    uri = validate_request_viking_uri(resolve_path_variables(uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(uri), _ctx)
     try:
         page = await service.fs.tree(
             uri,
@@ -166,21 +166,21 @@ async def tree(
 
 @router.get("/stat")
 async def stat(
-    uri: str = Query(..., description="Viking URI or vector record id (32-char hex)"),
+    uri: str = Query(..., description="Vibe URI or vector record id (32-char hex)"),
     _ctx: RequestContext = Depends(get_request_context),
 ):
     """Get resource status."""
     service = get_service()
     # If the argument is a raw 32-hex vector record id, skip URI validation
-    # (id lookup + access check happens inside VikingFS.stat).
+    # (id lookup + access check happens inside VibeFS.stat).
     if is_vector_record_id(uri):
         resolved = uri
     else:
-        resolved = validate_request_viking_uri(resolve_path_variables(uri), _ctx)
+        resolved = validate_request_vibe_uri(resolve_path_variables(uri), _ctx)
     try:
         result = await service.fs.stat(resolved, ctx=_ctx, include_lock_status=True)
         # URI requests use the canonical validated URI. ID requests are resolved
-        # inside VikingFS, which returns the corresponding canonical URI.
+        # inside VibeFS, which returns the corresponding canonical URI.
         response_uri = result.get("uri", resolved)
         payload = {**result, "uri": response_uri}
         await attach_expires_at([payload], _ctx)
@@ -201,12 +201,12 @@ async def stat(
 
 @router.get("/attrs")
 async def attrs(
-    uri: str = Query(..., description="Viking URI"),
+    uri: str = Query(..., description="Vibe URI"),
     _ctx: RequestContext = Depends(get_request_context),
 ):
     """Get logical extended attributes for one URI."""
     service = get_service()
-    resolved = validate_request_viking_uri(resolve_path_variables(uri), _ctx)
+    resolved = validate_request_vibe_uri(resolve_path_variables(uri), _ctx)
     try:
         result = await service.fs.attrs(resolved, ctx=_ctx)
         return Response(status="ok", result=result)
@@ -262,7 +262,7 @@ async def mkdir(
     """Create directory."""
     service = get_service()
     # Resolve path variables
-    uri = validate_request_viking_uri(resolve_path_variables(request.uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(request.uri), _ctx)
     _reject_managed_tools_uri("mkdir", [uri], _ctx)
     reject_generic_skill_mutation(uri, "mkdir")
     try:
@@ -292,7 +292,7 @@ async def mkdir(
 
 @router.delete("")
 async def rm(
-    uri: str = Query(..., description="Viking URI"),
+    uri: str = Query(..., description="Vibe URI"),
     recursive: bool = Query(False, description="Remove recursively"),
     wait: bool = Query(False, description="Confirm that the deletion task has completed"),
     timeout: Optional[float] = Query(
@@ -305,7 +305,7 @@ async def rm(
     """Remove resource."""
     service = get_service()
     # Resolve path variables
-    uri = validate_request_viking_uri(resolve_path_variables(uri), _ctx)
+    uri = validate_request_vibe_uri(resolve_path_variables(uri), _ctx)
     _reject_managed_tools_uri("rm", [uri], _ctx)
     reject_generic_skill_mutation(uri, "rm")
     try:
@@ -359,10 +359,10 @@ async def cp(
 ):
     """Copy a file or directory together with its vector records."""
     service = get_service()
-    from_uri = validate_request_viking_uri(
+    from_uri = validate_request_vibe_uri(
         resolve_path_variables(request.from_uri), _ctx, field_name="from_uri"
     )
-    to_uri = validate_request_viking_uri(
+    to_uri = validate_request_vibe_uri(
         resolve_path_variables(request.to_uri), _ctx, field_name="to_uri"
     )
     _reject_managed_tools_uri("cp", [from_uri, to_uri], _ctx)
@@ -402,10 +402,10 @@ async def mv(
     """Move resource."""
     service = get_service()
     # Resolve path variables
-    from_uri = validate_request_viking_uri(
+    from_uri = validate_request_vibe_uri(
         resolve_path_variables(request.from_uri), _ctx, field_name="from_uri"
     )
-    to_uri = validate_request_viking_uri(
+    to_uri = validate_request_vibe_uri(
         resolve_path_variables(request.to_uri), _ctx, field_name="to_uri"
     )
     _reject_managed_tools_uri("mv", [from_uri, to_uri], _ctx)

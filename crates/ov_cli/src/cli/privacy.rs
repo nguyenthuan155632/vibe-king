@@ -146,7 +146,7 @@ pub(crate) enum PrivacyCommands {
     },
     /// Scan persisted content for registered Privacy values
     Scan {
-        /// Exact viking:// file or directory to scan
+        /// Exact vibe:// file or directory to scan
         #[arg(long, value_name = "uri")]
         uri: String,
         /// Rewrite unambiguous matches and refresh derived indexes

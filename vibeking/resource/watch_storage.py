@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from vibeking.core.namespace import uri_parts
 
-WATCH_TASK_STORAGE_URI = "viking://resources/.watch_tasks.json"
-WATCH_TASK_STORAGE_BAK_URI = "viking://resources/.watch_tasks.json.bak"
-WATCH_TASK_STORAGE_TMP_URI = "viking://resources/.watch_tasks.json.tmp"
+WATCH_TASK_STORAGE_URI = "vibe://resources/.watch_tasks.json"
+WATCH_TASK_STORAGE_BAK_URI = "vibe://resources/.watch_tasks.json.bak"
+WATCH_TASK_STORAGE_TMP_URI = "vibe://resources/.watch_tasks.json.tmp"
 
 WATCH_TASK_CONTROL_URIS = frozenset(
     {

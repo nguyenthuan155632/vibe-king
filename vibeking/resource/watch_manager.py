@@ -65,8 +65,8 @@ __all__ = ["PermissionDeniedError", "WatchManager", "WatchPathLocks", "WatchTask
 class WatchPathLocks:
     """Tree PathLocks on Watch targets, mapped into each account's AGFS namespace."""
 
-    def __init__(self, viking_fs: Any) -> None:
-        self._fs = viking_fs
+    def __init__(self, vibe_fs: Any) -> None:
+        self._fs = vibe_fs
 
     @staticmethod
     def _context(account_id: str) -> Any:
@@ -104,18 +104,18 @@ class WatchManager:
         store: WatchStore,
         locks: Optional[WatchPathLocks] = None,
         *,
-        viking_fs: Any = None,
+        vibe_fs: Any = None,
         tracker: Any = None,
         resource_service: Any = None,
         runtime_config_manager: Any = None,
     ) -> None:
         if locks is None:
-            if viking_fs is None:
-                raise ValueError("WatchManager requires target locks or VikingFS")
-            locks = WatchPathLocks(viking_fs)
+            if vibe_fs is None:
+                raise ValueError("WatchManager requires target locks or VibeFS")
+            locks = WatchPathLocks(vibe_fs)
         self._store = store
         self._locks = locks
-        self._viking_fs = viking_fs if viking_fs is not None else getattr(locks, "_fs", None)
+        self._vibe_fs = vibe_fs if vibe_fs is not None else getattr(locks, "_fs", None)
         self._tracker = tracker
         self._resource_service = resource_service
         self._runtime_config_manager = runtime_config_manager
@@ -311,7 +311,7 @@ class WatchManager:
 
         if not ConnectorDelegate.is_watch_auth_state(task.auth_state):
             return False
-        delegate = ConnectorDelegate(viking_fs=self._viking_fs)
+        delegate = ConnectorDelegate(vibe_fs=self._vibe_fs)
         _, _, _, auth_config = await delegate.restore_watch_request(
             task.auth_state, account_id=task.account_id, path=task.path
         )
@@ -480,7 +480,7 @@ class WatchManager:
 
     async def trigger(self, task_id: str, *, manual: bool = True) -> Optional[WatchReceipt]:
         """Submit once through ResourceService and return its actual Task ID."""
-        if self._resource_service is None or self._viking_fs is None:
+        if self._resource_service is None or self._vibe_fs is None:
             raise RuntimeError("Watch resource submission dependencies are not initialized")
 
         async def submit() -> Optional[WatchReceipt]:
@@ -587,7 +587,7 @@ class WatchManager:
         try:
             if task.to_uri and not ConnectorDelegate.is_watch_auth_state(task.auth_state):
                 try:
-                    await self._viking_fs.stat(task.to_uri, ctx=self.context(task), skip_count=True)
+                    await self._vibe_fs.stat(task.to_uri, ctx=self.context(task), skip_count=True)
                 except Exception as exc:
                     if not is_not_found_error(exc):
                         raise

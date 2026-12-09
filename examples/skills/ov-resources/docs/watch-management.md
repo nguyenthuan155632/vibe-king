@@ -24,16 +24,16 @@ ov task watch ls
 ### `ov task watch show` — Inspect a single watch
 
 ```bash
-ov task watch show viking://resources/guide.md
+ov task watch show vibe://resources/guide.md
 ov task watch show <task_id>
 ```
 
-The key argument is auto-classified: `viking://` URIs route by URI, anything else is treated as a task ID.
+The key argument is auto-classified: `vibe://` URIs route by URI, anything else is treated as a task ID.
 
 ### `ov task watch pause` — Pause without losing cadence
 
 ```bash
-ov task watch pause viking://resources/guide.md
+ov task watch pause vibe://resources/guide.md
 ```
 
 Sets `is_active=false`. The `watch_interval` is preserved.
@@ -41,7 +41,7 @@ Sets `is_active=false`. The `watch_interval` is preserved.
 ### `ov task watch resume` — Resume a paused watch
 
 ```bash
-ov task watch resume viking://resources/guide.md
+ov task watch resume vibe://resources/guide.md
 ```
 
 Sets `is_active=true`.
@@ -50,10 +50,10 @@ Sets `is_active=true`.
 
 ```bash
 # Update interval
-ov task watch update viking://resources/guide.md --interval 30
+ov task watch update vibe://resources/guide.md --interval 30
 
 # Update reason and instruction
-ov task watch update viking://resources/guide.md \
+ov task watch update vibe://resources/guide.md \
   --reason "Updated docs" \
   --instruction "Focus on API changes"
 ```
@@ -63,7 +63,7 @@ Supported update fields: `--interval`, `--active` / `--no-active`, `--reason`, `
 ### `ov task watch trigger` — Immediate refresh
 
 ```bash
-ov task watch trigger viking://resources/guide.md
+ov task watch trigger vibe://resources/guide.md
 ```
 
 Fire-and-forget; returns immediately while re-ingest runs in background.
@@ -71,7 +71,7 @@ Fire-and-forget; returns immediately while re-ingest runs in background.
 ### `ov task watch rm` — Remove a watch task
 
 ```bash
-ov task watch rm viking://resources/guide.md
+ov task watch rm vibe://resources/guide.md
 ```
 
 ## Lifecycle Summary
@@ -88,4 +88,4 @@ ov task watch rm viking://resources/guide.md
 | Remove | `ov task watch rm <key>` |
 | Cancel via add-resource | `ov add-resource <source> --to <uri> --watch-interval 0` |
 
-`key` can be either a `viking://` URI or a task ID.
+`key` can be either a `vibe://` URI or a task ID.

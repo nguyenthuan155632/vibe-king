@@ -26,13 +26,13 @@ class RuleCleanupScheduler:
     def __init__(
         self,
         rule_service: Any,
-        viking_fs: Any,
+        vibe_fs: Any,
         config: Any,
         *,
         sleep: Any = asyncio.sleep,
     ) -> None:
         self._rule_service = rule_service
-        self._viking_fs = viking_fs
+        self._vibe_fs = vibe_fs
         self._config = config
         self._interval = float(config.archived_cleanup_interval_seconds)
         self._sleep = sleep
@@ -170,5 +170,5 @@ class RuleCleanupScheduler:
 
     def _get_agfs_client(self) -> AsyncAGFSClient:
         if self._agfs_client is None:
-            self._agfs_client = AsyncAGFSClient(self._viking_fs.agfs)
+            self._agfs_client = AsyncAGFSClient(self._vibe_fs.agfs)
         return self._agfs_client

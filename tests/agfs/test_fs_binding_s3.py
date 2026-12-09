@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
 
-"""AGFS Python Binding Tests for VikingFS interface with S3 backend
+"""AGFS Python Binding Tests for VibeFS interface with S3 backend
 
-Tests the python binding mode of VikingFS with S3 backend (MinIO/TOS).
+Tests the python binding mode of VibeFS with S3 backend (MinIO/TOS).
 """
 
 import json
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.utils.config import VIBEKING_CONFIG_ENV
 from vibeking_cli.utils.config.agfs_config import AGFSConfig
 
@@ -51,39 +51,39 @@ pytestmark = pytest.mark.skipif(
 
 
 @pytest.fixture(scope="module")
-def viking_fs_binding_s3_instance(tmp_path_factory):
-    """Initialize VikingFS with binding mode for S3 backend."""
+def vibe_fs_binding_s3_instance(tmp_path_factory):
+    """Initialize VibeFS with binding mode for S3 backend."""
     from vibeking.utils.agfs_utils import RagfsBindingConfig, create_agfs_client
 
     config = AGFS_CONF.model_copy(update={"path": str(tmp_path_factory.mktemp("agfs-s3"))})
     client = create_agfs_client(RagfsBindingConfig(agfs=config))
     try:
-        yield VikingFS(agfs=client)
+        yield VibeFS(agfs=client)
     finally:
         client.close()
 
 
 @pytest.mark.asyncio
-class TestVikingFSBindingS3:
-    """Test VikingFS operations with binding mode (S3 backend)."""
+class TestVibeFSBindingS3:
+    """Test VibeFS operations with binding mode (S3 backend)."""
 
     async def test_s3_nested_directory_lifecycle_preserves_file_bytes(
-        self, viking_fs_binding_s3_instance
+        self, vibe_fs_binding_s3_instance
     ):
-        vfs = viking_fs_binding_s3_instance
+        vfs = vibe_fs_binding_s3_instance
         root_name = f"s3_binding_{uuid.uuid4().hex}"
-        root = f"viking://temp/{root_name}/"
+        root = f"vibe://temp/{root_name}/"
         sub_dir = f"{root}nested/deep/"
         text_uri = f"{sub_dir}note.txt"
         binary_uri = f"{sub_dir}data.bin"
-        text = "Hello VikingFS S3 — 内容"
+        text = "Hello VibeFS S3 — 内容"
         binary = bytes(range(256))
 
         await vfs.mkdir(sub_dir)
         try:
             info = await vfs.stat(sub_dir)
             assert info["isDir"] and info["name"] == "deep"
-            root_entries = await vfs.ls("viking://temp/")
+            root_entries = await vfs.ls("vibe://temp/")
             assert any(e["name"] == root_name and e["isDir"] for e in root_entries)
 
             await vfs.write(text_uri, text)
@@ -101,4 +101,4 @@ class TestVikingFSBindingS3:
         finally:
             await vfs.rm(root, recursive=True)
 
-        assert all(e["name"] != root_name for e in await vfs.ls("viking://temp/"))
+        assert all(e["name"] != root_name for e in await vfs.ls("vibe://temp/"))

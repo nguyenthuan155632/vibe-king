@@ -113,7 +113,7 @@ void init_logging(const std::string& log_level, const std::string& log_output,
   if (log_output == "stdout") sink = std::make_shared<spdlog::sinks::stdout_sink_mt>();
   else if (log_output == "stderr") sink = std::make_shared<spdlog::sinks::stderr_sink_mt>();
   else sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>(log_output, false);
-  auto logger = std::make_shared<spdlog::logger>("vikingdb", sink);
+  auto logger = std::make_shared<spdlog::logger>("vectordb", sink);
   logger->set_level(level);
   logger->set_formatter(std::make_unique<CommonLogFormatter>());
   spdlog::set_default_logger(logger);

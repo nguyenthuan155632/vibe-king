@@ -14,15 +14,15 @@ from vibeking.core.namespace import (
 from vibeking.server.identity import RequestContext
 from vibeking.storage.abstract_overview import (
     rewrite_abstract_overview_for_transfer,
-    rewrite_viking_uri_references,
+    rewrite_vibe_uri_references,
 )
 from vibeking.storage.acl import ACL_CONTEXT_FIELDS
 from vibeking.storage.vector_ids import vector_record_id
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 
 def _normalize_uri(uri: str) -> str:
-    return VikingURI(uri).uri.rstrip("/")
+    return VibeURI(uri).uri.rstrip("/")
 
 
 def _vector_record_id(account_id: str, uri: str, level: Any) -> str:
@@ -101,7 +101,7 @@ def rewrite_vector_record(
     if level in {0, 1}:
         abstract = payload.get("abstract")
         if isinstance(abstract, str):
-            payload["abstract"] = rewrite_viking_uri_references(
+            payload["abstract"] = rewrite_vibe_uri_references(
                 abstract,
                 source_uri,
                 target_uri,

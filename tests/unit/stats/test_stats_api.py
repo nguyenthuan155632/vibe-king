@@ -16,8 +16,8 @@ from vibeking.server.routers.stats import router
 def mock_service():
     """Create a mock VibeKingService."""
     service = MagicMock()
-    service.vikingdb_manager = AsyncMock()
-    service.vikingdb_manager.filter = AsyncMock(return_value=[])
+    service.vectordb_manager = AsyncMock()
+    service.vectordb_manager.filter = AsyncMock(return_value=[])
 
     # Mock session access
     mock_session = MagicMock()

@@ -45,7 +45,7 @@ def is_experience_uri_for_user(uri: str, user_id: str) -> bool:
 def canonical_experience_uri(uri: str, ctx: RequestContext) -> str | None:
     """Enforce canonical Experience URI shape and current-user ownership."""
     canonical_uri = str(uri or "").strip()
-    if not canonical_uri.startswith("viking://"):
+    if not canonical_uri.startswith("vibe://"):
         return None
     if not is_experience_uri_for_user(canonical_uri, ctx.user.user_id):
         return None

@@ -95,8 +95,8 @@ export const KNOBS = [
   { name: "recallLedger", type: "bool", default: true, env: "VIBEKING_RECALL_LEDGER", capability: "recall" },
   { name: "recallQueryFilters", type: "list", default: [], env: "VIBEKING_RECALL_QUERY_FILTERS", capability: "recall" },
   // Subtree URIs the recall search must never return. Without this there is no
-  // way to keep generated directory files (viking://user/<space>/skills,
-  // viking://user/<space>/resources, viking://agent/skills) out of the hits:
+  // way to keep generated directory files (vibe://user/<space>/skills,
+  // vibe://user/<space>/resources, vibe://agent/skills) out of the hits:
   // they match like ordinary content and carry only boilerplate text.
   {
     name: "recallExcludeUris",

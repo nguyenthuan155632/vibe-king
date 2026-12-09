@@ -20,7 +20,7 @@ const watch: WatchTask = {
   path: 'https://git.example.com/acme/repo',
   reason: '',
   taskId: 'watch-1',
-  toUri: 'viking://resources/VibeKing/',
+  toUri: 'vibe://resources/VibeKing/',
   watchInterval: 60,
 }
 
@@ -31,16 +31,16 @@ describe('watch discovery', () => {
   })
 
   it('normalizes trailing slashes before matching a created watch', () => {
-    expect(normalizeWatchUri('viking://resources/VibeKing///')).toBe(
-      'viking://resources/VibeKing',
+    expect(normalizeWatchUri('vibe://resources/VibeKing///')).toBe(
+      'vibe://resources/VibeKing',
     )
-    expect(hasDiscoveredWatch([watch], 'viking://resources/VibeKing')).toBe(
+    expect(hasDiscoveredWatch([watch], 'vibe://resources/VibeKing')).toBe(
       true,
     )
   })
 
   it('keeps polling when the created watch is absent', () => {
-    expect(hasDiscoveredWatch([watch], 'viking://resources/another')).toBe(
+    expect(hasDiscoveredWatch([watch], 'vibe://resources/another')).toBe(
       false,
     )
   })

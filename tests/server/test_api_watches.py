@@ -50,7 +50,7 @@ async def service(watch_store, watch_vfs):
     """Exercise real watch endpoints without initializing the vector backend."""
     manager = WatchManager(
         watch_store,
-        viking_fs=watch_vfs,
+        vibe_fs=watch_vfs,
         resource_service=AsyncMock(spec=ResourceService),
     )
     yield SimpleNamespace(watch_manager=manager)
@@ -66,7 +66,7 @@ def watch_manager(service):
 async def _seed(
     wm,
     *,
-    to_uri="viking://resources/test/foo",
+    to_uri="vibe://resources/test/foo",
     account="default",
     user="default",
     role="user",
@@ -95,7 +95,7 @@ async def test_list_cursor_pagination(client: httpx.AsyncClient, watch_manager):
     assert response.json()["result"] == {**empty, "has_more": False, "next_cursor": None}
 
     tasks = [
-        await _seed(watch_manager, to_uri=f"viking://resources/test/page-{index}")
+        await _seed(watch_manager, to_uri=f"vibe://resources/test/page-{index}")
         for index in range(5)
     ]
     expected = [
@@ -133,13 +133,13 @@ async def test_list_cursor_pagination(client: httpx.AsyncClient, watch_manager):
         pytest.param({"cursor": ""}, None, "Invalid watch cursor", id="cursor-empty"),
         pytest.param({"cursor": "x" * 2049}, "string_too_long", None, id="cursor-too-long"),
         pytest.param(
-            {"to_uri": "viking://resources/test/foo", "limit": 1},
+            {"to_uri": "vibe://resources/test/foo", "limit": 1},
             None,
             "Pagination cannot be combined with to_uri lookup",
             id="lookup-with-limit",
         ),
         pytest.param(
-            {"to_uri": "viking://resources/test/foo", "cursor": "invalid"},
+            {"to_uri": "vibe://resources/test/foo", "cursor": "invalid"},
             None,
             "Pagination cannot be combined with to_uri lookup",
             id="lookup-with-cursor",
@@ -168,8 +168,8 @@ async def test_list_cursor_rejects_filter_or_identity_change(
     from vibeking.server.identity import RequestContext, Role
     from vibeking_cli.session.user_id import UserIdentifier
 
-    await _seed(watch_manager, to_uri="viking://resources/test/cursor-a")
-    await _seed(watch_manager, to_uri="viking://resources/test/cursor-b")
+    await _seed(watch_manager, to_uri="vibe://resources/test/cursor-a")
+    await _seed(watch_manager, to_uri="vibe://resources/test/cursor-b")
     first = (await client.get("/api/v1/watches", params={"limit": 1})).json()["result"]
     response = await client.get(
         "/api/v1/watches", params={"cursor": first["next_cursor"], "active_only": True}
@@ -357,7 +357,7 @@ async def test_full_lifecycle(client: httpx.AsyncClient, watch_manager, watch_tr
 
 
 async def test_list_exposes_last_execution_result(client: httpx.AsyncClient, watch_manager):
-    task = await _seed(watch_manager, to_uri="viking://resources/test/observable")
+    task = await _seed(watch_manager, to_uri="vibe://resources/test/observable")
     run = await reserve_watch(
         watch_manager.store,
         task.task_id,
@@ -381,8 +381,8 @@ async def test_list_exposes_last_execution_result(client: httpx.AsyncClient, wat
 
 
 async def test_dual_key_mismatch_returns_400(client: httpx.AsyncClient, watch_manager):
-    a = await _seed(watch_manager, to_uri="viking://resources/test/dual-a")
-    b = await _seed(watch_manager, to_uri="viking://resources/test/dual-b")
+    a = await _seed(watch_manager, to_uri="vibe://resources/test/dual-a")
+    b = await _seed(watch_manager, to_uri="vibe://resources/test/dual-b")
     resp = await client.get(f"/api/v1/watches/{a.task_id}", params={"to_uri": a.to_uri})
     assert resp.status_code == 200
     assert resp.json()["result"]["task_id"] == a.task_id
@@ -408,7 +408,7 @@ async def test_not_found_404(client: httpx.AsyncClient):
 
 async def test_patch_rejects_non_positive_watch_interval(client: httpx.AsyncClient, watch_manager):
     """Invalid cadence is rejected without changing the Watch."""
-    task = await _seed(watch_manager, to_uri="viking://resources/test/nonpos")
+    task = await _seed(watch_manager, to_uri="vibe://resources/test/nonpos")
     for bad in [-1, 0]:
         resp = await client.patch(
             f"/api/v1/watches/{task.task_id}",
@@ -422,10 +422,10 @@ async def test_patch_rejects_non_positive_watch_interval(client: httpx.AsyncClie
 
 async def test_patch_rejects_unknown_field(client: httpx.AsyncClient, watch_manager):
     """Changing a target requires deleting and recreating its Watch."""
-    task = await _seed(watch_manager, to_uri="viking://resources/test/forbid")
+    task = await _seed(watch_manager, to_uri="vibe://resources/test/forbid")
     resp = await client.patch(
         f"/api/v1/watches/{task.task_id}",
-        json={"to_uri": "viking://resources/test/other"},
+        json={"to_uri": "vibe://resources/test/other"},
     )
     assert resp.status_code == 400
     (error,) = resp.json()["error"]["details"]["validation_errors"]
@@ -437,7 +437,7 @@ async def test_patch_rejects_unknown_field(client: httpx.AsyncClient, watch_mana
 async def test_home_alias_to_uri_resolves_to_canonically_keyed_task(
     app, client: httpx.AsyncClient, watch_manager
 ):
-    """`?to_uri=viking://~/...` addresses the task stored under the canonical key.
+    """`?to_uri=vibe://~/...` addresses the task stored under the canonical key.
 
     Watch tasks are keyed on the canonical URI, and the router canonicalizes
     ``to_uri`` at the request boundary, so the alias resolves to the same task
@@ -449,7 +449,7 @@ async def test_home_alias_to_uri_resolves_to_canonically_keyed_task(
     from vibeking.server.identity import RequestContext, Role
     from vibeking_cli.session.user_id import UserIdentifier
 
-    canonical = "viking://user/default/resources/home-alias"
+    canonical = "vibe://user/default/resources/home-alias"
     task = await _seed(watch_manager, to_uri=canonical)
     app.dependency_overrides[get_request_context] = lambda: RequestContext(
         user=UserIdentifier(account_id="default", user_id="default"),
@@ -457,14 +457,14 @@ async def test_home_alias_to_uri_resolves_to_canonically_keyed_task(
     )
     try:
         resp = await client.get(
-            "/api/v1/watches", params={"to_uri": "viking://~/resources/home-alias"}
+            "/api/v1/watches", params={"to_uri": "vibe://~/resources/home-alias"}
         )
         assert resp.status_code == 200
         assert resp.json()["result"]["task_id"] == task.task_id
         assert resp.json()["result"]["to_uri"] == canonical
 
         resp = await client.delete(
-            "/api/v1/watches", params={"to_uri": "viking://~/resources/home-alias"}
+            "/api/v1/watches", params={"to_uri": "vibe://~/resources/home-alias"}
         )
         assert resp.status_code == 200
         assert resp.json()["result"]["deleted"] is True

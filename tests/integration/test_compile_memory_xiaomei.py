@@ -233,7 +233,7 @@ console = Console()
 
 
 def _memory_dir(user: str, memory_type: str | None) -> str:
-    root = f"viking://user/{user}/memories"
+    root = f"vibe://user/{user}/memories"
     return f"{root}/{memory_type}" if memory_type else root
 
 
@@ -427,7 +427,7 @@ async def _verify_rename_case(
     if missing_facts:
         raise AssertionError(f"改名目标文件丢失事实: {missing_facts}\n{target_content}")
 
-    stale_markers = {source_uri, source_uri.removeprefix("viking://user/")}
+    stale_markers = {source_uri, source_uri.removeprefix("vibe://user/")}
     source_rel = source_uri.removeprefix(directory.rstrip("/") + "/")
     stale_markers.add(f"entities/{source_rel}")
     for updated_uri in [target_uri, *(result.get("updates") or [])]:

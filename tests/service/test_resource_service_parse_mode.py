@@ -28,7 +28,7 @@ class _ResourceProcessor:
         self.calls.append(kwargs)
         return {
             "status": "success",
-            "root_uri": kwargs.get("to") or "viking://resources/test",
+            "root_uri": kwargs.get("to") or "vibe://resources/test",
             "_post_process": {"root_is_file": self.root_is_file},
         }
 
@@ -55,8 +55,8 @@ def service(monkeypatch: pytest.MonkeyPatch, watch_tracker, watch_vfs) -> Resour
     monkeypatch.setattr(resource_service_module, "is_git_repo_url", lambda _path: False)
 
     instance = ResourceService(
-        vikingdb=object(),
-        viking_fs=watch_vfs,
+        vectordb=object(),
+        vibe_fs=watch_vfs,
         resource_processor=_ResourceProcessor(),
         skill_processor=object(),
     )
@@ -78,7 +78,7 @@ def service(monkeypatch: pytest.MonkeyPatch, watch_tracker, watch_vfs) -> Resour
         instance,
         "_plan_source_job_target",
         AsyncMock(
-            side_effect=lambda *, to, **_: (to or "viking://resources/test", None, False, False)
+            side_effect=lambda *, to, **_: (to or "vibe://resources/test", None, False, False)
         ),
     )
     return instance
@@ -92,11 +92,11 @@ async def test_no_split_watch_replay_preserves_auto_bound_file_target(
     service: ResourceService,
     ctx: RequestContext,
 ):
-    watch_manager = WatchManager(watch_store, viking_fs=watch_vfs, resource_service=service)
+    watch_manager = WatchManager(watch_store, vibe_fs=watch_vfs, resource_service=service)
     service._watch_manager = watch_manager
     service._plan_source_job_target = AsyncMock(
         side_effect=lambda **kwargs: (
-            "viking://resources/test",
+            "vibe://resources/test",
             None,
             kwargs["defer_candidate_resolution"],
             False,
@@ -109,7 +109,7 @@ async def test_no_split_watch_replay_preserves_auto_bound_file_target(
         watch_interval=30.0,
         args={"parse_mode": "no_split"},
     )
-    assert result["root_uri"] == "viking://resources/test"
+    assert result["root_uri"] == "vibe://resources/test"
     message = service._enqueue_add_resource_job.await_args.args[0]
     assert message.defer_target_resolution is False
     assert message.skip_watch_management and message.watch_task_id
@@ -121,7 +121,7 @@ async def test_no_split_watch_replay_preserves_auto_bound_file_target(
     )
     assert len(tasks) == 1
     task = tasks[0]
-    assert task.to_uri == "viking://resources/test"
+    assert task.to_uri == "vibe://resources/test"
     assert task.to_is_directory is False
     assert task.processor_kwargs["parse_mode"] == "no_split"
     assert service._resource_processor.calls[-1]["parse_mode"] == "no_split"
@@ -134,7 +134,7 @@ async def test_no_split_watch_replay_preserves_auto_bound_file_target(
     assert await watch_manager.trigger(task.task_id)
 
     replay_message = service._enqueue_add_resource_job.await_args.args[0]
-    assert replay_message.root_uri == "viking://resources/test"
+    assert replay_message.root_uri == "vibe://resources/test"
     assert replay_message.to_is_directory is False
 
 
@@ -145,7 +145,7 @@ async def test_no_split_defers_initial_root_when_parent_targeted(
 ):
     service._plan_source_job_target = AsyncMock(
         side_effect=lambda **kwargs: (
-            "viking://resources/test",
+            "vibe://resources/test",
             None,
             kwargs["defer_candidate_resolution"],
             False,
@@ -155,7 +155,7 @@ async def test_no_split_defers_initial_root_when_parent_targeted(
     result = await service.add_resource(
         path="https://example.com/guide.md",
         ctx=ctx,
-        parent="viking://resources/docs",
+        parent="vibe://resources/docs",
         args={"parse_mode": "no_split"},
     )
 
@@ -204,7 +204,7 @@ async def test_accepts_parse_mode_inside_args_without_mutating_input(
     ctx: RequestContext,
 ):
     args = {"parse_mode": "no_split", "site": False}
-    target = "viking://resources/0803_shendiao_01"
+    target = "vibe://resources/0803_shendiao_01"
 
     await service.add_resource(
         path="/test/神雕.md",
@@ -229,7 +229,7 @@ async def test_rejects_invalid_parse_mode(service: ResourceService, ctx: Request
         await service.add_resource(
             path="/test/path",
             ctx=ctx,
-            to="viking://resources/test",
+            to="vibe://resources/test",
             args={"parse_mode": "unsupported"},
         )
 
@@ -245,7 +245,7 @@ async def test_tos_auth_args_require_http_resource_url(
         await service.add_resource(
             path="/test/path",
             ctx=ctx,
-            to="viking://resources/test",
+            to="vibe://resources/test",
             args={"tos_signature": "signed-value"},
         )
 
@@ -259,7 +259,7 @@ async def test_tos_auth_args_are_mutually_exclusive(
         await service.add_resource(
             path="https://tos.example.com/object",
             ctx=ctx,
-            to="viking://resources/test",
+            to="vibe://resources/test",
             args={
                 "tos_signature": "signed-value",
                 "tos_access": "access-key",
@@ -288,7 +288,7 @@ async def test_tos_auth_args_are_snapshotted_and_omitted_from_queue(
     await service.add_resource(
         path=url,
         ctx=ctx,
-        to="viking://resources/test",
+        to="vibe://resources/test",
         args={"tos_signature": "signed-value"},
         allow_local_path_resolution=False,
     )
@@ -334,12 +334,12 @@ async def test_no_split_bypasses_understanding_shortcut(
     result = await service.add_resource(
         path="https://example.com/manual.pdf",
         ctx=ctx,
-        to="viking://resources/manual",
+        to="vibe://resources/manual",
         args={"parse_mode": "no_split"},
         allow_local_path_resolution=False,
     )
 
-    assert result["root_uri"] == "viking://resources/manual"
+    assert result["root_uri"] == "vibe://resources/manual"
     direct_probe.assert_not_called()
     api_probe.assert_not_called()
 
@@ -360,14 +360,14 @@ async def test_native_git_enqueue_persists_internal_no_split_mode(
         )
     )
     service._plan_source_job_target = AsyncMock(
-        return_value=("viking://resources/repo", None, False, False)
+        return_value=("vibe://resources/repo", None, False, False)
     )
     service._enqueue_add_resource_job = AsyncMock(return_value=SimpleNamespace(task_id="task-git"))
 
     result = await service.add_resource(
         path="https://git.vibeking.invalid/vibe-king.git",
         ctx=ctx,
-        to="viking://resources/repo",
+        to="vibe://resources/repo",
         args={"parse_mode": "no_split"},
     )
 

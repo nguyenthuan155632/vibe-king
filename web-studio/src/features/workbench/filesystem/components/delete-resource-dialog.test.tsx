@@ -39,7 +39,7 @@ it('requires the exact URI and waits for recursive deletion before refreshing', 
   render(
     <DeleteResourceDialog
       open
-      uri="viking://resources/project/"
+      uri="vibe://resources/project/"
       isDirectory
       onDeleted={onDeleted}
       onOpenChange={onOpenChange}
@@ -52,19 +52,19 @@ it('requires the exact URI and waits for recursive deletion before refreshing', 
   expect(confirm).toHaveProperty('disabled', true)
   await user.type(
     screen.getByLabelText('deleteResource.confirmationLabel'),
-    'viking://resources/wrong',
+    'vibe://resources/wrong',
   )
   expect(confirm).toHaveProperty('disabled', true)
   await user.clear(screen.getByLabelText('deleteResource.confirmationLabel'))
   await user.type(
     screen.getByLabelText('deleteResource.confirmationLabel'),
-    'viking://resources/project',
+    'vibe://resources/project',
   )
   expect(confirm).toHaveProperty('disabled', false)
   await user.click(confirm)
 
   expect(deleteSharedResource).toHaveBeenCalledWith(
-    'viking://resources/project',
+    'vibe://resources/project',
     true,
   )
   expect(onDeleted).not.toHaveBeenCalled()
@@ -85,7 +85,7 @@ it('keeps the dialog open and does not refresh when deletion fails', async () =>
   render(
     <DeleteResourceDialog
       open
-      uri="viking://resources/readme.md"
+      uri="vibe://resources/readme.md"
       isDirectory={false}
       onDeleted={onDeleted}
       onOpenChange={onOpenChange}
@@ -94,7 +94,7 @@ it('keeps the dialog open and does not refresh when deletion fails', async () =>
 
   await user.type(
     screen.getByLabelText('deleteResource.confirmationLabel'),
-    'viking://resources/readme.md',
+    'vibe://resources/readme.md',
   )
   await user.click(
     screen.getByRole('button', { name: 'deleteResource.confirm' }),

@@ -8,10 +8,10 @@ Packages resources under a URI into a `.ovpack` file.
 
 ```bash
 # Export a resource tree
-ov export viking://resources/my-project/ ./exports/my-project.ovpack
+ov export vibe://resources/my-project/ ./exports/my-project.ovpack
 
 # Include dense vector snapshot
-ov export viking://resources/my-project/ ./exports/my-project.ovpack --include-vectors
+ov export vibe://resources/my-project/ ./exports/my-project.ovpack --include-vectors
 ```
 
 The ZIP stores user content under `<root>/files/` and metadata under `<root>/_ovpack/`:
@@ -27,13 +27,13 @@ Restores a `.ovpack` file to a target location.
 
 ```bash
 # Basic import
-ov import ./exports/my-project.ovpack viking://resources/imported/
+ov import ./exports/my-project.ovpack vibe://resources/imported/
 
 # Explicit conflict policy
-ov import ./exports/my-project.ovpack viking://resources/imported/ --on-conflict overwrite
+ov import ./exports/my-project.ovpack vibe://resources/imported/ --on-conflict overwrite
 
 # Require compatible dense vector snapshot
-ov import ./exports/my-project.ovpack viking://resources/imported/ --vector-mode require
+ov import ./exports/my-project.ovpack vibe://resources/imported/ --vector-mode require
 ```
 
 Conflict policies: `fail` (default), `overwrite`, `skip`.
@@ -64,4 +64,4 @@ Regular import rejects backup packages. Session files are restored without vecto
 - Packages without a manifest are rejected.
 - Content integrity is validated (file sizes, `sha256`, `content_sha256`).
 - Runtime fields (`id`, `uri`, `account_id`, `created_at`, `updated_at`) are regenerated on import.
-- Top-level scope packages (e.g. `viking://resources/`) must be imported to `viking://`.
+- Top-level scope packages (e.g. `vibe://resources/`) must be imported to `vibe://`.

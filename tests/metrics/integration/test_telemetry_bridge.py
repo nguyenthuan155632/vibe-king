@@ -4,11 +4,11 @@
 import re
 
 from vibeking.metrics.datasources.telemetry_bridge import TelemetryBridgeEventDataSource
-from vibeking.metrics.datasources.vikingdb import VikingDBEventDataSource
+from vibeking.metrics.datasources.vectordb import VectorDBEventDataSource
 from vibeking.metrics.global_api import init_metrics_from_server_config, shutdown_metrics
 from vibeking.observability.events import try_publish_event
 from vibeking.server.config import MetricsConfig, ObservabilityConfig, ServerConfig
-from vibeking.storage.errors import VikingDBException
+from vibeking.storage.errors import VectorDBException
 
 
 def test_business_events_reach_prometheus(registry, render_prometheus):
@@ -32,8 +32,8 @@ def test_business_events_reach_prometheus(registry, render_prometheus):
         labels = f'bucket_schema="{schema}",outcome="success",queue="SessionCommit"'
         assert f"vibeking_queue_process_duration_seconds_count{{{labels}}} 1" in text
         assert f"vibeking_queue_end_to_end_duration_seconds_count{{{labels}}} 1" in text
-        error = VikingDBException("rate limited", code="-55900461", retryable=True)
-        VikingDBEventDataSource.record_operation(
+        error = VectorDBException("rate limited", code="-55900461", retryable=True)
+        VectorDBEventDataSource.record_operation(
             backend="http",
             access_mode="default",
             operation="drop_collection",
@@ -41,22 +41,22 @@ def test_business_events_reach_prometheus(registry, render_prometheus):
             result=False,
             error=error,
         )
-        VikingDBEventDataSource.record_retry(
+        VectorDBEventDataSource.record_retry(
             backend="http", operation="reindex_inventory", error=error, delay_seconds=0.25
         )
         text = render_prometheus(registry)
         assert (
-            'vibeking_vikingdb_operations_total{access_mode="default",backend="http",'
+            'vibeking_vectordb_operations_total{access_mode="default",backend="http",'
             'error_category="unknown",error_code="-55900461",error_source="backend",'
             'operation="drop_collection",outcome="error",retryable="true"} 1'
         ) in text
         assert (
-            'vibeking_vikingdb_operation_duration_seconds_count{access_mode="default",'
+            'vibeking_vectordb_operation_duration_seconds_count{access_mode="default",'
             f'backend="http",bucket_schema="{schema}",'
             'operation="drop_collection",outcome="error"} 1'
         ) in text
         assert (
-            'vibeking_vikingdb_retries_total{backend="http",error_code="-55900461",'
+            'vibeking_vectordb_retries_total{backend="http",error_code="-55900461",'
             'error_source="backend",operation="reindex_inventory"} 1'
         ) in text
     finally:

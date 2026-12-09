@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""Collection implementations for VikingDB."""
+"""Collection implementations for VectorDB."""
 
 from vibeking.storage.vectordb.collection.collection import Collection, ICollection
 from vibeking.storage.vectordb.collection.http_collection import (

@@ -364,15 +364,15 @@ async def test_external_interrupted_cancellation_cleanup_preserves_delivery(monk
 @pytest.mark.parametrize(
     "skill,valid",
     [
-        ("viking://system/compile/example-skills/llm-wiki/SKILL.md", True),
-        ("viking://system/compile/example-skills", False),
-        ("viking://system/compile/example-skills/llm-wiki/references", False),
-        ("viking://system/compile/global/llm-wiki", True),
-        ("viking://system/compile/global/llm-wiki/SKILL.md", True),
-        ("viking://system/compile/global", False),
-        ("viking://system/compile/global/llm-wiki/references", False),
-        ("viking://system/compile/global-other/llm-wiki", False),
-        ("viking://system/memory/memory_templates/builtin", False),
+        ("vibe://system/compile/example-skills/llm-wiki/SKILL.md", True),
+        ("vibe://system/compile/example-skills", False),
+        ("vibe://system/compile/example-skills/llm-wiki/references", False),
+        ("vibe://system/compile/global/llm-wiki", True),
+        ("vibe://system/compile/global/llm-wiki/SKILL.md", True),
+        ("vibe://system/compile/global", False),
+        ("vibe://system/compile/global/llm-wiki/references", False),
+        ("vibe://system/compile/global-other/llm-wiki", False),
+        ("vibe://system/memory/memory_templates/builtin", False),
     ],
 )
 def test_compile_builtin_skill_uri(skill, valid):
@@ -383,7 +383,7 @@ def test_compile_builtin_skill_uri(skill, valid):
     service = CompileService(CompileApiConfig(), ExternalTaskService(), SimpleNamespace())
     ctx = RequestContext(user=UserIdentifier("acme", "alice"), role=Role.USER)
     request = CompileRequest.model_validate(
-        {"from": ["viking://resources/source"], "to": "viking://resources/wiki", "skill": skill}
+        {"from": ["vibe://resources/source"], "to": "vibe://resources/wiki", "skill": skill}
     )
     if valid:
         assert service._normalize_request_uris(request, ctx).skill == skill.removesuffix(
@@ -394,7 +394,7 @@ def test_compile_builtin_skill_uri(skill, valid):
             service._normalize_request_uris(request, ctx)
 
 
-@pytest.mark.parametrize("target", ["viking://user/alice/skills", "viking://agent/skills"])
+@pytest.mark.parametrize("target", ["vibe://user/alice/skills", "vibe://agent/skills"])
 def test_compile_accepts_account_skill_targets(target):
     from vibeking.service.compile_service import CompileRequest, CompileService
     from vibeking_cli.utils.config.vibe_king_config import CompileApiConfig
@@ -403,9 +403,9 @@ def test_compile_accepts_account_skill_targets(target):
     ctx = RequestContext(user=UserIdentifier("acme", "alice"), role=Role.ADMIN)
     request = CompileRequest.model_validate(
         {
-            "from": ["viking://resources/source"],
+            "from": ["vibe://resources/source"],
             "to": target,
-            "skill": "viking://system/compile/example-skills/llm-wiki",
+            "skill": "vibe://system/compile/example-skills/llm-wiki",
         }
     )
 
@@ -427,9 +427,9 @@ async def test_compile_api_rejects_system_target_without_creating_task(service, 
     response = await client.post(
         "/api/v1/compile",
         json={
-            "from": ["viking://resources/source"],
-            "to": "viking://system/compile-output",
-            "skill": "viking://system/compile/example-skills/llm-wiki",
+            "from": ["vibe://resources/source"],
+            "to": "vibe://system/compile-output",
+            "skill": "vibe://system/compile/example-skills/llm-wiki",
         },
     )
 
@@ -444,8 +444,8 @@ async def test_compile_api_rejects_system_target_without_creating_task(service, 
 @pytest.mark.parametrize(
     "source",
     [
-        "viking://system/compile/example-skills/llm-wiki",
-        "viking://system/memory/memory_templates/custom/qa/input",
+        "vibe://system/compile/example-skills/llm-wiki",
+        "vibe://system/memory/memory_templates/custom/qa/input",
     ],
 )
 async def test_compile_api_rejects_system_source_without_creating_task(
@@ -466,8 +466,8 @@ async def test_compile_api_rejects_system_source_without_creating_task(
         "/api/v1/compile",
         json={
             "from": [source],
-            "to": "viking://resources/wiki",
-            "skill": "viking://system/compile/example-skills/llm-wiki",
+            "to": "vibe://resources/wiki",
+            "skill": "vibe://system/compile/example-skills/llm-wiki",
         },
     )
 
@@ -489,10 +489,10 @@ async def test_compile_bypasses_admission_for_memory_and_submission_recovery(mod
     fs = SimpleNamespace(ensure_compile_target=AsyncMock())
     service = CompileService(CompileApiConfig(), tasks, fs)
     service._memory_runner = SimpleNamespace(create=AsyncMock(return_value=result))
-    request = CompileRequest(to="viking://~/memories/experiences", skill="memory")
+    request = CompileRequest(to="vibe://~/memories/experiences", skill="memory")
     if mode == "recovery":
-        request.skill = "viking://system/compile/example-skills/llm-wiki"
-        request.from_ = ["viking://resources/source"]
+        request.skill = "vibe://system/compile/example-skills/llm-wiki"
+        request.from_ = ["vibe://resources/source"]
     ctx = RequestContext(user=UserIdentifier("acme", "alice"), role=Role.USER)
     assert await service.create(request, connection={}, ctx=ctx, idempotency_key="retry") is result
     tasks.create.assert_not_awaited()
@@ -508,7 +508,7 @@ async def test_page_reads_past_200_and_isolates_owner():
         await tracker.create(
             "compile",
             task_id=f"cmp_{index:03}",
-            meta={"request": {"to": "viking://resources/wiki"}},
+            meta={"request": {"to": "vibe://resources/wiki"}},
             **owner,
         )
     await tracker.create("compile", task_id="foreign", account_id="acme", user_id="bob")
@@ -583,8 +583,8 @@ async def test_concurrent_submission_retry_and_restart(monkeypatch, stage, auth,
     params = {
         "resource_id": None,
         "payload": {
-            "from": ["viking://resources/a"],
-            "to": "viking://resources/b",
+            "from": ["vibe://resources/a"],
+            "to": "vibe://resources/b",
             "compile": {"compile_name": "wiki"},
         },
         "connection": {},

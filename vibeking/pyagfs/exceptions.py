@@ -171,7 +171,7 @@ class GitRestoreWritebackPartialError(AGFSClientError):
 
     Native code constructs this with ``(message, payload_dict)``; callers may
     also build it from Python with no payload (defaults are zero-counts /
-    empty lists). ``task_id`` is filled in by ``VikingFS.restore`` once the
+    empty lists). ``task_id`` is filled in by ``VibeFS.restore`` once the
     background reindex has been scheduled.
     """
 
@@ -190,7 +190,7 @@ class GitRestoreWritebackPartialError(AGFSClientError):
         # to Python as tuples, but accept lists here too for tolerance.
         self.failed_writes = [tuple(p) for p in (payload.get("failed_writes") or [])]
         self.failed_deletes = [tuple(p) for p in (payload.get("failed_deletes") or [])]
-        # Filled by ``VikingFS.restore`` after it schedules the reindex task.
+        # Filled by ``VibeFS.restore`` after it schedules the reindex task.
         self.task_id = None
 
     def to_dict(self):

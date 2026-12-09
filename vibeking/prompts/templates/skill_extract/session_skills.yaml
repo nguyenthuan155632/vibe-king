@@ -100,7 +100,7 @@ description: |
     - Day 3: Input "Analyze this new question"
     - Day 7: Input "Analyze another question"
     - Application result: Day 3 and Day 7 automatically apply the Day 1 rule, and all three outputs keep the same format and level of detail.
-directory: "viking://user/{{ user_space }}/skills"
+directory: "vibe://user/{{ user_space }}/skills"
 filename_template: "{{ skill_name }}/SKILL.md"
 enabled: true
 fields:

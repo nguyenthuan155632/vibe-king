@@ -44,7 +44,7 @@ from vibeking.parse.parsers.media.constants import (
 )
 from vibeking.parse.temp import get_parser_download_temp_dir
 from vibeking.server.dependencies import get_server_config
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.utils.zip_safe import normalize_zip_filenames, safe_extract_zip
 from vibeking_cli.exceptions import InvalidArgumentError
 from vibeking_cli.utils.config.vibe_king_config import ParserApiConfig
@@ -853,7 +853,7 @@ class UnderstandingAPI(BaseParser):
     ) -> ParseArtifactRef:
         writer = await create_parse_artifact_writer(
             parse_output_store,
-            viking_fs=get_viking_fs() if parse_output_store is None else None,
+            vibe_fs=get_vibe_fs() if parse_output_store is None else None,
         )
         resource_rel = str(resource_name).strip("/").strip() or "unnamed"
         try:

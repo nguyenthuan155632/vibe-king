@@ -1125,7 +1125,7 @@ mod tests {
         let results = json!([
             {
                 "context_type": "memory",
-                "uri": "viking://user/default/memories/entities/.overview.md",
+                "uri": "vibe://user/default/memories/entities/.overview.md",
                 "level": 1,
                 "score": 0.3805481195449829,
                 "origin_score": 0.8,
@@ -1138,7 +1138,7 @@ mod tests {
 
         assert!(rendered.starts_with("1 result\nRanked by relevance\n\n"));
         assert!(rendered.contains("1. memory · Level 1 · semantic 0.800 · time 0.500 · final 0.381"));
-        assert!(rendered.contains("viking://user/default/memories/entities/.overview.md"));
+        assert!(rendered.contains("vibe://user/default/memories/entities/.overview.md"));
         assert!(rendered.contains("Entity memories from user's world."));
         assert!(!rendered.contains("peop\n   le"));
         assert!(!rendered.contains("context_type  uri"));
@@ -1149,7 +1149,7 @@ mod tests {
         let results = json!([
             {
                 "type": "resource",
-                "uri": "viking://resources/vibeking-conversation-2026-06-01.md",
+                "uri": "vibe://resources/vibeking-conversation-2026-06-01.md",
                 "score": 0.37084102630615234,
                 "abstract": "ＷＩＤＥ ｒｅｓｏｕｒｃｅ ｗｉｔｈ ｍａｎｙ VibeKing CLI ｓｅｔｕｐ ａｎｄ ｄｅｂｕｇ ｎｏｔｅｓ， ｃｏｖｅｒｉｎｇ ｃｏｎｆｉｇ， ａｕｔｈ， ｅｒｒｏｒｓ ａｎｄ ｏｕｔｐｕｔ． This document is intentionally long enough to require wrapping and truncation in terminal output."
             }
@@ -1178,7 +1178,7 @@ mod tests {
         let results = json!([
             {
                 "context_type": "resource",
-                "uri": "viking://resources/deploy.md",
+                "uri": "vibe://resources/deploy.md",
                 "abstract": "Deployment summary.",
                 "content": "# Deploy\n\nStep one.\nStep two.\nStep three."
             }
@@ -1198,13 +1198,13 @@ mod tests {
     #[test]
     fn search_result_cards_handle_missing_optional_fields() {
         let results = json!([
-            {"uri": "viking://resources/only-uri.md"}
+            {"uri": "vibe://resources/only-uri.md"}
         ]);
 
         let rendered = strip_ansi(&render_search_results_for_table(&results).expect("cards"));
 
         assert!(rendered.contains("1. result"));
-        assert!(rendered.contains("viking://resources/only-uri.md"));
+        assert!(rendered.contains("vibe://resources/only-uri.md"));
         assert!(rendered.contains("No abstract available."));
         assert!(!rendered.contains("score"));
         assert!(!rendered.contains("Level 0"));
@@ -1215,14 +1215,14 @@ mod tests {
         let results = json!([
             {
                 "context_type": "memory",
-                "uri": "viking://user/default/memories/events/.abstract.md",
+                "uri": "vibe://user/default/memories/events/.abstract.md",
                 "level": "l0",
                 "score": 0.42,
                 "abstract": "User event records."
             },
             {
                 "context_type": "memory",
-                "uri": "viking://user/default/memories/.overview.md",
+                "uri": "vibe://user/default/memories/.overview.md",
                 "level": "Level 1",
                 "score": 0.41,
                 "abstract": "User memory overview."
@@ -1250,7 +1250,7 @@ mod tests {
             "memories": [
                 {
                     "context_type": "memory",
-                    "uri": "viking://user/default/memories/entities/.overview.md",
+                    "uri": "vibe://user/default/memories/entities/.overview.md",
                     "level": 1,
                     "score": 0.452,
                     "abstract": "Entity memories from user's world."
@@ -1259,7 +1259,7 @@ mod tests {
             "resources": [
                 {
                     "context_type": "resource",
-                    "uri": "viking://resources/reference.md",
+                    "uri": "vibe://resources/reference.md",
                     "level": 0,
                     "score": 0.401,
                     "abstract": "Reference resource."
@@ -1285,7 +1285,7 @@ mod tests {
         let results = json!([
             {
                 "context_type": "memory",
-                "uri": "viking://user/default/memories/entities/.overview.md",
+                "uri": "vibe://user/default/memories/entities/.overview.md",
                 "level": 1,
                 "score": 0.452,
                 "abstract": "Entity memories from user's world."
@@ -1310,7 +1310,7 @@ mod tests {
         let results = json!([
             {
                 "context_type": "memory",
-                "uri": "viking://user/default/memories/entities/.overview.md",
+                "uri": "vibe://user/default/memories/entities/.overview.md",
                 "level": 1,
                 "score": 0.452,
                 "abstract": "Entity memories from user's world."
@@ -1344,7 +1344,7 @@ mod tests {
             "result": [
                 {
                     "context_type": "memory",
-                    "uri": "viking://user/default/memories/events/.abstract.md",
+                    "uri": "vibe://user/default/memories/events/.abstract.md",
                     "abstract": "User event records.",
                 }
             ],
@@ -1354,7 +1354,7 @@ mod tests {
         let rendered = strip_ansi(&render_search_results_for_table(&results).expect("cards"));
 
         assert!(rendered.contains("1. memory"));
-        assert!(rendered.contains("viking://user/default/memories/events/.abstract.md"));
+        assert!(rendered.contains("vibe://user/default/memories/events/.abstract.md"));
         assert!(rendered.contains("profile"));
         assert!(rendered.contains("vector search: 12ms"));
 
@@ -1406,7 +1406,7 @@ mod tests {
             "memories": [
                 {
                     "context_type": "memory",
-                    "uri": "viking://user/default/memories/entities/football_player/cristiano_ronaldo.md",
+                    "uri": "vibe://user/default/memories/entities/football_player/cristiano_ronaldo.md",
                     "level": 2,
                     "score": 0.5194366574287415,
                     "abstract": "- 8 major individual awards\n- 35 career trophies"
@@ -1421,7 +1421,7 @@ mod tests {
 
         assert!(rendered.contains("1. memory · Level 2 · score 0.519"));
         assert!(rendered.contains(
-            "viking://user/default/memories/entities/football_player/cristiano_ronaldo.md"
+            "vibe://user/default/memories/entities/football_player/cristiano_ronaldo.md"
         ));
         assert!(rendered.contains("- 8 major individual awards - 35 career trophies"));
         assert!(!rendered.contains("context_type  uri"));
@@ -1430,7 +1430,7 @@ mod tests {
     #[test]
     fn search_result_cards_wrap_long_uris() {
         let long_uri = format!(
-            "viking://resources/{}",
+            "vibe://resources/{}",
             "very-long-path-segment-".repeat(10)
         );
         let results = json!([
@@ -1455,7 +1455,7 @@ mod tests {
     #[test]
     fn search_result_renderer_skips_json_output() {
         let results = json!([
-            {"uri": "viking://resources/raw.md", "abstract": "raw"}
+            {"uri": "vibe://resources/raw.md", "abstract": "raw"}
         ]);
 
         assert!(render_search_output_for_table(&results, OutputFormat::Json).is_none());
@@ -1467,12 +1467,12 @@ mod tests {
             "matches": [
                 {
                     "line": 1,
-                    "uri": "viking://user/haozhe/memories/events/2026/05/26/gent_canoeing.md",
+                    "uri": "vibe://user/haozhe/memories/events/2026/05/26/gent_canoeing.md",
                     "content": "On 2026-05-26, user Haozhe provided a temporary codename and recorded a travel activity of canoeing in Ghent. The assistant noted these details and inquired whether this activity was part of Haozhe's 2025 European trip after Sweden."
                 },
                 {
                     "line": 14,
-                    "uri": "viking://user/haozhe/memories/events/2026/05/26/gent_canoeing.md",
+                    "uri": "vibe://user/haozhe/memories/events/2026/05/26/gent_canoeing.md",
                     "content": "\"event_name\": \"gent_canoeing\","
                 }
             ],
@@ -1487,7 +1487,7 @@ mod tests {
         assert!(rendered.contains("2 matches · 1 file scanned"));
         assert!(rendered.contains("1. line 1"));
         assert!(
-            rendered.contains("viking://user/haozhe/memories/events/2026/05/26/gent_canoeing.md")
+            rendered.contains("vibe://user/haozhe/memories/events/2026/05/26/gent_canoeing.md")
         );
         assert!(rendered.contains("2. line 14"));
         assert!(!rendered.contains("line  uri"));
@@ -1504,7 +1504,7 @@ mod tests {
         let result = json!({
             "matches": [{
                 "line": 1,
-                "uri": "viking://resources/a.md",
+                "uri": "vibe://resources/a.md",
                 "content": "needle",
                 "tags": ["env=prod", "team=search"]
             }],
@@ -1526,7 +1526,7 @@ mod tests {
         let result = json!({
             "matches": [{
                 "line": 3,
-                "uri": "viking://resources/a.md",
+                "uri": "vibe://resources/a.md",
                 "content": "needle",
                 "before_context": [
                     {"line": 1, "content": "line one"},

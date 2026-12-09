@@ -16,7 +16,7 @@ fn render_privacy_tree(result: &Value, references: bool) -> String {
     else {
         return theme::muted("(empty)").to_string();
     };
-    let mut lines = vec![theme::heading("viking://~/privacy").to_string()];
+    let mut lines = vec![theme::heading("vibe://~/privacy").to_string()];
     for category in categories {
         lines.push(format!(
             "{TREE_INDENT}{}",
@@ -648,9 +648,9 @@ mod tests {
             "category": "credential", "targets": [{
                 "target_key": "github", "version": 3, "fields": [
                     {"field": "pat", "configured": true,
-                     "reference": "{{ov_privacy:alice:viking://~/privacy/credential/github#/values/pat}}"},
+                     "reference": "{{ov_privacy:alice:vibe://~/privacy/credential/github#/values/pat}}"},
                     {"field": "region", "configured": false,
-                     "reference": "{{ov_privacy:alice:viking://~/privacy/credential/github#/values/region}}"}
+                     "reference": "{{ov_privacy:alice:vibe://~/privacy/credential/github#/values/region}}"}
                 ]
             }]
         }]})
@@ -670,7 +670,7 @@ mod tests {
         let rendered = render_privacy_tree(&privacy_tree_result(), false);
         let lines: Vec<_> = rendered.lines().collect();
         assert_eq!(lines.len(), 5);
-        assert!(lines[0].contains("viking://~/privacy"));
+        assert!(lines[0].contains("vibe://~/privacy"));
         assert!(lines[1].starts_with("  ") && lines[1].contains("credential"));
         assert!(
             lines[2].starts_with("    ")

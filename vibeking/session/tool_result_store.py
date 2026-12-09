@@ -15,7 +15,7 @@ from vibeking.session.tool_result_synopsis import (
     generate_tool_result_synopsis,
     render_tool_result_stub,
 )
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.exceptions import InvalidArgumentError, NotFoundError
 
 _SAFE_ID_RE = re.compile(r"[^A-Za-z0-9_.-]+")
@@ -100,8 +100,8 @@ class StoredToolResult:
 class ToolResultStore:
     """Persist raw tool outputs outside session messages."""
 
-    def __init__(self, viking_fs: VikingFS, session_uri: str, session_id: str, ctx: Any):
-        self._viking_fs = viking_fs
+    def __init__(self, vibe_fs: VibeFS, session_uri: str, session_id: str, ctx: Any):
+        self._vibe_fs = vibe_fs
         self._session_uri = session_uri
         self._session_id = session_id
         self._ctx = ctx
@@ -191,10 +191,10 @@ class ToolResultStore:
             "output_uri": output_uri,
             "offset_unit": "unicode_code_point",
         }
-        await self._viking_fs.write_file(output_uri, content, ctx=self._ctx)
-        # Output is already sanitized; bytes bypass VikingFS PrivacySanitizer
+        await self._vibe_fs.write_file(output_uri, content, ctx=self._ctx)
+        # Output is already sanitized; bytes bypass VibeFS PrivacySanitizer
         # to preserve JSON keys and identity fields.
-        await self._viking_fs.write_file(
+        await self._vibe_fs.write_file(
             metadata_uri,
             json.dumps(metadata, ensure_ascii=False, indent=2).encode("utf-8"),
             ctx=self._ctx,
@@ -211,7 +211,7 @@ class ToolResultStore:
     async def read_metadata(self, tool_result_id: str) -> Dict[str, Any]:
         metadata_uri = f"{self._result_uri(tool_result_id)}/metadata.json"
         try:
-            raw = await self._viking_fs.read_file(metadata_uri, ctx=self._ctx)
+            raw = await self._vibe_fs.read_file(metadata_uri, ctx=self._ctx)
         except NotFoundError:
             raise
         except Exception as exc:
@@ -238,7 +238,7 @@ class ToolResultStore:
             raise InvalidArgumentError("limit must be -1 or greater than or equal to 0")
 
         metadata = await self.read_metadata(tool_result_id)
-        content = await self._viking_fs.read_file(
+        content = await self._vibe_fs.read_file(
             f"{self._result_uri(tool_result_id)}/output.txt",
             ctx=self._ctx,
         )
@@ -272,7 +272,7 @@ class ToolResultStore:
         if limit <= 0:
             raise InvalidArgumentError("limit must be greater than 0")
 
-        content = await self._viking_fs.read_file(
+        content = await self._vibe_fs.read_file(
             f"{self._result_uri(tool_result_id)}/output.txt",
             ctx=self._ctx,
         )
@@ -299,7 +299,7 @@ class ToolResultStore:
             raise InvalidArgumentError("limit must be greater than 0")
         node_limit = max(limit, 100_000) if tool_name else limit
         try:
-            entries = await self._viking_fs.ls(
+            entries = await self._vibe_fs.ls(
                 self._base_uri(),
                 output="original",
                 node_limit=node_limit,

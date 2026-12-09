@@ -11,8 +11,8 @@ import {
   normalizeOvClientError,
   postFsMkdir,
 } from '#/shared/api/ov-client'
-import { fileNameFromUri, normalizeFsEntries } from '#/shared/lib/viking-fs'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import { fileNameFromUri, normalizeFsEntries } from '#/shared/lib/vibe-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 
 import type {
   JsonSchema,
@@ -26,7 +26,7 @@ import type {
   MutationKind,
   TextDocument,
 } from './model'
-import { assertMutationBoundary, isWithinRoot, normalizeVikingUri } from './uri'
+import { assertMutationBoundary, isWithinRoot, normalizeVibeUri } from './uri'
 
 type Envelope<T> = {
   has_more?: boolean
@@ -101,8 +101,8 @@ export function parseMcpServers(
       name: parsedServer.name,
       root_uri:
         typeof parsedServer.root_uri === 'string' && parsedServer.root_uri
-          ? normalizeVikingUri(parsedServer.root_uri)
-          : 'viking://agent/tools',
+          ? normalizeVibeUri(parsedServer.root_uri)
+          : 'vibe://agent/tools',
     }
   })
 }
@@ -123,7 +123,7 @@ export function parseMcpMounts(value: unknown): LiveContextMount[] {
 export function parseMcpTools(
   server: string,
   value: unknown,
-  rootUri = 'viking://agent/tools',
+  rootUri = 'vibe://agent/tools',
 ): McpCatalogTool[] {
   const tools =
     value &&
@@ -174,8 +174,8 @@ export function parseMcpTools(
       },
       uri:
         'uri' in document && typeof document.uri === 'string'
-          ? normalizeVikingUri(document.uri)
-          : `${normalizeVikingUri(rootUri)}/${server}/${name}.json`,
+          ? normalizeVibeUri(document.uri)
+          : `${normalizeVibeUri(rootUri)}/${server}/${name}.json`,
     }
   })
 }
@@ -216,8 +216,8 @@ export async function loadMcpCatalog(): Promise<McpCatalog> {
   }
 }
 
-export async function statResource(uri: string): Promise<VikingFsEntry> {
-  const normalized = normalizeVikingUri(uri)
+export async function statResource(uri: string): Promise<VibeFsEntry> {
+  const normalized = normalizeVibeUri(uri)
   const result = await getOvResult<Record<string, unknown>>(
     getFsStat({ query: { uri: normalized } }),
   )
@@ -251,7 +251,7 @@ export async function listDirectory(
   limit = 200,
   recursive = false,
 ): Promise<LoadedDirectory> {
-  const normalized = normalizeVikingUri(uri)
+  const normalized = normalizeVibeUri(uri)
   const response = await getOvClient().instance.get<Envelope<unknown>>(
     '/api/v1/fs/ls',
     {
@@ -303,7 +303,7 @@ export async function readLiveContext(uri: string): Promise<unknown> {
     getOvClient().instance.get('/api/v1/content/read', {
       baseURL: apiBaseUrl(),
       params: {
-        uri: normalizeVikingUri(uri),
+        uri: normalizeVibeUri(uri),
         offset: 0,
         limit: -1,
         raw: false,
@@ -319,7 +319,7 @@ export async function invokeMcpTool(
   return getOvResult<unknown>(
     getOvClient().instance.post(
       '/api/v1/mcps/invoke',
-      { uri: normalizeVikingUri(uri), arguments: args },
+      { uri: normalizeVibeUri(uri), arguments: args },
       { baseURL: apiBaseUrl() },
     ),
   )
@@ -334,7 +334,7 @@ export async function createDirectory(
   description?: string,
 ): Promise<void> {
   await getOvResult(
-    postFsMkdir({ body: { uri: normalizeVikingUri(uri), description } }),
+    postFsMkdir({ body: { uri: normalizeVibeUri(uri), description } }),
   )
 }
 
@@ -342,11 +342,11 @@ export async function createText(uri: string, content = ''): Promise<void> {
   await getOvClient().instance.post(
     '/api/v1/content/batch-write',
     {
-      root_uri: normalizeVikingUri(uri).split('/').slice(0, -1).join('/'),
+      root_uri: normalizeVibeUri(uri).split('/').slice(0, -1).join('/'),
       wait: false,
       operations: [
         {
-          uri: normalizeVikingUri(uri),
+          uri: normalizeVibeUri(uri),
           content,
           mode: 'create',
           if_absent: true,
@@ -367,11 +367,11 @@ export async function saveText(
       await getOvClient().instance.post(
         '/api/v1/content/batch-write',
         {
-          root_uri: normalizeVikingUri(uri).split('/').slice(0, -1).join('/'),
+          root_uri: normalizeVibeUri(uri).split('/').slice(0, -1).join('/'),
           wait: false,
           operations: [
             {
-              uri: normalizeVikingUri(uri),
+              uri: normalizeVibeUri(uri),
               content,
               mode: 'replace',
               expected_sha256: expectedSha256,
@@ -401,8 +401,8 @@ export async function copyResource(
   await getOvClient().instance.post(
     '/api/v1/fs/cp',
     {
-      from_uri: normalizeVikingUri(source),
-      to_uri: normalizeVikingUri(target),
+      from_uri: normalizeVibeUri(source),
+      to_uri: normalizeVibeUri(target),
       recursive,
     },
     { baseURL: apiBaseUrl() },
@@ -417,8 +417,8 @@ export async function moveResource(
     getOvClient().instance.post(
       '/api/v1/fs/mv',
       {
-        from_uri: normalizeVikingUri(source),
-        to_uri: normalizeVikingUri(target),
+        from_uri: normalizeVibeUri(source),
+        to_uri: normalizeVibeUri(target),
       },
       { baseURL: apiBaseUrl() },
     ),
@@ -433,7 +433,7 @@ export async function removeResource(
   await getOvResult(
     getOvClient().instance.delete('/api/v1/fs', {
       baseURL: apiBaseUrl(),
-      params: { uri: normalizeVikingUri(uri), recursive, wait },
+      params: { uri: normalizeVibeUri(uri), recursive, wait },
     }),
   )
 }
@@ -448,7 +448,7 @@ export async function loadLiveMounts(rootUri: string): Promise<LiveMountIndex> {
     const mounts = new Map<string, LiveContextMount>()
     for (const mount of parseMcpMounts(mountResult)) {
       if (isWithinRoot(mount.node_uri, rootUri)) {
-        mounts.set(normalizeVikingUri(mount.node_uri), mount)
+        mounts.set(normalizeVibeUri(mount.node_uri), mount)
       }
     }
     return {
@@ -473,7 +473,7 @@ export async function mountLiveContext(
       '/api/v1/mcps/mount',
       {
         ...input,
-        node_uri: normalizeVikingUri(input.node_uri),
+        node_uri: normalizeVibeUri(input.node_uri),
         wait,
       },
       { baseURL: apiBaseUrl() },
@@ -491,7 +491,7 @@ export async function batchMountLiveContexts(
     {
       mounts: mounts.map((mount) => ({
         ...mount,
-        node_uri: normalizeVikingUri(mount.node_uri),
+        node_uri: normalizeVibeUri(mount.node_uri),
       })),
       wait: false,
     },
@@ -507,7 +507,7 @@ export async function unmountLiveContext(
   await getOvResult(
     getOvClient().instance.delete('/api/v1/mcps/mount', {
       baseURL: apiBaseUrl(),
-      params: { node_uri: normalizeVikingUri(nodeUri), wait },
+      params: { node_uri: normalizeVibeUri(nodeUri), wait },
     }),
   )
 }
@@ -520,7 +520,7 @@ export async function batchUnmountLiveContexts(
   >(
     '/api/v1/mcps/batch-unmount',
     {
-      node_uris: nodeUris.map(normalizeVikingUri),
+      node_uris: nodeUris.map(normalizeVibeUri),
       wait: false,
     },
     { baseURL: apiBaseUrl() },
@@ -593,7 +593,7 @@ async function assertOrdinaryFile(uri: string): Promise<void> {
 export async function preflightOrdinaryMutation(options: {
   kind: MutationKind
   rootUri: string
-  source: VikingFsEntry
+  source: VibeFsEntry
   target?: string
   liveIndex: LiveMountIndex
 }): Promise<void> {
@@ -602,10 +602,10 @@ export async function preflightOrdinaryMutation(options: {
   if (!liveIndex.complete) {
     throw new Error(i18n.t('arranger:errors.mountInventoryIncomplete'))
   }
-  if (liveIndex.mounts.has(normalizeVikingUri(source.uri))) {
+  if (liveIndex.mounts.has(normalizeVibeUri(source.uri))) {
     throw new Error(i18n.t('arranger:errors.liveContextMutationOnly'))
   }
-  if (target && liveIndex.mounts.has(normalizeVikingUri(target))) {
+  if (target && liveIndex.mounts.has(normalizeVibeUri(target))) {
     throw new Error(i18n.t('arranger:errors.destinationLiveContext'))
   }
 
@@ -614,7 +614,7 @@ export async function preflightOrdinaryMutation(options: {
     return
   }
 
-  const prefix = `${normalizeVikingUri(source.uri)}/`
+  const prefix = `${normalizeVibeUri(source.uri)}/`
   if ([...liveIndex.mounts.keys()].some((uri) => uri.startsWith(prefix))) {
     throw new Error(i18n.t('arranger:errors.directoryContainsLiveContext'))
   }
@@ -647,7 +647,7 @@ export async function preflightOrdinaryMutation(options: {
 export async function mutateOrdinaryResource(options: {
   kind: MutationKind
   rootUri: string
-  source: VikingFsEntry
+  source: VibeFsEntry
   target?: string
   liveIndex: LiveMountIndex
 }): Promise<void> {
@@ -656,8 +656,8 @@ export async function mutateOrdinaryResource(options: {
     if (!options.liveIndex.complete) {
       throw new Error(i18n.t('arranger:errors.mountInventoryIncomplete'))
     }
-    const source = normalizeVikingUri(options.source.uri)
-    const entries = new Map<string, VikingFsEntry>([
+    const source = normalizeVibeUri(options.source.uri)
+    const entries = new Map<string, VibeFsEntry>([
       [source, { ...options.source, uri: source }],
     ])
     if (options.source.isDir) {
@@ -665,7 +665,7 @@ export async function mutateOrdinaryResource(options: {
       for (;;) {
         const page = await listDirectory(source, offset, 500, true)
         for (const entry of page.entries) {
-          const uri = normalizeVikingUri(entry.uri)
+          const uri = normalizeVibeUri(entry.uri)
           if (uri === source || !isWithinRoot(uri, source)) {
             throw new Error(i18n.t('arranger:errors.preflightFailed'))
           }

@@ -9,7 +9,7 @@ from vibeking.core.identifiers import validate_user_id
 from vibeking.core.peer_id import normalize_peer_id
 from vibeking.server.identity import RequestContext, Role
 from vibeking_cli.session.user_id import UserIdentifier
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 _CONTENT_TYPES_BY_SCOPE = {
     "user": {"memories": "memory", "resources": "resource", "skills": "skill"},
@@ -37,7 +37,7 @@ class ResolvedNamespace:
 
 @dataclass(frozen=True)
 class UriClassification:
-    """Viking URI classification derived from path structure."""
+    """Vibe URI classification derived from path structure."""
 
     parts: tuple[str, ...]
     scope: str
@@ -86,23 +86,23 @@ class UriClassification:
 
 
 def uri_parts(uri: str) -> list[str]:
-    """Return canonical Viking URI path segments without query parameters."""
+    """Return canonical Vibe URI path segments without query parameters."""
     normalized = uri.split("?", 1)[0]
-    if not normalized.startswith("viking://"):
-        raise ValueError("URI must start with 'viking://'")
-    if normalized == "viking://":
+    if not normalized.startswith("vibe://"):
+        raise ValueError("URI must start with 'vibe://'")
+    if normalized == "vibe://":
         return []
     normalized = normalized.rstrip("/")
-    return [part for part in normalized[len("viking://") :].split("/") if part]
+    return [part for part in normalized[len("vibe://") :].split("/") if part]
 
 
 def uri_depth(uri: str) -> int:
-    """Return the number of normalized Viking URI path segments."""
+    """Return the number of normalized Vibe URI path segments."""
     return len(uri_parts(uri))
 
 
 def uri_leaf_name(uri: str) -> str:
-    """Return the final normalized Viking URI path segment."""
+    """Return the final normalized Vibe URI path segment."""
     parts = uri_parts(uri)
     return parts[-1] if parts else ""
 
@@ -160,7 +160,7 @@ def context_type_for_uri(uri: str) -> str:
 
 
 def canonical_user_root(ctx: RequestContext) -> str:
-    return f"viking://user/{user_space_fragment(ctx)}"
+    return f"vibe://user/{user_space_fragment(ctx)}"
 
 
 def user_space_fragment(ctx: RequestContext) -> str:
@@ -183,13 +183,13 @@ def is_session_uri(uri: str) -> bool:
     return len(parts) >= 3 and parts[0] == "user" and parts[2] == "sessions"
 
 
-AGENT_SKILLS_ROOT = "viking://agent/skills"
+AGENT_SKILLS_ROOT = "vibe://agent/skills"
 
 
 def visible_roots(ctx: RequestContext) -> list[str]:
     return [
-        "viking://resources",
-        "viking://agent",
+        "vibe://resources",
+        "vibe://agent",
         *(ctx.data_access.effective_targets if ctx.data_access else [canonical_user_root(ctx)]),
     ]
 
@@ -233,11 +233,11 @@ def resolve_uri(
 ) -> ResolvedNamespace:
     """Parse a canonical URI into its namespace and owner tuple."""
 
-    parsed = VikingURI(uri)
-    canonical_uri = parsed.uri.rstrip("/") or "viking://"
+    parsed = VibeURI(uri)
+    canonical_uri = parsed.uri.rstrip("/") or "vibe://"
     parts = uri_parts(uri)
     if not parts:
-        return ResolvedNamespace(uri="viking://", scope="", is_container=True)
+        return ResolvedNamespace(uri="vibe://", scope="", is_container=True)
 
     scope = parts[0]
     if scope == "user":
@@ -261,8 +261,8 @@ def resolve_request_uri(uri: str, ctx: RequestContext) -> str:
     """Resolve supported URI aliases at an authenticated request boundary.
 
     The ``~`` home alias resolves to the authenticated user's namespace.
-    The uid-less ``viking://user/<reserved>`` shorthand is no longer expanded:
-    it fails closed with a hint pointing at ``viking://~/...``.
+    The uid-less ``vibe://user/<reserved>`` shorthand is no longer expanded:
+    it fails closed with a hint pointing at ``vibe://~/...``.
     """
     # Every authenticated request context carries an effective user identity,
     # including ROOT contexts produced by dev, API-key, and trusted auth modes.
@@ -279,14 +279,14 @@ def resolve_request_uri(uri: str, ctx: RequestContext) -> str:
 def resolve_current_user_uri(uri: str, ctx: RequestContext) -> str:
     """Resolve a URI field whose contract explicitly denotes the current user.
 
-    The supported alias is ``viking://~``. ``viking://user/<reserved-segment>`` used to
+    The supported alias is ``vibe://~``. ``vibe://user/<reserved-segment>`` used to
     expand to the caller's space; it now fails closed with a corrective hint,
     because the same spelling is a valid explicit-uid URI for a user literally
     named after the reserved segment.
     """
     parts = uri_parts(uri)
     if not parts:
-        return "viking://"
+        return "vibe://"
 
     if parts[0] == "~":
         if len(parts) == 1:
@@ -297,19 +297,19 @@ def resolve_current_user_uri(uri: str, ctx: RequestContext) -> str:
         parts[0] == "user"
         and len(parts) >= 2
         # Self-id escape: a caller literally named e.g. "resources" keeps
-        # viking://user/resources as their canonical root.
+        # vibe://user/resources as their canonical root.
         and parts[1] != ctx.user.user_id
         and _is_reserved_user_root_segment(parts[1])
     ):
         rest = "/".join(parts[1:])
         raise NamespaceShapeError(
-            f"'viking://user/{rest}' no longer expands to the current user's space: "
-            f"'{parts[1]}' is a reserved name, not a user id. Use 'viking://~/{rest}' "
-            f"for the current user, or 'viking://user/{{user_id}}/{rest}' for an "
+            f"'vibe://user/{rest}' no longer expands to the current user's space: "
+            f"'{parts[1]}' is a reserved name, not a user id. Use 'vibe://~/{rest}' "
+            f"for the current user, or 'vibe://user/{{user_id}}/{rest}' for an "
             f"explicit user."
         )
 
-    # Bare 'viking://user' and explicit-uid forms fall through to the canonical
+    # Bare 'vibe://user' and explicit-uid forms fall through to the canonical
     # parser; the bare form keeps container semantics (is_container=True).
     return resolve_uri(uri).uri
 
@@ -411,7 +411,7 @@ def _resolve_user_uri(
     parts: list[str],
 ) -> ResolvedNamespace:
     if len(parts) == 1:
-        return ResolvedNamespace(uri="viking://user", scope="user", is_container=True)
+        return ResolvedNamespace(uri="vibe://user", scope="user", is_container=True)
 
     second = parts[1]
     user_id = second
@@ -420,13 +420,13 @@ def _resolve_user_uri(
         raise NamespaceShapeError(f"Invalid user_id: {validation_error}")
     if len(parts) == 2:
         return ResolvedNamespace(
-            uri=f"viking://user/{user_id}",
+            uri=f"vibe://user/{user_id}",
             scope="user",
             owner_user_id=user_id,
         )
 
     suffix = parts[2:]
-    canonical = f"viking://user/{user_id}"
+    canonical = f"vibe://user/{user_id}"
     if suffix:
         canonical = f"{canonical}/{'/'.join(suffix)}"
     _validate_peer_id_segments(parts)

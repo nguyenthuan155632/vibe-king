@@ -622,16 +622,16 @@ def pytest_collection_modifyitems(items):
 
 @pytest.fixture(scope="session")
 def ensure_resources_dir():
-    existing = ov(["stat", "viking://resources", "-o", "json"])
+    existing = ov(["stat", "vibe://resources", "-o", "json"])
     if existing["exit_code"] == 0:
         return
     skip_if_auth_error(existing)
-    r = ov_mkdir("viking://resources")
+    r = ov_mkdir("vibe://resources")
     if r["exit_code"] != 0:
         if "already exists" in (r.get("stderr") or "").lower():
             return
         skip_if_auth_error(r)
-        r2 = ov(["stat", "viking://resources", "-o", "json"])
+        r2 = ov(["stat", "vibe://resources", "-o", "json"])
         if r2["exit_code"] != 0:
             skip_if_auth_error(r2)
             pytest.fail(f"Failed to create resources dir: {r['stderr'][:300]}")
@@ -639,7 +639,7 @@ def ensure_resources_dir():
 
 @pytest.fixture(scope="session")
 def test_dir_uri(ensure_resources_dir):
-    uri = f"viking://resources/cli_test_{uuid.uuid4().hex[:8]}"
+    uri = f"vibe://resources/cli_test_{uuid.uuid4().hex[:8]}"
     r = ov_mkdir(uri)
     assert r["exit_code"] == 0, f"mkdir failed after retries: {r['stderr'][:300]}"
     yield uri

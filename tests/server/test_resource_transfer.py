@@ -17,14 +17,14 @@ from vibeking_cli.exceptions import NotFoundError
 @pytest.mark.parametrize(
     ("operation", "from_uri", "to_uri"),
     [
-        ("copy", "viking://resources", "viking://resources/copy"),
-        ("move", "viking://user/alice/resources/private", "viking://resources/copy"),
-        ("move", "viking://resources/source", "viking://resources"),
-        ("copy", "viking://resources/source", "viking://agent/tools/copy"),
-        ("copy", "viking://resources/source", "viking://user/alice/resources/private"),
-        ("copy", "viking://resources/source", "viking://resources-other/copy"),
-        ("move", "viking://resources/../agent/tools/source", "viking://resources/copy"),
-        ("copy", "viking://resources/source", "viking://resources/%2e%2e/agent/tools/copy"),
+        ("copy", "vibe://resources", "vibe://resources/copy"),
+        ("move", "vibe://user/alice/resources/private", "vibe://resources/copy"),
+        ("move", "vibe://resources/source", "vibe://resources"),
+        ("copy", "vibe://resources/source", "vibe://agent/tools/copy"),
+        ("copy", "vibe://resources/source", "vibe://user/alice/resources/private"),
+        ("copy", "vibe://resources/source", "vibe://resources-other/copy"),
+        ("move", "vibe://resources/../agent/tools/source", "vibe://resources/copy"),
+        ("copy", "vibe://resources/source", "vibe://resources/%2e%2e/agent/tools/copy"),
     ],
 )
 async def test_resource_transfer_rejects_non_shared_source_or_target(
@@ -42,7 +42,7 @@ async def test_resource_transfer_rejects_non_shared_source_or_target(
     response = await client.post(f"/api/v1/resources/{verb}", json=payload)
     assert response.status_code == 400, response.text
     expected_code = (
-        "INVALID_URI" if to_uri.startswith("viking://resources-other/") else "INVALID_ARGUMENT"
+        "INVALID_URI" if to_uri.startswith("vibe://resources-other/") else "INVALID_ARGUMENT"
     )
     assert response.json()["error"]["code"] == expected_code
 
@@ -54,14 +54,14 @@ async def test_resource_transfer_http_copy_and_move_preserves_file_contents(
     monkeypatch,
 ):
     ctx = RequestContext(user=service.user, role=Role.ROOT)
-    source = "viking://resources/transfer-source"
-    copied = "viking://resources/transfer-copy"
-    moved = "viking://resources/transfer-renamed"
+    source = "vibe://resources/transfer-source"
+    copied = "vibe://resources/transfer-copy"
+    moved = "vibe://resources/transfer-renamed"
     child = "nested/readme.md"
     content = "# Resource transfer\n\nKeep this file intact."
-    await service.viking_fs.write_file(f"{source}/{child}", content, ctx=ctx)
-    await service.viking_fs.write_file(f"{source}/new.md", "New file", ctx=ctx)
-    await service.viking_fs.write_file(f"{copied}/{child}", "Previous contents", ctx=ctx)
+    await service.vibe_fs.write_file(f"{source}/{child}", content, ctx=ctx)
+    await service.vibe_fs.write_file(f"{source}/new.md", "New file", ctx=ctx)
+    await service.vibe_fs.write_file(f"{copied}/{child}", "Previous contents", ctx=ctx)
 
     monkeypatch.setattr(runtime, "is_reporting_enabled", lambda: True)
     rows = []

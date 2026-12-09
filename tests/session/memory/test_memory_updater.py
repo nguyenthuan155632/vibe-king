@@ -160,7 +160,7 @@ class TestMemoryUpdater:
         )
 
         assert extract_context.page_id_map is not None
-        page_id = extract_context.page_id_map.get_page_id("viking://user/a/memories/profile.md")
+        page_id = extract_context.page_id_map.get_page_id("vibe://user/a/memories/profile.md")
         assert page_id == 1
 
     def test_extract_context_can_disable_long_text_message_split(self):
@@ -176,7 +176,7 @@ class TestMemoryUpdater:
         assert unsplit_context.chunk_meta == {}
 
     def test_extract_context_resource_event_content_hides_add_resource_fields(self):
-        resource_uri = "viking://resources/images/2026/06/12/yueqian_jpeg"
+        resource_uri = "vibe://resources/images/2026/06/12/yueqian_jpeg"
         extract_context = ExtractContext(
             messages=[
                 Message(
@@ -341,7 +341,7 @@ class TestMemoryUpdater:
         updater = MemoryUpdater()
 
         assert updater is not None
-        assert updater._viking_fs is None
+        assert updater._vibe_fs is None
         assert updater._registry is None
 
     def test_create_with_registry(self):
@@ -355,7 +355,7 @@ class TestMemoryUpdater:
     async def test_memory_changes_submit_one_refresh_per_directory(self):
         updater = MemoryUpdater()
         ctx = RequestContext(user=UserIdentifier("acme", "alice"), role=Role.USER)
-        directory = "viking://user/alice/memories/events"
+        directory = "vibe://user/alice/memories/events"
         with patch(
             "vibeking.storage.queuefs.semantic_ops.directory_refresh.enqueue_directory_refresh",
             new_callable=AsyncMock,
@@ -365,7 +365,7 @@ class TestMemoryUpdater:
 
     @pytest.mark.asyncio
     async def test_generate_events_overview_without_extract_context_uses_summary_or_filename(self):
-        directory = "viking://user/alice/memories/events/2026/06/16"
+        directory = "vibe://user/alice/memories/events/2026/06/16"
         event_uri = f"{directory}/kept.md"
         files = {
             event_uri: MemoryFileUtils.write(
@@ -395,7 +395,7 @@ class TestMemoryUpdater:
         ctx = RequestContext(user=UserIdentifier("acme", "alice"), role=Role.USER)
         with (
             patch(
-                "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
+                "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
                 return_value=SimpleNamespace(read_file=read_file),
             ),
             patch(
@@ -451,7 +451,7 @@ class TestMemoryUpdater:
         ]
         for memory_type, relative_dir, filename, content, abstract in cases:
             registry.load_from_yaml(str(memory_dir / f"{memory_type}.yaml"))
-            directory = f"viking://user/alice/memories/{relative_dir}"
+            directory = f"vibe://user/alice/memories/{relative_dir}"
             file_uri = f"{directory}/{filename}"
 
             class MemoryFS(_FakeFS):
@@ -469,11 +469,11 @@ class TestMemoryUpdater:
             changes = None if memory_type == "entities" else {"modified": [file_uri]}
             with (
                 patch(
-                    "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
+                    "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
                     return_value=fs,
                 ),
                 patch(
-                    "vibeking.storage.queuefs.semantic_executor.get_viking_fs",
+                    "vibeking.storage.queuefs.semantic_executor.get_vibe_fs",
                     return_value=fs,
                 ),
                 patch(
@@ -518,19 +518,19 @@ class TestMemoryUpdater:
         registry.get.return_value = MemoryTypeSchema(
             memory_type="entities",
             description="entity memory",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ name }}.md",
             fields=[],
         )
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=MagicMock())
+        updater._get_vibe_fs = MagicMock(return_value=MagicMock())
         updater._apply_upsert = AsyncMock(return_value=None)
         updater._vectorize_memories = AsyncMock()
         updater._submit_directory_changes = AsyncMock()
 
-        alice_uri = "viking://user/alice/memories/entities/SharedFact.md"
-        bob_uri = "viking://user/bob/memories/entities/SharedFact.md"
+        alice_uri = "vibe://user/alice/memories/entities/SharedFact.md"
+        bob_uri = "vibe://user/bob/memories/entities/SharedFact.md"
         operation = ResolvedOperation(
             memory_fields={"name": "SharedFact", "content": "shared content"},
             memory_type="entities",
@@ -571,19 +571,19 @@ class TestMemoryUpdater:
         registry.get.return_value = MemoryTypeSchema(
             memory_type="events",
             description="event memory",
-            directory="viking://user/{{ user_space }}/memories/events",
+            directory="vibe://user/{{ user_space }}/memories/events",
             filename_template="{{ event_name }}.md",
             fields=[],
         )
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=MagicMock())
+        updater._get_vibe_fs = MagicMock(return_value=MagicMock())
         updater._apply_upsert = AsyncMock(return_value=None)
         updater._sync_resource_refs_for_result = AsyncMock()
         updater._vectorize_memories = AsyncMock()
         updater._submit_directory_changes = AsyncMock()
 
-        resolved_uri = "viking://user/alice/memories/events/resolved.md"
+        resolved_uri = "vibe://user/alice/memories/events/resolved.md"
         operations = ResolvedOperations(
             upsert_operations=[
                 ResolvedOperation(
@@ -615,7 +615,7 @@ class TestMemoryUpdater:
     @pytest.mark.asyncio
     async def test_apply_operations_reports_expected_empty_uri_as_skip(self):
         updater = MemoryUpdater(registry=MagicMock())
-        updater._get_viking_fs = MagicMock(return_value=MagicMock())
+        updater._get_vibe_fs = MagicMock(return_value=MagicMock())
         updater._apply_upsert = AsyncMock(return_value=None)
         updater._sync_resource_refs_for_result = AsyncMock()
         updater._vectorize_memories = AsyncMock()
@@ -661,21 +661,21 @@ class TestMemoryUpdater:
         registry.get.return_value = MemoryTypeSchema(
             memory_type="events",
             description="event memory",
-            directory="viking://user/{{ user_space }}/memories/events",
+            directory="vibe://user/{{ user_space }}/memories/events",
             filename_template="{{ event_name }}.md",
             fields=[],
         )
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=MagicMock())
+        updater._get_vibe_fs = MagicMock(return_value=MagicMock())
         updater._apply_upsert = AsyncMock(return_value=None)
         updater._apply_delete = AsyncMock()
         updater._sync_resource_refs_for_result = AsyncMock()
         updater._vectorize_memories = AsyncMock()
         updater._submit_directory_changes = AsyncMock()
 
-        resolved_uri = "viking://user/alice/memories/events/resolved.md"
-        old_uri = "viking://user/alice/memories/events/old.md"
+        resolved_uri = "vibe://user/alice/memories/events/resolved.md"
+        old_uri = "vibe://user/alice/memories/events/old.md"
         operations = ResolvedOperations(
             upsert_operations=[
                 ResolvedOperation(
@@ -712,13 +712,13 @@ class TestMemoryUpdater:
     @pytest.mark.asyncio
     async def test_apply_operations_preserves_legacy_delete_suppression_for_expected_skip(self):
         updater = MemoryUpdater(registry=MagicMock())
-        updater._get_viking_fs = MagicMock(return_value=MagicMock())
+        updater._get_vibe_fs = MagicMock(return_value=MagicMock())
         updater._apply_upsert = AsyncMock(return_value=None)
         updater._apply_delete = AsyncMock()
         updater._sync_resource_refs_for_result = AsyncMock()
         updater._vectorize_memories = AsyncMock()
         updater._submit_directory_changes = AsyncMock()
-        old_uri = "viking://user/alice/memories/preferences/old.md"
+        old_uri = "vibe://user/alice/memories/preferences/old.md"
         operations = ResolvedOperations(
             upsert_operations=[
                 ResolvedOperation(
@@ -753,8 +753,8 @@ class TestMemoryUpdater:
     async def test_apply_operations_matches_overview_directory_from_resolved_user_uri(self):
         """Overview generation should use the resolved user memory directory."""
         memory_type = "preferences"
-        schema_directory = "viking://user/{{ user_space }}/memories/preferences"
-        resolved_uri = "viking://user/alice/memories/preferences/theme.md"
+        schema_directory = "vibe://user/{{ user_space }}/memories/preferences"
+        resolved_uri = "vibe://user/alice/memories/preferences/theme.md"
         schema = MemoryTypeSchema(
             memory_type=memory_type,
             description=f"{memory_type} memory",
@@ -767,7 +767,7 @@ class TestMemoryUpdater:
         registry.list_all.return_value = [schema]
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=MagicMock())
+        updater._get_vibe_fs = MagicMock(return_value=MagicMock())
         updater._apply_upsert = AsyncMock(return_value=False)
         updater._vectorize_memories = AsyncMock()
         updater._submit_directory_changes = AsyncMock()
@@ -799,13 +799,13 @@ class TestMemoryUpdater:
 
     @pytest.mark.asyncio
     async def test_apply_operations_skips_link_updates_for_deleted_uris(self, monkeypatch):
-        deleted_uri = "viking://user/user_sample_3/memories/experiences/old.md"
-        written_uri = "viking://user/user_sample_3/memories/experiences/new.md"
+        deleted_uri = "vibe://user/user_sample_3/memories/experiences/old.md"
+        written_uri = "vibe://user/user_sample_3/memories/experiences/new.md"
 
         schema = MemoryTypeSchema(
             memory_type="experiences",
             description="experience memory",
-            directory="viking://user/{{ user_space }}/memories/experiences",
+            directory="vibe://user/{{ user_space }}/memories/experiences",
             filename_template="{{ experience_name }}.md",
             fields=[],
             overview_template="overview",
@@ -817,7 +817,7 @@ class TestMemoryUpdater:
         updater._vectorize_memories = AsyncMock()
         updater._submit_directory_changes = AsyncMock()
 
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         live_uris = {deleted_uri, written_uri}
 
@@ -825,9 +825,9 @@ class TestMemoryUpdater:
             assert uri in live_uris, f"{uri} was read after deletion"
             return MemoryFileUtils.write(MemoryFile(uri=uri, content="memory content"))
 
-        mock_viking_fs.read_file = AsyncMock(side_effect=mock_read_file)
-        mock_viking_fs.write_file = AsyncMock()
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        mock_vibe_fs.read_file = AsyncMock(side_effect=mock_read_file)
+        mock_vibe_fs.write_file = AsyncMock()
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
 
         resolved = ResolvedOperations(
             upsert_operations=[
@@ -867,18 +867,18 @@ class TestMemoryUpdater:
         assert live_uris == {written_uri}
         assert result.errors == []
         assert deleted_uri not in [
-            call.args[0] for call in mock_viking_fs.write_file.await_args_list
+            call.args[0] for call in mock_vibe_fs.write_file.await_args_list
         ]
 
     @pytest.mark.asyncio
     async def test_apply_operations_skips_case_only_delete_conflicting_with_upsert(self):
-        written_uri = "viking://user/conv-26/memories/entities/person/melanie.md"
-        deleted_uri = "viking://user/conv-26/memories/entities/person/Melanie.md"
+        written_uri = "vibe://user/conv-26/memories/entities/person/melanie.md"
+        deleted_uri = "vibe://user/conv-26/memories/entities/person/Melanie.md"
 
         schema = MemoryTypeSchema(
             memory_type="entities",
             description="entity memory",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ category }}/{{ name }}.md",
             fields=[],
             overview_template="overview",
@@ -887,7 +887,7 @@ class TestMemoryUpdater:
         registry.get.return_value = schema
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=MagicMock())
+        updater._get_vibe_fs = MagicMock(return_value=MagicMock())
         updater._apply_upsert = AsyncMock(return_value=None)
         updater._apply_delete = AsyncMock()
         updater._vectorize_memories = AsyncMock()
@@ -916,15 +916,15 @@ class TestMemoryUpdater:
 
     @pytest.mark.asyncio
     async def test_apply_operations_remaps_deleted_links_to_replacement(self):
-        deleted_uri = "viking://user/u/memories/preferences/Evan/hobby_preferences.md"
-        intermediate_uri = "viking://user/u/memories/preferences/Evan/hobbies.md"
-        replacement_uri = "viking://user/u/memories/preferences/Evan/interests.md"
-        profile_uri = "viking://user/u/memories/profile.md"
+        deleted_uri = "vibe://user/u/memories/preferences/Evan/hobby_preferences.md"
+        intermediate_uri = "vibe://user/u/memories/preferences/Evan/hobbies.md"
+        replacement_uri = "vibe://user/u/memories/preferences/Evan/interests.md"
+        profile_uri = "vibe://user/u/memories/profile.md"
 
         schema = MemoryTypeSchema(
             memory_type="preferences",
             description="preference memory",
-            directory="viking://user/{{ user_space }}/memories/preferences",
+            directory="vibe://user/{{ user_space }}/memories/preferences",
             filename_template="{{ name }}.md",
             fields=[],
             overview_template="overview",
@@ -979,15 +979,15 @@ class TestMemoryUpdater:
             profile_uri: MemoryFileUtils.write(profile_file),
         }
 
-        mock_viking_fs = MagicMock()
-        mock_viking_fs.read_file = AsyncMock(side_effect=lambda uri, ctx=None: files[uri])
+        mock_vibe_fs = MagicMock()
+        mock_vibe_fs.read_file = AsyncMock(side_effect=lambda uri, ctx=None: files[uri])
 
         async def write_file(uri, content, ctx=None, **kwargs):
             files[uri] = content
 
-        mock_viking_fs.write_file = AsyncMock(side_effect=write_file)
+        mock_vibe_fs.write_file = AsyncMock(side_effect=write_file)
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._apply_upsert = AsyncMock(return_value=None)
         updater._apply_delete = AsyncMock()
         updater._vectorize_memories = AsyncMock()
@@ -1034,12 +1034,12 @@ class TestMemoryUpdater:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("rename", [False, True], ids=["update", "rename"])
     async def test_apply_operations_preserves_unmodified_fields_on_update_or_rename(self, rename):
-        source_uri = "viking://user/u/memories/entities/person/阿珍.md"
-        target_uri = "viking://user/u/memories/entities/person/陈静娴.md" if rename else source_uri
-        profile_uri = "viking://user/u/memories/profile.md"
+        source_uri = "vibe://user/u/memories/entities/person/阿珍.md"
+        target_uri = "vibe://user/u/memories/entities/person/陈静娴.md" if rename else source_uri
+        profile_uri = "vibe://user/u/memories/profile.md"
         schema = MemoryTypeSchema(
             memory_type="entities",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ category }}/{{ name }}.md",
             fields=[
                 MemoryField(
@@ -1094,7 +1094,7 @@ class TestMemoryUpdater:
             source_uri: MemoryFileUtils.write(old_file),
             profile_uri: MemoryFileUtils.write(profile_file),
         }
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def read_file(uri, **kwargs):
             if uri not in store:
@@ -1107,11 +1107,11 @@ class TestMemoryUpdater:
         async def rm(uri, **kwargs):
             store.pop(uri, None)
 
-        mock_viking_fs.read_file = AsyncMock(side_effect=read_file)
-        mock_viking_fs.write_file = AsyncMock(side_effect=write_file)
-        mock_viking_fs.rm = AsyncMock(side_effect=rm)
+        mock_vibe_fs.read_file = AsyncMock(side_effect=read_file)
+        mock_vibe_fs.write_file = AsyncMock(side_effect=write_file)
+        mock_vibe_fs.rm = AsyncMock(side_effect=rm)
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._sync_resource_refs_for_result = AsyncMock()
         updater._vectorize_memories = AsyncMock()
         updater._submit_directory_changes = AsyncMock()
@@ -1152,8 +1152,8 @@ class TestMemoryUpdater:
 
     @pytest.mark.asyncio
     async def test_apply_operations_rename_reads_latest_source_under_lock(self):
-        source_uri = "viking://user/u/memories/entities/person/阿珍.md"
-        target_uri = "viking://user/u/memories/entities/person/陈静娴.md"
+        source_uri = "vibe://user/u/memories/entities/person/阿珍.md"
+        target_uri = "vibe://user/u/memories/entities/person/陈静娴.md"
         stale_file = MemoryFile(
             uri=source_uri,
             memory_type="entities",
@@ -1171,7 +1171,7 @@ class TestMemoryUpdater:
             }
         )
         store = {source_uri: MemoryFileUtils.write(current_file)}
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def read_file(uri, **kwargs):
             if uri not in store:
@@ -1184,9 +1184,9 @@ class TestMemoryUpdater:
         async def rm(uri, **kwargs):
             store.pop(uri, None)
 
-        mock_viking_fs.read_file = AsyncMock(side_effect=read_file)
-        mock_viking_fs.write_file = AsyncMock(side_effect=write_file)
-        mock_viking_fs.rm = AsyncMock(side_effect=rm)
+        mock_vibe_fs.read_file = AsyncMock(side_effect=read_file)
+        mock_vibe_fs.write_file = AsyncMock(side_effect=write_file)
+        mock_vibe_fs.rm = AsyncMock(side_effect=rm)
         schema = MemoryTypeSchema(
             memory_type="entities",
             fields=[
@@ -1197,7 +1197,7 @@ class TestMemoryUpdater:
         registry = MemoryTypeRegistry(load_schemas=False)
         registry.register(schema)
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._sync_resource_refs_for_result = AsyncMock()
         updater._vectorize_memories = AsyncMock()
         updater._submit_directory_changes = AsyncMock()
@@ -1226,13 +1226,13 @@ class TestMemoryUpdater:
     async def test_apply_operations_rejects_occupied_rename_target_before_writes(
         self, target_content
     ):
-        source_uri = "viking://user/u/memories/entities/person/阿珍.md"
-        target_uri = "viking://user/u/memories/entities/person/陈静娴.md"
+        source_uri = "vibe://user/u/memories/entities/person/阿珍.md"
+        target_uri = "vibe://user/u/memories/entities/person/陈静娴.md"
         old_file = MemoryFile(uri=source_uri, memory_type="entities", content="source")
-        mock_viking_fs = MagicMock()
-        mock_viking_fs.read_file = AsyncMock(return_value=target_content)
+        mock_vibe_fs = MagicMock()
+        mock_vibe_fs.read_file = AsyncMock(return_value=target_content)
         updater = MemoryUpdater(registry=MagicMock())
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._apply_upsert = AsyncMock()
         updater._apply_delete = AsyncMock()
         operations = ResolvedOperations(
@@ -1273,7 +1273,7 @@ class TestMemoryUpdater:
                 "user",
                 "coffee.md",
             )
-        root = f"viking://user/u/memories/{kind}"
+        root = f"vibe://user/u/memories/{kind}"
         source = MemoryFile(
             uri=f"{root}/{src_dir}/{fname}",
             memory_type=kind,
@@ -1317,7 +1317,7 @@ class TestMemoryUpdater:
         fs.write_file = AsyncMock(side_effect=lambda u, c, **_: files.__setitem__(key(u), c))
         fs.rm = AsyncMock(side_effect=lambda u, **_: files.pop(key(u)))
         updater = MemoryUpdater(registry=registry, transaction_handle=object() if lease else None)
-        updater._viking_fs = fs
+        updater._vibe_fs = fs
         updater._submit_directory_changes = AsyncMock()
         plan = DirectoryOperation(source_uri=source_dir, target_uri=target_dir)
         plan._replacement_targets[source.uri] = target.model_copy(deep=True)
@@ -1333,13 +1333,13 @@ class TestMemoryUpdater:
     @pytest.mark.asyncio
     async def test_apply_operations_rejects_case_only_uri_rename(self):
         # 1. Ordinary case-only rename without a directory merge plan is rejected.
-        source_uri = "viking://user/u/memories/entities/person/Alice.md"
-        target_uri = "viking://user/u/memories/entities/person/alice.md"
+        source_uri = "vibe://user/u/memories/entities/person/Alice.md"
+        target_uri = "vibe://user/u/memories/entities/person/alice.md"
         old_file = MemoryFile(uri=source_uri, memory_type="entities", content="source")
-        mock_viking_fs = MagicMock()
-        mock_viking_fs.read_file = AsyncMock()
+        mock_vibe_fs = MagicMock()
+        mock_vibe_fs.read_file = AsyncMock()
         updater = MemoryUpdater(registry=MagicMock())
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._apply_upsert = AsyncMock()
         updater._apply_delete = AsyncMock()
         operations = ResolvedOperations(
@@ -1360,7 +1360,7 @@ class TestMemoryUpdater:
         assert len(result.errors) == 1
         assert isinstance(result.errors[0][1], ConflictError)
         assert "Case-only" in str(result.errors[0][1])
-        mock_viking_fs.read_file.assert_not_awaited()
+        mock_vibe_fs.read_file.assert_not_awaited()
         updater._apply_upsert.assert_not_awaited()
         updater._apply_delete.assert_not_awaited()
 
@@ -1386,7 +1386,7 @@ class TestMemoryUpdater:
         assert MemoryFileUtils.read(files[target.uri], uri=target.uri).content == source.content
 
         # 3. Chained case-only merge + rename checks original target through split_request_by_merge_group.
-        renamed_dir = "viking://user/u/memories/entities/archive_tools"
+        renamed_dir = "vibe://user/u/memories/entities/archive_tools"
         renamed_uri = f"{renamed_dir}/probe.md"
         for target_changed in (True, False):
             source, target = self._case_only_cards("entities")
@@ -1432,13 +1432,13 @@ class TestMemoryUpdater:
 
     @pytest.mark.asyncio
     async def test_apply_operations_keeps_source_when_rename_write_fails(self):
-        source_uri = "viking://user/u/memories/entities/person/阿珍.md"
-        target_uri = "viking://user/u/memories/entities/person/陈静娴.md"
+        source_uri = "vibe://user/u/memories/entities/person/阿珍.md"
+        target_uri = "vibe://user/u/memories/entities/person/陈静娴.md"
         old_file = MemoryFile(uri=source_uri, memory_type="entities", content="source")
-        mock_viking_fs = MagicMock()
-        mock_viking_fs.read_file = AsyncMock(side_effect=NotFoundError(target_uri, "file"))
+        mock_vibe_fs = MagicMock()
+        mock_vibe_fs.read_file = AsyncMock(side_effect=NotFoundError(target_uri, "file"))
         updater = MemoryUpdater(registry=MagicMock())
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._apply_upsert = AsyncMock(side_effect=OSError("write failed"))
         updater._apply_delete = AsyncMock()
         updater._sync_resource_refs_for_result = AsyncMock()
@@ -1478,23 +1478,23 @@ class TestMemoryUpdater:
     async def test_apply_operations_preserves_memories_when_fresh_reads_fail(
         self, read_error, retryable, write_first
     ):
-        source_uri = "viking://user/u/memories/entities/person/阿珍.md"
-        target_uri = "viking://user/u/memories/entities/person/陈静娴.md"
-        update_uri = "viking://user/u/memories/entities/person/小王.md"
+        source_uri = "vibe://user/u/memories/entities/person/阿珍.md"
+        target_uri = "vibe://user/u/memories/entities/person/陈静娴.md"
+        update_uri = "vibe://user/u/memories/entities/person/小王.md"
         old_file = MemoryFile(uri=source_uri, memory_type="entities", content="source")
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
         reads = [NotFoundError(target_uri, "file"), read_error]
         if retryable:
             reads.append(read_error)
         reads.extend([FileNotFoundError(), read_error] if write_first else [read_error])
         if retryable:
             reads.append(read_error)
-        mock_viking_fs.read_file = AsyncMock(side_effect=reads)
-        mock_viking_fs.write_file = AsyncMock()
+        mock_vibe_fs.read_file = AsyncMock(side_effect=reads)
+        mock_vibe_fs.write_file = AsyncMock()
         registry = MagicMock()
         registry.get.return_value = MemoryTypeSchema(memory_type="entities")
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._apply_delete = AsyncMock()
         updater._sync_resource_refs_for_result = AsyncMock()
         updater._vectorize_memories = AsyncMock()
@@ -1531,18 +1531,18 @@ class TestMemoryUpdater:
         assert set(read_errors) == {target_uri, failed_update}
         assert all(error.__cause__ is read_error for error in read_errors.values())
         assert read_errors[failed_update].retryable is retryable
-        assert mock_viking_fs.read_file.await_count == len(reads)
+        assert mock_vibe_fs.read_file.await_count == len(reads)
         assert result.written_uris == ([update_uri] if write_first else [])
         assert result.edited_uris == []
-        assert mock_viking_fs.write_file.await_count == int(write_first)
+        assert mock_vibe_fs.write_file.await_count == int(write_first)
         assert result.deleted_uris == []
         updater._apply_delete.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_apply_operations_explicit_merge_to_existing_target_is_allowed(self):
-        source_uri = "viking://user/u/memories/entities/person/阿珍.md"
-        target_uri = "viking://user/u/memories/entities/person/陈静娴.md"
-        event_uri = "viking://user/u/memories/events/2023/04/09/loan.md"
+        source_uri = "vibe://user/u/memories/entities/person/阿珍.md"
+        target_uri = "vibe://user/u/memories/entities/person/陈静娴.md"
+        event_uri = "vibe://user/u/memories/events/2023/04/09/loan.md"
         event_link = {
             "from_uri": event_uri,
             "to_uri": source_uri,
@@ -1572,7 +1572,7 @@ class TestMemoryUpdater:
             target_uri: MemoryFileUtils.write(target_file),
             event_uri: MemoryFileUtils.write(event_file, render_links=False),
         }
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def read_file(uri, **kwargs):
             return store[uri]
@@ -1580,10 +1580,10 @@ class TestMemoryUpdater:
         async def write_file(uri, content, **kwargs):
             store[uri] = content
 
-        mock_viking_fs.read_file = AsyncMock(side_effect=read_file)
-        mock_viking_fs.write_file = AsyncMock(side_effect=write_file)
+        mock_vibe_fs.read_file = AsyncMock(side_effect=read_file)
+        mock_vibe_fs.write_file = AsyncMock(side_effect=write_file)
         updater = MemoryUpdater(registry=MagicMock())
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._apply_upsert = AsyncMock()
         updater._apply_delete = AsyncMock()
         updater._sync_resource_refs_for_result = AsyncMock()
@@ -1623,9 +1623,9 @@ class TestMemoryUpdater:
 
     @pytest.mark.asyncio
     async def test_apply_operations_explicit_merge_inherits_source_forward_links(self):
-        source_uri = "viking://user/u/memories/entities/person/阿珍.md"
-        target_uri = "viking://user/u/memories/entities/person/陈静娴.md"
-        profile_uri = "viking://user/u/memories/profile.md"
+        source_uri = "vibe://user/u/memories/entities/person/阿珍.md"
+        target_uri = "vibe://user/u/memories/entities/person/陈静娴.md"
+        profile_uri = "vibe://user/u/memories/profile.md"
         source_file = MemoryFile(uri=source_uri, memory_type="entities", content="source")
         source_file.links = [
             {
@@ -1649,7 +1649,7 @@ class TestMemoryUpdater:
             target_uri: MemoryFileUtils.write(target_file),
             profile_uri: MemoryFileUtils.write(profile_file),
         }
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def read_file(uri, **kwargs):
             return store[uri]
@@ -1657,10 +1657,10 @@ class TestMemoryUpdater:
         async def write_file(uri, content, **kwargs):
             store[uri] = content
 
-        mock_viking_fs.read_file = AsyncMock(side_effect=read_file)
-        mock_viking_fs.write_file = AsyncMock(side_effect=write_file)
+        mock_vibe_fs.read_file = AsyncMock(side_effect=read_file)
+        mock_vibe_fs.write_file = AsyncMock(side_effect=write_file)
         updater = MemoryUpdater(registry=MagicMock())
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._apply_upsert = AsyncMock()
         updater._apply_delete = AsyncMock()
         updater._sync_resource_refs_for_result = AsyncMock()
@@ -1700,10 +1700,10 @@ class TestMemoryUpdater:
         # renamed target through an explicit replacement. Only `duplicate.md`
         # holds a link to `profile.md`; the renamed target must inherit it and
         # `profile.md`'s backlink must point at the renamed target.
-        old_uri = "viking://user/u/memories/entities/person/old.md"
-        new_uri = "viking://user/u/memories/entities/person/new.md"
-        duplicate_uri = "viking://user/u/memories/entities/person/duplicate.md"
-        profile_uri = "viking://user/u/memories/profile.md"
+        old_uri = "vibe://user/u/memories/entities/person/old.md"
+        new_uri = "vibe://user/u/memories/entities/person/new.md"
+        duplicate_uri = "vibe://user/u/memories/entities/person/duplicate.md"
+        profile_uri = "vibe://user/u/memories/profile.md"
         duplicate_link = {
             "from_uri": duplicate_uri,
             "to_uri": profile_uri,
@@ -1739,7 +1739,7 @@ class TestMemoryUpdater:
             duplicate_uri: MemoryFileUtils.write(duplicate_file),
             profile_uri: MemoryFileUtils.write(profile_file),
         }
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def read_file(uri, **kwargs):
             if uri not in store:
@@ -1749,10 +1749,10 @@ class TestMemoryUpdater:
         async def write_file(uri, content, **kwargs):
             store[uri] = content
 
-        mock_viking_fs.read_file = AsyncMock(side_effect=read_file)
-        mock_viking_fs.write_file = AsyncMock(side_effect=write_file)
+        mock_vibe_fs.read_file = AsyncMock(side_effect=read_file)
+        mock_vibe_fs.write_file = AsyncMock(side_effect=write_file)
         updater = MemoryUpdater(registry=MagicMock())
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         # Bypass the real upsert path: simulate _apply_upsert copying old.md's
         # (empty) links to new.md, which is what the production code does for
         # implicit rename targets before _inherit_deleted_link_relations runs.
@@ -1808,13 +1808,13 @@ class TestMemoryUpdater:
 
     @pytest.mark.asyncio
     async def test_apply_operations_keeps_source_when_explicit_replacement_is_missing(self):
-        source_uri = "viking://user/u/memories/entities/person/阿珍.md"
-        target_uri = "viking://user/u/memories/entities/person/陈静娴.md"
+        source_uri = "vibe://user/u/memories/entities/person/阿珍.md"
+        target_uri = "vibe://user/u/memories/entities/person/陈静娴.md"
         source_file = MemoryFile(uri=source_uri, memory_type="entities", content="source")
-        mock_viking_fs = MagicMock()
-        mock_viking_fs.read_file = AsyncMock(side_effect=NotFoundError(target_uri, "file"))
+        mock_vibe_fs = MagicMock()
+        mock_vibe_fs.read_file = AsyncMock(side_effect=NotFoundError(target_uri, "file"))
         updater = MemoryUpdater(registry=MagicMock())
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._apply_delete = AsyncMock()
         updater._sync_resource_refs_for_result = AsyncMock()
         updater._vectorize_memories = AsyncMock()
@@ -1835,13 +1835,13 @@ class TestMemoryUpdater:
 
     @pytest.mark.asyncio
     async def test_apply_operations_rejects_replacement_cycle(self):
-        first_uri = "viking://user/u/memories/entities/person/first.md"
-        second_uri = "viking://user/u/memories/entities/person/second.md"
+        first_uri = "vibe://user/u/memories/entities/person/first.md"
+        second_uri = "vibe://user/u/memories/entities/person/second.md"
         first = MemoryFile(uri=first_uri, memory_type="entities", content="first")
         second = MemoryFile(uri=second_uri, memory_type="entities", content="second")
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
         updater = MemoryUpdater(registry=MagicMock())
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._apply_delete = AsyncMock()
         updater._sync_resource_refs_for_result = AsyncMock()
         updater._vectorize_memories = AsyncMock()
@@ -1858,18 +1858,18 @@ class TestMemoryUpdater:
         assert result.deleted_uris == []
         assert len(result.errors) == 2
         assert all(isinstance(error, ConflictError) for _uri, error in result.errors)
-        mock_viking_fs.read_file.assert_not_called()
+        mock_vibe_fs.read_file.assert_not_called()
         updater._apply_delete.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_apply_operations_rejects_case_only_explicit_replacement(self):
         # 1. Ordinary case-only explicit replacement without directory merge is rejected.
-        source_uri = "viking://user/u/memories/entities/person/Alice.md"
-        target_uri = "viking://user/u/memories/entities/person/alice.md"
+        source_uri = "vibe://user/u/memories/entities/person/Alice.md"
+        target_uri = "vibe://user/u/memories/entities/person/alice.md"
         source = MemoryFile(uri=source_uri, memory_type="entities", content="source")
         target = MemoryFile(uri=target_uri, memory_type="entities", content="target")
         updater = MemoryUpdater(registry=MagicMock())
-        updater._get_viking_fs = MagicMock(return_value=MagicMock())
+        updater._get_vibe_fs = MagicMock(return_value=MagicMock())
         updater._apply_upsert = AsyncMock()
         updater._apply_delete = AsyncMock()
         updater._sync_resource_refs_for_result = AsyncMock()
@@ -1987,7 +1987,7 @@ class TestMemoryUpdater:
         updater, ops, ctx, _, files = self._case_only_writer(src, dst)
         files[dst.uri] = MemoryFileUtils.write(dst.model_copy(update={"content": "Newer target."}))
         dir_snapshot = files.copy()
-        root = "viking://user/u/memories/preferences/bob"
+        root = "vibe://user/u/memories/preferences/bob"
         new_uri, existing_uri = f"{root}/planning.md", f"{root}/review.md"
         existing = MemoryFile(
             uri=existing_uri,
@@ -2023,13 +2023,13 @@ class TestMemoryUpdater:
 
     @pytest.mark.asyncio
     async def test_apply_operations_keeps_source_when_link_migration_fails(self):
-        source_uri = "viking://user/u/memories/entities/person/阿珍.md"
-        target_uri = "viking://user/u/memories/entities/person/陈静娴.md"
+        source_uri = "vibe://user/u/memories/entities/person/阿珍.md"
+        target_uri = "vibe://user/u/memories/entities/person/陈静娴.md"
         source_file = MemoryFile(uri=source_uri, memory_type="entities", content="source")
-        mock_viking_fs = MagicMock()
-        mock_viking_fs.read_file = AsyncMock(side_effect=NotFoundError(target_uri, "file"))
+        mock_vibe_fs = MagicMock()
+        mock_vibe_fs.read_file = AsyncMock(side_effect=NotFoundError(target_uri, "file"))
         updater = MemoryUpdater(registry=MagicMock())
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._apply_upsert = AsyncMock()
         updater._inherit_deleted_link_relations = AsyncMock(return_value=False)
         updater._apply_delete = AsyncMock()
@@ -2058,17 +2058,17 @@ class TestMemoryUpdater:
     @pytest.mark.asyncio
     async def test_apply_operations_routes_backlinks_to_matching_uri_only(self):
         caroline_uri = (
-            "viking://user/Caroline/memories/events/2023/05/08/career_education_planning.md"
+            "vibe://user/Caroline/memories/events/2023/05/08/career_education_planning.md"
         )
         melanie_uri = (
-            "viking://user/Melanie/memories/events/2023/05/08/career_education_planning.md"
+            "vibe://user/Melanie/memories/events/2023/05/08/career_education_planning.md"
         )
-        profile_uri = "viking://user/Caroline/memories/profile.md"
+        profile_uri = "vibe://user/Caroline/memories/profile.md"
 
         schema = MemoryTypeSchema(
             memory_type="events",
             description="event memory",
-            directory="viking://user/{{ user_space }}/memories/events/{{ year }}/{{ month }}/{{ day }}",
+            directory="vibe://user/{{ user_space }}/memories/events/{{ year }}/{{ month }}/{{ day }}",
             filename_template="{{ event_name }}.md",
             fields=[],
             overview_template="overview",
@@ -2081,7 +2081,7 @@ class TestMemoryUpdater:
                 MemoryFile(uri=profile_uri, memory_type="profile", content="Caroline's profile")
             )
         }
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def mock_read_file(uri, **kwargs):
             return store.get(uri)
@@ -2089,11 +2089,11 @@ class TestMemoryUpdater:
         async def mock_write_file(uri, content, **kwargs):
             store[uri] = content
 
-        mock_viking_fs.read_file = mock_read_file
-        mock_viking_fs.write_file = mock_write_file
+        mock_vibe_fs.read_file = mock_read_file
+        mock_vibe_fs.write_file = mock_write_file
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._vectorize_memories = AsyncMock()
         updater._submit_directory_changes = AsyncMock()
 
@@ -2119,7 +2119,7 @@ class TestMemoryUpdater:
                     description="Caroline's profile references her career plans",
                 ),
                 StoredLink(
-                    from_uri="viking://user/Melanie/memories/cases/missing.md", to_uri=melanie_uri
+                    from_uri="vibe://user/Melanie/memories/cases/missing.md", to_uri=melanie_uri
                 ),
             ],
         )
@@ -2137,13 +2137,13 @@ class TestMemoryUpdater:
 
     @pytest.mark.asyncio
     async def test_apply_operations_does_not_write_backlinks_to_resource_targets(self):
-        memory_uri = "viking://user/alice/memories/entities/wang.md"
-        resource_uri = "viking://resources/id_card.pdf"
+        memory_uri = "vibe://user/alice/memories/entities/wang.md"
+        resource_uri = "vibe://resources/id_card.pdf"
 
         schema = MemoryTypeSchema(
             memory_type="entities",
             description="entity memory",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ name }}.md",
             fields=[],
             overview_template="overview",
@@ -2152,7 +2152,7 @@ class TestMemoryUpdater:
         registry.get.return_value = schema
 
         store = {}
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def mock_read_file(uri, **kwargs):
             if uri == resource_uri:
@@ -2164,11 +2164,11 @@ class TestMemoryUpdater:
                 raise AssertionError("resource target should not be written as a memory file")
             store[uri] = content
 
-        mock_viking_fs.read_file = mock_read_file
-        mock_viking_fs.write_file = mock_write_file
+        mock_vibe_fs.read_file = mock_read_file
+        mock_vibe_fs.write_file = mock_write_file
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._vectorize_memories = AsyncMock()
         updater._submit_directory_changes = AsyncMock()
 
@@ -2206,13 +2206,13 @@ class TestMemoryUpdater:
 
     @pytest.mark.asyncio
     async def test_apply_operations_syncs_markdown_resource_refs_before_vectorize(self):
-        memory_uri = "viking://user/alice/memories/entities/fuji.md"
-        resource_uri = "viking://resources/images/2026/06/11/fuji_jpeg"
+        memory_uri = "vibe://user/alice/memories/entities/fuji.md"
+        resource_uri = "vibe://resources/images/2026/06/11/fuji_jpeg"
 
         schema = MemoryTypeSchema(
             memory_type="entities",
             description="entity memory",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ name }}.md",
             fields=[],
             overview_template="overview",
@@ -2221,7 +2221,7 @@ class TestMemoryUpdater:
         registry.get.return_value = schema
 
         store = {}
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def mock_read_file(uri, **kwargs):
             return store.get(uri)
@@ -2233,11 +2233,11 @@ class TestMemoryUpdater:
             mf = MemoryFileUtils.read(store[memory_uri], uri=memory_uri)
             assert mf.extra_fields["resource_refs"][0]["source"] == "session.commit"
 
-        mock_viking_fs.read_file = mock_read_file
-        mock_viking_fs.write_file = mock_write_file
+        mock_vibe_fs.read_file = mock_read_file
+        mock_vibe_fs.write_file = mock_write_file
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._vectorize_memories = AsyncMock(
             side_effect=assert_vectorized_after_resource_ref_sync
         )
@@ -2276,13 +2276,13 @@ class TestMemoryUpdater:
 
     @pytest.mark.asyncio
     async def test_apply_operations_linkifies_bare_resource_uri(self):
-        memory_uri = "viking://user/alice/memories/entities/fuji.md"
-        resource_uri = "viking://resources/images/2026/06/11/fuji_jpeg"
+        memory_uri = "vibe://user/alice/memories/entities/fuji.md"
+        resource_uri = "vibe://resources/images/2026/06/11/fuji_jpeg"
 
         schema = MemoryTypeSchema(
             memory_type="entities",
             description="entity memory",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ name }}.md",
             fields=[],
             overview_template="overview",
@@ -2291,7 +2291,7 @@ class TestMemoryUpdater:
         registry.get.return_value = schema
 
         store = {}
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def mock_read_file(uri, **kwargs):
             return store.get(uri)
@@ -2299,11 +2299,11 @@ class TestMemoryUpdater:
         async def mock_write_file(uri, content, **kwargs):
             store[uri] = content
 
-        mock_viking_fs.read_file = mock_read_file
-        mock_viking_fs.write_file = mock_write_file
+        mock_vibe_fs.read_file = mock_read_file
+        mock_vibe_fs.write_file = mock_write_file
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
         updater._vectorize_memories = AsyncMock()
         updater._submit_directory_changes = AsyncMock()
 
@@ -2360,21 +2360,21 @@ class TestApplyEditWithSearchReplacePatch:
     @pytest.mark.asyncio
     async def test_apply_upsert_persists_last_update_trace_id(self):
         updater = self._make_updater_with_registry()
-        mock_viking_fs = MagicMock()
-        mock_viking_fs.read_file = AsyncMock(side_effect=FileNotFoundError("missing"))
+        mock_vibe_fs = MagicMock()
+        mock_vibe_fs.read_file = AsyncMock(side_effect=FileNotFoundError("missing"))
         written_content = None
 
         async def mock_write_file(uri, content, **kwargs):
             nonlocal written_content
             written_content = content
 
-        mock_viking_fs.write_file = mock_write_file
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        mock_vibe_fs.write_file = mock_write_file
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
 
         op = ResolvedOperation(
             memory_fields={"content": "Line 1"},
             memory_type="test",
-            uris=["viking://test/test.md"],
+            uris=["vibe://test/test.md"],
             source=MemoryOperationSource(extraction_id="extract_1", trace_id="trace_1"),
         )
         await updater._apply_upsert(op, MagicMock())
@@ -2398,17 +2398,17 @@ Line 4"""
         original_mf = MemoryFile(content=original_content, extra_fields={"name": "test"})
         original_full_content = MemoryFileUtils.write(original_mf)
 
-        # Mock VikingFS
-        mock_viking_fs = MagicMock()
-        mock_viking_fs.read_file = AsyncMock(return_value=original_full_content)
+        # Mock VibeFS
+        mock_vibe_fs = MagicMock()
+        mock_vibe_fs.read_file = AsyncMock(return_value=original_full_content)
         written_content = None
 
         async def mock_write_file(uri, content, **kwargs):
             nonlocal written_content
             written_content = content
 
-        mock_viking_fs.write_file = mock_write_file
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        mock_vibe_fs.write_file = mock_write_file
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
 
         # Create StrPatch
         patch = StrPatch(
@@ -2427,7 +2427,7 @@ Line 4"""
         op = ResolvedOperation(
             memory_fields={"content": patch},
             memory_type="test",
-            uris=["viking://test/test.md"],
+            uris=["vibe://test/test.md"],
         )
         await updater._apply_upsert(op, mock_ctx)
 
@@ -2451,17 +2451,17 @@ Goodbye"""
         original_mf = MemoryFile(content=original_content, extra_fields={"name": "test"})
         original_full_content = MemoryFileUtils.write(original_mf)
 
-        # Mock VikingFS
-        mock_viking_fs = MagicMock()
-        mock_viking_fs.read_file = AsyncMock(return_value=original_full_content)
+        # Mock VibeFS
+        mock_vibe_fs = MagicMock()
+        mock_vibe_fs.read_file = AsyncMock(return_value=original_full_content)
         written_content = None
 
         async def mock_write_file(uri, content, **kwargs):
             nonlocal written_content
             written_content = content
 
-        mock_viking_fs.write_file = mock_write_file
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        mock_vibe_fs.write_file = mock_write_file
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
 
         # StrPatch as dict (this is what JSON parsing gives us)
         patch_dict = {"blocks": [{"search": "This is a test", "replace": "This has been modified"}]}
@@ -2473,7 +2473,7 @@ Goodbye"""
         op = ResolvedOperation(
             memory_fields={"content": patch_dict},
             memory_type="test",
-            uris=["viking://test/test.md"],
+            uris=["vibe://test/test.md"],
         )
         await updater._apply_upsert(op, mock_ctx)
 
@@ -2489,28 +2489,28 @@ Goodbye"""
         """Patch content should match the stripped read-tool view, not raw markdown links."""
         updater = self._make_updater_with_registry()
 
-        uri = "viking://test/test.md"
+        uri = "vibe://test/test.md"
         original_full_content = (
             "# [John](entities/fitness/beginner-yoga.md)\n"
             "- [爱好](entities/hobbies/reading.md)：游戏开发、音乐演奏、公益活动\n\n"
             "<!-- MEMORY_FIELDS\n"
             '{"memory_type": "test", "name": "test", "links": ['
-            '{"from_uri": "viking://test/test.md", "to_uri": "viking://test/entities/fitness/beginner-yoga.md", "match_text": "John"}, '
-            '{"from_uri": "viking://test/test.md", "to_uri": "viking://test/entities/hobbies/reading.md", "match_text": "爱好"}'
+            '{"from_uri": "vibe://test/test.md", "to_uri": "vibe://test/entities/fitness/beginner-yoga.md", "match_text": "John"}, '
+            '{"from_uri": "vibe://test/test.md", "to_uri": "vibe://test/entities/hobbies/reading.md", "match_text": "爱好"}'
             "]}\n"
             "-->"
         )
 
-        mock_viking_fs = MagicMock()
-        mock_viking_fs.read_file = AsyncMock(return_value=original_full_content)
+        mock_vibe_fs = MagicMock()
+        mock_vibe_fs.read_file = AsyncMock(return_value=original_full_content)
         written_content = None
 
         async def mock_write_file(uri, content, **kwargs):
             nonlocal written_content
             written_content = content
 
-        mock_viking_fs.write_file = mock_write_file
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        mock_vibe_fs.write_file = mock_write_file
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
 
         patch = StrPatch(
             blocks=[
@@ -2546,7 +2546,7 @@ class TestConsecutivePatchesSameURI:
         The second upsert must read the content written by the first from disk,
         not the stale old_memory_file_content from before the batch started.
         """
-        uri = "viking://user/test/memories/notes.md"
+        uri = "vibe://user/test/memories/notes.md"
         memory_type = "notes"
 
         content_field = MemoryField(
@@ -2562,9 +2562,9 @@ class TestConsecutivePatchesSameURI:
         registry = MemoryTypeRegistry()
         registry.register(schema)
 
-        # In-memory VikingFS store
+        # In-memory VibeFS store
         store: dict[str, str] = {}
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def mock_read_file(uri, **kwargs):
             return store.get(uri)
@@ -2572,11 +2572,11 @@ class TestConsecutivePatchesSameURI:
         async def mock_write_file(uri, content, **kwargs):
             store[uri] = content
 
-        mock_viking_fs.read_file = mock_read_file
-        mock_viking_fs.write_file = mock_write_file
+        mock_vibe_fs.read_file = mock_read_file
+        mock_vibe_fs.write_file = mock_write_file
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
 
         mock_ctx = MagicMock()
 
@@ -2610,7 +2610,7 @@ class TestConsecutivePatchesSameURI:
     @pytest.mark.asyncio
     async def test_apply_upsert_strips_user_id_and_sets_version(self):
         memory_type = "notes"
-        uri = "viking://user/alice/memories/notes.md"
+        uri = "vibe://user/alice/memories/notes.md"
         schema = MemoryTypeSchema(
             memory_type=memory_type,
             description="notes",
@@ -2626,7 +2626,7 @@ class TestConsecutivePatchesSameURI:
         registry.register(schema)
 
         store: dict[str, str] = {}
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def mock_read_file(uri, **kwargs):
             return store.get(uri)
@@ -2634,11 +2634,11 @@ class TestConsecutivePatchesSameURI:
         async def mock_write_file(uri, content, **kwargs):
             store[uri] = content
 
-        mock_viking_fs.read_file = mock_read_file
-        mock_viking_fs.write_file = mock_write_file
+        mock_vibe_fs.read_file = mock_read_file
+        mock_vibe_fs.write_file = mock_write_file
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
 
         op = ResolvedOperation(
             old_memory_file_content=None,
@@ -2661,7 +2661,7 @@ class TestConsecutivePatchesSameURI:
     @pytest.mark.asyncio
     async def test_apply_upsert_skips_failed_field_and_keeps_other_fields(self, monkeypatch):
         memory_type = "notes"
-        uri = "viking://user/test/memories/notes/demo.md"
+        uri = "vibe://user/test/memories/notes/demo.md"
 
         schema = MemoryTypeSchema(
             memory_type=memory_type,
@@ -2675,7 +2675,7 @@ class TestConsecutivePatchesSameURI:
         registry.register(schema)
 
         store: dict[str, str] = {}
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def mock_read_file(uri, **kwargs):
             return store.get(uri)
@@ -2683,11 +2683,11 @@ class TestConsecutivePatchesSameURI:
         async def mock_write_file(uri, content, **kwargs):
             store[uri] = content
 
-        mock_viking_fs.read_file = mock_read_file
-        mock_viking_fs.write_file = mock_write_file
+        mock_vibe_fs.read_file = mock_read_file
+        mock_vibe_fs.write_file = mock_write_file
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
 
         patch_op = MagicMock()
         patch_op.apply = AsyncMock(side_effect=ValueError("patch failed"))
@@ -2734,7 +2734,7 @@ class TestConsecutivePatchesSameURI:
     @pytest.mark.asyncio
     async def test_apply_upsert_preserves_content_and_reports_patch_failure(self, monkeypatch):
         memory_type = "notes"
-        uri = "viking://user/test/memories/notes/demo.md"
+        uri = "vibe://user/test/memories/notes/demo.md"
 
         schema = MemoryTypeSchema(
             memory_type=memory_type,
@@ -2747,7 +2747,7 @@ class TestConsecutivePatchesSameURI:
         registry.register(schema)
 
         store: dict[str, str] = {}
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def mock_read_file(uri, **kwargs):
             return store.get(uri)
@@ -2755,11 +2755,11 @@ class TestConsecutivePatchesSameURI:
         async def mock_write_file(uri, content, **kwargs):
             store[uri] = content
 
-        mock_viking_fs.read_file = mock_read_file
-        mock_viking_fs.write_file = mock_write_file
+        mock_vibe_fs.read_file = mock_read_file
+        mock_vibe_fs.write_file = mock_write_file
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
 
         existing_content = MemoryFileUtils.write(MemoryFile(content="Original body"))
         store[uri] = existing_content
@@ -2795,7 +2795,7 @@ class TestConsecutivePatchesSameURI:
     async def test_two_patches_same_uri_second_sees_first_patch(self, read_timeout):
         """Two patches to the same URI: second SEARCH/REPLACE must apply
         against the result of the first, not the original content."""
-        uri = "viking://user/test/memories/notes.md"
+        uri = "vibe://user/test/memories/notes.md"
         memory_type = "notes"
 
         content_field = MemoryField(
@@ -2814,7 +2814,7 @@ class TestConsecutivePatchesSameURI:
         # In-memory store with initial content
         initial_content = MemoryFileUtils.write(MemoryFile(content="alpha beta gamma"))
         store: dict[str, str] = {uri: initial_content}
-        mock_viking_fs = MagicMock()
+        mock_vibe_fs = MagicMock()
 
         async def mock_read_file(uri, **kwargs):
             return store.get(uri)
@@ -2822,11 +2822,11 @@ class TestConsecutivePatchesSameURI:
         async def mock_write_file(uri, content, **kwargs):
             store[uri] = content
 
-        mock_viking_fs.read_file = AsyncMock(side_effect=mock_read_file)
-        mock_viking_fs.write_file = AsyncMock(side_effect=mock_write_file)
+        mock_vibe_fs.read_file = AsyncMock(side_effect=mock_read_file)
+        mock_vibe_fs.write_file = AsyncMock(side_effect=mock_write_file)
 
         updater = MemoryUpdater(registry=registry)
-        updater._get_viking_fs = MagicMock(return_value=mock_viking_fs)
+        updater._get_vibe_fs = MagicMock(return_value=mock_vibe_fs)
 
         mock_ctx = MagicMock()
 
@@ -2848,7 +2848,7 @@ class TestConsecutivePatchesSameURI:
         # but _apply_upsert reads from disk which now has "ALPHA beta gamma"
         patch2 = StrPatch(blocks=[SearchReplaceBlock(search="beta", replace="BETA")])
         if read_timeout:
-            mock_viking_fs.read_file.side_effect = [TimeoutError("read timeout"), store[uri]]
+            mock_vibe_fs.read_file.side_effect = [TimeoutError("read timeout"), store[uri]]
         op2 = ResolvedOperation(
             old_memory_file_content=MemoryFile(
                 uri=uri,
@@ -2866,5 +2866,5 @@ class TestConsecutivePatchesSameURI:
         assert "ALPHA" in parsed["content"]
         assert "BETA" in parsed["content"]
         assert "gamma" in parsed["content"]
-        assert mock_viking_fs.read_file.await_count == 2 + int(read_timeout)
-        assert mock_viking_fs.write_file.await_count == 2
+        assert mock_vibe_fs.read_file.await_count == 2 + int(read_timeout)
+        assert mock_vibe_fs.write_file.await_count == 2

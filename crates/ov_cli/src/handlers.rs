@@ -470,8 +470,8 @@ pub async fn handle_observer(cmd: ObserverCommands, ctx: CliContext) -> Result<(
         ObserverCommands::Queue => {
             commands::observer::queue(&client, ctx.output_format, ctx.compact).await
         }
-        ObserverCommands::Vikingdb => {
-            commands::observer::vikingdb(&client, ctx.output_format, ctx.compact).await
+        ObserverCommands::Vectordb => {
+            commands::observer::vectordb(&client, ctx.output_format, ctx.compact).await
         }
         ObserverCommands::Models => {
             commands::observer::models(&client, ctx.output_format, ctx.compact).await
@@ -2132,10 +2132,10 @@ pub async fn handle_grep(
     // Prevent grep from root directory to avoid excessive server load and timeouts
     if uri
         .iter()
-        .any(|scope| scope == "viking://" || scope == "viking:///")
+        .any(|scope| scope == "vibe://" || scope == "vibe:///")
     {
         return Err(Error::Client(format!(
-            "Cannot grep from root directory 'viking://'. Use a more specific scope, for example `ov grep --uri=viking://resources {pattern}`."
+            "Cannot grep from root directory 'vibe://'. Use a more specific scope, for example `ov grep --uri=vibe://resources {pattern}`."
         )));
     }
 

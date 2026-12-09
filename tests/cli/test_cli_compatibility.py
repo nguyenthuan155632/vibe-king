@@ -53,7 +53,7 @@ class TestCLIOutputFormats:
 class TestCLIExitCodes:
     def test_error_exit_code_for_invalid_uri(self, test_dir_uri):
         cases = [
-            ("viking://nonexistent/path/xyz", "INVALID_URI"),
+            ("vibe://nonexistent/path/xyz", "INVALID_URI"),
             (f"{test_dir_uri}/missing", "NOT_FOUND"),
         ]
         for uri, code in cases:

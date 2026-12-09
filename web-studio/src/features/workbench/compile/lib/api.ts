@@ -1,4 +1,4 @@
-import { normalizeReadContent } from '#/shared/lib/viking-fs'
+import { normalizeReadContent } from '#/shared/lib/vibe-fs'
 import type { TaskRecord } from '#/features/workbench/tasks/lib/task-record'
 import i18n from '#/i18n/core'
 import {
@@ -203,7 +203,7 @@ export async function lookupSubmission(key: string) {
     ),
   )
 }
-export const BUILTIN_SKILLS_ROOT = 'viking://system/compile/example-skills'
+export const BUILTIN_SKILLS_ROOT = 'vibe://system/compile/example-skills'
 export type CompileSkill = {
   name: string
   uri: string

@@ -81,12 +81,12 @@ async def test_commit_wm_override_only_changes_queued_wm_field(session, monkeypa
 async def test_latest_done_without_wm_does_not_resurrect_older_summary(session, wm_key):
     for index, enabled in [(1, True), (2, False)]:
         uri = f"{session.uri}/history/archive_{index:03d}"
-        await session._viking_fs.write_file(f"{uri}/messages.jsonl", "", ctx=session.ctx)
-        await session._viking_fs.write_file(
+        await session._vibe_fs.write_file(f"{uri}/messages.jsonl", "", ctx=session.ctx)
+        await session._vibe_fs.write_file(
             f"{uri}/.done", json.dumps({wm_key: enabled}), ctx=session.ctx
         )
         if enabled:
-            await session._viking_fs.write_file(f"{uri}/.overview.md", "Old WM", ctx=session.ctx)
+            await session._vibe_fs.write_file(f"{uri}/.overview.md", "Old WM", ctx=session.ctx)
     session.add_message("user", [TextPart("current input")])
     context = await session.get_session_context()
     assert context["latest_archive_overview"] == ""
@@ -101,6 +101,6 @@ async def test_latest_done_without_wm_does_not_resurrect_older_summary(session, 
 @pytest.mark.parametrize("wm_key", ["enable_working_memory", "working_memory_enabled"])
 async def test_missing_required_summary_is_failed_for_both_marker_names(session, wm_key):
     uri = f"{session.uri}/history/archive_001"
-    await session._viking_fs.write_file(f"{uri}/.done", json.dumps({wm_key: True}), ctx=session.ctx)
+    await session._vibe_fs.write_file(f"{uri}/.done", json.dumps({wm_key: True}), ctx=session.ctx)
     assert (await session._archives.scan_states())[0].state == "failed"
     assert (await session.get_session_context())["stats"]["failedArchives"] == 1

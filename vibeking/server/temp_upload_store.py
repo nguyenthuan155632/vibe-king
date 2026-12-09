@@ -25,7 +25,7 @@ from vibeking.server.error_mapping import is_not_found_error
 from vibeking.server.identity import RequestContext, Role
 from vibeking.server.local_input_guard import _read_upload_meta
 from vibeking.storage.pathlock_transfer import PathLockGuard
-from vibeking.storage.viking_fs import LS_ALL_NODES, get_viking_fs
+from vibeking.storage.vibe_fs import LS_ALL_NODES, get_vibe_fs
 from vibeking_cli.exceptions import InvalidArgumentError, PermissionDeniedError
 from vibeking_cli.utils.config.vibe_king_config import get_vibeking_config
 
@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 
 _CHUNK_SIZE = 1024 * 1024
 _SHARED_STORAGE_CHUNK_SIZE = 8 * 1024 * 1024
-_SHARED_UPLOAD_ROOT = "viking://upload"
+_SHARED_UPLOAD_ROOT = "vibe://upload"
 _OVPACK_TASK_REFS = ".ovpack-tasks"
 _SHARED_CLEANUP_QUEUE_MAX_SIZE = 100
 # Seconds in one hour; shared uploads are grouped into `YYYYMMDDHH` (UTC) buckets
@@ -88,7 +88,7 @@ async def write_shared_upload_from_file(
     *,
     chunk_size: Optional[int] = None,
 ) -> int:
-    """Persist a local temporary upload into VikingFS shared storage.
+    """Persist a local temporary upload into VibeFS shared storage.
 
     Uploads up to ``chunk_size`` are stored as a single object at ``content_uri``
     (returns ``0``). Larger uploads are streamed as bounded chunks under
@@ -317,7 +317,7 @@ class TempUploadStore:
         self._validate_shared_meta(meta, temp_file_id, ctx)
         content_uri = meta["storage_uri"]
         chunk_count = self._shared_chunk_count(meta)
-        vfs = get_viking_fs()
+        vfs = get_vibe_fs()
         probe_uri = f"{content_uri}/0" if chunk_count > 0 else content_uri
         if not await vfs.exists(probe_uri, ctx=self._internal_ctx(ctx)):
             raise PermissionDeniedError("Temporary upload is invalid: content missing.")
@@ -373,7 +373,7 @@ class TempUploadStore:
         self, uri: str, task_id: str, ctx: RequestContext, *, lease_ref: dict
     ) -> None:
         """Record the owning user for an OVPack task while holding the upload directory lease."""
-        await get_viking_fs().write_file_bytes(
+        await get_vibe_fs().write_file_bytes(
             f"{uri}/{_OVPACK_TASK_REFS}/{task_id}",
             ctx.user.user_id.encode(),
             ctx=self._internal_ctx(ctx),
@@ -383,7 +383,7 @@ class TempUploadStore:
     @staticmethod
     @asynccontextmanager
     async def _lock_shared_upload_dir(uri: str, ctx: RequestContext):
-        vfs = get_viking_fs()
+        vfs = get_vibe_fs()
         agfs = vfs._async_agfs
         guard = PathLockGuard(agfs)
         try:
@@ -436,7 +436,7 @@ class TempUploadStore:
         upload_id = _new_shared_upload_id()
         temp_file_id = f"shared_{upload_id}"
         bucket, leaf = _split_shared_upload_id(upload_id)
-        vfs = get_viking_fs()
+        vfs = get_vibe_fs()
         internal_ctx = self._internal_ctx(ctx)
         content_uri = _shared_content_uri(bucket, leaf)
         meta_uri = _shared_meta_uri(bucket, leaf)
@@ -632,7 +632,7 @@ class TempUploadStore:
 
         content_uri = meta["storage_uri"]
         chunk_count = self._shared_chunk_count(meta)
-        vfs = get_viking_fs()
+        vfs = get_vibe_fs()
         internal_ctx = self._internal_ctx(ctx)
         probe_uri = f"{content_uri}/0" if chunk_count > 0 else content_uri
         if not await vfs.exists(probe_uri, ctx=internal_ctx):
@@ -671,7 +671,7 @@ class TempUploadStore:
         return raw
 
     async def _read_shared_meta(self, upload_id: str, ctx: RequestContext) -> dict[str, Any]:
-        vfs = get_viking_fs()
+        vfs = get_vibe_fs()
         internal_ctx = self._internal_ctx(ctx)
         # The upload id itself tells us the layout: a new id carries a 10-digit
         # hour bucket prefix (stored under bucket/<uuid>/), while a legacy id
@@ -735,7 +735,7 @@ class TempUploadStore:
         if self.temp_cfg.ttl_seconds == 0:
             self._clear_due_at(account_id)
             return 0, 0, 0, None
-        vfs = get_viking_fs()
+        vfs = get_vibe_fs()
         internal_ctx = self._internal_ctx(ctx)
         try:
             entries = await vfs.ls(

@@ -48,7 +48,7 @@ async def test_pack_partial_target_state_survives_persistence(
     await tracker.create(f"pack_{operation}", task_id="pack", **OWNER)
     await tracker.start("pack", **OWNER)
     monkeypatch.setattr("vibeking.service.pack_tasks.get_task_tracker", lambda: tracker)
-    uri = "viking://resources/demo"
+    uri = "vibe://resources/demo"
 
     async def apply(path, *, ctx, on_write, **kwargs):
         await on_write(uri, False)
@@ -266,7 +266,7 @@ async def test_duplicate_business_key_rechecks_after_conflict(task_stores, monke
 
     first, second = task_stores
     writer, observer = TaskTracker(first), TaskTracker(second)
-    uri = "viking://resources/duplicate-key"
+    uri = "vibe://resources/duplicate-key"
     await observer.create("content_write", uri, task_id="blocker", reject_if_active=True, **OWNER)
     original = first._transaction
     conflicts = 0
@@ -356,7 +356,7 @@ async def test_duplicate_recovery_churn_has_bounded_retries(task_stores, monkeyp
     first, second = task_stores
     observer = TaskTracker(second)
     record = TaskRecord(
-        task_id="new", task_type="content_write", resource_id="viking://resources/churn", **OWNER
+        task_id="new", task_type="content_write", resource_id="vibe://resources/churn", **OWNER
     )
     original = first._transaction
     transactions = 0
@@ -403,7 +403,7 @@ async def test_outcome_resource_conflict_preserves_task_and_work(task_stores, ca
 
     first, second = task_stores
     writer, observer = TaskTracker(first), TaskTracker(second)
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     await writer.create("content_write", source, task_id="source", reject_if_active=True, **OWNER)
     await observer.create("content_write", target, task_id="target", reject_if_active=True, **OWNER)
     await writer.start("source", **OWNER)
@@ -466,7 +466,7 @@ async def test_outcome_resource_conflict_preserves_task_and_work(task_stores, ca
 async def test_terminal_outcome_does_not_acquire_destination_guard(task_stores):
     first, second = task_stores
     writer, observer = TaskTracker(first), TaskTracker(second)
-    target = "viking://resources/target"
+    target = "vibe://resources/target"
     await writer.create("content_write", "source", task_id="source", reject_if_active=True, **OWNER)
     await observer.create("content_write", target, task_id="target", reject_if_active=True, **OWNER)
     await writer.complete("source", {"done": True}, resource_id=target, **OWNER)
@@ -484,7 +484,7 @@ async def test_outcome_conflict_retries_if_destination_guard_is_released(task_st
 
     first, second = task_stores
     writer, observer = TaskTracker(first), TaskTracker(second)
-    target = "viking://resources/target"
+    target = "vibe://resources/target"
     await writer.create("content_write", "source", task_id="source", reject_if_active=True, **OWNER)
     await observer.create("content_write", target, task_id="target", reject_if_active=True, **OWNER)
     await writer.register_work("source", "work", "Semantic", **OWNER)
@@ -1120,7 +1120,7 @@ async def test_relational_requeue_and_concurrent_completion_are_durable(
         await first.load()
         await second.load()
         await isolated_store.load()
-        uri = "viking://resources/" + "/".join(["directory" * 4] * 8)
+        uri = "vibe://resources/" + "/".join(["directory" * 4] * 8)
         candidates = await asyncio.gather(
             writer.create_if_no_running("content_write", uri, **OWNER),
             observer.create_if_no_running("content_write", uri, **OWNER),

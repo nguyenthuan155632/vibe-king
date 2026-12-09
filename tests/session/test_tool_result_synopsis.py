@@ -18,7 +18,7 @@ def _drain_background_tasks():
 
 
 def test_render_stub_preserves_navigation_contract():
-    ref = "viking://user/default/sessions/s1/tool-results/tr_123"
+    ref = "vibe://user/default/sessions/s1/tool-results/tr_123"
     synopsis = ToolResultSynopsis(
         kind="text",
         title="Text output",

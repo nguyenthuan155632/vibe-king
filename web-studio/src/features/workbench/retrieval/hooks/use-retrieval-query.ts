@@ -48,14 +48,14 @@ export function useRetrievalQuery({
         return fetchGrep(query, {
           caseInsensitive: options.ignoreCase,
           limit: options.resultCount,
-          uri: options.targetUri ?? 'viking://',
+          uri: options.targetUri ?? 'vibe://',
         })
       }
 
       if (mode === 'glob') {
         return fetchGlob(query, {
           limit: options.resultCount,
-          uri: options.targetUri ?? 'viking://',
+          uri: options.targetUri ?? 'vibe://',
         })
       }
 

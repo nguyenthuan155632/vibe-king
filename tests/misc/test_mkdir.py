@@ -7,7 +7,7 @@ import pytest
 
 from vibeking.pyagfs import get_binding_client
 from vibeking.pyagfs.exceptions import AGFSAlreadyExistsError, AGFSResourceExhaustedError
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 
 
 @pytest.fixture
@@ -16,13 +16,13 @@ def vfs(tmp_path):
     client = client_type()
     try:
         client.mount("localfs", "/local", {"local_dir": str(tmp_path)})
-        yield VikingFS(agfs=client)
+        yield VibeFS(agfs=client)
     finally:
         client.close()
 
 
 async def test_mkdir_ensures_parents_first(vfs):
-    parent = "viking://resources/parent"
+    parent = "vibe://resources/parent"
     target = f"{parent}/child"
 
     await vfs.mkdir(target, exist_ok=True)
@@ -35,7 +35,7 @@ async def test_mkdir_ensures_parents_first(vfs):
 
 
 async def test_mkdir_exist_ok_true_propagates_non_exists_error(vfs, monkeypatch):
-    target = "viking://resources/full_dir"
+    target = "vibe://resources/full_dir"
     monkeypatch.setattr(
         vfs._async_agfs,
         "mkdir",

@@ -79,7 +79,7 @@ def _ctx(user_id="alice"):
 def test_privacy_reference_roundtrip_encodes_individual_segments():
     rendered = build_privacy_field_reference("alice", "custom-config", "prod-key", "api/key")
     assert rendered == (
-        "{{ov_privacy:alice:viking://~/privacy/custom-config/prod-key#/values/api%2Fkey}}"
+        "{{ov_privacy:alice:vibe://~/privacy/custom-config/prod-key#/values/api%2Fkey}}"
     )
     assert parse_privacy_field_reference(rendered) == PrivacyFieldReference(
         owner_user_id="alice",
@@ -96,7 +96,7 @@ def test_privacy_reference_roundtrip_encodes_individual_segments():
     assert parse_privacy_field_reference(rendered.replace("privacy/", "privacy/ ")) is None
     assert parse_privacy_field_reference(rendered.replace("{{", "{{\n")) is None
     assert parse_privacy_field_selector(
-        "viking://~/privacy/custom-config/prod-key#/values/api%2Fkey",
+        "vibe://~/privacy/custom-config/prod-key#/values/api%2Fkey",
         current_user_id="alice",
     ) == PrivacyFieldReference(
         owner_user_id="alice",
@@ -105,7 +105,7 @@ def test_privacy_reference_roundtrip_encodes_individual_segments():
         field="api/key",
     )
     target = parse_privacy_target_selector(
-        "viking://user/alice/privacy/custom-config/prod-key",
+        "vibe://user/alice/privacy/custom-config/prod-key",
         current_user_id="other",
     )
     assert target is not None
@@ -138,7 +138,7 @@ async def test_matching_requires_complete_format_or_explicit_credential():
     result = await sanitizer.sanitize(
         content,
         ctx=_ctx(),
-        uri="viking://user/alice/sessions/legacy/messages.jsonl",
+        uri="vibe://user/alice/sessions/legacy/messages.jsonl",
     )
     ascii_reference = build_privacy_field_reference("alice", "credential", "manual", "six_ascii")
     unicode_reference = build_privacy_field_reference(
@@ -179,7 +179,7 @@ async def test_sanitizer_rejects_oversized_or_excessively_dense_writes():
         await PrivacySanitizer(catalog, max_content_bytes=5).sanitize("secret", ctx=_ctx())
 
     sanitizer = PrivacySanitizer(catalog, max_replacements=2)
-    uri = "viking://user/alice/sessions/current/content.json"
+    uri = "vibe://user/alice/sessions/current/content.json"
     allowed, overflow = '["secret", "secret"]', '["secret", "secret", "secret"]'
     with pytest.raises(ResourceExhaustedError, match="replacement limit"):
         await sanitizer.sanitize(overflow, ctx=_ctx(), uri=uri)
@@ -203,7 +203,7 @@ async def test_sanitizer_cache_refreshes_after_credential_changes():
     sanitizer = PrivacySanitizer(catalog)
     shared = build_privacy_field_reference("alice", "credential", "service", "key")
     local = build_privacy_field_reference("alice", "session", "current", "key")
-    uri = "viking://user/alice/sessions/current/output.txt"
+    uri = "vibe://user/alice/sessions/current/output.txt"
     assert (
         await sanitizer.sanitize("managed-secret " + first, ctx=_ctx(), uri=uri)
     ).content == shared + " " + local
@@ -251,7 +251,7 @@ async def test_sanitizer_cache_expires_after_ttl_even_without_local_revision_cha
     refreshed = await sanitizer.sanitize("first1 second2", ctx=_ctx())
     assert refreshed.content.startswith("first1 ")
     assert refreshed.content.endswith(
-        "{{ov_privacy:alice:viking://~/privacy/credential/service#/values/key}}"
+        "{{ov_privacy:alice:vibe://~/privacy/credential/service#/values/key}}"
     )
     assert catalog.build_reads == 2
 
@@ -259,7 +259,7 @@ async def test_sanitizer_cache_expires_after_ttl_even_without_local_revision_cha
 async def test_sanitizer_never_rewrites_privacy_storage_itself():
     catalog = _PrivacyCatalog({"credential": {"service": {"key": "secret"}}})
     result = await PrivacySanitizer(catalog).sanitize(
-        "secret", ctx=_ctx(), uri="viking://user/alice/privacy/credential/service/current.json"
+        "secret", ctx=_ctx(), uri="vibe://user/alice/privacy/credential/service/current.json"
     )
     assert result.content == "secret" and not result.changed
     assert catalog.build_reads == 0
@@ -333,7 +333,7 @@ async def test_scope_precedes_ambiguity_and_never_rebinds_explicit_references(mo
     )
     monkeypatch.setenv("VIBEKING_PRIVACY_AMBIGUOUS_STRICT", "1")
     sanitizer = PrivacySanitizer(catalog)
-    uri = "viking://user/alice/sessions/current/tool-results/job/output.txt"
+    uri = "vibe://user/alice/sessions/current/tool-results/job/output.txt"
     explicit = build_privacy_field_reference("alice", category, "other", "other001")
     managed = build_privacy_field_reference("alice", "credential", "managed", "key")
     result = await sanitizer.sanitize(secret + " " + explicit, ctx=_ctx(), uri=uri)
@@ -351,11 +351,11 @@ async def test_scope_precedes_ambiguity_and_never_rebinds_explicit_references(mo
     assert result.ambiguous_references == (
         (local, build_privacy_field_reference("alice", category, "current", "local002")),
     )
-    alias = uri.replace("viking://user/alice/", "viking://~/")
+    alias = uri.replace("vibe://user/alice/", "vibe://~/")
     assert (await sanitizer.sanitize(secret, ctx=_ctx(), uri=alias)).content == local
     for outside in (
         uri.replace("/alice/", "/bob/"),
-        uri.replace("viking://user/alice/", "viking://resources/"),
+        uri.replace("vibe://user/alice/", "vibe://resources/"),
     ):
         assert (await sanitizer.sanitize(secret, ctx=_ctx(), uri=outside)).content == secret
 

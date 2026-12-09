@@ -3,11 +3,11 @@ import {
   normalizeDirUri,
   normalizeFileUri,
   parentUri,
-} from '#/shared/lib/viking-fs'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+} from '#/shared/lib/vibe-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 import type { FindResultItem, GroupedFindResult } from '#/shared/api/retrieval'
 
-import { cleanVikingUri } from '#/shared/lib/viking-uri'
+import { cleanVibeUri } from '#/shared/lib/vibe-uri'
 
 import {
   FILESYSTEM_AGENT_SESSIONS_STORAGE_KEY,
@@ -16,7 +16,7 @@ import {
 } from '#/features/workbench/filesystem/lib/constants'
 import type { ResourceRef } from '#/features/workbench/filesystem/lib/types'
 
-export { cleanVikingUri }
+export { cleanVibeUri }
 
 export function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message
@@ -177,7 +177,7 @@ export function writeFilesystemExpandedUris(
   )
 }
 
-export function createEntryFromUri(uri: string, isDir: boolean): VikingFsEntry {
+export function createEntryFromUri(uri: string, isDir: boolean): VibeFsEntry {
   const normalized = isDir ? normalizeDirUri(uri) : normalizeFileUri(uri)
   return {
     abstract: '',
@@ -233,7 +233,7 @@ export function normalizeFilesystemResourceUri(uri: string): string {
   return normalized
 }
 
-export function entryToRef(entry: VikingFsEntry): ResourceRef {
+export function entryToRef(entry: VibeFsEntry): ResourceRef {
   return {
     label: entry.name || fileNameFromUri(entry.uri),
     meta: entry.isDir ? 'dir' : entry.size || undefined,
@@ -242,14 +242,14 @@ export function entryToRef(entry: VikingFsEntry): ResourceRef {
 }
 
 export function visibleContextEntries(
-  entries: VikingFsEntry[],
-): VikingFsEntry[] {
+  entries: VibeFsEntry[],
+): VibeFsEntry[] {
   return entries.filter(
     (entry) => entry.isDir || !isDirectoryLevelFile(entry.uri),
   )
 }
 
-export function sortTreeEntries(entries: VikingFsEntry[]): VikingFsEntry[] {
+export function sortTreeEntries(entries: VibeFsEntry[]): VibeFsEntry[] {
   return [...entries].sort((left, right) => {
     // Directories first.
     if (left.isDir !== right.isDir) return left.isDir ? -1 : 1

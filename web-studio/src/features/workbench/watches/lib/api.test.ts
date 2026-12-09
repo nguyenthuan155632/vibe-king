@@ -32,7 +32,7 @@ const watch = {
   path: 'https://git.example.com/acme/repo',
   reason: 'Track upstream changes',
   task_id: 'watch-1',
-  to_uri: 'viking://resources/VibeKing',
+  to_uri: 'vibe://resources/VibeKing',
   watch_interval: 1440,
 }
 
@@ -51,7 +51,7 @@ describe('watch API normalization', () => {
       path: 'https://git.example.com/acme/repo',
       reason: 'Track upstream changes',
       taskId: 'watch-1',
-      toUri: 'viking://resources/VibeKing',
+      toUri: 'vibe://resources/VibeKing',
       watchInterval: 1440,
     })
   })
@@ -67,12 +67,12 @@ describe('watch API operations', () => {
   it('queries resource processing history by target URI', async () => {
     clientMocks.getTasks.mockResolvedValue([])
 
-    await fetchWatchProcessingHistory('viking://resources/VibeKing')
+    await fetchWatchProcessingHistory('vibe://resources/VibeKing')
 
     expect(clientMocks.getTasks).toHaveBeenCalledWith({
       query: {
         limit: 200,
-        resource_id: 'viking://resources/VibeKing',
+        resource_id: 'vibe://resources/VibeKing',
         task_type: 'add_resource',
       },
     })

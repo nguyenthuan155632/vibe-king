@@ -17,7 +17,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from vibeking.core.namespace import classify_uri, uri_parts
-from vibeking.core.uri_validation import validate_content_target_uri, validate_viking_uri
+from vibeking.core.uri_validation import validate_content_target_uri, validate_vibe_uri
 from vibeking.parse.network import (
     ParserNetworkContext,
     ParserNetworkOperation,
@@ -171,14 +171,14 @@ def _normalize_asset_target_uri(
 
     if ctx is not None:
         # Use the same request-boundary URI, namespace-shape and access checks as
-        # add_resource itself. In particular, this expands the viking://~ home
+        # add_resource itself. In particular, this expands the vibe://~ home
         # alias before the plan reaches the CLI and its local State file.
         return validate_content_target_uri(target, ctx, kind="resource", field_name="to")
 
     # Direct resolver callers do not always have a request identity. Preserve
     # that API while still enforcing the public URI grammar and resource shape;
     # HTTP callers take the context-aware path above.
-    normalized = validate_viking_uri(target, field_name="to").rstrip("/")
+    normalized = validate_vibe_uri(target, field_name="to").rstrip("/")
     parts = uri_parts(normalized)
     classification = classify_uri(normalized)
     if parts[:1] == ["resources"] or (

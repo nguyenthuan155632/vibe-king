@@ -118,7 +118,7 @@ class TestProviderInstruction:
                     parts=[
                         TextPart(
                             "这张图是越前龙马："
-                            "viking://user/ryoma/peers/fuji/resources/images/yueqian_jpeg"
+                            "vibe://user/ryoma/peers/fuji/resources/images/yueqian_jpeg"
                         )
                     ],
                 )
@@ -128,8 +128,8 @@ class TestProviderInstruction:
         instruction = provider.instruction()
 
         assert "Resource URI Handling" in instruction
-        assert "viking://user/{user_id}/resources/..." in instruction
-        assert "viking://user/{user_id}/peers/{peer_id}/resources/..." in instruction
+        assert "vibe://user/{user_id}/resources/..." in instruction
+        assert "vibe://user/{user_id}/peers/{peer_id}/resources/..." in instruction
         assert (
             "system-generated `## Resource Deletion` block's `Affected memory URIs`" in instruction
         )
@@ -146,8 +146,8 @@ class TestSessionConversationToolFiltering:
                     ToolPart(
                         tool_id="tool_1",
                         tool_name="read",
-                        tool_uri="viking://user/default/sessions/test/tools/tool_1",
-                        skill_uri="viking://user/skills/create_presentation",
+                        tool_uri="vibe://user/default/sessions/test/tools/tool_1",
+                        skill_uri="vibe://user/skills/create_presentation",
                         tool_input={"file_path": "/skills/ppt/SKILL.md"},
                         tool_output="ok",
                         tool_status="completed",
@@ -174,7 +174,7 @@ class TestSessionConversationToolFiltering:
                     ToolPart(
                         tool_id="tool_1",
                         tool_name="read",
-                        tool_uri="viking://user/default/sessions/test/tools/tool_1",
+                        tool_uri="vibe://user/default/sessions/test/tools/tool_1",
                         tool_input={"file_path": "README.md"},
                         tool_output="ok",
                         tool_status="completed",
@@ -250,7 +250,7 @@ class TestSessionConversationToolFiltering:
                     ToolPart(
                         tool_id="tool_1",
                         tool_name="read",
-                        tool_uri="viking://user/default/sessions/test/tools/tool_1",
+                        tool_uri="vibe://user/default/sessions/test/tools/tool_1",
                         tool_input={"file_path": "README.md"},
                         tool_output="这是中文工具输出",
                         tool_status="completed",

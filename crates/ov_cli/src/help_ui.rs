@@ -128,11 +128,11 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Import a local file, folder, URL, repository, or whole website (sitemap/RSS) into VibeKing.",
         examples: &[
             HelpItem {
-                label: "ov add-resource ./docs --parent viking://projects/acme --wait",
+                label: "ov add-resource ./docs --parent vibe://projects/acme --wait",
                 description: "Import a folder and wait for processing.",
             },
             HelpItem {
-                label: "ov add-resource https://example.com/spec.md --to viking://specs/api.md",
+                label: "ov add-resource https://example.com/spec.md --to vibe://specs/api.md",
                 description: "Import a URL to an exact target URI.",
             },
             HelpItem {
@@ -140,7 +140,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
                 description: "Import a whole site via sitemap/RSS and refresh it daily.",
             },
             HelpItem {
-                label: "ov add-resource tos://bucket/docs/ --add-type tos --to viking://resources/docs",
+                label: "ov add-resource tos://bucket/docs/ --add-type tos --to vibe://resources/docs",
                 description: "Declare the Connector source type explicitly (Connector integration must be enabled).",
             },
         ],
@@ -223,8 +223,8 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
             },
             HelpItem {
                 label: r#"ov mcps mount \
-  viking://agent/tools/mcp_server_weather/current.json \
-  viking://resources/demo/weather.md \
+  vibe://agent/tools/mcp_server_weather/current.json \
+  vibe://resources/demo/weather.md \
   --title "Beijing Weather" \
   --description "Current weather in Beijing" \
   --timeout-seconds 120 \
@@ -239,14 +239,14 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
     },
     CommandHelpSpec {
         path: &["ls"],
-        purpose: "List resources under a Viking URI.",
+        purpose: "List resources under a Vibe URI.",
         examples: &[
             HelpItem {
                 label: "ov ls",
                 description: "List the root scope.",
             },
             HelpItem {
-                label: "ov ls viking://projects/acme --recursive",
+                label: "ov ls vibe://projects/acme --recursive",
                 description: "List a subtree recursively.",
             },
         ],
@@ -265,7 +265,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         path: &["tree"],
         purpose: "Show a hierarchical view of resources under a URI.",
         examples: &[HelpItem {
-            label: "ov tree viking://projects/acme -L 4",
+            label: "ov tree vibe://projects/acme -L 4",
             description: "Show a project tree up to depth 4.",
         }],
         next_steps: &[
@@ -283,7 +283,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         path: &["mkdir"],
         purpose: "Create a directory in VibeKing.",
         examples: &[HelpItem {
-            label: "ov mkdir viking://projects/acme --description \"ACME project context\"",
+            label: "ov mkdir vibe://projects/acme --description \"ACME project context\"",
             description: "Create a project folder with a description.",
         }],
         next_steps: &[HelpItem {
@@ -296,15 +296,15 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Remove a resource from VibeKing.",
         examples: &[
             HelpItem {
-                label: "ov rm viking://scratch/old-note.md",
+                label: "ov rm vibe://scratch/old-note.md",
                 description: "Remove one file resource.",
             },
             HelpItem {
-                label: "ov rm viking://scratch --recursive",
+                label: "ov rm vibe://scratch --recursive",
                 description: "Remove a directory subtree.",
             },
             HelpItem {
-                label: "ov rm viking://resources/images/foo --recursive --wait",
+                label: "ov rm vibe://resources/images/foo --recursive --wait",
                 description: "Remove a subtree and wait for generated overviews to refresh.",
             },
         ],
@@ -324,11 +324,11 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Copy a file or directory without reparsing or regenerating vectors.",
         examples: &[
             HelpItem {
-                label: "ov cp viking://resources/notes/draft.md viking://resources/notes/draft-copy.md",
+                label: "ov cp vibe://resources/notes/draft.md vibe://resources/notes/draft-copy.md",
                 description: "Copy one file and its vector records.",
             },
             HelpItem {
-                label: "ov cp -r viking://resources/projects/source viking://resources/projects/backup",
+                label: "ov cp -r vibe://resources/projects/source vibe://resources/projects/backup",
                 description: "Recursively copy a directory and all vector records.",
             },
         ],
@@ -347,7 +347,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         path: &["mv"],
         purpose: "Move or rename a resource.",
         examples: &[HelpItem {
-            label: "ov mv viking://notes/draft.md viking://notes/final.md",
+            label: "ov mv vibe://notes/draft.md vibe://notes/final.md",
             description: "Rename a file resource.",
         }],
         next_steps: &[
@@ -365,7 +365,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         path: &["stat"],
         purpose: "Show metadata for one resource.",
         examples: &[HelpItem {
-            label: "ov stat viking://projects/acme/spec.md",
+            label: "ov stat vibe://projects/acme/spec.md",
             description: "Inspect resource metadata.",
         }],
         next_steps: &[
@@ -380,11 +380,11 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Get or update logical extended attributes for a resource.",
         examples: &[
             HelpItem {
-                label: "ov attrs get viking://projects/acme/spec.md",
+                label: "ov attrs get vibe://projects/acme/spec.md",
                 description: "Show all logical attributes for a resource.",
             },
             HelpItem {
-                label: "ov attrs set-tags viking://projects/acme/spec.md --tags team=search",
+                label: "ov attrs set-tags vibe://projects/acme/spec.md --tags team=search",
                 description: "Set retrieval tags on a resource.",
             },
         ],
@@ -404,15 +404,15 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Get or update access permissions for a resource.",
         examples: &[
             HelpItem {
-                label: "ov acl get viking://resources/project-a",
+                label: "ov acl get vibe://resources/project-a",
                 description: "Show direct and effective permissions.",
             },
             HelpItem {
-                label: "ov acl grant viking://resources/project-a --principal user:bob --level read",
+                label: "ov acl grant vibe://resources/project-a --principal user:bob --level read",
                 description: "Grant read access to a user.",
             },
             HelpItem {
-                label: "ov acl set viking://resources/project-a --acl-mode restricted",
+                label: "ov acl set vibe://resources/project-a --acl-mode restricted",
                 description: "Ignore inherited permissions without deleting them.",
             },
         ],
@@ -423,14 +423,14 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
     },
     CommandHelpSpec {
         path: &["read"],
-        purpose: "Read exact Level 2 file content from a Viking URI.",
+        purpose: "Read exact Level 2 file content from a Vibe URI.",
         examples: &[
             HelpItem {
-                label: "ov read viking://projects/acme/spec.md",
+                label: "ov read vibe://projects/acme/spec.md",
                 description: "Print exact file content.",
             },
             HelpItem {
-                label: "ov read viking://projects/acme/spec.md --offset 10 --limit 5",
+                label: "ov read vibe://projects/acme/spec.md --offset 10 --limit 5",
                 description: "Read lines 11 through 15 (offset is zero-based).",
             },
         ],
@@ -449,7 +449,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         path: &["abstract"],
         purpose: "Read Level 0 abstract content for a directory.",
         examples: &[HelpItem {
-            label: "ov abstract viking://projects/acme",
+            label: "ov abstract vibe://projects/acme",
             description: "Read the compact directory abstract.",
         }],
         next_steps: &[HelpItem {
@@ -461,7 +461,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         path: &["overview"],
         purpose: "Read Level 1 overview content for a directory.",
         examples: &[HelpItem {
-            label: "ov overview viking://projects/acme",
+            label: "ov overview vibe://projects/acme",
             description: "Read the directory overview.",
         }],
         next_steps: &[HelpItem {
@@ -474,11 +474,11 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Update text content in an existing resource.",
         examples: &[
             HelpItem {
-                label: "ov write viking://notes/todo.md --content \"Ship config UX\"",
+                label: "ov write vibe://notes/todo.md --content \"Ship config UX\"",
                 description: "Replace a file with inline text.",
             },
             HelpItem {
-                label: "ov write viking://notes/todo.md --from-file ./todo.md --wait",
+                label: "ov write vibe://notes/todo.md --from-file ./todo.md --wait",
                 description: "Write from disk and wait for processing.",
             },
         ],
@@ -498,11 +498,11 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Update explicit retrieval tags for a file or directory.",
         examples: &[
             HelpItem {
-                label: "ov set-tags viking://resources/proj --tags env=prod,team=search",
+                label: "ov set-tags vibe://resources/proj --tags env=prod,team=search",
                 description: "Replace tags on a directory.",
             },
             HelpItem {
-                label: "ov set-tags viking://resources/proj --tags env=staging --mode append",
+                label: "ov set-tags vibe://resources/proj --tags env=staging --mode append",
                 description: "Append (merge) tags without dropping existing keys.",
             },
         ],
@@ -515,7 +515,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         path: &["get"],
         purpose: "Download a file resource to a local path.",
         examples: &[HelpItem {
-            label: "ov get viking://assets/logo.png ./logo.png",
+            label: "ov get vibe://assets/logo.png ./logo.png",
             description: "Download a binary or text file.",
         }],
         next_steps: &[HelpItem {
@@ -532,11 +532,11 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
                 description: "Search all accessible context.",
             },
             HelpItem {
-                label: "ov find \"auth flow\" -u viking://projects/acme -L 1,2",
+                label: "ov find \"auth flow\" -u vibe://projects/acme -L 1,2",
                 description: "Search a subtree and include overview/file results.",
             },
             HelpItem {
-                label: "ov find --image ./query.png -u viking://resources/images",
+                label: "ov find --image ./query.png -u vibe://resources/images",
                 description: "Search by image with a local file or image URI.",
             },
         ],
@@ -573,7 +573,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         path: &["grep"],
         purpose: "Search resource content with a text pattern.",
         examples: &[HelpItem {
-            label: "ov grep \"TODO\" -u viking://projects/acme -i",
+            label: "ov grep \"TODO\" -u vibe://projects/acme -i",
             description: "Find case-insensitive matches in a subtree.",
         }],
         next_steps: &[HelpItem {
@@ -585,7 +585,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         path: &["glob"],
         purpose: "Find resources by glob pattern.",
         examples: &[HelpItem {
-            label: "ov glob \"**/*.md\" -u viking://projects/acme",
+            label: "ov glob \"**/*.md\" -u vibe://projects/acme",
             description: "Find Markdown files in a project.",
         }],
         next_steps: &[HelpItem {
@@ -616,7 +616,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Manage workspace snapshots: commit, restore, show, compare files or directories, and walk history.",
         examples: &[
             HelpItem {
-                label: "ov snapshot commit -m \"checkpoint before refactor\" --paths viking://resources/my_project",
+                label: "ov snapshot commit -m \"checkpoint before refactor\" --paths vibe://resources/my_project",
                 description: "Commit a project directory for which you have write access.",
             },
             HelpItem {
@@ -624,11 +624,11 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
                 description: "Walk commit history, newest first.",
             },
             HelpItem {
-                label: "ov snapshot diff viking://docs/spec.md --from <old> --to <new>",
+                label: "ov snapshot diff vibe://docs/spec.md --from <old> --to <new>",
                 description: "Compare one file between two snapshots.",
             },
             HelpItem {
-                label: "ov snapshot restore <commit> viking://projects/acme --dry-run",
+                label: "ov snapshot restore <commit> vibe://projects/acme --dry-run",
                 description: "Preview restoring a directory to a past snapshot.",
             },
         ],
@@ -642,12 +642,12 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Commit the current workspace state as a new snapshot.",
         examples: &[
             HelpItem {
-                label: "ov snapshot commit -m \"checkpoint before refactor\" --paths viking://resources/my_project",
+                label: "ov snapshot commit -m \"checkpoint before refactor\" --paths vibe://resources/my_project",
                 description: "Commit a writable project directory on the main branch. Omit --paths only in local ROOT mode.",
             },
             HelpItem {
-                label: "ov snapshot commit -m \"docs only\" --paths viking://resources/docs",
-                description: "Commit only the given viking:// URIs. Directories are expanded recursively (with snapshot pruning rules applied).",
+                label: "ov snapshot commit -m \"docs only\" --paths vibe://resources/docs",
+                description: "Commit only the given vibe:// URIs. Directories are expanded recursively (with snapshot pruning rules applied).",
             },
         ],
         next_steps: &[
@@ -666,15 +666,15 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Restore a file or directory to a past snapshot via a forward commit.",
         examples: &[
             HelpItem {
-                label: "ov snapshot restore <commit> viking://projects/acme --dry-run",
+                label: "ov snapshot restore <commit> vibe://projects/acme --dry-run",
                 description: "Preview which files would change.",
             },
             HelpItem {
-                label: "ov snapshot restore <commit> viking://projects/acme -m \"rollback\"",
+                label: "ov snapshot restore <commit> vibe://projects/acme -m \"rollback\"",
                 description: "Apply the restore as a new commit.",
             },
             HelpItem {
-                label: "ov snapshot restore <commit> --file viking://resources/docs/spec.md",
+                label: "ov snapshot restore <commit> --file vibe://resources/docs/spec.md",
                 description: "Restore only this file. Add --current-commit-id to require a matching file version.",
             },
         ],
@@ -692,7 +692,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
                 description: "Print commit metadata.",
             },
             HelpItem {
-                label: "ov snapshot show <commit> --path viking://docs/spec.md --out-file spec.md",
+                label: "ov snapshot show <commit> --path vibe://docs/spec.md --out-file spec.md",
                 description: "Write a file blob from the snapshot to disk.",
             },
         ],
@@ -724,16 +724,16 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Compare one file between two snapshots as a unified diff.",
         examples: &[
             HelpItem {
-                label: "ov snapshot diff viking://docs/spec.md --from <old> --to <new>",
+                label: "ov snapshot diff vibe://docs/spec.md --from <old> --to <new>",
                 description: "Compare the file contents at two commits.",
             },
             HelpItem {
-                label: "ov snapshot diff viking://docs/spec.md --to <commit>",
+                label: "ov snapshot diff vibe://docs/spec.md --to <commit>",
                 description: "Compare an empty file with the file at a commit.",
             },
         ],
         next_steps: &[HelpItem {
-            label: "ov snapshot log --paths viking://docs/spec.md",
+            label: "ov snapshot log --paths vibe://docs/spec.md",
             description: "Find commits that changed this file.",
         }],
     },
@@ -742,11 +742,11 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "List changed source files under directories between two snapshots, one page at a time.",
         examples: &[
             HelpItem {
-                label: "ov snapshot diff-paths --paths viking://resources/docs --from <old> --to <new> -o json",
+                label: "ov snapshot diff-paths --paths vibe://resources/docs --from <old> --to <new> -o json",
                 description: "List added, modified, and deleted source files.",
             },
             HelpItem {
-                label: "ov snapshot diff-paths --paths viking://resources/docs --to <commit> --offset 100 --limit 100 -o json",
+                label: "ov snapshot diff-paths --paths vibe://resources/docs --to <commit> --offset 100 --limit 100 -o json",
                 description: "List the next page against an empty tree; use next_offset until has_more is false.",
             },
         ],
@@ -787,7 +787,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
             },
         ],
         next_steps: &[HelpItem {
-            label: "ov snapshot commit -m \"with ignore\" --paths viking://resources/my_project",
+            label: "ov snapshot commit -m \"with ignore\" --paths vibe://resources/my_project",
             description: "Commit; matching files are excluded (see the `ignored` count).",
         }],
     },
@@ -854,7 +854,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
                 description: "Update one field; --key and --key-<name> remain compatible.",
             },
             HelpItem {
-                label: "ov privacy scan --uri <viking-uri>",
+                label: "ov privacy scan --uri <vibe-uri>",
                 description: "Dry-run one explicit URI under strict server resource limits.",
             },
         ],
@@ -867,7 +867,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         path: &["export"],
         purpose: "Export context from a URI as an .ovpack file.",
         examples: &[HelpItem {
-            label: "ov export viking://projects/acme ./acme.ovpack",
+            label: "ov export vibe://projects/acme ./acme.ovpack",
             description: "Export a project subtree.",
         }],
         next_steps: &[HelpItem {
@@ -891,7 +891,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         path: &["import"],
         purpose: "Import an .ovpack into a target URI.",
         examples: &[HelpItem {
-            label: "ov import ./acme.ovpack viking://imports/acme --on-conflict skip",
+            label: "ov import ./acme.ovpack vibe://imports/acme --on-conflict skip",
             description: "Import while keeping existing resources.",
         }],
         next_steps: &[
@@ -918,7 +918,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
                 description: "Check service health after restore.",
             },
             HelpItem {
-                label: "ov tree viking://",
+                label: "ov tree vibe://",
                 description: "Inspect restored resources.",
             },
         ],
@@ -927,7 +927,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         path: &["tui"],
         purpose: "Open the interactive file explorer.",
         examples: &[HelpItem {
-            label: "ov tui viking://projects/acme",
+            label: "ov tui vibe://projects/acme",
             description: "Browse a project subtree interactively.",
         }],
         next_steps: &[HelpItem {
@@ -940,7 +940,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Use a Skill to transform materials into reports, JSON, Wiki pages or other Skill-defined files, or `ov compile memory` to consolidate existing memories in place.",
         examples: &[
             HelpItem {
-                label: "ov compile create --compile-name weekly-wiki --from viking://resources/weekly --to viking://resources/wiki --skill viking://agent/skills/monthly_wiki",
+                label: "ov compile create --compile-name weekly-wiki --from vibe://resources/weekly --to vibe://resources/wiki --skill vibe://agent/skills/monthly_wiki",
                 description: "Save the inputs for the weekly Wiki.",
             },
             HelpItem {
@@ -949,7 +949,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
             },
             HelpItem {
                 label: "ov compile memory",
-                description: "Consolidate memories in place under viking://~/memories; takes no --from.",
+                description: "Consolidate memories in place under vibe://~/memories; takes no --from.",
             },
         ],
         next_steps: &[
@@ -1348,7 +1348,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
                 description: "Run server health through the system namespace.",
             },
             HelpItem {
-                label: "ov system consistency viking://projects/acme",
+                label: "ov system consistency vibe://projects/acme",
                 description: "Check filesystem/vector consistency.",
             },
         ],
@@ -1362,15 +1362,15 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Reindex semantic/vector artifacts for a URI.",
         examples: &[
             HelpItem {
-                label: "ov reindex viking://projects/acme --mode vectors_only --wait true",
+                label: "ov reindex vibe://projects/acme --mode vectors_only --wait true",
                 description: "Rebuild vector artifacts and wait.",
             },
             HelpItem {
-                label: "ov reindex viking://projects/acme --mode semantic_and_vectors --wait true",
+                label: "ov reindex vibe://projects/acme --mode semantic_and_vectors --wait true",
                 description: "Regenerate semantic artifacts, then vectors.",
             },
             HelpItem {
-                label: "ov reindex viking://projects/acme --mode semantic_and_vectors --recursive=false",
+                label: "ov reindex vibe://projects/acme --mode semantic_and_vectors --recursive=false",
                 description: "Refresh only the target directory semantics and vectors, without sub-directory.",
             },
         ],
@@ -2976,11 +2976,11 @@ mod tests {
     #[test]
     fn prefixed_help_with_positional_value_renders_curated_command_help() {
         let rendered = strip_ansi(
-            &render_command_help_request(&os_args(&["ov", "ls", "viking://projects", "--help"]))
+            &render_command_help_request(&os_args(&["ov", "ls", "vibe://projects", "--help"]))
                 .expect("ls help with positional value should render curated ls help"),
         );
 
         assert!(rendered.contains("ov ls [OPTIONS] [uri]"));
-        assert!(rendered.contains("List resources under a Viking URI."));
+        assert!(rendered.contains("List resources under a Vibe URI."));
     }
 }

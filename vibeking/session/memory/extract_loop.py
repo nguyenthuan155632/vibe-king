@@ -50,7 +50,7 @@ from vibeking.session.memory.utils.json_parser import JsonUtils
 from vibeking.session.memory.utils.memory_file_utils import MemoryFileUtils
 from vibeking.session.memory.utils.uri import generate_uri, memory_matches_uri_ignoring_case
 from vibeking.storage.acl import AclAction
-from vibeking.storage.viking_fs import VikingFS, get_viking_fs
+from vibeking.storage.vibe_fs import VibeFS, get_vibe_fs
 from vibeking.telemetry import bind_telemetry_stage, tracer
 from vibeking_cli.utils import get_logger
 from vibeking_cli.utils.config import get_vibeking_config
@@ -136,7 +136,7 @@ class ExtractLoop:
     def __init__(
         self,
         vlm: VLMBase,
-        viking_fs: Optional[VikingFS] = None,
+        vibe_fs: Optional[VibeFS] = None,
         model: Optional[str] = None,
         max_iterations: int = 3,
         ctx: Optional[RequestContext] = None,
@@ -150,7 +150,7 @@ class ExtractLoop:
 
         Args:
             vlm: VLM instance (from vibeking.models.vlm.base)
-            viking_fs: VikingFS instance for storage operations
+            vibe_fs: VibeFS instance for storage operations
             model: Model name to use
             max_iterations: Maximum number of ReAct iterations (default: 3)
             ctx: Request context
@@ -164,7 +164,7 @@ class ExtractLoop:
                 (e.g. Ark's 4096) and truncate the program mid-string.
         """
         self.vlm = vlm
-        self.viking_fs = viking_fs or get_viking_fs()
+        self.vibe_fs = vibe_fs or get_vibe_fs()
         self.model = model or self.vlm.model
         self.max_iterations = max_iterations
         self.ctx = ctx
@@ -1263,7 +1263,7 @@ class ExtractLoop:
         self, operations: ResolvedOperations, schemas: dict[str, MemoryTypeSchema]
     ) -> None:
         """Resolve directory declarations against the card operations in this commit."""
-        fs, ctx = self.viking_fs, self.ctx
+        fs, ctx = self.vibe_fs, self.ctx
         plans = operations.directory_merges
         directories = {uri for plan in plans for uri in (plan.source_uri, plan.target_uri)}
         physical: dict[str, dict[str, bool]] = {}
@@ -1339,7 +1339,7 @@ class ExtractLoop:
             schema = schemas[plan.memory_type]
             occupied = {name.casefold() for name in (*physical.get(target, {}), *entries[target])}
             target_identity = schema.directory_identity_updates(target.rsplit("/", 1)[-1])
-            user_space = source.partition("/memories/")[0].removeprefix("viking://user/")
+            user_space = source.partition("/memories/")[0].removeprefix("vibe://user/")
             try:
                 await fs._ensure_access(source, ctx, action=AclAction.MANAGE)
                 await fs._ensure_access(target, ctx, action=AclAction.WRITE)
@@ -1510,7 +1510,7 @@ class ExtractLoop:
         if not identity_field_changed:
             return source_uri
 
-        prefix = "viking://user/"
+        prefix = "vibe://user/"
         namespace, separator, _ = source_uri.partition("/memories/")
         if not separator or not namespace.startswith(prefix):
             return source_uri

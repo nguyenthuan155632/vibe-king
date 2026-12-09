@@ -20,7 +20,7 @@ import {
   parseJsonlRecords,
 } from '#/features/workbench/resources/components/file-preview'
 import { saveFileContent } from '#/features/workbench/resources/lib/api'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 import { getContentDownload } from '#/shared/api/ov-client/index'
 import { toast } from 'sonner'
 
@@ -100,13 +100,13 @@ vi.mock('#/shared/api/ov-client/index', () => ({
   ovClient: { getOptions: () => ({ baseUrl: '' }) },
 }))
 
-vi.mock('#/features/workbench/resources/hooks/viking-fm', () => ({
-  useInvalidateVikingFs: () => ({
+vi.mock('#/features/workbench/resources/hooks/vibe-fm', () => ({
+  useInvalidateVibeFs: () => ({
     invalidateList: vi.fn(),
     invalidatePreview: vi.fn(),
     invalidateTree: vi.fn(),
   }),
-  useVikingFilePreview: () => ({
+  useVibeFilePreview: () => ({
     canLoadContent: false,
     isContentLoaded: true,
     isFetching: false,
@@ -119,13 +119,13 @@ vi.mock('#/features/workbench/resources/hooks/viking-fm', () => ({
     },
     refetch: vi.fn(),
   }),
-  useVikingFsStat: () => ({
+  useVibeFsStat: () => ({
     data: undefined,
     isLoading: false,
   }),
 }))
 
-const file: VikingFsEntry = {
+const file: VibeFsEntry = {
   abstract: '',
   isDir: false,
   modTime: '2026-08-04 12:00',
@@ -134,19 +134,19 @@ const file: VikingFsEntry = {
   overview: '',
   size: '24 B',
   sizeBytes: 24,
-  uri: 'viking://resources/wiki/index.md',
+  uri: 'vibe://resources/wiki/index.md',
 }
 
-const directory: VikingFsEntry = {
+const directory: VibeFsEntry = {
   ...file,
   isDir: true,
   name: 'wiki',
   overview: '',
-  uri: 'viking://resources/wiki',
+  uri: 'vibe://resources/wiki',
 }
 
 function renderPreview(
-  entry: VikingFsEntry,
+  entry: VibeFsEntry,
   onNavigate: ((uri: string) => void) | undefined,
   directoryOverview?: string,
   directoryAbstract?: string,
@@ -156,11 +156,11 @@ function renderPreview(
   })
   if (entry.isDir) {
     queryClient.setQueryData(
-      ['viking-directory-sidecar', entry.uri, 'abstract'],
+      ['vibe-directory-sidecar', entry.uri, 'abstract'],
       directoryAbstract ?? '',
     )
     queryClient.setQueryData(
-      ['viking-directory-sidecar', entry.uri, 'overview'],
+      ['vibe-directory-sidecar', entry.uri, 'overview'],
       directoryOverview,
     )
   }
@@ -220,15 +220,15 @@ describe('FilePreview Markdown rendering', () => {
   it('opens relative and explicit Markdown links in the resource preview', () => {
     previewState.override = {
       content:
-        '[Relative](./target.md)\n\n[Explicit](viking://resources/wiki/photo.jpg)',
+        '[Relative](./target.md)\n\n[Explicit](vibe://resources/wiki/photo.jpg)',
       fileType: 'markdown',
     }
     const onNavigate = vi.fn()
     renderPreview(file, onNavigate)
 
     for (const [name, uri] of [
-      ['Relative', 'viking://resources/wiki/target.md'],
-      ['Explicit', 'viking://resources/wiki/photo.jpg'],
+      ['Relative', 'vibe://resources/wiki/target.md'],
+      ['Explicit', 'vibe://resources/wiki/photo.jpg'],
     ]) {
       const link = screen.getByRole('link', { name })
       expect(link.getAttribute('href')).toBe(uri)
@@ -239,14 +239,14 @@ describe('FilePreview Markdown rendering', () => {
     expect(previewMocks.renderMermaid).not.toHaveBeenCalled()
   })
 
-  it('opens viking links from a directory overview', () => {
+  it('opens vibe links from a directory overview', () => {
     const onNavigate = vi.fn()
     renderPreview(
       directory,
       onNavigate,
       [
-        '[Target file](viking://resources/wiki/target.md)',
-        '[Target directory](viking://resources/wiki/target-directory)',
+        '[Target file](vibe://resources/wiki/target.md)',
+        '[Target directory](vibe://resources/wiki/target-directory)',
       ].join('\n\n'),
     )
 
@@ -255,10 +255,10 @@ describe('FilePreview Markdown rendering', () => {
       name: 'Target directory',
     })
     expect(fileLink.getAttribute('href')).toBe(
-      'viking://resources/wiki/target.md',
+      'vibe://resources/wiki/target.md',
     )
     expect(directoryLink.getAttribute('href')).toBe(
-      'viking://resources/wiki/target-directory',
+      'vibe://resources/wiki/target-directory',
     )
 
     fireEvent.click(fileLink)
@@ -266,32 +266,32 @@ describe('FilePreview Markdown rendering', () => {
 
     expect(onNavigate).toHaveBeenNthCalledWith(
       1,
-      'viking://resources/wiki/target.md',
+      'vibe://resources/wiki/target.md',
     )
     expect(onNavigate).toHaveBeenNthCalledWith(
       2,
-      'viking://resources/wiki/target-directory',
+      'vibe://resources/wiki/target-directory',
     )
   })
 
-  it('decodes encoded viking links before navigating', () => {
+  it('decodes encoded vibe links before navigating', () => {
     const onNavigate = vi.fn()
     renderPreview(
       directory,
       onNavigate,
-      '[résumé](viking://resources/donn%C3%A9es/r%C3%A9sum%C3%A9.md)',
+      '[résumé](vibe://resources/donn%C3%A9es/r%C3%A9sum%C3%A9.md)',
     )
 
     fireEvent.click(screen.getByRole('link', { name: 'résumé' }))
 
     expect(onNavigate).toHaveBeenCalledWith(
-      'viking://resources/données/résumé.md',
+      'vibe://resources/données/résumé.md',
     )
   })
 
   it.each([file, directory])('opens encoded filenames from $name', (entry) => {
     const onNavigate = vi.fn()
-    const prefix = entry.isDir ? 'viking://resources/wiki/' : './'
+    const prefix = entry.isDir ? 'vibe://resources/wiki/' : './'
     const content = `[One](${prefix}a%23one.md#intro)\n\n[Percent](${prefix}a%2523one.md#intro)`
     previewState.override = entry.isDir
       ? null
@@ -301,15 +301,15 @@ describe('FilePreview Markdown rendering', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Percent' }))
     expect(onNavigate).toHaveBeenNthCalledWith(
       1,
-      'viking://resources/wiki/a#one.md',
+      'vibe://resources/wiki/a#one.md',
     )
     expect(onNavigate).toHaveBeenNthCalledWith(
       2,
-      'viking://resources/wiki/a%23one.md',
+      'vibe://resources/wiki/a%23one.md',
     )
   })
 
-  it('preserves non-viking links in a directory overview', () => {
+  it('preserves non-vibe links in a directory overview', () => {
     const onNavigate = vi.fn()
     renderPreview(
       directory,
@@ -391,7 +391,7 @@ describe('FilePreview Markdown rendering', () => {
     ) =>
       [
         '---',
-        `directory: viking://resources/wiki/`,
+        `directory: vibe://resources/wiki/`,
         'generated_by:',
         '  component: SemanticProcessor',
         `  trigger: ${trigger}`,
@@ -466,16 +466,16 @@ describe('FilePreview Markdown image navigation and safety', () => {
   })
 
   it.each([
-    ['viking://resources/wiki/photo.jpg', 'viking://resources/wiki/photo.jpg'],
-    ['./photo.jpg', 'viking://resources/wiki/photo.jpg'],
-    ['../photo.jpg', 'viking://resources/photo.jpg'],
+    ['vibe://resources/wiki/photo.jpg', 'vibe://resources/wiki/photo.jpg'],
+    ['./photo.jpg', 'vibe://resources/wiki/photo.jpg'],
+    ['../photo.jpg', 'vibe://resources/photo.jpg'],
     [
-      'viking://resources/donn%C3%A9es/caf%C3%A9.jpg',
-      'viking://resources/données/café.jpg',
+      'vibe://resources/donn%C3%A9es/caf%C3%A9.jpg',
+      'vibe://resources/données/café.jpg',
     ],
-    ['./café.jpg', 'viking://resources/wiki/café.jpg'],
-    ['./a%23one.jpg', 'viking://resources/wiki/a#one.jpg'],
-    ['./a%2523one.jpg', 'viking://resources/wiki/a%23one.jpg'],
+    ['./café.jpg', 'vibe://resources/wiki/café.jpg'],
+    ['./a%23one.jpg', 'vibe://resources/wiki/a#one.jpg'],
+    ['./a%2523one.jpg', 'vibe://resources/wiki/a%23one.jpg'],
   ])('downloads and opens the internal image %s', async (src, uri) => {
     previewState.override = {
       content: `![Evidence](${src})`,
@@ -513,25 +513,25 @@ describe('FilePreview Markdown image navigation and safety', () => {
     expect(document.activeElement).toBe(link)
     await user.keyboard('{Enter}')
     expect(onNavigate).toHaveBeenCalledExactlyOnceWith(
-      'viking://resources/wiki/photo.jpg',
+      'vibe://resources/wiki/photo.jpg',
     )
   })
 
   it.each([
     '![](./photo.jpg)',
-    '<img src="viking://resources/wiki/photo.jpg">',
+    '<img src="vibe://resources/wiki/photo.jpg">',
   ])('names an image link without alt text: %s', async (content) => {
     previewState.override = { content, fileType: 'markdown' }
     renderPreview(file, vi.fn())
 
     const link = await screen.findByRole('link', { name: 'photo.jpg' })
-    expect(link.getAttribute('href')).toBe('viking://resources/wiki/photo.jpg')
+    expect(link.getAttribute('href')).toBe('vibe://resources/wiki/photo.jpg')
   })
 
   it('renders sanitized HTML images and links using the same internal navigation', async () => {
     previewState.override = {
       content:
-        '<a href="viking://resources/wiki/target.md"><img src="viking://resources/wiki/photo.jpg" alt="Evidence" onerror="alert(1)"></a>',
+        '<a href="vibe://resources/wiki/target.md"><img src="vibe://resources/wiki/photo.jpg" alt="Evidence" onerror="alert(1)"></a>',
       fileType: 'markdown',
     }
     const onNavigate = vi.fn()
@@ -546,7 +546,7 @@ describe('FilePreview Markdown image navigation and safety', () => {
     expect(container.querySelectorAll('a')).toHaveLength(1)
     fireEvent.click(image)
     expect(onNavigate).toHaveBeenCalledExactlyOnceWith(
-      'viking://resources/wiki/target.md',
+      'vibe://resources/wiki/target.md',
     )
   })
 
@@ -566,7 +566,7 @@ describe('FilePreview Markdown image navigation and safety', () => {
       const link = screen.getByRole('link', { name: 'Evidence' })
       const external = href.startsWith('https:')
       expect(link.getAttribute('href')).toBe(
-        external ? href : 'viking://resources/wiki/target.md',
+        external ? href : 'vibe://resources/wiki/target.md',
       )
       if (external) expect(link.getAttribute('target')).toBe('_blank')
       fireEvent.click(image)
@@ -574,7 +574,7 @@ describe('FilePreview Markdown image navigation and safety', () => {
         expect(onNavigate).not.toHaveBeenCalled()
       } else {
         expect(onNavigate).toHaveBeenCalledExactlyOnceWith(
-          'viking://resources/wiki/target.md',
+          'vibe://resources/wiki/target.md',
         )
       }
     },
@@ -582,7 +582,7 @@ describe('FilePreview Markdown image navigation and safety', () => {
 
   it('keeps images display-only without a navigation callback', async () => {
     previewState.override = {
-      content: '![Evidence](viking://resources/wiki/photo.jpg)',
+      content: '![Evidence](vibe://resources/wiki/photo.jpg)',
       fileType: 'markdown',
     }
     renderPreview(file, undefined)
@@ -619,7 +619,7 @@ describe('FilePreview Markdown image navigation and safety', () => {
         previewMocks.download.mockResolvedValue({ data: new Blob([]) })
       }
       previewState.override = {
-        content: '![Evidence](viking://resources/wiki/photo.jpg)',
+        content: '![Evidence](vibe://resources/wiki/photo.jpg)',
         fileType: 'markdown',
       }
       renderPreview(file, vi.fn())
@@ -633,7 +633,7 @@ describe('FilePreview Markdown image navigation and safety', () => {
 
   it('revokes the downloaded object URL when unmounted', async () => {
     previewState.override = {
-      content: '![Evidence](viking://resources/wiki/photo.jpg)',
+      content: '![Evidence](vibe://resources/wiki/photo.jpg)',
       fileType: 'markdown',
     }
     const { unmount } = renderPreview(file, vi.fn())
@@ -655,7 +655,7 @@ describe('FilePreview Markdown image navigation and safety', () => {
       }),
     )
     previewState.override = {
-      content: '![Evidence](viking://resources/wiki/photo.jpg)',
+      content: '![Evidence](vibe://resources/wiki/photo.jpg)',
       fileType: 'markdown',
     }
     const { unmount } = renderPreview(file, vi.fn())
@@ -722,7 +722,7 @@ describe('FilePreview OKF semantic sidecars', () => {
       previewState.override = {
         content: [
           '---',
-          'directory: viking://resources/vibeking-contribute/',
+          'directory: vibe://resources/vibeking-contribute/',
           'generated_by:',
           '  component: SemanticProcessor',
           '  trigger: parent_refresh',
@@ -745,7 +745,7 @@ describe('FilePreview OKF semantic sidecars', () => {
         {
           ...file,
           name,
-          uri: `viking://resources/vibeking-contribute/${name}`,
+          uri: `vibe://resources/vibeking-contribute/${name}`,
         },
         vi.fn(),
       )
@@ -812,7 +812,7 @@ describe('FilePreview OKF semantic sidecars', () => {
     previewState.override = {
       content: [
         '---',
-        'directory: viking://resources/vibeking-contribute/',
+        'directory: vibe://resources/vibeking-contribute/',
         'freshness:',
         '  total_entries: 4',
         '  sampled_entries: 4',
@@ -829,7 +829,7 @@ describe('FilePreview OKF semantic sidecars', () => {
       {
         ...file,
         name: '.overview.md',
-        uri: 'viking://resources/vibeking-contribute/.overview.md',
+        uri: 'vibe://resources/vibeking-contribute/.overview.md',
       },
       vi.fn(),
     )
@@ -843,7 +843,7 @@ describe('FilePreview OKF semantic sidecars', () => {
     previewState.override = {
       content: [
         '---',
-        'directory: viking://resources/vibeking-contribute/',
+        'directory: vibe://resources/vibeking-contribute/',
         '---',
         '',
       ].join('\n'),
@@ -854,7 +854,7 @@ describe('FilePreview OKF semantic sidecars', () => {
       {
         ...file,
         name: '.abstract.md',
-        uri: 'viking://resources/vibeking-contribute/.abstract.md',
+        uri: 'vibe://resources/vibeking-contribute/.abstract.md',
       },
       vi.fn(),
     )

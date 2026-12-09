@@ -48,7 +48,7 @@ async def test_add_resource_processor_cancelled_context_preserves_group_ids(monk
     lock = {"lease_ref": "lock-1"}
     cleanup = AsyncMock(return_value=True)
     service = SimpleNamespace(_cleanup_reserved_target_if_empty=cleanup)
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(
             pathlock_adopt=AsyncMock(return_value=lock),
             pathlock_release=AsyncMock(),
@@ -58,12 +58,12 @@ async def test_add_resource_processor_cancelled_context_preserves_group_ids(monk
     processor = AddResourceProcessor(
         service,
         QueueManager.ADD_RESOURCE,
-        viking_fs,
+        vibe_fs,
     )
     msg = AddResourceMsg(
         task_id="task-cancelled",
         path="report.zip",
-        root_uri="viking://resources/report",
+        root_uri="vibe://resources/report",
         account_id="account-1",
         user_id="user-1",
         group_ids=["writers", "reviewers"],
@@ -99,7 +99,7 @@ async def test_add_resource_processor_cancelled_context_preserves_group_ids(monk
     cleanup.assert_awaited_once()
     cleanup_ctx = cleanup.await_args.kwargs["ctx"]
     assert cleanup_ctx.group_ids == ("writers", "reviewers")
-    viking_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
+    vibe_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
 
 
 async def _interrupt_staged_add_resource(monkeypatch, task_status):
@@ -119,22 +119,22 @@ async def _interrupt_staged_add_resource(monkeypatch, task_status):
         _link_resource_reason_memory=AsyncMock(),
         _initial_source_checkpoint=ResourceService._initial_source_checkpoint,
     )
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
         delete_temp=AsyncMock(),
     )
-    processor = AddResourceProcessor(service, QueueManager.ADD_RESOURCE, viking_fs)
+    processor = AddResourceProcessor(service, QueueManager.ADD_RESOURCE, vibe_fs)
     msg = AddResourceMsg(
         task_id="task-interrupted",
         path="/tmp/report.md",
         source_path="/tmp/report.md",
-        root_uri="viking://resources/report",
+        root_uri="vibe://resources/report",
         account_id="account-1",
         user_id="user-1",
         role="user",
         staged_source={
-            "temp_uri": "viking://temp/account-1/task-interrupted",
-            "source_uri": "viking://temp/account-1/task-interrupted/source/report.md",
+            "temp_uri": "vibe://temp/account-1/task-interrupted",
+            "source_uri": "vibe://temp/account-1/task-interrupted/source/report.md",
             "source_type": "local",
             "original_source": "/tmp/report.md",
             "meta": {},
@@ -146,7 +146,7 @@ async def _interrupt_staged_add_resource(monkeypatch, task_status):
     with pytest.raises(asyncio.CancelledError):
         await processor._process(msg, data)
 
-    return viking_fs.delete_temp
+    return vibe_fs.delete_temp
 
 
 @pytest.mark.asyncio
@@ -335,7 +335,7 @@ async def test_feishu_parse_sends_uat_and_uses_artifact_root(tmp_path: Path):
         return_value={"status": "completed", "result": {"zip_url": "https://tos/result.zip"}}
     )
     api._download_zip = AsyncMock(return_value=zip_path)
-    api._unpack_zip_to_temp_dir = AsyncMock(return_value="viking://temp/result")
+    api._unpack_zip_to_temp_dir = AsyncMock(return_value="vibe://temp/result")
 
     result = await api.parse(
         "https://example.larkoffice.com/wiki/wikicnToken",
@@ -371,7 +371,7 @@ async def test_feishu_parse_resumes_prepared_response_without_lark_auth(tmp_path
         return_value={"status": "completed", "result": {"zip_url": "https://tos/result.zip"}}
     )
     api._download_zip = AsyncMock(return_value=zip_path)
-    api._unpack_zip_to_temp_dir = AsyncMock(return_value="viking://temp/result")
+    api._unpack_zip_to_temp_dir = AsyncMock(return_value="vibe://temp/result")
 
     result = await api.parse(
         "https://example.larkoffice.com/docx/doxcnToken",
@@ -397,7 +397,7 @@ async def test_feishu_parse_keeps_explicit_resource_name(tmp_path: Path):
         return_value={"status": "completed", "result": {"zip_url": "https://tos/result.zip"}}
     )
     api._download_zip = AsyncMock(return_value=zip_path)
-    api._unpack_zip_to_temp_dir = AsyncMock(return_value="viking://temp/result")
+    api._unpack_zip_to_temp_dir = AsyncMock(return_value="vibe://temp/result")
 
     result = await api.parse(
         "https://example.larkoffice.com/docx/doxcnToken",
@@ -430,7 +430,7 @@ async def test_legacy_accessor_output_does_not_enable_lark_protocol(tmp_path: Pa
         return_value={"status": "completed", "result": {"zip_url": "https://tos/result.zip"}}
     )
     api._download_zip = AsyncMock(return_value=zip_path)
-    api._unpack_zip_to_temp_dir = AsyncMock(return_value="viking://temp/result")
+    api._unpack_zip_to_temp_dir = AsyncMock(return_value="vibe://temp/result")
 
     await api.parse(
         markdown_path,
@@ -538,7 +538,7 @@ def test_add_resource_message_round_trips_internal_fields():
     msg = AddResourceMsg(
         task_id="task-1",
         path="https://example.larkoffice.com/docx/doxcnToken",
-        root_uri="viking://resources/doxcnToken",
+        root_uri="vibe://resources/doxcnToken",
         account_id="account-1",
         user_id="user-1",
         role="user",
@@ -565,7 +565,7 @@ def test_add_resource_message_round_trips_processing_mode():
     msg = AddResourceMsg(
         task_id="task-1",
         path="https://example.com/demo.md",
-        root_uri="viking://resources/demo",
+        root_uri="vibe://resources/demo",
         account_id="account-1",
         user_id="user-1",
         role="user",
@@ -594,7 +594,7 @@ async def test_uat_producer_payload_reaches_worker_without_persisting_token(
     internal_task,
     watch_vfs,
 ):
-    root_uri = "viking://resources/lark/doxcnToken"
+    root_uri = "vibe://resources/lark/doxcnToken"
     submit_understanding = AsyncMock(return_value="response-1")
     resource_processor = SimpleNamespace(
         should_use_understanding_directly=lambda _source, **_kwargs: True,
@@ -602,7 +602,7 @@ async def test_uat_producer_payload_reaches_worker_without_persisting_token(
         process_resource=AsyncMock(
             return_value={
                 "status": "success",
-                "root_uri": "viking://resources/lark/真实文档标题",
+                "root_uri": "vibe://resources/lark/真实文档标题",
             }
         ),
     )
@@ -627,7 +627,7 @@ async def test_uat_producer_payload_reaches_worker_without_persisting_token(
     )
 
     service = ResourceService(
-        viking_fs=watch_vfs,
+        vibe_fs=watch_vfs,
         resource_processor=resource_processor,
         skill_processor=SimpleNamespace(),
         runtime_config_manager=_runtime_config_manager(feishu_config),
@@ -670,7 +670,7 @@ async def test_uat_producer_payload_reaches_worker_without_persisting_token(
     initial_result = await service.add_resource(
         path=source,
         ctx=ctx,
-        parent="viking://resources/lark",
+        parent="vibe://resources/lark",
         wait=False,
         allow_local_path_resolution=False,
         args={"feishu_access_token": "u-secret", "custom_option": "forwarded"},
@@ -705,7 +705,7 @@ async def test_uat_producer_payload_reaches_worker_without_persisting_token(
     service._execute_resource_ingestion = AsyncMock(
         return_value={
             "status": "success",
-            "root_uri": "viking://resources/lark/真实文档标题",
+            "root_uri": "vibe://resources/lark/真实文档标题",
         }
     )
     await service.execute_add_resource_job(
@@ -723,7 +723,7 @@ async def test_uat_producer_payload_reaches_worker_without_persisting_token(
 
 @pytest.mark.asyncio
 async def test_local_source_job_stages_snapshot_before_enqueue(monkeypatch, tmp_path):
-    root_uri = "viking://resources/script"
+    root_uri = "vibe://resources/script"
     source_file = tmp_path / "script.md"
     source_file.write_bytes(b"# durable source")
     prepared_source = LocalResource(
@@ -737,16 +737,16 @@ async def test_local_source_job_stages_snapshot_before_enqueue(monkeypatch, tmp_
         should_use_understanding_api=Mock(return_value=False),
         process_resource=AsyncMock(),
     )
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _ensure_access=AsyncMock(),
         _get_vector_store=lambda: None,
-        create_temp_uri=Mock(return_value="viking://temp/account-1/source-task"),
+        create_temp_uri=Mock(return_value="vibe://temp/account-1/source-task"),
         write_file_bytes=AsyncMock(),
         delete_temp=AsyncMock(),
     )
 
     service = ResourceService(
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
         resource_processor=resource_processor,
         skill_processor=SimpleNamespace(),
     )
@@ -782,14 +782,14 @@ async def test_local_source_job_stages_snapshot_before_enqueue(monkeypatch, tmp_
     assert message.job_phase is AddResourcePhase.SOURCE
     assert message.prepared is None
     assert message.staged_source["original_source"] == str(source_file)
-    viking_fs.write_file_bytes.assert_awaited_once_with(
+    vibe_fs.write_file_bytes.assert_awaited_once_with(
         message.staged_source["source_uri"],
         b"# durable source",
         ctx=ctx,
     )
     resource_processor.process_resource.assert_not_awaited()
 
-    viking_fs.tree = AsyncMock(
+    vibe_fs.tree = AsyncMock(
         return_value=[
             {
                 "rel_path": "script.md",
@@ -798,7 +798,7 @@ async def test_local_source_job_stages_snapshot_before_enqueue(monkeypatch, tmp_
             }
         ]
     )
-    viking_fs.read_file_bytes = AsyncMock(return_value=b"# durable source")
+    vibe_fs.read_file_bytes = AsyncMock(return_value=b"# durable source")
     service._execute_resource_ingestion = AsyncMock(
         return_value={"status": "success", "root_uri": root_uri}
     )
@@ -825,7 +825,7 @@ async def test_uat_producer_cancellation_respects_queue_ownership(
     cancel_stage,
 ):
     source = "https://example.larkoffice.com/docx/doxcnToken"
-    root_uri = "viking://resources/fixed"
+    root_uri = "vibe://resources/fixed"
     submit_url = AsyncMock(return_value="response-1")
     enqueue = AsyncMock()
     handoff = AsyncMock()
@@ -879,7 +879,7 @@ async def test_uat_producer_cancellation_respects_queue_ownership(
     )
 
     service = ResourceService(
-        viking_fs=SimpleNamespace(
+        vibe_fs=SimpleNamespace(
             exists=AsyncMock(return_value=False),
             stat=AsyncMock(return_value={"isDir": True}),
             ls=AsyncMock(return_value=[]),
@@ -985,13 +985,13 @@ async def test_add_resource_job_defers_target_and_expands_prepared_response():
     service._execute_resource_ingestion = AsyncMock(
         return_value={
             "status": "success",
-            "root_uri": "viking://resources/真实文档标题",
+            "root_uri": "vibe://resources/真实文档标题",
         }
     )
     msg = AddResourceMsg(
         task_id="task-1",
         path="https://example.larkoffice.com/docx/doxcnToken",
-        root_uri="viking://resources/lark/doxcnToken",
+        root_uri="vibe://resources/lark/doxcnToken",
         account_id="account-1",
         user_id="user-1",
         role="user",
@@ -1012,9 +1012,9 @@ async def test_add_resource_job_defers_target_and_expands_prepared_response():
 
     call = service._execute_resource_ingestion.await_args
     assert call.kwargs["to"] is None
-    assert call.kwargs["parent"] == "viking://resources/lark"
+    assert call.kwargs["parent"] == "vibe://resources/lark"
     assert call.kwargs[PREPARED_RESPONSE_ID_ARG] == "response-1"
-    assert result["root_uri"] == "viking://resources/真实文档标题"
+    assert result["root_uri"] == "vibe://resources/真实文档标题"
 
 
 @pytest.mark.asyncio
@@ -1023,14 +1023,14 @@ async def test_add_resource_job_expands_prepared_file_id():
     service._execute_resource_ingestion = AsyncMock(
         return_value={
             "status": "success",
-            "root_uri": "viking://resources/uploaded",
+            "root_uri": "vibe://resources/uploaded",
         }
     )
     msg = AddResourceMsg(
         task_id="task-1",
         path="/tmp/upload_already_cleaned.pdf",
         source_name="uploaded.pdf",
-        root_uri="viking://resources/uploaded",
+        root_uri="vibe://resources/uploaded",
         account_id="account-1",
         user_id="user-1",
         role="user",
@@ -1051,7 +1051,7 @@ async def test_add_resource_job_expands_prepared_file_id():
     call = service._execute_resource_ingestion.await_args
     assert call.kwargs[PREPARED_FILE_ID_ARG] == "file-1"
     assert call.kwargs["parser_backend"] == "understanding"
-    assert result["root_uri"] == "viking://resources/uploaded"
+    assert result["root_uri"] == "vibe://resources/uploaded"
 
 
 @pytest.mark.asyncio
@@ -1060,13 +1060,13 @@ async def test_add_resource_job_expands_parser_args():
     service._execute_resource_ingestion = AsyncMock(
         return_value={
             "status": "success",
-            "root_uri": "viking://resources/doxcnToken",
+            "root_uri": "vibe://resources/doxcnToken",
         }
     )
     msg = AddResourceMsg(
         task_id="task-1",
         path="https://example.larkoffice.com/docx/doxcnToken",
-        root_uri="viking://resources/doxcnToken",
+        root_uri="vibe://resources/doxcnToken",
         account_id="account-1",
         user_id="user-1",
         role="user",
@@ -1086,7 +1086,7 @@ async def test_add_resource_job_expands_parser_args():
     )
 
     call = service._execute_resource_ingestion.await_args
-    assert call.kwargs["to"] == "viking://resources/doxcnToken"
+    assert call.kwargs["to"] == "vibe://resources/doxcnToken"
     assert call.kwargs["parent"] is None
     assert call.kwargs["custom_option"] == "forwarded"
     assert call.kwargs["processing_mode"] == "vectors_only"
@@ -1096,18 +1096,18 @@ async def test_add_resource_job_expands_parser_args():
 async def test_prepared_add_resource_job_forwards_processing_mode():
     resource_processor = SimpleNamespace(
         finish_prepared_resource=AsyncMock(
-            return_value={"status": "success", "root_uri": "viking://resources/demo"}
+            return_value={"status": "success", "root_uri": "vibe://resources/demo"}
         )
     )
     service = ResourceService(resource_processor=resource_processor)
     msg = AddResourceMsg(
         task_id="task-1",
         path="/tmp/demo.md",
-        root_uri="viking://resources/demo",
+        root_uri="vibe://resources/demo",
         account_id="account-1",
         user_id="user-1",
         role="user",
-        prepared={"root_uri": "viking://resources/demo"},
+        prepared={"root_uri": "vibe://resources/demo"},
         processing_mode="vectors_only",
     )
     ctx = RequestContext(
@@ -1130,7 +1130,7 @@ async def test_prepared_add_resource_job_forwards_processing_mode():
 async def test_add_resource_processor_persists_final_uri_and_cleans_staged_source(
     monkeypatch,
 ):
-    final_uri = "viking://resources/真实文档标题"
+    final_uri = "vibe://resources/真实文档标题"
     telemetry_id = "telemetry-final-resource"
     task_tracker = SimpleNamespace(
         create=AsyncMock(return_value=SimpleNamespace(status=TaskStatus.PENDING)),
@@ -1166,20 +1166,20 @@ async def test_add_resource_processor_persists_final_uri_and_cleans_staged_sourc
         "vibeking.storage.queuefs.get_queue_manager",
         Mock(return_value=queue_manager),
     )
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
         delete_temp=AsyncMock(),
     )
     processor = AddResourceProcessor(
         service,
         QueueManager.ADD_RESOURCE,
-        viking_fs,
+        vibe_fs,
     )
     msg = AddResourceMsg(
         task_id="task-1",
         path="https://example.larkoffice.com/docx/doxcnToken",
         source_path="https://storage.example/document.md?X-Signature=secret",
-        root_uri="viking://resources/lark/doxcnToken",
+        root_uri="vibe://resources/lark/doxcnToken",
         account_id="account-1",
         user_id="user-1",
         role="user",
@@ -1188,8 +1188,8 @@ async def test_add_resource_processor_persists_final_uri_and_cleans_staged_sourc
         defer_target_resolution=True,
         internal_task=True,
         staged_source={
-            "temp_uri": "viking://temp/account-1/task-1",
-            "source_uri": "viking://temp/account-1/task-1/source/document.md",
+            "temp_uri": "vibe://temp/account-1/task-1",
+            "source_uri": "vibe://temp/account-1/task-1/source/document.md",
             "source_type": "local",
             "original_source": "/tmp/document.md",
             "meta": {},
@@ -1250,9 +1250,9 @@ async def test_add_resource_processor_persists_final_uri_and_cleans_staged_sourc
         "user_id": "user-1",
         "resource_id": final_uri,
     }
-    viking_fs.delete_temp.assert_awaited_once()
-    cleanup_call = viking_fs.delete_temp.await_args
-    assert cleanup_call.args == ("viking://temp/account-1/task-1",)
+    vibe_fs.delete_temp.assert_awaited_once()
+    cleanup_call = vibe_fs.delete_temp.await_args
+    assert cleanup_call.args == ("vibe://temp/account-1/task-1",)
     assert cleanup_call.kwargs["ctx"].account_id == "account-1"
     assert cleanup_call.kwargs["ctx"].user.user_id == "user-1"
     assert await processor._requeue_lock_handoff(msg, RuntimeError("stale lock"))
@@ -1267,7 +1267,7 @@ async def test_add_resource_processor_collects_stats_without_registered_telemetr
     telemetry_id: str | None,
     context_count: int,
 ):
-    final_uri = "viking://resources/unregistered"
+    final_uri = "vibe://resources/unregistered"
     observed_telemetry_ids = []
     task_tracker = SimpleNamespace(
         create=AsyncMock(return_value=SimpleNamespace(status=TaskStatus.PENDING)),
@@ -1338,11 +1338,11 @@ async def test_add_resource_processor_collects_stats_without_registered_telemetr
 
 @pytest.mark.asyncio
 async def test_add_resource_processor_replay_skips_lock_adopt_when_result_exists(monkeypatch):
-    final_uri = "viking://resources/replayed"
+    final_uri = "vibe://resources/replayed"
     telemetry_id = "telemetry-replayed-resource"
     service = SimpleNamespace(
         execute_add_resource_job=AsyncMock(
-            return_value={"status": "success", "root_uri": "viking://resources/duplicated"}
+            return_value={"status": "success", "root_uri": "vibe://resources/duplicated"}
         ),
         _link_resource_reason_memory=AsyncMock(),
         _initial_source_checkpoint=ResourceService._initial_source_checkpoint,

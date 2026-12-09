@@ -20,7 +20,7 @@ from vibeking.core.namespace import canonical_user_root
 from vibeking.core.namespace_constants import SYSTEM_EXAMPLE_SKILLS_ROOT
 from vibeking.core.path_variables import resolve_path_variables
 from vibeking.core.skill_loader import SkillLoader, validate_skill_format
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.models.embedder.base import query_embed_cache_scope
 from vibeking.retrieve.skill_results import skill_root_uri
 from vibeking.server.auth import get_request_context
@@ -114,18 +114,18 @@ def _agent_skills_root(ctx: RequestContext, target_uri: Optional[str] = None) ->
     user_root = f"{canonical_user_root(ctx)}/skills"
     if not target_uri:
         return user_root
-    resolved_uri = validate_request_viking_uri(
+    resolved_uri = validate_request_vibe_uri(
         resolve_path_variables(target_uri), ctx, field_name="target_uri"
     ).rstrip("/")
-    if resolved_uri == "viking://agent/skills" or resolved_uri.startswith("viking://agent/skills/"):
-        return "viking://agent/skills"
+    if resolved_uri == "vibe://agent/skills" or resolved_uri.startswith("vibe://agent/skills/"):
+        return "vibe://agent/skills"
     if resolved_uri == user_root or resolved_uri.startswith(f"{user_root}/"):
         return user_root
     raise InvalidArgumentError(
         f"Unsupported skill target URI: {target_uri}",
         details={
             "field": "target_uri",
-            "allowed": [user_root, "viking://agent/skills"],
+            "allowed": [user_root, "vibe://agent/skills"],
         },
     )
 
@@ -302,7 +302,7 @@ async def _require_skill(
     except Exception as exc:
         raise NotFoundError(user_root_uri, "skill") from exc
 
-    agent_root_uri = _skill_root_uri(ctx, skill_name, "viking://agent/skills")
+    agent_root_uri = _skill_root_uri(ctx, skill_name, "vibe://agent/skills")
     try:
         stat = await service.fs.stat(agent_root_uri, ctx=ctx, skip_count=True)
         if stat and stat.get("isDir", False):
@@ -462,18 +462,18 @@ async def _skill_snapshot_lock(
     root_uri: str,
 ) -> AsyncIterator[None]:
     """Hold the storage tree lock while one content-addressed Skill view is read."""
-    viking_fs = service.fs._ensure_initialized()  # noqa: SLF001
-    await viking_fs._ensure_access(root_uri, ctx)  # noqa: SLF001
-    path = viking_fs._uri_to_path(root_uri, ctx=ctx)  # noqa: SLF001
+    vibe_fs = service.fs._ensure_initialized()  # noqa: SLF001
+    await vibe_fs._ensure_access(root_uri, ctx)  # noqa: SLF001
+    path = vibe_fs._uri_to_path(root_uri, ctx=ctx)  # noqa: SLF001
     fs_ctx = {"account_id": ctx.account_id}
-    lease = await viking_fs._async_agfs.pathlock_acquire_tree(  # noqa: SLF001
+    lease = await vibe_fs._async_agfs.pathlock_acquire_tree(  # noqa: SLF001
         path,
         fs_ctx=fs_ctx,
     )
     try:
         yield
     finally:
-        await viking_fs._async_agfs.pathlock_release(lease, fs_ctx=fs_ctx)  # noqa: SLF001
+        await vibe_fs._async_agfs.pathlock_release(lease, fs_ctx=fs_ctx)  # noqa: SLF001
 
 
 async def _read_skill_detail(
@@ -554,7 +554,7 @@ async def list_skills(
     service = get_service()
     limit = node_limit if node_limit > 0 else _DEFAULT_SKILL_LIST_LIMIT
     if target_uri:
-        resolved_uri = validate_request_viking_uri(
+        resolved_uri = validate_request_vibe_uri(
             resolve_path_variables(target_uri), _ctx, field_name="target_uri"
         )
         skills = await _list_skills_from_root(service, _ctx, resolved_uri, limit)
@@ -565,7 +565,7 @@ async def list_skills(
         user_skills = await _list_skills_from_root(
             service, _ctx, f"{canonical_user_root(_ctx)}/skills", limit
         )
-        agent_skills = await _list_skills_from_root(service, _ctx, "viking://agent/skills", limit)
+        agent_skills = await _list_skills_from_root(service, _ctx, "vibe://agent/skills", limit)
         # Intentionally concatenate without deduplication: when the same skill
         # name exists in both the user-private and the account-shared agent
         # scope, both entries should be visible so the caller can tell them
@@ -574,7 +574,7 @@ async def list_skills(
         return Response(
             status="ok",
             result={
-                "root_uris": [f"{canonical_user_root(_ctx)}/skills", "viking://agent/skills"],
+                "root_uris": [f"{canonical_user_root(_ctx)}/skills", "vibe://agent/skills"],
                 "skills": merged_skills,
                 "total": len(merged_skills),
             },
@@ -590,7 +590,7 @@ async def find_skills(
     service = get_service()
     target_uri = request.target_uri
     if target_uri:
-        resolved_uri = validate_request_viking_uri(
+        resolved_uri = validate_request_vibe_uri(
             resolve_path_variables(target_uri), _ctx, field_name="target_uri"
         )
         execution = await run_operation(
@@ -618,7 +618,7 @@ async def find_skills(
         ).model_dump(exclude_none=True)
     else:
         user_root = f"{canonical_user_root(_ctx)}/skills"
-        agent_root = "viking://agent/skills"
+        agent_root = "vibe://agent/skills"
 
         # Both finds embed the same query text, so wrap the fan-out in the
         # request-scoped cache to reuse the first in-flight embed.
@@ -715,7 +715,7 @@ async def get_skill_audit(
         if target_uri
         else [
             _skill_root_uri(_ctx, skill_name),
-            _skill_root_uri(_ctx, skill_name, "viking://agent/skills"),
+            _skill_root_uri(_ctx, skill_name, "vibe://agent/skills"),
         ]
     )
     for root_uri in candidate_roots:
@@ -818,7 +818,7 @@ async def update_skill(
         skill_root_parent = root_uri.rsplit("/", 1)[0]
         preparation = None
         privacy = service.privacy_configs
-        viking_fs = service.fs._ensure_initialized()  # noqa: SLF001
+        vibe_fs = service.fs._ensure_initialized()  # noqa: SLF001
         update_lease = None
         privacy_lease = None
         task_id = str(uuid.uuid4())
@@ -831,19 +831,19 @@ async def update_skill(
 
         async def prepare_replacement() -> None:
             nonlocal update_lease, privacy_lease, before_hash
-            update_lease = await viking_fs._async_agfs.pathlock_acquire_tree(
-                viking_fs._uri_to_path(root_uri, ctx=_ctx)
+            update_lease = await vibe_fs._async_agfs.pathlock_acquire_tree(
+                vibe_fs._uri_to_path(root_uri, ctx=_ctx)
             )
             # Tree acquisition may recreate a missing directory for its token.
             # Recheck the installed definition under the lock.
-            if not await viking_fs.exists(f"{root_uri}/SKILL.md", ctx=_ctx):
+            if not await vibe_fs.exists(f"{root_uri}/SKILL.md", ctx=_ctx):
                 raise NotFoundError(root_uri, "skill")
-            before_hash = await skill_package_hash(viking_fs, _ctx, root_uri)
+            before_hash = await skill_package_hash(vibe_fs, _ctx, root_uri)
             if privacy is not None:
                 # Always acquire package then config, and keep both locks
                 # until this update's writes have finished.
-                privacy_lease = await viking_fs._async_agfs.pathlock_acquire_tree(
-                    viking_fs._uri_to_path(
+                privacy_lease = await vibe_fs._async_agfs.pathlock_acquire_tree(
+                    vibe_fs._uri_to_path(
                         privacy.get_config_root(_ctx, "skill", skill_name), ctx=_ctx
                     ),
                     timeout_secs=30.0,
@@ -861,7 +861,7 @@ async def update_skill(
                             and await privacy.get_current(_ctx, "skill", skill_name) is None
                             and not await privacy.list_versions(_ctx, "skill", skill_name)
                         ):
-                            await viking_fs.rm(
+                            await vibe_fs.rm(
                                 privacy.get_config_root(_ctx, "skill", skill_name),
                                 recursive=True,
                                 ctx=_ctx,
@@ -875,10 +875,10 @@ async def update_skill(
                             privacy.get_config_root(_ctx, "skill", skill_name), exc
                         )
                     finally:
-                        await viking_fs._async_agfs.pathlock_release(privacy_lease)
+                        await vibe_fs._async_agfs.pathlock_release(privacy_lease)
             finally:
                 if update_lease is not None:
-                    await viking_fs._async_agfs.pathlock_release(update_lease)
+                    await vibe_fs._async_agfs.pathlock_release(update_lease)
 
         try:
             async with resolve_skill_source(
@@ -923,7 +923,7 @@ async def update_skill(
                 )
                 await run_to_completion(
                     lambda: clear_skill_package_contents(
-                        viking_fs, root_uri, ctx=_ctx, lease_ref=update_lease
+                        vibe_fs, root_uri, ctx=_ctx, lease_ref=update_lease
                     )
                 )
                 result = await service.resources.add_skill(

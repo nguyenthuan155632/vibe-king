@@ -128,7 +128,7 @@ async def test_all_recovery_contention_uses_persisted_bounded_retries(agfs, payl
     sleep = AsyncMock()
     monkeypatch.setattr("vibeking.storage.pathlock_recovery.sleep", sleep)
     msg = SemanticMsg(
-        uri="viking://resources/input.md",
+        uri="vibe://resources/input.md",
         context_type="resource",
         account_id=CTX.account_id,
         lock_handoff=handoff,

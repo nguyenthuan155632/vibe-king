@@ -57,9 +57,9 @@ vi.mock('#/features/workbench/compile/components/shared', () => ({
 // Shapes follow GET /api/v1/compile/configs.
 const daily = {
   compile_name: 'daily',
-  from: ['viking://resources/source'],
-  to: 'viking://resources/daily',
-  skill: 'viking://agent/skills/wiki',
+  from: ['vibe://resources/source'],
+  to: 'vibe://resources/daily',
+  skill: 'vibe://agent/skills/wiki',
   instruction: null,
   args: {},
   auto_update: true,
@@ -75,7 +75,7 @@ const daily = {
 const weekly = {
   ...daily,
   compile_name: 'weekly',
-  to: 'viking://resources/weekly',
+  to: 'vibe://resources/weekly',
   auto_update: false,
   update_schedule: { frequency: 'weekly', weekday: 3, hour: 14, minute: 30 },
   last_run_time: null,
@@ -85,7 +85,7 @@ const weekly = {
 const unscheduled = {
   ...weekly,
   compile_name: 'unscheduled',
-  to: 'viking://resources/unscheduled',
+  to: 'vibe://resources/unscheduled',
   update_schedule: null,
 }
 async function choose(trigger: HTMLElement, name: string) {
@@ -243,8 +243,8 @@ it('refreshes the current list and isolates data when the active identity change
 
 const freshConfig = {
   ...daily,
-  from: ['viking://resources/fresh-source'],
-  skill: 'viking://agent/skills/fresh-skill',
+  from: ['vibe://resources/fresh-source'],
+  skill: 'vibe://agent/skills/fresh-skill',
   instruction: 'Keep current instructions',
   args: { mode_hint: 'summary' },
 }

@@ -19,7 +19,7 @@ from vibeking.session.memory.utils.memory_file_utils import MemoryFileUtils
 from vibeking_cli.session.user_id import UserIdentifier
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(self, store):
         self.store = store
         self.rm_calls = []
@@ -87,7 +87,7 @@ class _FakeVikingFS:
         }
 
 
-class _FakeGrepVikingFS(_FakeVikingFS):
+class _FakeGrepVibeFS(_FakeVibeFS):
     def __init__(self, store, grep_uris):
         super().__init__(store)
         self.grep_uris = grep_uris
@@ -131,12 +131,12 @@ class _FakeGrepVikingFS(_FakeVikingFS):
         raise AssertionError("grep path should not fall back to tree")
 
 
-class _ReadFailVikingFS:
+class _ReadFailVibeFS:
     async def read_file(self, uri, ctx=None):
         raise RuntimeError("storage unavailable")
 
     async def tree(self, uri, ctx=None, node_limit=None, level_limit=None):
-        memory_uri = "viking://user/alice/memories/entities/wang.md"
+        memory_uri = "vibe://user/alice/memories/entities/wang.md"
         return [{"uri": memory_uri, "rel_path": "entities/wang.md", "isDir": False}]
 
 
@@ -189,7 +189,7 @@ class _FakeSessionService:
         return {
             "task_id": None,
             "archive_uri": (
-                f"viking://user/alice/sessions/{session_id}/history/archive_{archive_index:03d}"
+                f"vibe://user/alice/sessions/{session_id}/history/archive_{archive_index:03d}"
             ),
         }
 
@@ -207,11 +207,11 @@ def request_context():
 
 @pytest.mark.asyncio
 async def test_on_resource_added_bridges_reason_through_fixed_session(request_context):
-    resource_uri = "viking://resources/images/2026/06/11/yueqian_jpeg"
+    resource_uri = "vibe://resources/images/2026/06/11/yueqian_jpeg"
     session_service = _FakeSessionService()
     service = ResourceMemoryLinkService(
-        viking_fs=_FakeVikingFS(
-            {"viking://resources/images/2026/06/11/.abstract.md": "动漫角色照片合集"}
+        vibe_fs=_FakeVibeFS(
+            {"vibe://resources/images/2026/06/11/.abstract.md": "动漫角色照片合集"}
         ),
         session_service=session_service,
     )
@@ -272,14 +272,14 @@ async def test_on_resource_added_returns_once_reason_commit_is_queued(request_co
         "vibeking.service.task_tracker.get_task_tracker", lambda: NeverFinishingTracker()
     )
     service = ResourceMemoryLinkService(
-        viking_fs=_FakeVikingFS({}),
+        vibe_fs=_FakeVibeFS({}),
         session_service=QueuedSessionService(),
     )
 
     result = await asyncio.wait_for(
         service.on_resource_added(
             ctx=request_context,
-            resource_uri="viking://resources/images/ryoma.jpeg",
+            resource_uri="vibe://resources/images/ryoma.jpeg",
             reason="这是越前龙马的照片",
         ),
         timeout=3,
@@ -306,14 +306,14 @@ async def test_on_resource_added_reuses_same_reason_session(request_context):
 
     session_service = BlockingSessionService()
     service = ResourceMemoryLinkService(
-        viking_fs=_FakeVikingFS({}),
+        vibe_fs=_FakeVibeFS({}),
         session_service=session_service,
     )
 
     async def add_reason(name):
         return await service.on_resource_added(
             ctx=request_context,
-            resource_uri=f"viking://resources/images/{name}.jpeg",
+            resource_uri=f"vibe://resources/images/{name}.jpeg",
             reason=f"这是{name}的照片",
             source_name=f"{name}.jpeg",
         )
@@ -359,13 +359,13 @@ async def test_on_resource_added_routes_reason_to_actor_peer(request_context):
     )
     session_service = _FakeSessionService()
     service = ResourceMemoryLinkService(
-        viking_fs=_FakeVikingFS({}),
+        vibe_fs=_FakeVibeFS({}),
         session_service=session_service,
     )
 
     result = await service.on_resource_added(
         ctx=peer_ctx,
-        resource_uri="viking://resources/images/ryoma.jpeg",
+        resource_uri="vibe://resources/images/ryoma.jpeg",
         reason="这是越前龙马的照片",
         source_name="ryoma.jpeg",
     )
@@ -388,10 +388,10 @@ async def test_on_resource_added_routes_reason_to_actor_peer(request_context):
 
 @pytest.mark.asyncio
 async def test_on_resource_added_routes_peer_resource_uri_to_peer(request_context):
-    resource_uri = "viking://user/alice/peers/web-visitor-alice/resources/images/ryoma.jpeg"
+    resource_uri = "vibe://user/alice/peers/web-visitor-alice/resources/images/ryoma.jpeg"
     session_service = _FakeSessionService()
     service = ResourceMemoryLinkService(
-        viking_fs=_FakeVikingFS({}),
+        vibe_fs=_FakeVibeFS({}),
         session_service=session_service,
     )
 
@@ -412,11 +412,11 @@ async def test_on_resource_added_routes_peer_resource_uri_to_peer(request_contex
 
 @pytest.mark.asyncio
 async def test_on_resource_deleted_bridges_through_fixed_session(request_context):
-    resource_uri = "viking://resources/images/2026/06/11/yueqian_jpeg"
-    memory_uri = "viking://user/alice/memories/entities/photos.md"
+    resource_uri = "vibe://resources/images/2026/06/11/yueqian_jpeg"
+    memory_uri = "vibe://user/alice/memories/entities/photos.md"
     session_service = _FakeSessionService()
     service = ResourceMemoryLinkService(
-        viking_fs=_FakeVikingFS({}),
+        vibe_fs=_FakeVibeFS({}),
         session_service=session_service,
     )
 
@@ -443,11 +443,11 @@ async def test_on_resource_deleted_bridges_through_fixed_session(request_context
 @pytest.mark.asyncio
 async def test_read_resource_directory_abstract_uses_parent_abstract(request_context):
     service = ResourceMemoryLinkService(
-        viking_fs=_FakeVikingFS({"viking://resources/images/.abstract.md": "动漫角色照片合集"})
+        vibe_fs=_FakeVibeFS({"vibe://resources/images/.abstract.md": "动漫角色照片合集"})
     )
 
     abstract = await service._read_resource_directory_abstract(
-        "viking://resources/images/yueqian.jpeg",
+        "vibe://resources/images/yueqian.jpeg",
         request_context,
     )
 
@@ -458,27 +458,27 @@ async def test_read_resource_directory_abstract_uses_parent_abstract(request_con
 async def test_read_resource_directory_abstract_ignores_missing_or_not_ready(
     request_context,
 ):
-    service = ResourceMemoryLinkService(viking_fs=_FakeVikingFS({}))
+    service = ResourceMemoryLinkService(vibe_fs=_FakeVibeFS({}))
 
     missing = await service._read_resource_directory_abstract(
-        "viking://resources/images/yueqian.jpeg",
+        "vibe://resources/images/yueqian.jpeg",
         request_context,
     )
 
     assert missing == ""
 
     service = ResourceMemoryLinkService(
-        viking_fs=_FakeVikingFS(
+        vibe_fs=_FakeVibeFS(
             {
-                "viking://resources/images/.abstract.md": (
-                    "# viking://resources/images [Directory abstract is not ready]"
+                "vibe://resources/images/.abstract.md": (
+                    "# vibe://resources/images [Directory abstract is not ready]"
                 )
             }
         )
     )
 
     not_ready = await service._read_resource_directory_abstract(
-        "viking://resources/images/yueqian.jpeg",
+        "vibe://resources/images/yueqian.jpeg",
         request_context,
     )
 
@@ -487,8 +487,8 @@ async def test_read_resource_directory_abstract_ignores_missing_or_not_ready(
 
 @pytest.mark.asyncio
 async def test_find_referencing_memories_uses_memory_refs(request_context):
-    memory_uri = "viking://user/alice/memories/entities/wang.md"
-    resource_uri = "viking://resources/docs/id_card.pdf"
+    memory_uri = "vibe://user/alice/memories/entities/wang.md"
+    resource_uri = "vibe://resources/docs/id_card.pdf"
     raw = (
         "王大锤资料。\n\n"
         "<!-- MEMORY_FIELDS\n"
@@ -502,11 +502,11 @@ async def test_find_referencing_memories_uses_memory_refs(request_context):
         "}\n"
         "-->"
     )
-    service = ResourceMemoryLinkService(viking_fs=_FakeVikingFS({memory_uri: raw}))
+    service = ResourceMemoryLinkService(vibe_fs=_FakeVibeFS({memory_uri: raw}))
 
     matches = await service._find_referencing_memories(
         ctx=request_context,
-        resource_uri="viking://resources/docs",
+        resource_uri="vibe://resources/docs",
         recursive=True,
     )
 
@@ -517,10 +517,10 @@ async def test_find_referencing_memories_uses_memory_refs(request_context):
 
 @pytest.mark.asyncio
 async def test_find_referencing_memories_uses_grep_candidates_without_tree_scan(request_context):
-    memory_uri = "viking://user/alice/memories/entities/wang.md"
-    unrelated_uri = "viking://user/alice/memories/entities/unrelated.md"
-    overview_uri = "viking://user/alice/memories/entities/.overview.md"
-    resource_uri = "viking://resources/docs/id_card.pdf"
+    memory_uri = "vibe://user/alice/memories/entities/wang.md"
+    unrelated_uri = "vibe://user/alice/memories/entities/unrelated.md"
+    overview_uri = "vibe://user/alice/memories/entities/.overview.md"
+    resource_uri = "vibe://resources/docs/id_card.pdf"
     raw = MemoryFileUtils.write(
         MemoryFile(
             uri=memory_uri,
@@ -540,11 +540,11 @@ async def test_find_referencing_memories_uses_grep_candidates_without_tree_scan(
         unrelated_uri: "不会命中的普通记忆",
         overview_uri: f"- [王大锤]({memory_uri})",
     }
-    viking_fs = _FakeGrepVikingFS(
+    vibe_fs = _FakeGrepVibeFS(
         store,
         grep_uris=[memory_uri, memory_uri, overview_uri],
     )
-    service = ResourceMemoryLinkService(viking_fs=viking_fs)
+    service = ResourceMemoryLinkService(vibe_fs=vibe_fs)
 
     matches = await service._find_referencing_memories(
         ctx=request_context,
@@ -554,9 +554,9 @@ async def test_find_referencing_memories_uses_grep_candidates_without_tree_scan(
 
     assert len(matches) == 1
     assert matches[0].memory_uri == memory_uri
-    assert viking_fs.grep_calls == [
+    assert vibe_fs.grep_calls == [
         {
-            "uri": "viking://user/alice/memories",
+            "uri": "vibe://user/alice/memories",
             "pattern": re.escape(resource_uri),
             "exclude_uri": None,
             "case_insensitive": False,
@@ -564,8 +564,8 @@ async def test_find_referencing_memories_uses_grep_candidates_without_tree_scan(
             "level_limit": None,
         }
     ]
-    assert viking_fs.read_calls == [memory_uri]
-    assert viking_fs.tree_calls == []
+    assert vibe_fs.read_calls == [memory_uri]
+    assert vibe_fs.tree_calls == []
 
 
 @pytest.mark.asyncio
@@ -575,8 +575,8 @@ async def test_find_referencing_memories_scans_actor_peer_memory(request_context
         role=request_context.role,
         actor_peer_id="web-visitor-alice",
     )
-    memory_uri = "viking://user/alice/peers/web-visitor-alice/memories/entities/wang.md"
-    resource_uri = "viking://resources/docs/id_card.pdf"
+    memory_uri = "vibe://user/alice/peers/web-visitor-alice/memories/entities/wang.md"
+    resource_uri = "vibe://resources/docs/id_card.pdf"
     raw = (
         "王大锤资料。\n\n"
         "<!-- MEMORY_FIELDS\n"
@@ -590,7 +590,7 @@ async def test_find_referencing_memories_scans_actor_peer_memory(request_context
         "}\n"
         "-->"
     )
-    service = ResourceMemoryLinkService(viking_fs=_FakeVikingFS({memory_uri: raw}))
+    service = ResourceMemoryLinkService(vibe_fs=_FakeVibeFS({memory_uri: raw}))
 
     matches = await service._find_referencing_memories(
         ctx=peer_ctx,
@@ -605,8 +605,8 @@ async def test_find_referencing_memories_scans_actor_peer_memory(request_context
 
 @pytest.mark.asyncio
 async def test_before_resource_delete_commits_then_unlinks_stale_refs(request_context):
-    memory_uri = "viking://user/alice/memories/entities/wang.md"
-    resource_uri = "viking://resources/id_card.pdf"
+    memory_uri = "vibe://user/alice/memories/entities/wang.md"
+    resource_uri = "vibe://resources/id_card.pdf"
     raw = (
         "王大锤资料。\n\n"
         "<!-- MEMORY_FIELDS\n"
@@ -622,7 +622,7 @@ async def test_before_resource_delete_commits_then_unlinks_stale_refs(request_co
     )
     session_service = _FakeSessionService()
     service = ResourceMemoryLinkService(
-        viking_fs=_FakeVikingFS({memory_uri: raw}),
+        vibe_fs=_FakeVibeFS({memory_uri: raw}),
         session_service=session_service,
     )
 
@@ -640,14 +640,14 @@ async def test_before_resource_delete_commits_then_unlinks_stale_refs(request_co
             "keep_recent_count": 0,
         }
     ]
-    mf = MemoryFileUtils.read(service._get_viking_fs().store[memory_uri], uri=memory_uri)
+    mf = MemoryFileUtils.read(service._get_vibe_fs().store[memory_uri], uri=memory_uri)
     assert "resource_refs" not in mf.extra_fields
 
 
 @pytest.mark.asyncio
 async def test_unlink_memory_reference_keeps_visible_text_and_no_schema_metadata(request_context):
-    memory_uri = "viking://user/ryoma/memories/entities/动漫角色/不二周助-write-test3.md"
-    resource_uri = "viking://resources/images/2026/06/10/不二周助_jpeg"
+    memory_uri = "vibe://user/ryoma/memories/entities/动漫角色/不二周助-write-test3.md"
+    resource_uri = "vibe://resources/images/2026/06/10/不二周助_jpeg"
     original_raw = MemoryFileUtils.write(
         MemoryFile(
             uri=memory_uri,
@@ -663,7 +663,7 @@ async def test_unlink_memory_reference_keeps_visible_text_and_no_schema_metadata
         )
     )
     store = {memory_uri: original_raw}
-    service = ResourceMemoryLinkService(viking_fs=_FakeVikingFS(store))
+    service = ResourceMemoryLinkService(vibe_fs=_FakeVibeFS(store))
 
     result = await service._unlink_memory_reference(
         ctx=request_context,
@@ -683,8 +683,8 @@ async def test_unlink_memory_reference_keeps_visible_text_and_no_schema_metadata
 async def test_unlink_memory_reference_does_not_delete_event_memory(
     request_context,
 ):
-    memory_uri = "viking://user/ryoma/memories/events/2026/06/11/越前龙马.md"
-    resource_uri = "viking://resources/images/2026/06/11/yueqian_jpeg"
+    memory_uri = "vibe://user/ryoma/memories/events/2026/06/11/越前龙马.md"
+    resource_uri = "vibe://resources/images/2026/06/11/yueqian_jpeg"
     original_raw = MemoryFileUtils.write(
         MemoryFile(
             uri=memory_uri,
@@ -698,7 +698,7 @@ async def test_unlink_memory_reference_does_not_delete_event_memory(
         )
     )
     store = {memory_uri: original_raw}
-    service = ResourceMemoryLinkService(viking_fs=_FakeVikingFS(store))
+    service = ResourceMemoryLinkService(vibe_fs=_FakeVibeFS(store))
 
     result = await service._unlink_memory_reference(
         ctx=request_context,
@@ -708,7 +708,7 @@ async def test_unlink_memory_reference_does_not_delete_event_memory(
     )
 
     assert memory_uri in store
-    assert service._get_viking_fs().rm_calls == []
+    assert service._get_vibe_fs().rm_calls == []
     assert result.edited_uris == [memory_uri]
     assert result.deleted_uris == []
     mf = MemoryFileUtils.read(store[memory_uri], uri=memory_uri)
@@ -719,8 +719,8 @@ async def test_unlink_memory_reference_does_not_delete_event_memory(
 async def test_before_resource_delete_cleans_visible_uri_without_resource_refs(
     request_context,
 ):
-    memory_uri = "viking://user/alice/memories/events/2026/06/11/yueqian.md"
-    resource_uri = "viking://resources/images/2026/06/12/yueqian_jpeg"
+    memory_uri = "vibe://user/alice/memories/events/2026/06/11/yueqian.md"
+    resource_uri = "vibe://resources/images/2026/06/12/yueqian_jpeg"
     raw = MemoryFileUtils.write(
         MemoryFile(
             uri=memory_uri,
@@ -731,7 +731,7 @@ async def test_before_resource_delete_cleans_visible_uri_without_resource_refs(
         )
     )
     store = {memory_uri: raw}
-    service = ResourceMemoryLinkService(viking_fs=_FakeVikingFS(store))
+    service = ResourceMemoryLinkService(vibe_fs=_FakeVibeFS(store))
 
     result = await service.before_resource_delete(
         ctx=request_context,
@@ -749,8 +749,8 @@ async def test_before_resource_delete_cleans_visible_uri_without_resource_refs(
 async def test_before_resource_delete_exact_keeps_child_resource_refs(
     request_context,
 ):
-    memory_uri = "viking://user/alice/memories/entities/photos.md"
-    resource_uri = "viking://resources/images/album"
+    memory_uri = "vibe://user/alice/memories/entities/photos.md"
+    resource_uri = "vibe://resources/images/album"
     child_uri = f"{resource_uri}/child.jpeg"
     raw = MemoryFileUtils.write(
         MemoryFile(
@@ -767,7 +767,7 @@ async def test_before_resource_delete_exact_keeps_child_resource_refs(
         )
     )
     store = {memory_uri: raw}
-    service = ResourceMemoryLinkService(viking_fs=_FakeVikingFS(store))
+    service = ResourceMemoryLinkService(vibe_fs=_FakeVibeFS(store))
 
     result = await service.before_resource_delete(
         ctx=request_context,
@@ -786,11 +786,11 @@ async def test_before_resource_delete_exact_keeps_child_resource_refs(
 
 @pytest.mark.asyncio
 async def test_assert_resource_unlinked_propagates_non_not_found_errors(request_context):
-    service = ResourceMemoryLinkService(viking_fs=_ReadFailVikingFS())
+    service = ResourceMemoryLinkService(vibe_fs=_ReadFailVibeFS())
 
     with pytest.raises(RuntimeError, match="storage unavailable"):
         await service._assert_resource_unlinked(
-            "viking://user/alice/memories/entities/wang.md",
-            "viking://resources/id_card.pdf",
+            "vibe://user/alice/memories/entities/wang.md",
+            "vibe://resources/id_card.pdf",
             request_context,
         )

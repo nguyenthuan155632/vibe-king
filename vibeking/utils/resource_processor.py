@@ -47,8 +47,8 @@ from vibeking.storage.internal_names import is_storage_internal_name
 from vibeking.storage.pathlock_transfer import PathLockGuard
 from vibeking.storage.queuefs.semantic_processor import SemanticProcessor
 from vibeking.storage.resource_rnfv import RequestIntent
-from vibeking.storage.viking_fs import get_viking_fs
-from vibeking.storage.vikingdb_manager import VikingDBManager
+from vibeking.storage.vibe_fs import get_vibe_fs
+from vibeking.storage.vectordb_manager import VectorDBManager
 from vibeking.telemetry import bind_ingestion_source_type, get_current_telemetry
 from vibeking.utils import is_github_url
 from vibeking.utils.embedding_utils import (
@@ -61,7 +61,7 @@ from vibeking.utils.ingest_options import IngestOptions
 from vibeking.utils.log_correlation import log_correlation
 from vibeking.utils.summarizer import Summarizer
 from vibeking_cli.exceptions import InvalidArgumentError, VibeKingError
-from vibeking_cli.utils import VikingURI, get_logger
+from vibeking_cli.utils import VibeURI, get_logger
 from vibeking_cli.utils.config import get_vibeking_config
 from vibeking_cli.utils.storage import StoragePath
 
@@ -122,7 +122,7 @@ class ResourceProcessor:
 
     def __init__(
         self,
-        vikingdb: VikingDBManager,
+        vectordb: VectorDBManager,
         media_storage: Optional["StoragePath"] = None,
         max_context_size: int = 2000,
         max_split_depth: int = 3,
@@ -130,7 +130,7 @@ class ResourceProcessor:
         vlm_resolver: Optional["VLMResolver"] = None,
     ):
         """Initialize coordinated writer."""
-        self.vikingdb = vikingdb
+        self.vectordb = vectordb
         self.media_storage = media_storage
         self.runtime_config_manager = runtime_config_manager
         self.vlm_resolver = vlm_resolver
@@ -380,7 +380,7 @@ class ResourceProcessor:
         if artifact_ref is not None:
             return artifact_ref
         temp_dir_path = str(getattr(parse_result, "temp_dir_path", "") or "")
-        if not temp_dir_path.startswith("viking://temp/"):
+        if not temp_dir_path.startswith("vibe://temp/"):
             raise RuntimeError("add_resources requires a parse artifact")
         from vibeking.parse.output import ParseArtifactRef
 
@@ -388,7 +388,7 @@ class ResourceProcessor:
 
     @staticmethod
     async def _cleanup_parse_result_artifact(
-        parse_result: Any, *, output_store: Any, viking_fs: Any, ctx: RequestContext
+        parse_result: Any, *, output_store: Any, vibe_fs: Any, ctx: RequestContext
     ) -> None:
         artifact_ref = getattr(parse_result, "artifact_ref", None)
         if artifact_ref is not None:
@@ -397,21 +397,21 @@ class ResourceProcessor:
             store = (
                 output_store
                 if output_store is not None and output_store.backend == artifact_ref.backend
-                else store_for_artifact_ref(artifact_ref, viking_fs=viking_fs, ctx=ctx)
+                else store_for_artifact_ref(artifact_ref, vibe_fs=vibe_fs, ctx=ctx)
             )
             await store.cleanup(artifact_ref)
         elif parse_result.temp_dir_path:
-            await viking_fs.delete_temp(parse_result.temp_dir_path, ctx=ctx)
+            await vibe_fs.delete_temp(parse_result.temp_dir_path, ctx=ctx)
 
     @staticmethod
     def _store_for_parse_artifact(
-        artifact_ref: Any, *, output_store: Any, viking_fs: Any, ctx: RequestContext
+        artifact_ref: Any, *, output_store: Any, vibe_fs: Any, ctx: RequestContext
     ) -> Any:
         if output_store is not None and output_store.backend == artifact_ref.backend:
             return output_store
         from vibeking.parse.output import store_for_artifact_ref
 
-        return store_for_artifact_ref(artifact_ref, viking_fs=viking_fs, ctx=ctx)
+        return store_for_artifact_ref(artifact_ref, vibe_fs=vibe_fs, ctx=ctx)
 
     async def _commit_directory_artifact_with_plan(
         self,
@@ -449,9 +449,9 @@ class ResourceProcessor:
         )
         from vibeking.storage.resource_target import AgfsResourceTarget
 
-        fs = get_viking_fs()
+        fs = get_vibe_fs()
         target = AgfsResourceTarget(
-            viking_fs=fs,
+            vibe_fs=fs,
             root_uri=root_uri,
             ctx=ctx,
             lease_ref=lease_ref,
@@ -494,7 +494,7 @@ class ResourceProcessor:
                     )
             # This strict read is required even with build_index=false: orphan
             # records also own ACLs, and missing files do not imply a new import.
-            existing_vectors = await self.vikingdb.get_incremental_inventory_under_uri(
+            existing_vectors = await self.vectordb.get_incremental_inventory_under_uri(
                 root_uri,
                 ctx=ctx,
                 output_fields=["id", "uri", "level"],
@@ -539,8 +539,8 @@ class ResourceProcessor:
             )
             with telemetry.measure("resource.update_plan.rnfv_snapshot"):
                 rnfv = await build_rnfv_snapshot(
-                    viking_fs=get_viking_fs(),
-                    vikingdb=self.vikingdb,
+                    vibe_fs=get_vibe_fs(),
+                    vectordb=self.vectordb,
                     store=output_store,
                     artifact_ref=artifact_ref,
                     target_uri=root_uri,
@@ -580,7 +580,7 @@ class ResourceProcessor:
                     store=commit_store,
                     artifact_ref=artifact_ref,
                     target=target,
-                    vikingdb=self.vikingdb,
+                    vectordb=self.vectordb,
                     context_type=context_type_for_uri(root_uri),
                     is_code_repo=is_code_repo,
                     account_id=ctx.account_id,
@@ -601,7 +601,7 @@ class ResourceProcessor:
                 ]
                 if removed_directories:
                     await validate_resource_item_update(
-                        self.vikingdb,
+                        self.vectordb,
                         root_uri,
                         ctx,
                         directory_uris=removed_directories,
@@ -852,7 +852,7 @@ class ResourceProcessor:
         ):
             return None
         kwargs = await self._source_config_kwargs(path, ctx, kwargs)
-        with get_viking_fs().bind_request_context(ctx):
+        with get_vibe_fs().bind_request_context(ctx):
             return await media_processor.prepare(
                 path,
                 allow_local_path_resolution=allow_local_path_resolution,
@@ -958,14 +958,14 @@ class ResourceProcessor:
                 await result
 
         with telemetry.measure("resource.source_execute"):
-            # ============ Phase 1: Parse source and writes to temp viking fs ============
+            # ============ Phase 1: Parse source and writes to temp vibe fs ============
             try:
                 from vibeking.metrics.datasources.resource import (
                     ResourceIngestionEventDataSource,
                 )
 
                 media_processor = await self._media_processor_for(ctx)
-                viking_fs = get_viking_fs()
+                vibe_fs = get_vibe_fs()
                 # Use reason as instruction fallback so it influences L0/L1
                 # generation and improves search relevance as documented.
                 effective_instruction = instruction or reason
@@ -982,7 +982,7 @@ class ResourceProcessor:
                     await _set_stage("parsing")
                 kwargs = await self._source_config_kwargs(path, ctx, kwargs)
                 kwargs = await self._parser_api_config_kwargs(ctx, kwargs)
-                with viking_fs.bind_request_context(ctx):
+                with vibe_fs.bind_request_context(ctx):
                     parse_result = await media_processor.process(
                         source=path,
                         instruction=effective_instruction,
@@ -1017,7 +1017,7 @@ class ResourceProcessor:
                     result["errors"].append(self._empty_directory_error(parse_meta))
                     try:
                         await self._cleanup_parse_result_artifact(
-                            parse_result, output_store=output_store, viking_fs=viking_fs, ctx=ctx
+                            parse_result, output_store=output_store, vibe_fs=vibe_fs, ctx=ctx
                         )
                     except Exception as exc:
                         logger.info(
@@ -1032,7 +1032,7 @@ class ResourceProcessor:
                     result["errors"].append(self._incomplete_directory_error(parse_failures))
                     try:
                         await self._cleanup_parse_result_artifact(
-                            parse_result, output_store=output_store, viking_fs=viking_fs, ctx=ctx
+                            parse_result, output_store=output_store, vibe_fs=vibe_fs, ctx=ctx
                         )
                     except Exception as exc:
                         logger.info(
@@ -1051,7 +1051,7 @@ class ResourceProcessor:
                     )
                     if any(item.get("error_code") == "UNAUTHENTICATED" for item in parse_failures):
                         await self._cleanup_parse_result_artifact(
-                            parse_result, output_store=output_store, viking_fs=viking_fs, ctx=ctx
+                            parse_result, output_store=output_store, vibe_fs=vibe_fs, ctx=ctx
                         )
                         result["status"] = "error"
                         result["code"] = "UNAUTHENTICATED"
@@ -1102,13 +1102,13 @@ class ResourceProcessor:
                     self._store_for_parse_artifact(
                         artifact_ref,
                         output_store=output_store,
-                        viking_fs=viking_fs,
+                        vibe_fs=vibe_fs,
                         ctx=ctx,
                     )
                     if artifact_ref is not None
                     else None
                 )
-                with get_viking_fs().bind_request_context(ctx):
+                with get_vibe_fs().bind_request_context(ctx):
                     context_tree = await self.tree_builder.finalize_from_temp(
                         temp_dir_path=parse_result.temp_dir_path,
                         ctx=ctx,
@@ -1146,7 +1146,7 @@ class ResourceProcessor:
                     await self._cleanup_parse_result_artifact(
                         parse_result,
                         output_store=output_store,
-                        viking_fs=get_viking_fs(),
+                        vibe_fs=get_vibe_fs(),
                         ctx=ctx,
                     )
                 except Exception:
@@ -1178,7 +1178,7 @@ class ResourceProcessor:
             context_update_plan = None
 
             if root_uri and temp_uri:
-                viking_fs = get_viking_fs()
+                vibe_fs = get_vibe_fs()
                 try:
                     if candidate_uri:
                         if resource_lock is not None:
@@ -1195,7 +1195,7 @@ class ResourceProcessor:
                                     f"'{candidate_uri}' already exists. Creating '{root_uri}'. "
                                     f"Tip: Use --to <path> to specify exact target."
                                 )
-                    dst_path = viking_fs._uri_to_path(root_uri, ctx=ctx)
+                    dst_path = vibe_fs._uri_to_path(root_uri, ctx=ctx)
                     if resource_lock is None:
                         resource_lock = await self.acquire_resource_lock(
                             dst_path,
@@ -1205,7 +1205,7 @@ class ResourceProcessor:
                     if as_item:
                         # The first declaration needs a fresh existence check under the lease.
                         try:
-                            await viking_fs._async_agfs.stat(dst_path, bypass_cache=True)
+                            await vibe_fs._async_agfs.stat(dst_path, bypass_cache=True)
                         except AGFSNotFoundError:
                             pass
                         else:
@@ -1215,17 +1215,17 @@ class ResourceProcessor:
                                 )
                             target_preexisting = True
                     elif not candidate_uri:
-                        target_preexisting = await viking_fs.exists(root_uri, ctx=ctx)
+                        target_preexisting = await vibe_fs.exists(root_uri, ctx=ctx)
                     if preacquired_lock is None:
                         newly_reserved = not target_preexisting
                     if acl is not None:
                         ingest_options = replace(
                             ingest_options,
-                            acl_update=await viking_fs.prepare_acl_update(root_uri, acl, ctx),
+                            acl_update=await vibe_fs.prepare_acl_update(root_uri, acl, ctx),
                         )
                     artifact_ref = self._ensure_parse_artifact_ref(parse_result)
                     artifact_store = self._store_for_parse_artifact(
-                        artifact_ref, output_store=output_store, viking_fs=viking_fs, ctx=ctx
+                        artifact_ref, output_store=output_store, vibe_fs=vibe_fs, ctx=ctx
                     )
                     local_artifact_doc_rel = self._artifact_doc_rel(artifact_ref, temp_uri)
                     context_update_plan = await self._commit_directory_artifact_with_plan(
@@ -1258,14 +1258,14 @@ class ResourceProcessor:
                 except BaseException:
                     # Mirror the Phase 3 (finalize) on-error cleanup: a lock or
                     # persist failure here would otherwise orphan the
-                    # viking://temp tree with no GC (#2478). Skip when the temp
+                    # vibe://temp tree with no GC (#2478). Skip when the temp
                     # tree was already persisted + deleted on the success path.
                     try:
                         if not source_committed:
                             await self._cleanup_parse_result_artifact(
                                 parse_result,
                                 output_store=output_store,
-                                viking_fs=get_viking_fs(),
+                                vibe_fs=get_vibe_fs(),
                                 ctx=ctx,
                             )
                     except Exception:
@@ -1274,14 +1274,14 @@ class ResourceProcessor:
                         # The caller still owns a preacquired lease. Release
                         # leases acquired here if commit fails before handoff.
                         if resource_lock is not None and preacquired_lock is None:
-                            await viking_fs._async_agfs.pathlock_release(resource_lock)
+                            await vibe_fs._async_agfs.pathlock_release(resource_lock)
                     raise
 
             if artifact_ref is not None:
                 artifact_store = self._store_for_parse_artifact(
                     artifact_ref,
                     output_store=output_store,
-                    viking_fs=get_viking_fs(),
+                    vibe_fs=get_vibe_fs(),
                     ctx=ctx,
                 )
                 try:
@@ -1353,7 +1353,7 @@ class ResourceProcessor:
         build_index: bool = True,
         ingest_options: IngestOptions | None = None,
     ) -> Dict[str, Any]:
-        """Run the queue-producing phase for a resource already stored in VikingFS."""
+        """Run the queue-producing phase for a resource already stored in VibeFS."""
         from vibeking.metrics.datasources.resource import ResourceIngestionEventDataSource
 
         root_uri = str(prepared.get("root_uri") or "")
@@ -1437,7 +1437,7 @@ class ResourceProcessor:
             output_store = (
                 self._build_parse_output_store()
                 if artifact_ref.backend == "local"
-                else AgfsParseOutputStore(viking_fs=get_viking_fs(), ctx=ctx)
+                else AgfsParseOutputStore(vibe_fs=get_vibe_fs(), ctx=ctx)
             )
             if output_store is not None:
                 await output_store.cleanup(artifact_ref)
@@ -1449,12 +1449,12 @@ class ResourceProcessor:
             with get_current_telemetry().measure("resource.derived_enqueue"):
                 if prepared.get("incremental_noop") and not direct_index_actions:
                     if ingest_options.acl_update:
-                        await get_viking_fs().acl_manager.apply_indexed_update(
+                        await get_vibe_fs().acl_manager.apply_indexed_update(
                             ingest_options.acl_update, ctx
                         )
                     await cleanup_artifact_if_owned()
                     if resource_lock is not None:
-                        await get_viking_fs()._async_agfs.pathlock_release(resource_lock)
+                        await get_vibe_fs()._async_agfs.pathlock_release(resource_lock)
                         resource_lock = None
                     return result
 
@@ -1467,7 +1467,7 @@ class ResourceProcessor:
                 if should_summarize:
                     try:
                         summary_guard = (
-                            PathLockGuard(get_viking_fs()._async_agfs, resource_lock)
+                            PathLockGuard(get_vibe_fs()._async_agfs, resource_lock)
                             if resource_lock is not None
                             else None
                         )
@@ -1525,7 +1525,7 @@ class ResourceProcessor:
                 await cleanup_artifact_if_owned()
             finally:
                 if resource_lock is not None:
-                    await get_viking_fs()._async_agfs.pathlock_release(resource_lock)
+                    await get_vibe_fs()._async_agfs.pathlock_release(resource_lock)
                     resource_lock = None
             raise
         finally:
@@ -1541,7 +1541,7 @@ class ResourceProcessor:
                 sync_deleted_files: list[str] = []
                 sync_deleted_dirs: list[str] = []
                 if not should_summarize and temp_uri and not source_committed:
-                    viking_fs = get_viking_fs()
+                    vibe_fs = get_vibe_fs()
                     if vectors_only and target_preexisting and not root_is_file:
                         diff = await SemanticProcessor(
                             vlm_resolver=self.vlm_resolver
@@ -1549,7 +1549,7 @@ class ResourceProcessor:
                         sync_deleted_files = list(getattr(diff, "deleted_files", []))
                         sync_deleted_dirs = list(getattr(diff, "deleted_dirs", []))
                     else:
-                        await viking_fs.persist_temp_tree(
+                        await vibe_fs.persist_temp_tree(
                             temp_uri, root_uri, ctx=ctx, lease_ref=resource_lock
                         )
                     if not root_is_file:
@@ -1559,7 +1559,7 @@ class ResourceProcessor:
                             lease_ref=resource_lock,
                         )
                     if temp_dir_path:
-                        await viking_fs.delete_temp(temp_dir_path, ctx=ctx)
+                        await vibe_fs.delete_temp(temp_dir_path, ctx=ctx)
                 if (
                     context_update_plan is None
                     and vectors_only
@@ -1597,7 +1597,7 @@ class ResourceProcessor:
                 await cleanup_artifact_if_owned()
                 raise
             finally:
-                await get_viking_fs()._async_agfs.pathlock_release(resource_lock)
+                await get_vibe_fs()._async_agfs.pathlock_release(resource_lock)
         elif should_refresh_file_parent:
             try:
                 await (await self._summarizer_for(ctx)).refresh_file_parent(
@@ -1644,7 +1644,7 @@ class ResourceProcessor:
                 await cleanup_artifact_if_owned()
                 raise
         if ingest_options.acl_update:
-            await get_viking_fs().acl_manager.apply_indexed_update(ingest_options.acl_update, ctx)
+            await get_vibe_fs().acl_manager.apply_indexed_update(ingest_options.acl_update, ctx)
         await cleanup_artifact_if_owned()
         return result
 
@@ -1753,7 +1753,7 @@ class ResourceProcessor:
                     if not isinstance(source, bytes):
                         raise ValueError(f"file vector source must be bytes: {action.uri}")
                     file_kwargs["file_content"] = source
-                    if await self.vikingdb.account_uses_content_field(ctx.account_id):
+                    if await self.vectordb.account_uses_content_field(ctx.account_id):
                         file_kwargs["materialize_content"] = True
                 if await self._vectorize_resource_file(action.uri, **file_kwargs):
                     completed_actions += 1
@@ -1860,7 +1860,7 @@ class ResourceProcessor:
         ctx: RequestContext,
     ) -> None:
         for uri in dict.fromkeys(files):
-            records = await self.vikingdb.get_context_by_uri(
+            records = await self.vectordb.get_context_by_uri(
                 uri=uri,
                 level=int(ContextLevel.DETAIL),
                 limit=100,
@@ -1868,9 +1868,9 @@ class ResourceProcessor:
             )
             ids = [str(record["id"]) for record in records if record.get("id")]
             if ids:
-                await self.vikingdb.delete(ids, ctx=ctx)
+                await self.vectordb.delete(ids, ctx=ctx)
         for uri in dict.fromkeys(dirs):
-            records = await self.vikingdb.filter(
+            records = await self.vectordb.filter(
                 filter=And(
                     [
                         PathScope("uri", uri, depth=-1),
@@ -1884,7 +1884,7 @@ class ResourceProcessor:
             )
             ids = [str(record["id"]) for record in records if record.get("id")]
             if ids:
-                await self.vikingdb.delete(ids, ctx=ctx)
+                await self.vectordb.delete(ids, ctx=ctx)
 
     async def _vectorize_resource_files(
         self,
@@ -1898,16 +1898,16 @@ class ResourceProcessor:
         file_md5s: Optional[Dict[str, str]] = None,
     ) -> None:
         ingest_options = IngestOptions.from_value(ingest_options)
-        viking_fs = get_viking_fs()
+        vibe_fs = get_vibe_fs()
         files: list[tuple[str, str, str]] = []
         if artifact_files is not None:
             for rel_path in artifact_files:
-                entry_uri = VikingURI(root_uri).join(rel_path).uri
-                parent = VikingURI(entry_uri).parent
+                entry_uri = VibeURI(root_uri).join(rel_path).uri
+                parent = VibeURI(entry_uri).parent
                 if parent is not None:
                     files.append((entry_uri, rel_path.rsplit("/", 1)[-1], parent.uri))
         else:
-            entries = await viking_fs.tree(
+            entries = await vibe_fs.tree(
                 root_uri,
                 node_limit=None,
                 level_limit=None,
@@ -1920,7 +1920,7 @@ class ResourceProcessor:
                 name = entry.get("name") or entry_uri.rsplit("/", 1)[-1]
                 if str(name).startswith("."):
                     continue
-                parent = VikingURI(entry_uri).parent
+                parent = VibeURI(entry_uri).parent
                 if parent is None:
                     continue
                 files.append((entry_uri, str(name), parent.uri))
@@ -1975,7 +1975,7 @@ class ResourceProcessor:
         materialize_content: bool = False,
         summary: str = "",
     ) -> bool:
-        parent = VikingURI(file_uri).parent
+        parent = VibeURI(file_uri).parent
         if parent is None:
             return False
         name = file_uri.rsplit("/", 1)[-1]
@@ -2005,16 +2005,16 @@ class ResourceProcessor:
         """Validate the first free candidate before reserving it with a type-aware lock."""
         from vibeking.storage.errors import ResourceBusyError
 
-        viking_fs = get_viking_fs()
+        vibe_fs = get_vibe_fs()
         last_busy_error: Optional[ResourceBusyError] = None
         await self.ensure_candidate_parent_write_access(candidate_uri=candidate_uri, ctx=ctx)
 
         for attempt in range(max_attempts + 1):
             root_uri = candidate_uri if attempt == 0 else f"{candidate_uri}_{attempt}"
-            if await viking_fs.exists(root_uri, ctx=ctx):
+            if await vibe_fs.exists(root_uri, ctx=ctx):
                 continue
 
-            dst_path = viking_fs._uri_to_path(root_uri, ctx=ctx)
+            dst_path = vibe_fs._uri_to_path(root_uri, ctx=ctx)
             try:
                 resource_lock = await self.acquire_resource_lock(
                     dst_path,
@@ -2047,10 +2047,10 @@ class ResourceProcessor:
         ctx: RequestContext,
     ) -> None:
         """Require create permission for an auto-named resource candidate."""
-        parent_uri = VikingURI(candidate_uri).parent
+        parent_uri = VibeURI(candidate_uri).parent
         if parent_uri is None:
             raise ValueError(f"Resource candidate must have a parent: {candidate_uri}")
-        await get_viking_fs()._ensure_access(
+        await get_vibe_fs()._ensure_access(
             parent_uri.uri,
             ctx,
             action=AclAction.WRITE,
@@ -2068,7 +2068,7 @@ class ResourceProcessor:
         from vibeking.storage.errors import ResourceBusyError
 
         try:
-            pathlock = get_viking_fs()._async_agfs
+            pathlock = get_vibe_fs()._async_agfs
             acquire = (
                 pathlock.pathlock_acquire_exact if root_is_file else pathlock.pathlock_acquire_tree
             )

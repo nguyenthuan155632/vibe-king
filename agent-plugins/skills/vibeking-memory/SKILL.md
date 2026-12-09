@@ -6,7 +6,7 @@ description: Recall and save context through the VibeKing MCP tools; this client
 # VibeKing Context
 
 VibeKing is a persistent context database (memories, resources and skills)
-addressed by `viking://` URIs.
+addressed by `vibe://` URIs.
 This client has no lifecycle hooks, so nothing is recalled or captured
 automatically — you drive both halves of the loop with the `vibeking` MCP
 tools.
@@ -37,12 +37,12 @@ without memory.
    `query`. Don't shorten it into keywords: that drops the user's preferences
    from the results. The server returns one assembled, token-budgeted context
    block. On the first such request in a conversation, also `read`
-   `viking://~/memories/profile.md` in the same turn; context mode leaves the
+   `vibe://~/memories/profile.md` in the same turn; context mode leaves the
    profile out.
 3. When you need an exact detail (ID, command, error code, number) that the
    block only summarizes, `read` the cited URI or `grep` the literal string.
    To look in one known place, call `find` with `target_uri`, e.g.
-   `viking://~/memories/experiences` for prior task experience. Ignore sidecar
+   `vibe://~/memories/experiences` for prior task experience. Ignore sidecar
    files such as `.abstract.md`, `.overview.md`, and `.relations.json`.
 4. If nothing relevant comes back, proceed without memory, and don't present a
    guess as something remembered. Make at most one focused follow-up search
@@ -58,8 +58,8 @@ destructive action now.
 
 Older servers: when `search` has no `mode` argument, the server predates
 context mode; call `find` with the same query instead. A server that predates
-the `viking://~` home alias rejects every `viking://~` URI with `INVALID_URI`; use the explicit
-`viking://user/<user_id>/...` root taken from a URI already visible in this
+the `vibe://~` home alias rejects every `vibe://~` URI with `INVALID_URI`; use the explicit
+`vibe://user/<user_id>/...` root taken from a URI already visible in this
 session, or drop `target_uri` and keep the hits whose URI contains the path
 you wanted. Never guess a user ID.
 
@@ -84,8 +84,8 @@ store it.
 - `add_resource` imports external documents or URLs as searchable resources.
   Use it for any file, URL, or repo the user hands you; never copy its text
   into a file with `write` instead.
-- When you need a note you author at a known location (under `viking://~/` —
-  your own user root — or `viking://resources/`), the optional `write` / `edit`
+- When you need a note you author at a known location (under `vibe://~/` —
+  your own user root — or `vibe://resources/`), the optional `write` / `edit`
   tools cover that — see
   [references/optional-tools.md](references/optional-tools.md). If they are
   not registered, fall back to `remember`.
@@ -116,7 +116,7 @@ it? Also, from now on we pull images from the internal mirror only."
    before anything else.
 2. `search` with `mode="context"` and the user's message as written; it is the
    first such request in the conversation, so `read`
-   `viking://~/memories/profile.md` in the same turn.
+   `vibe://~/memories/profile.md` in the same turn.
 3. `read` the most relevant experience URI the block cites; check its
    assumptions against the current cluster before applying its steps.
 4. Fix the issue and verify the live result.

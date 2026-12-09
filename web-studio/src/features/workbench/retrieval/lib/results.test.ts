@@ -7,7 +7,7 @@ it.each([0, 1])(
   'preserves directory results at L%s, including dotted directory names',
   (level) => {
     const item: FindResultItem = {
-      uri: 'viking://resources/release.v1',
+      uri: 'vibe://resources/release.v1',
       context_type: 'resource',
       level,
       score: 0.8,
@@ -16,7 +16,7 @@ it.each([0, 1])(
       match_reason: '',
     }
     expect(resourceSearchForResult(item)).toEqual({
-      uri: 'viking://resources/release.v1/',
+      uri: 'vibe://resources/release.v1/',
     })
   },
 )

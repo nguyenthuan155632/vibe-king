@@ -52,19 +52,19 @@ async def test_extensionless_remote_url_queues_frozen_understanding_route(
         tree_builder=SimpleNamespace(
             resolve_target_uri=AsyncMock(
                 return_value=(
-                    "viking://resources/manual",
-                    "viking://resources/manual",
+                    "vibe://resources/manual",
+                    "vibe://resources/manual",
                 )
             )
         ),
-        reserve_unique_candidate=AsyncMock(return_value=("viking://resources/manual", lock)),
+        reserve_unique_candidate=AsyncMock(return_value=("vibe://resources/manual", lock)),
         process_resource=AsyncMock(),
     )
     for name, operation in vars(agfs).items():
         monkeypatch.setattr(watch_vfs._async_agfs, name, operation)
     service = ResourceService(
-        vikingdb=object(),
-        viking_fs=watch_vfs,
+        vectordb=object(),
+        vibe_fs=watch_vfs,
         resource_processor=processor,
         skill_processor=object(),
     )
@@ -91,21 +91,21 @@ async def test_extensionless_remote_url_queues_frozen_understanding_route(
         await service.add_resource(
             path="https://example.com/download?id=1",
             ctx=ctx,
-            to="viking://resources/manual",
+            to="vibe://resources/manual",
             args={"parser_api_config": {"api_key": "caller-key"}},
         )
 
     result = await service.add_resource(
         path="https://example.com/download?id=1",
         ctx=ctx,
-        to="viking://resources/manual",
+        to="vibe://resources/manual",
         wait=False,
         allow_local_path_resolution=False,
     )
 
     assert result == {
         "status": "success",
-        "root_uri": "viking://resources/manual",
+        "root_uri": "vibe://resources/manual",
         "task_id": "task-1",
         "source_path": "https://example.com/download?id=1",
     }
@@ -157,8 +157,8 @@ async def test_remote_mpeg_ts_url_queues_understanding_after_prepare(
     )
     resolve_target_uri = AsyncMock(
         return_value=(
-            "viking://resources/video/sample",
-            "viking://resources/video/sample",
+            "vibe://resources/video/sample",
+            "vibe://resources/video/sample",
         )
     )
     processor = SimpleNamespace(
@@ -167,14 +167,14 @@ async def test_remote_mpeg_ts_url_queues_understanding_after_prepare(
         should_use_understanding_api=lambda resource: resource is prepared,
         submit_understanding=AsyncMock(return_value="response-1"),
         tree_builder=SimpleNamespace(resolve_target_uri=resolve_target_uri),
-        reserve_unique_candidate=AsyncMock(return_value=("viking://resources/video/sample", lock)),
+        reserve_unique_candidate=AsyncMock(return_value=("vibe://resources/video/sample", lock)),
         process_resource=AsyncMock(),
     )
     for name, operation in vars(agfs).items():
         monkeypatch.setattr(watch_vfs._async_agfs, name, operation)
     service = ResourceService(
-        vikingdb=object(),
-        viking_fs=watch_vfs,
+        vectordb=object(),
+        vibe_fs=watch_vfs,
         resource_processor=processor,
         skill_processor=object(),
     )
@@ -206,7 +206,7 @@ async def test_remote_mpeg_ts_url_queues_understanding_after_prepare(
 
     assert result == {
         "status": "success",
-        "root_uri": "viking://resources/video/sample",
+        "root_uri": "vibe://resources/video/sample",
         "task_id": "task-1",
         "source_path": "https://example.com/video/sample.ts?sign=1",
     }
@@ -266,19 +266,19 @@ async def test_temp_uploaded_file_queues_external_parse_with_file_id(
         tree_builder=SimpleNamespace(
             resolve_target_uri=AsyncMock(
                 return_value=(
-                    "viking://resources/audio",
-                    "viking://resources/audio",
+                    "vibe://resources/audio",
+                    "vibe://resources/audio",
                 )
             )
         ),
-        reserve_unique_candidate=AsyncMock(return_value=("viking://resources/audio", lock)),
+        reserve_unique_candidate=AsyncMock(return_value=("vibe://resources/audio", lock)),
         process_resource=AsyncMock(),
     )
     for name, operation in vars(agfs).items():
         monkeypatch.setattr(watch_vfs._async_agfs, name, operation)
     service = ResourceService(
-        vikingdb=object(),
-        viking_fs=watch_vfs,
+        vectordb=object(),
+        vibe_fs=watch_vfs,
         resource_processor=processor,
         skill_processor=object(),
     )
@@ -304,7 +304,7 @@ async def test_temp_uploaded_file_queues_external_parse_with_file_id(
     result = await service.add_resource(
         path=str(uploaded),
         ctx=ctx,
-        to="viking://resources/audio",
+        to="vibe://resources/audio",
         wait=False,
         allow_local_path_resolution=True,
         internal_task=True,
@@ -313,7 +313,7 @@ async def test_temp_uploaded_file_queues_external_parse_with_file_id(
 
     assert result == {
         "status": "success",
-        "root_uri": "viking://resources/audio",
+        "root_uri": "vibe://resources/audio",
         "task_id": "task-1",
         "source_path": "audio.m4a",
     }
@@ -344,21 +344,21 @@ async def test_background_directory_keeps_extension_routing(monkeypatch, tmp_pat
     from vibeking.parse.parsers.pdf import PDFParser
     from vibeking.parse.understanding_api import UnderstandingAPI
     from vibeking.utils.media_processor import UnifiedResourceProcessor
-    from tests.parse.test_add_directory import FakeVikingFS
+    from tests.parse.test_add_directory import FakeVibeFS
     from tests.parse.test_directory_understanding_routing import _configure_understanding
 
     _configure_understanding(monkeypatch, ["pdf"])
     (tmp_path / "paper.pdf").write_bytes(b"%PDF-1.7")
     prepared = LocalResource(tmp_path, SourceType.LOCAL, str(tmp_path), is_temporary=False)
-    fs = FakeVikingFS()
-    service = ResourceService(viking_fs=fs)
+    fs = FakeVibeFS()
+    service = ResourceService(vibe_fs=fs)
     parsed = create_parse_result(
         root=ResourceNode(type=NodeType.ROOT, title="paper"),
         source_path=str(tmp_path / "paper.pdf"),
         source_format="pdf",
         parser_name="test",
     )
-    parsed.temp_dir_path = "viking://temp/parsed"
+    parsed.temp_dir_path = "vibe://temp/parsed"
     native_parse = AsyncMock(return_value=parsed)
     api_parse = AsyncMock(return_value=parsed)
     processor = UnifiedResourceProcessor(vlm_processor=object())
@@ -372,7 +372,7 @@ async def test_background_directory_keeps_extension_routing(monkeypatch, tmp_pat
         return {"status": "success"}
 
     monkeypatch.setattr(service, "_execute_resource_ingestion", execute)
-    monkeypatch.setattr(BaseParser, "_get_viking_fs", lambda self: fs)
+    monkeypatch.setattr(BaseParser, "_get_vibe_fs", lambda self: fs)
     monkeypatch.setattr(
         "vibeking.resource.staged_source.materialize_source", AsyncMock(return_value=prepared)
     )
@@ -382,13 +382,13 @@ async def test_background_directory_keeps_extension_routing(monkeypatch, tmp_pat
     msg = AddResourceMsg(
         task_id="task-1",
         path=str(tmp_path),
-        root_uri="viking://resources/directory",
+        root_uri="vibe://resources/directory",
         account_id="acct",
         user_id="alice",
         role="user",
         staged_source={
-            "temp_uri": "viking://temp/staged",
-            "source_uri": "viking://temp/staged/source/directory",
+            "temp_uri": "vibe://temp/staged",
+            "source_uri": "vibe://temp/staged/source/directory",
             "source_type": SourceType.LOCAL,
             "original_source": str(tmp_path),
             "meta": {},

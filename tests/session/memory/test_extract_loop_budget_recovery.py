@@ -38,7 +38,7 @@ class FakeContextProvider:
             MemoryTypeSchema(
                 memory_type="preferences",
                 description="Preferences",
-                directory="viking://user/{user_space}/memories/preferences",
+                directory="vibe://user/{user_space}/memories/preferences",
                 filename_template="{topic}.md",
                 fields=[],
             )
@@ -104,7 +104,7 @@ def _make_loop(vlm, **kwargs):
     isolation_handler.fill_identity_fields.side_effect = lambda item, **kwargs: item
     return ExtractLoop(
         vlm=vlm,
-        viking_fs=MagicMock(),
+        vibe_fs=MagicMock(),
         context_provider=FakeContextProvider(),
         isolation_handler=isolation_handler,
         max_iterations=1,
@@ -344,7 +344,7 @@ class TestExtractionContentBoundary:
     async def test_tool_call_respects_finish_reason(self, finish_reason):
         response = VLMResponse(
             content="<think>planning</think>I will read the file.",
-            tool_calls=[ToolCall(id="read-1", name="read", arguments={"uri": "viking://user/test"})],
+            tool_calls=[ToolCall(id="read-1", name="read", arguments={"uri": "vibe://user/test"})],
             finish_reason=finish_reason,
         )
         vlm = ScriptedVLM([response, VLMResponse(content="<think>done</think>sdk.commit()")])

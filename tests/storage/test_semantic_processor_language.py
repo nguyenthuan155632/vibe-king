@@ -200,14 +200,14 @@ class TestOverviewGenerationFlow:
                 return_value=config,
             ),
             patch(
-                "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
+                "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
                 return_value=MagicMock(read_file=AsyncMock(side_effect=FileNotFoundError)),
             ),
         ):
             await SemanticProcessor(
                 vlm_resolver=_TestVLMResolver(config.vlm)
             )._generate_directory_semantics(
-                "viking://resources/example/client",
+                "vibe://resources/example/client",
                 [{"name": "client.go", "summary": description + "\n" + skeleton}],
                 [],
                 total_entries=1,
@@ -282,7 +282,7 @@ async def test_text_summary_passes_detected_content_language_to_model(
     from vibeking.storage.queuefs import semantic_processor
 
     monkeypatch.setenv("LC_ALL", locale)
-    monkeypatch.setattr(semantic_processor, "get_viking_fs", lambda: None)
+    monkeypatch.setattr(semantic_processor, "get_vibe_fs", lambda: None)
     config = MagicMock(output_language_override="")
     config.semantic.max_file_content_chars = 10000
     monkeypatch.setattr(semantic_processor, "get_vibeking_config", lambda: config)
@@ -292,7 +292,7 @@ async def test_text_summary_passes_detected_content_language_to_model(
     processor = semantic_processor.SemanticProcessor(vlm_resolver=_TestVLMResolver(vlm))
 
     result = await processor._generate_text_summary(
-        "viking://resources/" + file_name,
+        "vibe://resources/" + file_name,
         file_name,
         asyncio.Semaphore(1),
         file_content=content.encode(),
@@ -341,7 +341,7 @@ class TestOutputLanguageOverride:
             "vibeking.storage.queuefs.semantic_processor.get_vibeking_config", lambda: cluster
         )
         monkeypatch.setattr(
-            "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
+            "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
             lambda: MagicMock(read_file=AsyncMock(side_effect=FileNotFoundError)),
         )
         manager = manager_over_source(MemoryConfigSource(), base_config=cluster)
@@ -358,7 +358,7 @@ class TestOutputLanguageOverride:
         summaries = await asyncio.gather(
             *[
                 processor._generate_text_summary(
-                    "viking://resources/readme.md",
+                    "vibe://resources/readme.md",
                     "readme.md",
                     asyncio.Semaphore(1),
                     ctx=ctx,
@@ -373,7 +373,7 @@ class TestOutputLanguageOverride:
         ]
         await manager.patch_account("a", {"output_language_override": ""})
         await processor._generate_directory_semantics(
-            "viking://resources/project", [summaries[1]], [], ctx=contexts[0], total_entries=1
+            "vibe://resources/project", [summaries[1]], [], ctx=contexts[0], total_entries=1
         )
         assert "Output Language: zh-CN" in vlm.prompts_received[-1]
         assert cluster.output_language_override == "en"

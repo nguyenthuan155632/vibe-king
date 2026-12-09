@@ -20,7 +20,7 @@ from vibeking.service.task_tracker_concurrency import OwnerLoopDispatcher, run_t
 from vibeking.service.task_work_index import bind_task_context, extract_task_metadata
 from vibeking.storage.queuefs.named_queue import DequeueHandlerBase
 from vibeking.storage.queuefs.process_result import ProcessResult
-from vibeking.storage.viking_fs import LS_ALL_NODES
+from vibeking.storage.vibe_fs import LS_ALL_NODES
 from vibeking_cli.exceptions import NotFoundError
 from vibeking_cli.session.user_id import UserIdentifier
 from vibeking_cli.utils.logger import get_logger
@@ -28,7 +28,7 @@ from vibeking_cli.utils.logger import get_logger
 logger = get_logger(__name__)
 
 _CANCEL_WAIT_SECONDS = 10 * 60
-_SHARED_UPLOAD_ROOT = "viking://upload"
+_SHARED_UPLOAD_ROOT = "vibe://upload"
 _ACTIVE_TASK_STATUSES = (
     TaskStatus.PENDING,
     TaskStatus.RUNNING,
@@ -84,7 +84,7 @@ class DeletionService:
 
     async def initialize(self) -> None:
         """Bind the queue consumer and reconcile persisted deletion fences."""
-        self._service.viking_fs.set_deletion_guard(self._is_deleting)
+        self._service.vibe_fs.set_deletion_guard(self._is_deleting)
         creation_guard = (
             self._creation_blocked if self._require_registered_identity else self._is_deleting
         )
@@ -309,7 +309,7 @@ class DeletionService:
         assert configs is not None
         policies = configs.data_policies
         async with policies.authorize_user_deletion(ctx.account_id, ctx.user.user_id, task_id):
-            await self._service.viking_fs.rm(canonical_user_root(ctx), recursive=True, ctx=ctx)
+            await self._service.vibe_fs.rm(canonical_user_root(ctx), recursive=True, ctx=ctx)
 
     async def _process(self, message: dict[str, Any]) -> Optional[str]:
         task_id = message["task_id"]
@@ -368,7 +368,7 @@ class DeletionService:
                 )
             )
 
-            vectors = self._service.viking_fs.vector_store
+            vectors = self._service.vibe_fs.vector_store
             if vectors is not None:
                 if user_id is None:
                     await run_to_completion(
@@ -426,7 +426,7 @@ class DeletionService:
         return None
 
     async def _delete_account_files(self, account_id: str) -> None:
-        agfs = self._service.viking_fs._async_agfs
+        agfs = self._service.vibe_fs._async_agfs
         path = f"/local/{account_id}"
         try:
             await agfs.rm(path, recursive=True, auto_pathlock=False)
@@ -480,9 +480,9 @@ class DeletionService:
                 continue
 
     async def _delete_uploads(self, ctx: RequestContext) -> None:
-        viking_fs = self._service.viking_fs
+        vibe_fs = self._service.vibe_fs
         try:
-            uploads = await viking_fs.ls(
+            uploads = await vibe_fs.ls(
                 _SHARED_UPLOAD_ROOT,
                 show_all_hidden=True,
                 node_limit=LS_ALL_NODES,
@@ -506,7 +506,7 @@ class DeletionService:
                 continue
             meta_uri = f"{uri}/meta"
             try:
-                meta = json.loads(await viking_fs.read_file(meta_uri, ctx=ctx))
+                meta = json.loads(await vibe_fs.read_file(meta_uri, ctx=ctx))
             except Exception as exc:
                 skipped_uploads += 1
                 logger.debug(
@@ -518,7 +518,7 @@ class DeletionService:
                 )
                 continue
             if meta.get("account") == ctx.account_id and meta.get("user") == ctx.user.user_id:
-                await viking_fs.rm(uri, recursive=True, ctx=ctx)
+                await vibe_fs.rm(uri, recursive=True, ctx=ctx)
 
         if skipped_uploads:
             logger.info(
@@ -584,7 +584,7 @@ async def setup_deletion(
     require_registered_identity: bool = True,
 ) -> Optional[DeletionService]:
     """Create the deletion service after storage and authentication are ready."""
-    if manager is None or service.viking_fs is None or service._queue_manager is None:
+    if manager is None or service.vibe_fs is None or service._queue_manager is None:
         return None
     deletion_service = DeletionService(
         service=service,

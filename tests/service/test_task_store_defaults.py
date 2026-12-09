@@ -39,7 +39,7 @@ class LocalListing:
 )
 @pytest.mark.parametrize("has_record", [False, True])
 def test_default_backend_uses_task_directories(tmp_path, task_path, has_record):
-    root = tmp_path / "viking"
+    root = tmp_path / "vibe"
     root.mkdir()
     if task_path is not None:
         directory = root / task_path
@@ -166,7 +166,7 @@ def test_missing_root_and_normalization(tmp_path):
 
 
 async def test_sqlite_restart_stays_sqlite(tmp_path):
-    agfs = LocalListing(tmp_path / "viking")
+    agfs = LocalListing(tmp_path / "vibe")
     config = StorageConfig(workspace=str(tmp_path))
     first = config.build_task_tracker(agfs)._store
     await first.load()

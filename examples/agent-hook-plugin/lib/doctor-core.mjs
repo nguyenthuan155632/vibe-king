@@ -506,7 +506,7 @@ export function serverErrorMessage(probe) {
  *                 (401/403 where a gateway authenticates ahead of VibeKing)
  *   healthAuth    GET /health with credentials     — identity echo (account/user/role)
  *   systemStatus  GET /api/v1/system/status        — first authenticated call the hooks make; real 401/403
- *   fsLs          GET /api/v1/fs/ls?uri=viking://~/memories — tenant-data authorization + resolved user space
+ *   fsLs          GET /api/v1/fs/ls?uri=vibe://~/memories — tenant-data authorization + resolved user space
  *   mcp           POST /mcp tools/list             — what the MCP proxy forwards
  */
 export async function probeVibeKing(conn, { timeoutMs = 5000, mcp = true } = {}) {
@@ -522,7 +522,7 @@ export async function probeVibeKing(conn, { timeoutMs = 5000, mcp = true } = {})
   }
   out.systemStatus = await httpProbe({ url: `${base}/api/v1/system/status`, timeoutMs, headers: authHeaders(conn) });
   out.fsLs = await httpProbe({
-    url: `${base}/api/v1/fs/ls?uri=${encodeURIComponent("viking://~/memories")}&output=original`,
+    url: `${base}/api/v1/fs/ls?uri=${encodeURIComponent("vibe://~/memories")}&output=original`,
     timeoutMs,
     headers: authHeaders(conn),
   });
@@ -681,18 +681,18 @@ export function assessProbes(report, probes, conn, keyInfo) {
     if (fs.ok) {
       const first = Array.isArray(fs.json?.result) ? fs.json.result.find((e) => e?.uri) : null;
       const space = first?.uri ? String(first.uri).replace(/\/memories\/.*$/, "/memories") : "";
-      report.ok(`GET /api/v1/fs/ls viking://~/memories → 200${space ? ` (${space})` : ""}`);
+      report.ok(`GET /api/v1/fs/ls vibe://~/memories → 200${space ? ` (${space})` : ""}`);
     } else if (!fs.error) {
       const msg = serverErrorMessage(fs);
       if (fs.status === 403 && /ROOT/i.test(msg)) {
         report.fail("tenant data API rejects this key (root key)", msg, "use a user/admin key, not server.root_api_key");
       } else if (fs.status === 400) {
-        report.warn(`GET /api/v1/fs/ls viking://~/memories → 400`, msg,
-          /Trusted mode/i.test(msg) ? "set account/user for trusted mode" : "the server may be too old for the viking://~ home alias — upgrade the server");
+        report.warn(`GET /api/v1/fs/ls vibe://~/memories → 400`, msg,
+          /Trusted mode/i.test(msg) ? "set account/user for trusted mode" : "the server may be too old for the vibe://~ home alias — upgrade the server");
       } else if (fs.status === 404) {
-        report.info("viking://~/memories does not exist yet (nothing captured for this user so far)");
+        report.info("vibe://~/memories does not exist yet (nothing captured for this user so far)");
       } else if (fs.status !== 401) {
-        report.warn(`GET /api/v1/fs/ls viking://~/memories → ${fs.status}`, msg);
+        report.warn(`GET /api/v1/fs/ls vibe://~/memories → ${fs.status}`, msg);
       }
     }
   }
@@ -941,8 +941,8 @@ const READY_OK_VALUES = new Set(["ok", "not_configured", "not_supported"]);
 const READY_FIXES = {
   embedding: "the server cannot embed with the configured provider — check embedding.dense.{provider,model,api_key,api_base} in ov.conf; `vibeking-server doctor` shows the provider's reply",
   vectordb: "the vector index is unhealthy — check <storage.workspace>/vectordb and the server log; stop duplicate servers on the same workspace",
-  agfs: "the content filesystem failed — check <storage.workspace>/viking, free disk space and the server log",
-  api_key_manager: "the api key store failed to load — check <storage.workspace>/viking/_system and the server log",
+  agfs: "the content filesystem failed — check <storage.workspace>/vibe, free disk space and the server log",
+  api_key_manager: "the api key store failed to load — check <storage.workspace>/vibe/_system and the server log",
   ollama: "start Ollama (or fix its host/port in ov.conf) — the server cannot reach it",
 };
 

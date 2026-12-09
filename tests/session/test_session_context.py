@@ -127,7 +127,7 @@ async def test_oversized_legacy_assistant_only_commit_completes_without_checkpoi
     assert context["latest_archive_overview"]
     assert context["messages"] == []
     archive_meta = json.loads(
-        await session._viking_fs.read_file(
+        await session._vibe_fs.read_file(
             f"{result['archive_uri']}/.meta.json",
             ctx=session.ctx,
         )
@@ -170,7 +170,7 @@ class TestGetContextForSearch:
         session.add_message("user", [TextPart("Third message")])
         result2 = await session.commit_async()
         await _wait_for_task(result2["task_id"])
-        latest_overview = await session._viking_fs.read_file(
+        latest_overview = await session._vibe_fs.read_file(
             f"{result2['archive_uri']}/.overview.md",
             ctx=session.ctx,
         )
@@ -192,11 +192,11 @@ class TestGetContextForSearch:
         result = await session.commit_async()
         await _wait_for_task(result["task_id"])
 
-        completed_overview = await session._viking_fs.read_file(
+        completed_overview = await session._vibe_fs.read_file(
             f"{result['archive_uri']}/.overview.md",
             ctx=session.ctx,
         )
-        await session._viking_fs.write_file(
+        await session._vibe_fs.write_file(
             uri=f"{session.uri}/history/archive_999/.overview.md",
             content="INCOMPLETE OVERVIEW",
             ctx=session.ctx,
@@ -223,7 +223,7 @@ class TestGetContextForSearch:
                 parts=[TextPart("Pending assistant response")],
             ),
         ]
-        await session._viking_fs.write_file(
+        await session._vibe_fs.write_file(
             uri=f"{session.uri}/history/archive_002/messages.jsonl",
             content="\n".join(msg.to_jsonl() for msg in pending_messages) + "\n",
             ctx=session.ctx,
@@ -251,7 +251,7 @@ class TestGetContextForSearch:
             Message(id="pending-1", role="user", parts=[TextPart("Pending 1")]),
             Message(id="pending-2", role="assistant", parts=[TextPart("Pending 2")]),
         ]
-        await session._viking_fs.write_file(
+        await session._vibe_fs.write_file(
             uri=f"{session.uri}/history/archive_002/messages.jsonl",
             content="\n".join(msg.to_jsonl() for msg in pending_messages) + "\n",
             ctx=session.ctx,
@@ -336,7 +336,7 @@ class TestGetContextForSearch:
         first_gate.set()
         await asyncio.wait_for(second_started.wait(), timeout=5.0)
 
-        first_overview = await session._viking_fs.read_file(
+        first_overview = await session._vibe_fs.read_file(
             f"{result1['archive_uri']}/.overview.md",
             ctx=session.ctx,
         )
@@ -351,7 +351,7 @@ class TestGetContextForSearch:
         await _wait_for_task(result1["task_id"])
         await _wait_for_task(result2["task_id"])
 
-        second_overview = await session._viking_fs.read_file(
+        second_overview = await session._vibe_fs.read_file(
             f"{result2['archive_uri']}/.overview.md",
             ctx=session.ctx,
         )
@@ -454,7 +454,7 @@ class TestGetSessionContext:
         active_tokens = sum(m.estimated_tokens for m in session.messages)
         token_budget = active_tokens + _estimate_tokens(newest_summary)
 
-        original_read_file = session._viking_fs.read_file
+        original_read_file = session._vibe_fs.read_file
         read_uris: list[str] = []
 
         async def tracking_read_file(*args, **kwargs):
@@ -462,7 +462,7 @@ class TestGetSessionContext:
             read_uris.append(uri)
             return await original_read_file(*args, **kwargs)
 
-        monkeypatch.setattr(session._viking_fs, "read_file", tracking_read_file)
+        monkeypatch.setattr(session._vibe_fs, "read_file", tracking_read_file)
 
         context = await session.get_session_context(token_budget=token_budget)
 
@@ -509,8 +509,8 @@ class TestGetSessionContext:
         session.add_message("user", [TextPart("active tail")])
 
         touched: list[str] = []
-        original_read_file = session._viking_fs.read_file
-        original_exists = session._viking_fs.exists
+        original_read_file = session._vibe_fs.read_file
+        original_exists = session._vibe_fs.exists
 
         async def tracking_read_file(*args, **kwargs):
             touched.append(args[0] if args else kwargs.get("uri"))
@@ -520,8 +520,8 @@ class TestGetSessionContext:
             touched.append(args[0] if args else kwargs.get("uri"))
             return await original_exists(*args, **kwargs)
 
-        monkeypatch.setattr(session._viking_fs, "read_file", tracking_read_file)
-        monkeypatch.setattr(session._viking_fs, "exists", tracking_exists)
+        monkeypatch.setattr(session._vibe_fs, "read_file", tracking_read_file)
+        monkeypatch.setattr(session._vibe_fs, "exists", tracking_exists)
 
         context = await session.get_session_context()
 
@@ -595,7 +595,7 @@ class TestGetSessionContext:
         result = await session.commit_async()
         await _wait_for_task(result["task_id"])
 
-        original_read_file = session._viking_fs.read_file
+        original_read_file = session._vibe_fs.read_file
 
         async def flaky_read_file(*args, **kwargs):
             uri = args[0] if args else kwargs.get("uri")
@@ -603,7 +603,7 @@ class TestGetSessionContext:
                 raise RuntimeError("simulated archive read failure")
             return await original_read_file(*args, **kwargs)
 
-        monkeypatch.setattr(session._viking_fs, "read_file", flaky_read_file)
+        monkeypatch.setattr(session._vibe_fs, "read_file", flaky_read_file)
 
         context = await session.get_session_context(token_budget=128_000)
 
@@ -630,7 +630,7 @@ class TestGetSessionContext:
         result = await session.commit_async()
         await _wait_for_task(result["task_id"])
 
-        await session._viking_fs.write_file(
+        await session._vibe_fs.write_file(
             uri=f"{session.uri}/history/archive_002/.failed.json",
             content='{"stage":"summary","error":"boom"}',
             ctx=session.ctx,
@@ -640,7 +640,7 @@ class TestGetSessionContext:
             role="user",
             parts=[TextPart("after failed archive")],
         )
-        await session._viking_fs.write_file(
+        await session._vibe_fs.write_file(
             uri=f"{session.uri}/history/archive_003/messages.jsonl",
             content=pending.to_jsonl() + "\n",
             ctx=session.ctx,
@@ -702,7 +702,7 @@ class TestGetSessionContext:
         session.add_message("assistant", [TextPart("Pending assistant response")])
 
         # Build the post-Phase-1 filesystem state directly.
-        vfs = session._viking_fs
+        vfs = session._vibe_fs
         session_uri = session._session_uri
 
         # Serialise current in-memory messages as JSONL for the archive.

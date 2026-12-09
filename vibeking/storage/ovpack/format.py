@@ -3,7 +3,7 @@
 """Low-level OVPack format helpers.
 
 This module contains only stateless helpers for names, ZIP paths, checksums,
-and binary encodings. It does not know about VikingFS writes, vector stores, or
+and binary encodings. It does not know about VibeFS writes, vector stores, or
 import/export conflict handling.
 """
 
@@ -17,7 +17,7 @@ import struct
 from typing import Any, Optional
 
 from vibeking_cli.exceptions import InvalidArgumentError
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 OVPACK_FORMAT_VERSION = 3
 OVPACK_KIND = "vibeking.ovpack"
@@ -46,12 +46,12 @@ _SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
 
 def strip_uri_trailing_slash(uri: str) -> str:
-    normalized = VikingURI(uri.strip()).uri
-    return normalized if normalized == "viking://" else normalized.rstrip("/")
+    normalized = VibeURI(uri.strip()).uri
+    return normalized if normalized == "vibe://" else normalized.rstrip("/")
 
 
 def join_uri(base_uri: str, rel_path: str) -> str:
-    return VikingURI(strip_uri_trailing_slash(base_uri)).join(rel_path).uri
+    return VibeURI(strip_uri_trailing_slash(base_uri)).join(rel_path).uri
 
 
 def leaf_name(uri_or_path: str) -> str:
@@ -165,15 +165,15 @@ def ensure_dir_exists(path: str) -> None:
 
 
 def get_ovpack_zip_path(base_name: str, rel_path: str) -> str:
-    """Generate ZIP internal path from a Viking relative path."""
+    """Generate ZIP internal path from a Vibe relative path."""
     validate_ovpack_rel_path(rel_path)
     if not rel_path:
         return f"{base_name}/{OVPACK_FILES_DIR}/"
     return f"{base_name}/{OVPACK_FILES_DIR}/{rel_path}"
 
 
-def get_viking_rel_path_from_zip(zip_path: str) -> str:
-    """Restore Viking relative path from ZIP path."""
+def get_vibe_rel_path_from_zip(zip_path: str) -> str:
+    """Restore Vibe relative path from ZIP path."""
     parts = zip_path.split("/")
     if len(parts) < 2 or parts[1] != OVPACK_FILES_DIR:
         raise ValueError(f"Invalid ovpack content path: {zip_path!r}")

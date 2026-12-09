@@ -8,12 +8,12 @@ pub async fn queue(client: &HttpClient, output_format: OutputFormat, compact: bo
     Ok(())
 }
 
-pub async fn vikingdb(
+pub async fn vectordb(
     client: &HttpClient,
     output_format: OutputFormat,
     compact: bool,
 ) -> Result<()> {
-    let response: serde_json::Value = client.get("/api/v1/observer/vikingdb", &[]).await?;
+    let response: serde_json::Value = client.get("/api/v1/observer/vectordb", &[]).await?;
     output_success(&response, output_format, compact);
     Ok(())
 }

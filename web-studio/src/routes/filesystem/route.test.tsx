@@ -54,9 +54,9 @@ vi.mock('#/features/connection/hooks/use-app-connection', () => ({
   useAppConnection: () => ({ identityScopeKey: 'test' }),
 }))
 
-vi.mock('#/features/workbench/resources/hooks/viking-fm', () => ({
-  useInvalidateVikingFs: () => ({ invalidateList: mocks.invalidateList }),
-  useVikingFsList: () => ({ data: { entries: [] }, isFetching: false }),
+vi.mock('#/features/workbench/resources/hooks/vibe-fm', () => ({
+  useInvalidateVibeFs: () => ({ invalidateList: mocks.invalidateList }),
+  useVibeFsList: () => ({ data: { entries: [] }, isFetching: false }),
 }))
 
 vi.mock('#/features/workbench/resources/lib/api', () => ({
@@ -123,9 +123,9 @@ vi.mock('#/features/workbench/resources/components/find-palette', () => ({
 const FilesystemRoute = Route.options.component as ComponentType & {
   preload?: () => Promise<void>
 }
-const firstFile = 'viking://user/default/memories/first.md'
-const secondFile = 'viking://user/default/memories/second.md'
-const parentDirectory = 'viking://user/default/memories/'
+const firstFile = 'vibe://user/default/memories/first.md'
+const secondFile = 'vibe://user/default/memories/second.md'
+const parentDirectory = 'vibe://user/default/memories/'
 
 describe('filesystem context tree refresh', () => {
   beforeAll(async () => {
@@ -148,8 +148,8 @@ describe('filesystem context tree refresh', () => {
 
   it('offers OVPack for the parent resource directory while a file is selected', async () => {
     mocks.search = {
-      file: 'viking://resources/preferences/response-tone.md',
-      uri: 'viking://resources/preferences/',
+      file: 'vibe://resources/preferences/response-tone.md',
+      uri: 'vibe://resources/preferences/',
     }
     render(<FilesystemRoute />)
 
@@ -157,7 +157,7 @@ describe('filesystem context tree refresh', () => {
       screen.getByRole('button', { name: 'dataManagement:transferTitle' }),
     )
     expect(screen.getByTestId('data-management-uri').textContent).toBe(
-      'viking://resources/preferences/',
+      'vibe://resources/preferences/',
     )
     expect(mocks.dataManagement.mock.lastCall?.[0].isDirectory).toBe(true)
   })
@@ -165,8 +165,8 @@ describe('filesystem context tree refresh', () => {
   it('offers OVPack on resource directories of an unconfirmed service too', async () => {
     mocks.provider = 'unknown'
     mocks.search = {
-      file: 'viking://resources/preferences/response-tone.md',
-      uri: 'viking://resources/preferences/',
+      file: 'vibe://resources/preferences/response-tone.md',
+      uri: 'vibe://resources/preferences/',
     }
     render(<FilesystemRoute />)
 
@@ -174,7 +174,7 @@ describe('filesystem context tree refresh', () => {
       screen.getByRole('button', { name: 'dataManagement:transferTitle' }),
     )
     expect(screen.getByTestId('data-management-uri').textContent).toBe(
-      'viking://resources/preferences/',
+      'vibe://resources/preferences/',
     )
     expect(mocks.dataManagement.mock.lastCall?.[0].isDirectory).toBe(true)
   })

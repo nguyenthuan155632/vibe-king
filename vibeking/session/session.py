@@ -104,9 +104,9 @@ from vibeking_cli.utils.config import get_vibeking_config
 if TYPE_CHECKING:
     from vibeking.config.vlm import VLMResolver
     from vibeking.session.compressor_v3 import SessionCompressorV3 as SessionCompressor
-    from vibeking.storage import VikingDBManager
+    from vibeking.storage import VectorDBManager
     from vibeking.storage.queuefs.session_commit_msg import SessionCommitMsg
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
     from vibeking.usage_reporter import UsageReporter
 
 MemoryPolicyData = Optional[Dict[str, Any]]
@@ -498,8 +498,8 @@ class Session:
 
     def __init__(
         self,
-        viking_fs: "VikingFS",
-        vikingdb_manager: Optional["VikingDBManager"] = None,
+        vibe_fs: "VibeFS",
+        vectordb_manager: Optional["VectorDBManager"] = None,
         session_compressor: Optional["SessionCompressor"] = None,
         user: Optional["UserIdentifier"] = None,
         ctx: Optional[RequestContext] = None,
@@ -517,10 +517,10 @@ class Session:
         privacy_sanitizer: Optional[PrivacySanitizer] = None,
         runtime_config_manager: Any = None,
     ):
-        self._viking_fs = viking_fs
+        self._vibe_fs = vibe_fs
         self._privacy_config_service = privacy_config_service
         self._privacy_sanitizer = privacy_sanitizer
-        self._vikingdb_manager = vikingdb_manager
+        self._vectordb_manager = vectordb_manager
         self._session_compressor = session_compressor
         self._runtime_config_manager = runtime_config_manager
         self.user = user or UserIdentifier.the_default_user()
@@ -531,10 +531,10 @@ class Session:
         self.created_at = int(datetime.now(timezone.utc).timestamp() * 1000)
         self._auto_commit_threshold = auto_commit_threshold
         self._session_uri = session_uri or canonical_session_uri(self.ctx, self.session_id)
-        self._archives = ArchiveStore(self._viking_fs, self.ctx, self._session_uri)
+        self._archives = ArchiveStore(self._vibe_fs, self.ctx, self._session_uri)
         self._checkpoints = CheckpointPlanner(self._archives)
         self._tool_outputs = ToolOutputExternalizer(
-            self._viking_fs, self._session_uri, self.session_id, self.ctx
+            self._vibe_fs, self._session_uri, self.session_id, self.ctx
         )
 
         self._messages: List[Message] = []
@@ -588,7 +588,7 @@ class Session:
         """
         self._loaded = False
         try:
-            content = await self._viking_fs.read_file(
+            content = await self._vibe_fs.read_file(
                 f"{self._session_uri}/messages.jsonl", ctx=self.ctx
             )
         except Exception as exc:
@@ -604,7 +604,7 @@ class Session:
         """Restore persisted metadata, including supported pre-meta sessions."""
         found = True
         try:
-            meta_content = await self._viking_fs.read_file(
+            meta_content = await self._vibe_fs.read_file(
                 f"{self._session_uri}/.meta.json", ctx=self.ctx
             )
             self._meta = SessionMeta.from_dict(json.loads(meta_content))
@@ -618,7 +618,7 @@ class Session:
             self._stats.compression_count = 0
             # Old session without meta — derive from existing data
             try:
-                history_items = await self._viking_fs.ls(
+                history_items = await self._vibe_fs.ls(
                     f"{self._session_uri}/history", ctx=self.ctx
                 )
                 archive_indices = [
@@ -658,7 +658,7 @@ class Session:
         """
 
         async def read() -> str:
-            return await self._viking_fs.read_file(f"{self._session_uri}/.meta.json", ctx=self.ctx)
+            return await self._vibe_fs.read_file(f"{self._session_uri}/.meta.json", ctx=self.ctx)
 
         def is_retryable(exc: Exception) -> bool:
             if isinstance(exc, (TimeoutError, ConnectionError)):
@@ -773,7 +773,7 @@ class Session:
     async def exists(self) -> bool:
         """Check whether this session already exists in storage."""
         try:
-            await self._viking_fs.stat(self._session_uri, ctx=self.ctx, skip_count=True)
+            await self._vibe_fs.stat(self._session_uri, ctx=self.ctx, skip_count=True)
             return True
         except Exception as exc:
             if not _is_storage_not_found(exc):
@@ -783,7 +783,7 @@ class Session:
     async def is_materialized(self) -> bool:
         """Check whether the session's authoritative live-message file exists."""
         try:
-            await self._viking_fs.stat(
+            await self._vibe_fs.stat(
                 f"{self._session_uri}/messages.jsonl",
                 ctx=self.ctx,
             )
@@ -796,15 +796,15 @@ class Session:
     async def ensure_exists(self) -> bool:
         """Materialize session state and return whether this call created it."""
         # Initial state must not overwrite a concurrent append or commit.
-        session_path = self._viking_fs._uri_to_path(self._session_uri, ctx=self.ctx)
-        lease = await self._viking_fs._async_agfs.pathlock_acquire_exact(
+        session_path = self._vibe_fs._uri_to_path(self._session_uri, ctx=self.ctx)
+        lease = await self._vibe_fs._async_agfs.pathlock_acquire_exact(
             session_path, timeout_secs=_SESSION_PHASE1_LOCK_TIMEOUT_SECONDS
         )
         try:
             if await self.exists():
                 return False
-            await self._viking_fs.mkdir(self._session_uri, exist_ok=True, ctx=self.ctx)
-            await self._viking_fs.write_file(
+            await self._vibe_fs.mkdir(self._session_uri, exist_ok=True, ctx=self.ctx)
+            await self._vibe_fs.write_file(
                 f"{self._session_uri}/messages.jsonl",
                 "",
                 ctx=self.ctx,
@@ -812,7 +812,7 @@ class Session:
             await self._save_meta()
             return True
         finally:
-            await self._viking_fs._async_agfs.pathlock_release(lease)
+            await self._vibe_fs._async_agfs.pathlock_release(lease)
 
     @asynccontextmanager
     async def _state_lock(self, *filenames: str) -> AsyncIterator[Dict[str, Any]]:
@@ -821,8 +821,8 @@ class Session:
         A directory Exact lease is a Session mutex, not a lease for its children.
         Acquire child locks with the same owner and keep archive writes independent.
         """
-        session_path = self._viking_fs._uri_to_path(self._session_uri, ctx=self.ctx)
-        agfs = self._viking_fs._async_agfs
+        session_path = self._vibe_fs._uri_to_path(self._session_uri, ctx=self.ctx)
+        agfs = self._vibe_fs._async_agfs
         session_lease = await agfs.pathlock_acquire_exact(
             session_path, timeout_secs=_SESSION_PHASE1_LOCK_TIMEOUT_SECONDS
         )
@@ -845,11 +845,11 @@ class Session:
 
     async def _save_meta(self, lease_ref: Optional[Any] = None) -> None:
         """Persist .meta.json to storage using an optional held PathLock lease."""
-        if not self._viking_fs:
+        if not self._vibe_fs:
             return
         self._meta.updated_at = get_current_timestamp()
-        # bytes bypass VikingFS PrivacySanitizer, preserving JSON keys and identity fields.
-        await self._viking_fs.write_file(
+        # bytes bypass VibeFS PrivacySanitizer, preserving JSON keys and identity fields.
+        await self._vibe_fs.write_file(
             uri=f"{self._session_uri}/.meta.json",
             content=json.dumps(self._meta.to_dict(), ensure_ascii=False).encode("utf-8"),
             ctx=self.ctx,
@@ -918,10 +918,10 @@ class Session:
         be overwritten even though add_message already returned successfully.
         """
         if not messages:
-            if self._viking_fs:
+            if self._vibe_fs:
                 await self.load()
             return
-        if not self._viking_fs:
+        if not self._vibe_fs:
             await self._apply_appended_messages_to_state(messages)
             return
 
@@ -934,7 +934,7 @@ class Session:
             # Payloads are already protected. Bytes bypass the generic sanitizer
             # so it cannot rewrite JSON keys or identity fields.
             persisted_content = ((content or "") + batch_content).encode("utf-8")
-            await self._viking_fs.write_file(
+            await self._vibe_fs.write_file(
                 f"{self._session_uri}/messages.jsonl",
                 persisted_content,
                 ctx=self.ctx,
@@ -1204,7 +1204,7 @@ class Session:
         lease_ref: Optional[Any] = None,
     ) -> None:
         """Merge archive metadata so Phase 2 cannot erase Phase 1 planning data."""
-        if not self._viking_fs:
+        if not self._vibe_fs:
             return
         # Summary generation and memory extraction run concurrently. Serialize
         # their read/merge/write cycles so overview token metadata, retention
@@ -1212,14 +1212,14 @@ class Session:
         async with self._archive_meta_merge_lock:
             meta: Dict[str, Any] = {}
             try:
-                content = await self._viking_fs.read_file(f"{archive_uri}/.meta.json", ctx=self.ctx)
+                content = await self._vibe_fs.read_file(f"{archive_uri}/.meta.json", ctx=self.ctx)
                 parsed = json.loads(content)
                 if isinstance(parsed, dict):
                     meta = parsed
             except Exception:
                 pass
             meta.update(updates)
-            await self._viking_fs.write_file(
+            await self._vibe_fs.write_file(
                 uri=f"{archive_uri}/.meta.json",
                 content=json.dumps(meta, ensure_ascii=False).encode("utf-8"),
                 ctx=self.ctx,
@@ -1307,7 +1307,7 @@ class Session:
         # replace registered privacy values. Retry callers read this back via
         # get_session_archive() instead of needing raw filesystem access.
         try:
-            stored = await self._viking_fs.read_file(f"{archive_uri}/messages.jsonl", ctx=self.ctx)
+            stored = await self._vibe_fs.read_file(f"{archive_uri}/messages.jsonl", ctx=self.ctx)
             phase1["messages_sha256"] = hashlib.sha256(stored.encode("utf-8")).hexdigest()
         except Exception as exc:
             if not _is_storage_not_found(exc):
@@ -1316,7 +1316,7 @@ class Session:
 
     async def _archive_file_exists(self, archive_uri: str, file_name: str) -> bool:
         try:
-            return await self._viking_fs.exists(f"{archive_uri}/{file_name}", ctx=self.ctx)
+            return await self._vibe_fs.exists(f"{archive_uri}/{file_name}", ctx=self.ctx)
         except Exception:
             return False
 
@@ -1670,7 +1670,7 @@ class Session:
                 self._compression.compression_index,
                 int(self._meta.commit_count),
             )
-            while await self._viking_fs.exists(
+            while await self._vibe_fs.exists(
                 (
                     f"{self._session_uri}/history/"
                     f"archive_{self._compression.compression_index + 1:03d}"
@@ -1799,10 +1799,10 @@ class Session:
                         agent_memory_skip_reason=agent_memory_skip_reason,
                     )
                 ]
-                if self._viking_fs:
+                if self._vibe_fs:
                     lines = [m.to_jsonl() for m in messages_to_archive]
                     archive_persist_tasks.append(
-                        self._viking_fs.write_file(
+                        self._vibe_fs.write_file(
                             uri=f"{archive_uri}/messages.jsonl",
                             content=("\n".join(lines) + "\n").encode("utf-8"),
                             ctx=self.ctx,
@@ -1855,8 +1855,8 @@ class Session:
                 # outside the Session lock. A later archive must not interpret
                 # this intentional registration window as an orphan.
                 phase1_stage = "publication_lease"
-                archive_path = self._viking_fs._uri_to_path(archive_uri, ctx=self.ctx)
-                publication_lease = await self._viking_fs._async_agfs.pathlock_acquire_exact(
+                archive_path = self._vibe_fs._uri_to_path(archive_uri, ctx=self.ctx)
+                publication_lease = await self._vibe_fs._async_agfs.pathlock_acquire_exact(
                     archive_path,
                     timeout_secs=_SESSION_PHASE1_LOCK_TIMEOUT_SECONDS,
                 )
@@ -1901,7 +1901,7 @@ class Session:
                 self._compression.compression_index -= 1
                 if publication_lease is not None:
                     try:
-                        await self._viking_fs._async_agfs.pathlock_release(publication_lease)
+                        await self._vibe_fs._async_agfs.pathlock_release(publication_lease)
                     except Exception:
                         logger.info(
                             "archive publication lease release failed uri=%s",
@@ -1973,7 +1973,7 @@ class Session:
         finally:
             if publication_lease is not None:
                 try:
-                    await self._viking_fs._async_agfs.pathlock_release(publication_lease)
+                    await self._vibe_fs._async_agfs.pathlock_release(publication_lease)
                 except Exception:
                     logger.info(
                         "archive publication lease release failed uri=%s",
@@ -2015,7 +2015,7 @@ class Session:
             f"{self._session_uri}/history/archive_{self._compression.compression_index:03d}"
         )
         try:
-            await self._viking_fs.write_file(
+            await self._vibe_fs.write_file(
                 f"{archive_uri}/.done",
                 json.dumps({"context_reset": True, "enable_working_memory": False}).encode("utf-8"),
                 ctx=self.ctx,
@@ -2043,7 +2043,7 @@ class Session:
             return
         if recovery.get("version") != 1 or recovery.get("task_id") != msg.task_id:
             raise FailedPreconditionError("Invalid recovery queue ownership metadata")
-        fs = self._viking_fs
+        fs = self._vibe_fs
         session_path = fs._uri_to_path(self._session_uri, ctx=self.ctx)
         lease = await fs._async_agfs.pathlock_acquire_tree(
             session_path, timeout_secs=_SESSION_PHASE1_LOCK_TIMEOUT_SECONDS
@@ -2136,7 +2136,7 @@ class Session:
         if not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
             raise ValueError("expected_messages_sha256 must be a lowercase SHA-256 digest")
 
-        fs = self._viking_fs
+        fs = self._vibe_fs
         session_path = fs._uri_to_path(self._session_uri, ctx=self.ctx)
         lease = await fs._async_agfs.pathlock_acquire_tree(
             session_path, timeout_secs=_SESSION_PHASE1_LOCK_TIMEOUT_SECONDS
@@ -2392,7 +2392,7 @@ class Session:
             return True
 
         try:
-            await self._viking_fs.read_file(f"{msg.archive_uri}/.done", ctx=self.ctx)
+            await self._vibe_fs.read_file(f"{msg.archive_uri}/.done", ctx=self.ctx)
         except Exception as exc:
             if not _is_storage_not_found(exc):
                 raise
@@ -2409,7 +2409,7 @@ class Session:
 
         try:
             failed = json.loads(
-                await self._viking_fs.read_file(f"{msg.archive_uri}/.failed.json", ctx=self.ctx)
+                await self._vibe_fs.read_file(f"{msg.archive_uri}/.failed.json", ctx=self.ctx)
             )
         except Exception as exc:
             if not _is_storage_not_found(exc):
@@ -2426,7 +2426,7 @@ class Session:
         if not await self._ensure_phase1_ready(msg.archive_uri):
             try:
                 failed = json.loads(
-                    await self._viking_fs.read_file(
+                    await self._vibe_fs.read_file(
                         f"{msg.archive_uri}/.failed.json",
                         ctx=self.ctx,
                     )
@@ -2562,9 +2562,9 @@ class Session:
         skills: List[Dict[str, Any]] = []
         memory_diffs: List[Dict[str, Any]] = []
         previous_diff_raw = ""
-        if self._viking_fs:
+        if self._vibe_fs:
             try:
-                previous_diff_raw = await self._viking_fs.read_file(
+                previous_diff_raw = await self._vibe_fs.read_file(
                     f"{archive_uri}/memory_diff.json",
                     ctx=self.ctx,
                 )
@@ -2585,10 +2585,10 @@ class Session:
             ) -> Any:
                 nonlocal previous_diff_raw
                 result = await extract_batch(batch_messages, types)
-                if not self._viking_fs:
+                if not self._vibe_fs:
                     return result
                 try:
-                    current_diff_raw = await self._viking_fs.read_file(
+                    current_diff_raw = await self._vibe_fs.read_file(
                         f"{archive_uri}/memory_diff.json",
                         ctx=self.ctx,
                     )
@@ -2601,7 +2601,7 @@ class Session:
                                 ctx=self.ctx,
                                 memory_diffs=memory_diffs,
                             )
-                            previous_diff_raw = await self._viking_fs.read_file(
+                            previous_diff_raw = await self._vibe_fs.read_file(
                                 f"{archive_uri}/memory_diff.json",
                                 ctx=self.ctx,
                             )
@@ -2767,9 +2767,9 @@ class Session:
                             raise ValueError(
                                 "Working Memory output is empty for a required checkpoint"
                             )
-                        if self._viking_fs and summary:
+                        if self._vibe_fs and summary:
                             abstract = extract_abstract_from_summary(summary)
-                            await self._viking_fs.write_file(
+                            await self._vibe_fs.write_file(
                                 uri=f"{archive_uri}/.abstract.md",
                                 content=render_abstract_overview(
                                     ContextLevel.ABSTRACT,
@@ -2784,7 +2784,7 @@ class Session:
                                 ),
                                 ctx=self.ctx,
                             )
-                            await self._viking_fs.write_file(
+                            await self._vibe_fs.write_file(
                                 uri=f"{archive_uri}/.overview.md",
                                 content=render_abstract_overview(
                                     ContextLevel.OVERVIEW,
@@ -3023,15 +3023,15 @@ class Session:
                     # A recovered Phase 2 run may have already completed the
                     # long-term step before a sibling step failed. Reuse its
                     # persisted diff instead of reporting an empty task result.
-                    if any(completed_memory_steps.values()) and self._viking_fs:
+                    if any(completed_memory_steps.values()) and self._vibe_fs:
                         candidate_memory_diff_uri = f"{archive_uri}/memory_diff.json"
-                        if await self._viking_fs.exists(
+                        if await self._vibe_fs.exists(
                             candidate_memory_diff_uri,
                             ctx=self.ctx,
                         ):
                             memory_diff_uri = candidate_memory_diff_uri
                             try:
-                                raw_memory_diff = await self._viking_fs.read_file(
+                                raw_memory_diff = await self._vibe_fs.read_file(
                                     candidate_memory_diff_uri,
                                     ctx=self.ctx,
                                 )
@@ -3197,7 +3197,7 @@ class Session:
         completed_memory_steps: Optional[Dict[str, List[str]]] = None,
     ) -> None:
         """Write .done marker file to the archive directory."""
-        if not self._viking_fs:
+        if not self._vibe_fs:
             return
         archive_id = archive_uri.rstrip("/").split("/")[-1]
         content = json.dumps(
@@ -3212,7 +3212,7 @@ class Session:
             },
             ensure_ascii=False,
         )
-        await self._viking_fs.write_file(
+        await self._vibe_fs.write_file(
             uri=f"{archive_uri}/.done",
             content=content.encode("utf-8"),
             ctx=self.ctx,
@@ -3228,9 +3228,9 @@ class Session:
         completed_memory_steps: Optional[Dict[str, List[str]]] = None,
     ) -> None:
         """Persist a terminal failure marker under the marker file's own lock."""
-        if not self._viking_fs:
+        if not self._vibe_fs:
             return
-        # Sanitize error separately because bytes bypass VikingFS PrivacySanitizer.
+        # Sanitize error separately because bytes bypass VibeFS PrivacySanitizer.
         if self._privacy_sanitizer is not None:
             error = (await self._privacy_sanitizer.sanitize(error, ctx=self.ctx)).content
         payload = {
@@ -3242,7 +3242,7 @@ class Session:
         }
         if blocked_by:
             payload["blocked_by"] = blocked_by
-        await self._viking_fs.write_file(
+        await self._vibe_fs.write_file(
             uri=f"{archive_uri}/.failed.json",
             content=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
             ctx=self.ctx,
@@ -3462,11 +3462,11 @@ class Session:
 
     async def _can_run_archive(self, archive_index: int) -> bool:
         """Resolve an orphaned direct predecessor before this Archive runs."""
-        if archive_index <= 1 or not self._viking_fs:
+        if archive_index <= 1 or not self._vibe_fs:
             return True
 
         predecessor_uri = f"{self._session_uri}/history/archive_{archive_index - 1:03d}"
-        if not await self._viking_fs.exists(predecessor_uri, ctx=self.ctx):
+        if not await self._vibe_fs.exists(predecessor_uri, ctx=self.ctx):
             return True
         if await self._archives.terminal_state(predecessor_uri) != "pending":
             return True
@@ -3491,10 +3491,10 @@ class Session:
         # A ready archive can still be between Task creation and QueueFS
         # publication. The producer holds this lease until that publication
         # attempt has settled; defer rather than declaring an orphan.
-        predecessor_path = self._viking_fs._uri_to_path(predecessor_uri, ctx=self.ctx)
+        predecessor_path = self._vibe_fs._uri_to_path(predecessor_uri, ctx=self.ctx)
         publication_lease = None
         try:
-            publication_lease = await self._viking_fs._async_agfs.pathlock_acquire_exact(
+            publication_lease = await self._vibe_fs._async_agfs.pathlock_acquire_exact(
                 predecessor_path,
                 timeout_secs=0.0,
             )
@@ -3528,7 +3528,7 @@ class Session:
             )
             return True
         finally:
-            await self._viking_fs._async_agfs.pathlock_release(publication_lease)
+            await self._vibe_fs._async_agfs.pathlock_release(publication_lease)
 
     async def _prepare_phase2_archive_messages(
         self,
@@ -3603,9 +3603,9 @@ class Session:
 
     async def _read_live_messages_strict(self) -> List[Message]:
         """Read the authoritative root JSONL without silently dropping corrupt rows."""
-        if not self._viking_fs:
+        if not self._vibe_fs:
             return list(self._messages)
-        content = await self._viking_fs.read_file(
+        content = await self._vibe_fs.read_file(
             f"{self._session_uri}/messages.jsonl",
             ctx=self.ctx,
         )
@@ -4285,16 +4285,16 @@ class Session:
         lease_ref: Optional[Any] = None,
     ) -> None:
         """Write messages.jsonl to AGFS using an optional held PathLock lease."""
-        if not self._viking_fs:
+        if not self._vibe_fs:
             return
 
-        viking_fs = self._viking_fs
+        vibe_fs = self._vibe_fs
         turn_count = len([m for m in messages if is_user_query(m)])
 
         abstract = self._generate_abstract()
         overview = self._generate_overview(turn_count)
 
-        # Payloads are already sanitized; bytes bypass VikingFS PrivacySanitizer
+        # Payloads are already sanitized; bytes bypass VibeFS PrivacySanitizer
         # to preserve JSON keys and identity fields.
         lines = [m.to_jsonl() for m in messages]
         content = "\n".join(lines) + "\n" if lines else ""
@@ -4322,19 +4322,19 @@ class Session:
         )
 
         root_write_results = await asyncio.gather(
-            viking_fs.write_file(
+            vibe_fs.write_file(
                 uri=f"{self._session_uri}/messages.jsonl",
                 content=content.encode("utf-8"),
                 ctx=self.ctx,
                 lease_ref=lease_ref,
             ),
-            viking_fs.write_file(
+            vibe_fs.write_file(
                 uri=f"{self._session_uri}/.abstract.md",
                 content=abstract_content,
                 ctx=self.ctx,
                 lease_ref=lease_ref,
             ),
-            viking_fs.write_file(
+            vibe_fs.write_file(
                 uri=f"{self._session_uri}/.overview.md",
                 content=overview_content,
                 ctx=self.ctx,
@@ -4382,7 +4382,7 @@ class Session:
 
     @property
     def uri(self) -> str:
-        """Session's Viking URI."""
+        """Session's Vibe URI."""
         return self._session_uri
 
     @property

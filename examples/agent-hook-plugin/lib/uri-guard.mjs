@@ -19,7 +19,7 @@ export function normalizeToolName(value) {
 // Arguments that carry file CONTENT rather than a location. The sweep below
 // looks past the known path keys so an unusual one (`paths`, a nested target)
 // is still caught, but text a tool is asked to WRITE is not a path: a local
-// `write` whose body merely mentions viking://user/default/ was denied, and no
+// `write` whose body merely mentions vibe://user/default/ was denied, and no
 // file was created. Skipped by name at any depth.
 const DEFAULT_CONTENT_KEYS = [
   "content",
@@ -37,30 +37,30 @@ const DEFAULT_CONTENT_KEYS = [
   "replacement",
 ];
 
-export function findVikingUri(args = {}, keys = DEFAULT_URI_KEYS, contentKeys = DEFAULT_CONTENT_KEYS) {
+export function findVibeUri(args = {}, keys = DEFAULT_URI_KEYS, contentKeys = DEFAULT_CONTENT_KEYS) {
   if (!args || typeof args !== "object") return null;
   for (const key of keys) {
-    const uri = findVikingUriInValue(args[key]);
+    const uri = findVibeUriInValue(args[key]);
     if (uri) return uri;
   }
-  return findVikingUriInValue(args, new Set(contentKeys));
+  return findVibeUriInValue(args, new Set(contentKeys));
 }
 
-// A privacy reference, {{ov_privacy:<owner>:viking://~/privacy/...#/values/<field>}},
+// A privacy reference, {{ov_privacy:<owner>:vibe://~/privacy/...#/values/<field>}},
 // names a sealed value and is meant to sit in a command line (`ov privacy run
-// --env TOKEN='{{ov_privacy:...}}' -- ...`). Its viking:// URI is not a path, so
+// --env TOKEN='{{ov_privacy:...}}' -- ...`). Its vibe:// URI is not a path, so
 // the sweep blanks each reference out before it looks; a bare URI in the same
 // string is still found.
 const PRIVACY_REFERENCE_RE = /\{\{ov_privacy:[^\s{}]*\}\}/gi;
 
-export function findVikingUriInValue(value, skipKeys) {
+export function findVibeUriInValue(value, skipKeys) {
   if (typeof value === "string") {
-    const match = value.replace(PRIVACY_REFERENCE_RE, " ").match(/\bviking:\/\/[^\s"'`<>)]*/i);
+    const match = value.replace(PRIVACY_REFERENCE_RE, " ").match(/\bvibe:\/\/[^\s"'`<>)]*/i);
     return match?.[0] || null;
   }
   if (Array.isArray(value)) {
     for (const item of value) {
-      const uri = findVikingUriInValue(item, skipKeys);
+      const uri = findVibeUriInValue(item, skipKeys);
       if (uri) return uri;
     }
     return null;
@@ -68,7 +68,7 @@ export function findVikingUriInValue(value, skipKeys) {
   if (value && typeof value === "object") {
     for (const [key, item] of Object.entries(value)) {
       if (skipKeys?.has(key)) continue;
-      const uri = findVikingUriInValue(item, skipKeys);
+      const uri = findVibeUriInValue(item, skipKeys);
       if (uri) return uri;
     }
   }
@@ -79,7 +79,7 @@ export function buildGuardMessage(uri, hint = {}) {
   const tool = hint.tool || "the VibeKing MCP tools";
   const example = typeof hint.example === "function" ? hint.example(uri) : hint.example;
   const lines = [
-    "viking:// URIs are VibeKing virtual paths, not local filesystem paths.",
+    "vibe:// URIs are VibeKing virtual paths, not local filesystem paths.",
     `Use ${tool} instead.`,
   ];
   if (example) lines.push(`Example: ${example}`);
@@ -88,8 +88,8 @@ export function buildGuardMessage(uri, hint = {}) {
 
 export function buildGuardNotice(uri, hint = {}) {
   const lines = [
-    `[VibeKing context plugin] URI guard: this shell command contains the viking:// URI ${uri}.`,
-    "viking:// URIs are VibeKing virtual paths, not local files, so cat, ls, grep and other file commands cannot open them.",
+    `[VibeKing context plugin] URI guard: this shell command contains the vibe:// URI ${uri}.`,
+    "vibe:// URIs are VibeKing virtual paths, not local files, so cat, ls, grep and other file commands cannot open them.",
     `If you meant to read or search VibeKing content, use ${hint.tool || "the VibeKing MCP tools"} instead.`,
   ];
   if (hint.example) lines.push(`Example: ${hint.example}`);
@@ -97,10 +97,10 @@ export function buildGuardNotice(uri, hint = {}) {
   return lines.join("\n");
 }
 
-const SKILL_URI_RE = /^viking:\/\/(?:~|user\/[^/]+|agent)\/skills(?:\/|$)/i;
-const SHARED_SKILL_URI_RE = /^viking:\/\/agent\/skills(?:\/|$)/i;
+const SKILL_URI_RE = /^vibe:\/\/(?:~|user\/[^/]+|agent)\/skills(?:\/|$)/i;
+const SHARED_SKILL_URI_RE = /^vibe:\/\/agent\/skills(?:\/|$)/i;
 // The skills root, a skill directory, or its SKILL.md; anything deeper is a helper file.
-const SKILL_MD_URI_RE = /^viking:\/\/(?:~|user\/[^/]+|agent)\/skills(?:\/[^/]+(?:\/SKILL\.md)?)?\/?$/i;
+const SKILL_MD_URI_RE = /^vibe:\/\/(?:~|user\/[^/]+|agent)\/skills(?:\/[^/]+(?:\/SKILL\.md)?)?\/?$/i;
 
 /**
  * Skills are installed through the MCP add_skill tool: write and edit refuse
@@ -118,7 +118,7 @@ export function isSkillUri(uri) {
  */
 export function addSkillExample(uri, { call = "add_skill", edited = false } = {}) {
   const value = String(uri || "");
-  const shared = SHARED_SKILL_URI_RE.test(value) ? ', target_uri="viking://agent/skills"' : "";
+  const shared = SHARED_SKILL_URI_RE.test(value) ? ', target_uri="vibe://agent/skills"' : "";
   return SKILL_MD_URI_RE.test(value)
     ? `${call}(data="<the full ${edited ? "edited " : ""}SKILL.md text>"${shared})`
     : `${call}(path="<local skill folder or .zip with the changed files>"${shared})`;
@@ -170,7 +170,7 @@ export const DEFAULT_TOOL_HINTS = {
   },
 };
 
-// Tools whose argument is a command line rather than a location. A viking:// URI
+// Tools whose argument is a command line rather than a location. A vibe:// URI
 // in one is data (an `ov` argument, an HTTP payload, a grep pattern) as often as
 // a path the model hoped to open, so the command runs and the model gets a notice.
 // Only a name the host's hint table lists is guarded at all, so the PowerShell
@@ -178,7 +178,7 @@ export const DEFAULT_TOOL_HINTS = {
 const SHELL_TOOL_NAMES = new Set(["bash", "shell", "runcommand", "pwsh", "powershell"]);
 
 // `pattern` is where glob looks but what grep looks for: a grep for the text
-// "viking://" in a local tree is not a path. The generic sweep still reaches
+// "vibe://" in a local tree is not a path. The generic sweep still reaches
 // glob's pattern.
 const TEXT_ARGS_BY_TOOL = { grep: ["pattern"] };
 
@@ -187,7 +187,7 @@ function resolveGuardedUri(toolName, input, { hints = DEFAULT_TOOL_HINTS } = {})
   const hint = hints[name];
   if (!hint) return null;
   const textArgs = TEXT_ARGS_BY_TOOL[name];
-  const uri = findVikingUri(input, DEFAULT_URI_KEYS, textArgs ? [...DEFAULT_CONTENT_KEYS, ...textArgs] : DEFAULT_CONTENT_KEYS);
+  const uri = findVibeUri(input, DEFAULT_URI_KEYS, textArgs ? [...DEFAULT_CONTENT_KEYS, ...textArgs] : DEFAULT_CONTENT_KEYS);
   if (!uri) return null;
   return {
     uri,
@@ -202,7 +202,7 @@ function resolveGuardedUri(toolName, input, { hints = DEFAULT_TOOL_HINTS } = {})
 /**
  * The deny decision for one tool call, or null when the call may proceed.
  *
- * A file tool whose path is a viking:// URI cannot succeed, and a write would
+ * A file tool whose path is a vibe:// URI cannot succeed, and a write would
  * leave a junk local file, so it is denied. A shell tool is never denied here;
  * `evaluateUriNotice` covers it. `hints` carries the host's replacement tool
  * names and example calls, and a tool without a hint is not guarded.
@@ -213,7 +213,7 @@ export function evaluateUriGuard(toolName, input = {}, opts = {}) {
   return { uri: match.uri, reason: buildGuardMessage(match.uri, match.hint) };
 }
 
-/** The notice for a shell command that carries a viking:// URI, or null. The command still runs. */
+/** The notice for a shell command that carries a vibe:// URI, or null. The command still runs. */
 export function evaluateUriNotice(toolName, input = {}, opts = {}) {
   const match = resolveGuardedUri(toolName, input, opts);
   if (!match?.shell) return null;

@@ -43,21 +43,21 @@ _MCP_VIBEKING_TOOL_RE = re.compile(
 # MCP find/search/list lines may end with the entry's tags as a JSON string array
 # (`` tags=["team=search"]``). The suffix is display metadata, not part of the URI.
 _MCP_TAGS_SUFFIX = r'(?:\s+tags=\[(?:"(?:[^"\\]|\\.)*"(?:,\s*"(?:[^"\\]|\\.)*")*)?\])?'
-_MCP_SEARCH_RESULT_RE = re.compile(r"^- \[[^]]+\]\s+(viking://.+?)" + _MCP_TAGS_SUFFIX + r"\s*$")
+_MCP_SEARCH_RESULT_RE = re.compile(r"^- \[[^]]+\]\s+(vibe://.+?)" + _MCP_TAGS_SUFFIX + r"\s*$")
 _VIBEKING_SEARCH_TABLE_ROW_RE = re.compile(
     r"^\s*\d+\s{2,}(?:memory|resource|skill)\s{2,}"
-    r"(viking://.+?)\s{2,}(?:\d+)?\s{2,}(?:\d+(?:\.\d+)?)?\s{2,}.*$"
+    r"(vibe://.+?)\s{2,}(?:\d+)?\s{2,}(?:\d+(?:\.\d+)?)?\s{2,}.*$"
 )
 _VIBEKING_SEARCH_SIMPLE_ROW_RE = re.compile(
-    r"^\s*\d+\s+(?:memory|resource|skill)\s+(viking://\S+)\s*$"
+    r"^\s*\d+\s+(?:memory|resource|skill)\s+(vibe://\S+)\s*$"
 )
 _LIST_FILE_RE = re.compile(r"^\s*\[file\]\s+(.+?)\s*$")
 # list prints the suffix only when include_tags was requested.
 _LIST_FILE_WITH_TAGS_RE = re.compile(r"^\s*\[file\]\s+(.+?)" + _MCP_TAGS_SUFFIX + r"\s*$")
 # Historical transcripts recorded the removed uid-less shorthand; newer ones use
-# the viking://~ home alias. Both are canonicalized to the caller's user root.
-_USER_MEMORY_SHORTHAND_PREFIX = "viking://user/memories/"
-_USER_MEMORY_HOME_ALIAS_PREFIX = "viking://~/memories/"
+# the vibe://~ home alias. Both are canonicalized to the caller's user root.
+_USER_MEMORY_SHORTHAND_PREFIX = "vibe://user/memories/"
+_USER_MEMORY_HOME_ALIAS_PREFIX = "vibe://~/memories/"
 _USER_MEMORY_RELATIVE_PREFIXES = (
     _USER_MEMORY_SHORTHAND_PREFIX,
     _USER_MEMORY_HOME_ALIAS_PREFIX,
@@ -166,7 +166,7 @@ def _canonicalize_usage_uri(uri: str, context: UsageContext) -> str:
     for prefix in _USER_MEMORY_RELATIVE_PREFIXES:
         if normalized.startswith(prefix):
             relative = normalized.removeprefix(prefix)
-            return f"viking://user/{context.user_id}/memories/{relative}"
+            return f"vibe://user/{context.user_id}/memories/{relative}"
     return normalized
 
 
@@ -223,7 +223,7 @@ def _read_result_statuses(value: Any) -> dict[str, bool]:
 
 def _read_failed_in_text(uri: str, texts: Iterable[str], context: UsageContext) -> bool:
     aliases = [uri]
-    canonical_prefix = f"viking://user/{context.user_id}/memories/"
+    canonical_prefix = f"vibe://user/{context.user_id}/memories/"
     if uri.startswith(canonical_prefix):
         relative = uri.removeprefix(canonical_prefix)
         aliases.extend(f"{prefix}{relative}" for prefix in _USER_MEMORY_RELATIVE_PREFIXES)
@@ -240,7 +240,7 @@ def _read_failed_in_text(uri: str, texts: Iterable[str], context: UsageContext) 
 
 
 def _is_experience_uri(uri: str, context: UsageContext) -> bool:
-    prefix = f"viking://user/{context.user_id}/memories/experiences/"
+    prefix = f"vibe://user/{context.user_id}/memories/experiences/"
     if not uri.startswith(prefix) or "?" in uri or "#" in uri:
         return False
     relative = uri.removeprefix(prefix)
@@ -345,7 +345,7 @@ class MemoryUsageExtractor:
                     if match is None:
                         continue
                     label = match.group(1).split(" - ", 1)[0].strip()
-                    if label.startswith("viking://"):
+                    if label.startswith("vibe://"):
                         candidates.append(label)
                     elif parent_uri:
                         candidates.append(_join_uri(parent_uri, label))

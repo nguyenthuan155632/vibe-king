@@ -12,7 +12,7 @@ from vibeking.service.search_service import SearchService
 from vibeking_cli.exceptions import InvalidArgumentError
 from vibeking_cli.session.user_id import UserIdentifier
 
-SKILLS = "viking://agent/skills"
+SKILLS = "vibe://agent/skills"
 TAG_FILTER = {"op": "must", "field": "search_tags", "conds": ["team=infra"]}
 
 

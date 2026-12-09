@@ -22,7 +22,7 @@ logger = get_logger(__name__)
 def _get_aggregator() -> StatsAggregator:
     """Build a StatsAggregator from the current service."""
     service = get_service()
-    return StatsAggregator(service.vikingdb_manager)
+    return StatsAggregator(service.vectordb_manager)
 
 
 @router.get("/memories")

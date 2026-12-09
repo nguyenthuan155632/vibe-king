@@ -10,7 +10,7 @@ from typing import Any, Callable, Dict, Optional
 from vibeking.observability.log_safety import safe_path_for_log
 from vibeking.storage.pathlock_recovery import adopt_or_reacquire
 from vibeking.storage.pathlock_transfer import PathLockGuard
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking_cli.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -36,10 +36,10 @@ class SemanticLockScope:
         if lock_handoff and caller_lock is not None:
             raise ValueError("semantic lock must come from either message or caller, not both")
         if caller_lock is not None:
-            viking_fs = get_viking_fs()
-            return cls(await viking_fs._async_agfs.pathlock_as_borrowed(caller_lock), _owned=False)
+            vibe_fs = get_vibe_fs()
+            return cls(await vibe_fs._async_agfs.pathlock_as_borrowed(caller_lock), _owned=False)
         if lock_handoff:
-            viking_fs = get_viking_fs()
+            vibe_fs = get_vibe_fs()
 
             async def requests():
                 path = fallback_path_factory()
@@ -61,7 +61,7 @@ class SemanticLockScope:
                 return [{"path": path, "kind": kind}]
 
             lease = await adopt_or_reacquire(
-                viking_fs._async_agfs,
+                vibe_fs._async_agfs,
                 lock_handoff,
                 ctx=ctx,
                 fallback_requests=requests if fallback_path_factory else None,
@@ -72,7 +72,7 @@ class SemanticLockScope:
     async def close(self) -> None:
         """Release the owned lock lease if held."""
         if self.lock is not None and self._owned:
-            guard = PathLockGuard(get_viking_fs()._async_agfs, self.lock)
+            guard = PathLockGuard(get_vibe_fs()._async_agfs, self.lock)
             try:
                 await guard.close()
             finally:

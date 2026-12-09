@@ -29,7 +29,7 @@ def test_rfv_resolver_skips_complete_file_and_marks_changed_or_forced_file_stale
         resolve_rfv_state,
     )
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     record = _record("readme-l2", f"{root}/README.md", "README.md", 2, "same")
     formal = RFVFormalSnapshot(
         entries={
@@ -82,7 +82,7 @@ def test_rfv_resolver_tracks_directory_levels_independently():
         resolve_rfv_state,
     )
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     records = {
         "root-l0": _record("root-l0", root, "", 0, "abstract-same"),
         "root-l1": _record("root-l1", root, "", 1, "overview-old"),
@@ -121,7 +121,7 @@ def test_rfv_resolver_marks_missing_and_orphan_records():
         resolve_rfv_state,
     )
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     orphan = _record("old-l2", f"{root}/old.md", "old.md", 2, "old")
     snapshot = RFVSnapshot(
         RequestIntent(root, "vectors_only"),
@@ -156,7 +156,7 @@ def test_rfv_single_file_semantic_plan_uses_generate_instead_of_file_refresh():
         RFVSnapshot,
     )
 
-    uri = "viking://resources/report.md"
+    uri = "vibe://resources/report.md"
     record = _record("report-l2", uri, "", 2, "old")
     snapshot = RFVSnapshot(
         RequestIntent(uri, "semantic_and_vectors"),
@@ -190,7 +190,7 @@ def test_rfv_missing_directory_sidecar_is_deleted_for_vectors_only_but_repaired_
         resolve_rfv_state,
     )
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     l0 = _record("root-l0", root, "", 0, "old")
     formal = RFVFormalSnapshot({"": RFVEntry(root, "", True, {})})
     vectors = VectorIndexSnapshot({l0.record_id: l0}, frozenset({"id", "uri", "level", "md5"}))
@@ -217,7 +217,7 @@ def test_rfv_plan_compiles_per_level_repairs_and_orphan_cleanup_without_content_
     from vibeking.storage.index_action import IndexAction
     from vibeking.storage.resource_rfv import RFVEntry, RFVFormalSnapshot, RFVSnapshot
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     records = {
         "root-l0": _record("root-l0", root, "", 0, "root-old"),
         "same-l2": _record("same-l2", f"{root}/same.md", "same.md", 2, "same"),
@@ -287,7 +287,7 @@ def test_rfv_semantic_plan_reuses_existing_semantic_actions_for_stale_nodes():
     from vibeking.storage.index_action import IndexAction
     from vibeking.storage.resource_rfv import RFVEntry, RFVFormalSnapshot, RFVSnapshot
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     records = {
         "root-l0": VectorRecordSnapshot(
             "root-l0", root, "", 0, {"md5": "old-l0", "abstract": "old root"}
@@ -345,7 +345,7 @@ def test_rfv_semantic_plan_generates_complete_file_without_reusable_abstract():
     )
     from vibeking.storage.resource_rfv import RFVEntry, RFVFormalSnapshot, RFVSnapshot
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     snapshot = RFVSnapshot(
         RequestIntent(root, "semantic_and_vectors"),
         RFVFormalSnapshot(
@@ -374,7 +374,7 @@ def test_rfv_semantic_file_uses_minimal_plan_without_duplicate_direct_upsert():
     from vibeking.storage.context_update_plan import build_rfv_context_update_plan
     from vibeking.storage.resource_rfv import RFVEntry, RFVFormalSnapshot, RFVSnapshot
 
-    uri = "viking://resources/demo.md"
+    uri = "vibe://resources/demo.md"
     snapshot = RFVSnapshot(
         RequestIntent(uri, "semantic_and_vectors", force=True),
         RFVFormalSnapshot({"": RFVEntry(uri, "", False, {2: "current"})}),
@@ -400,7 +400,7 @@ def test_rfv_semantic_file_is_noop_when_fingerprint_and_scalars_are_complete():
     from vibeking.storage.context_update_plan import build_rfv_context_update_plan
     from vibeking.storage.resource_rfv import RFVEntry, RFVFormalSnapshot, RFVSnapshot
 
-    uri = "viking://resources/demo.md"
+    uri = "vibe://resources/demo.md"
     snapshot = RFVSnapshot(
         RequestIntent(uri, "semantic_and_vectors"),
         RFVFormalSnapshot({"": RFVEntry(uri, "", False, {2: "same"})}),
@@ -422,7 +422,7 @@ def test_rfv_semantic_file_applies_scalar_only_update_without_refresh():
     from vibeking.storage.resource_rfv import RFVEntry, RFVFormalSnapshot, RFVSnapshot
     from vibeking.storage.resource_rnfv import ScalarIntent
 
-    uri = "viking://resources/demo.md"
+    uri = "vibe://resources/demo.md"
     snapshot = RFVSnapshot(
         RequestIntent(
             uri,
@@ -449,7 +449,7 @@ def test_rfv_semantic_file_missing_l2_uses_minimal_plan_with_request_scalars():
     from vibeking.storage.resource_rfv import RFVEntry, RFVFormalSnapshot, RFVSnapshot
     from vibeking.storage.resource_rnfv import ScalarIntent
 
-    uri = "viking://resources/demo.md"
+    uri = "vibe://resources/demo.md"
     snapshot = RFVSnapshot(
         RequestIntent(
             uri,
@@ -521,14 +521,14 @@ async def test_build_rfv_snapshot_reuses_inventory_and_reads_each_source_once():
     from vibeking.storage.resource_rfv import build_rfv_snapshot
     from vibeking.utils.content_hash import content_md5
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     fs = _SnapshotFS(root)
     db = _SnapshotDB()
 
     inventory = {"old": {"id": "old", "uri": f"{root}/gone.md", "level": 2, "md5": "old"}}
     snapshot = await build_rfv_snapshot(
-        viking_fs=fs,
-        vikingdb=db,
+        vibe_fs=fs,
+        vectordb=db,
         target_uri=root,
         ctx=object(),
         request_intent=RequestIntent(root, "vectors_only"),
@@ -558,7 +558,7 @@ async def test_build_rfv_snapshot_reuses_inventory_and_reads_each_source_once():
 async def test_build_rfv_snapshot_non_recursive_directory_reads_only_direct_children():
     from vibeking.storage.resource_rfv import build_rfv_snapshot
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     fs = _SnapshotFS(root)
     fs.ls = AsyncMock(
         return_value=[
@@ -571,8 +571,8 @@ async def test_build_rfv_snapshot_non_recursive_directory_reads_only_direct_chil
     db = _SnapshotDB()
 
     snapshot = await build_rfv_snapshot(
-        viking_fs=fs,
-        vikingdb=db,
+        vibe_fs=fs,
+        vectordb=db,
         target_uri=root,
         ctx=object(),
         request_intent=RequestIntent(root, "vectors_only"),
@@ -598,7 +598,7 @@ async def test_vectors_only_force_plan_preserves_existing_file_summary():
     )
     from vibeking.storage.resource_rfv import build_rfv_snapshot
 
-    uri = "viking://resources/demo/a.md"
+    uri = "vibe://resources/demo/a.md"
     fs = SimpleNamespace(
         stat=AsyncMock(return_value={"isDir": False}),
         read_file_bytes=AsyncMock(return_value=b"current body"),
@@ -618,8 +618,8 @@ async def test_vectors_only_force_plan_preserves_existing_file_summary():
     )
 
     snapshot = await build_rfv_snapshot(
-        viking_fs=fs,
-        vikingdb=db,
+        vibe_fs=fs,
+        vectordb=db,
         target_uri=uri,
         ctx=object(),
         request_intent=RequestIntent(uri, "vectors_only", force=True),
@@ -653,7 +653,7 @@ def test_vectors_only_missing_file_does_not_parse_generated_navigation():
     from vibeking.storage.context_update_plan import IndexAction, build_rfv_context_update_plan
     from vibeking.storage.resource_rfv import RFVEntry, RFVFormalSnapshot, RFVSnapshot
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     file_uri = f"{root}/a.md"
     snapshot = RFVSnapshot(
         request=RequestIntent(root, "vectors_only"),
@@ -698,7 +698,7 @@ async def test_non_recursive_semantic_plan_reuses_direct_child_summaries_without
     )
     from vibeking.storage.resource_rfv import build_rfv_snapshot
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
 
     class _OneLevelFS:
         stat = AsyncMock(return_value={"isDir": True})
@@ -751,8 +751,8 @@ async def test_non_recursive_semantic_plan_reuses_direct_child_summaries_without
     db = SimpleNamespace(get_incremental_inventory_under_uri=AsyncMock(return_value=records))
 
     snapshot = await build_rfv_snapshot(
-        viking_fs=_OneLevelFS(),
-        vikingdb=db,
+        vibe_fs=_OneLevelFS(),
+        vectordb=db,
         target_uri=root,
         ctx=object(),
         request_intent=RequestIntent(root, "semantic_and_vectors", force=True),
@@ -781,7 +781,7 @@ async def test_non_recursive_semantic_plan_rejects_direct_child_without_reusable
     from vibeking.storage.context_update_plan import build_rfv_context_update_plan
     from vibeking.storage.resource_rfv import build_rfv_snapshot
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
 
     class _OneLevelFS:
         stat = AsyncMock(return_value={"isDir": True})
@@ -827,8 +827,8 @@ async def test_non_recursive_semantic_plan_rejects_direct_child_without_reusable
         )
     )
     snapshot = await build_rfv_snapshot(
-        viking_fs=_OneLevelFS(),
-        vikingdb=db,
+        vibe_fs=_OneLevelFS(),
+        vectordb=db,
         target_uri=root,
         ctx=object(),
         request_intent=RequestIntent(root, "semantic_and_vectors", force=True),
@@ -847,7 +847,7 @@ async def test_non_recursive_plan_keeps_hidden_children_and_never_mutates_input_
     from vibeking.storage.resource_rfv import build_rfv_snapshot
     from vibeking.utils.ingest_options import IngestOptions
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
 
     class _OneLevelFS:
         stat = AsyncMock(return_value={"isDir": True})
@@ -898,8 +898,8 @@ async def test_non_recursive_plan_keeps_hidden_children_and_never_mutates_input_
     )
 
     snapshot = await build_rfv_snapshot(
-        viking_fs=_OneLevelFS(),
-        vikingdb=db,
+        vibe_fs=_OneLevelFS(),
+        vectordb=db,
         target_uri=root,
         ctx=object(),
         request_intent=request,
@@ -920,7 +920,7 @@ async def test_non_recursive_plan_keeps_hidden_children_and_never_mutates_input_
 async def test_build_rfv_snapshot_keeps_dotfiles_and_excludes_control_files():
     from vibeking.storage.resource_rfv import build_rfv_snapshot
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     fs = _SnapshotFS(root)
     fs.tree.return_value = [
         {"uri": f"{root}/.env", "rel_path": ".env", "isDir": False},
@@ -930,8 +930,8 @@ async def test_build_rfv_snapshot_keeps_dotfiles_and_excludes_control_files():
     fs.read_file_bytes.side_effect = lambda uri, ctx=None: b"KEY=value"
 
     snapshot = await build_rfv_snapshot(
-        viking_fs=fs,
-        vikingdb=_SnapshotDB(),
+        vibe_fs=fs,
+        vectordb=_SnapshotDB(),
         target_uri=root,
         ctx=object(),
         request_intent=RequestIntent(root, "vectors_only"),
@@ -944,7 +944,7 @@ async def test_build_rfv_snapshot_keeps_dotfiles_and_excludes_control_files():
 async def test_build_rfv_snapshot_reads_skill_source_metadata_from_same_f_inventory():
     from vibeking.storage.resource_rfv import build_rfv_snapshot
 
-    root = "viking://user/alice/skills/demo"
+    root = "vibe://user/alice/skills/demo"
     fs = _SnapshotFS(root)
     fs.tree.return_value = [
         {"uri": f"{root}/.source.json", "rel_path": ".source.json", "isDir": False}
@@ -954,8 +954,8 @@ async def test_build_rfv_snapshot_reads_skill_source_metadata_from_same_f_invent
     )
 
     snapshot = await build_rfv_snapshot(
-        viking_fs=fs,
-        vikingdb=_SnapshotDB(),
+        vibe_fs=fs,
+        vectordb=_SnapshotDB(),
         target_uri=root,
         ctx=object(),
         request_intent=RequestIntent(root, "semantic_and_vectors"),
@@ -977,13 +977,13 @@ def test_rfv_resolver_rejects_formal_entry_outside_request_scope():
         resolve_rfv_state,
     )
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     snapshot = RFVSnapshot(
         RequestIntent(root, "vectors_only"),
         RFVFormalSnapshot(
             {
                 "outside.md": RFVEntry(
-                    "viking://resources/other.md",
+                    "vibe://resources/other.md",
                     "outside.md",
                     False,
                     {2: "fingerprint"},
@@ -1001,13 +1001,13 @@ def test_rfv_resolver_rejects_formal_entry_outside_request_scope():
 async def test_build_rfv_snapshot_rejects_denied_reused_formal_inventory():
     from vibeking.storage.resource_rfv import build_rfv_snapshot
 
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     fs = _SnapshotFS(root)
 
     with pytest.raises(ValueError, match="incomplete formal tree"):
         await build_rfv_snapshot(
-            viking_fs=fs,
-            vikingdb=_SnapshotDB(),
+            vibe_fs=fs,
+            vectordb=_SnapshotDB(),
             target_uri=root,
             ctx=object(),
             request_intent=RequestIntent(root, "vectors_only"),

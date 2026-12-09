@@ -47,12 +47,12 @@ def short_hash(value: str) -> str:
 
 def safe_uri_for_log(uri: str) -> str:
     """Keep only the URI owner prefix, with an opaque locator for everything below it."""
-    if re.fullmatch(r"viking://user/[A-Za-z0-9_.:-]+/hash/[0-9a-f]{8}", uri):
+    if re.fullmatch(r"vibe://user/[A-Za-z0-9_.:-]+/hash/[0-9a-f]{8}", uri):
         return uri
-    if uri.startswith("viking://user/"):
-        owner = uri[len("viking://user/") :].split("/", 1)[0]
+    if uri.startswith("vibe://user/"):
+        owner = uri[len("vibe://user/") :].split("/", 1)[0]
         if _TEXT_ID.fullmatch(owner):
-            return f"viking://user/{owner}/hash/{short_hash(uri)}"
+            return f"vibe://user/{owner}/hash/{short_hash(uri)}"
     return f"uri:{short_hash(uri)}"
 
 
@@ -123,7 +123,7 @@ def safe_log_fields(fields: Mapping[str, Any]) -> dict[str, Any]:
                 safe[key] = value
         elif isinstance(value, str):
             if key == "target_id":
-                if value.startswith("viking://"):
+                if value.startswith("vibe://"):
                     safe[key] = safe_uri_for_log(value)
                     continue
                 if "/" in value:

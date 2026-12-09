@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-import vibeking.storage.viking_fs as fs_module
+import vibeking.storage.vibe_fs as fs_module
 from vibeking.core.context import Context
 from vibeking.models.embedder.base import DenseEmbedderBase, EmbedResult
 from vibeking.models.model_error import ModelError, ModelErrorKind, brief_for
@@ -46,16 +46,16 @@ from vibeking.storage.queuefs.process_result import ProcessOutcome
 from vibeking.storage.vector_ids import vector_record_id
 from vibeking.storage.vectordb.collection.result import UpdateResult
 from vibeking.storage.vectordb_adapters.base import (
-    VIKINGDB_TEXT_FIELD_BYTE_LIMIT,
+    VECTORDB_TEXT_FIELD_BYTE_LIMIT,
     _truncate_text_field,
 )
-from vibeking.storage.viking_vector_index_backend import (
-    VIKINGDB_CONTENT_MAX_SIZE,
+from vibeking.storage.vibe_vector_index_backend import (
+    VECTORDB_CONTENT_MAX_SIZE,
     UpsertOptions,
-    VikingVectorIndexBackend,
+    VibeVectorIndexBackend,
     _SingleAccountBackend,
 )
-from vibeking.storage.vikingdb_manager import VikingDBManager, VikingDBManagerProxy
+from vibeking.storage.vectordb_manager import VectorDBManager, VectorDBManagerProxy
 from vibeking_cli.exceptions import InternalError
 from vibeking_cli.utils.config.vectordb_config import VectorDBBackendConfig
 
@@ -63,7 +63,7 @@ from vibeking_cli.utils.config.vectordb_config import VectorDBBackendConfig
 class TextEmbeddingHandler(ProductionTextEmbeddingHandler):
     """Inject account resources into the existing worker behavior tests."""
 
-    def __init__(self, vikingdb):
+    def __init__(self, vectordb):
         from vibeking.config.embedding import AccountEmbeddingProvider
         from vibeking.config.vector import AccountVectorConfigResolver, VectorRuntimeSettings
         from vibeking_cli.utils.config import get_vibeking_config
@@ -85,10 +85,10 @@ class TextEmbeddingHandler(ProductionTextEmbeddingHandler):
         # Factory is injected on this test's effective model only.
         object.__setattr__(embedding, "get_embedder", config.embedding.get_embedder)
         provider = AccountEmbeddingProvider(AccountVectorConfigResolver(manager), manager)
-        vikingdb.account_uses_content_field = AsyncMock(
-            return_value=getattr(vikingdb, "uses_content_field", False)
+        vectordb.account_uses_content_field = AsyncMock(
+            return_value=getattr(vectordb, "uses_content_field", False)
         )
-        super().__init__(vikingdb, provider)
+        super().__init__(vectordb, provider)
 
     async def breaker(self):
         return (await self._embedding_provider._resource_for("default")).breaker
@@ -156,7 +156,7 @@ def _build_queue_payload() -> dict:
         message="hello",
         context_data={
             "id": "id-1",
-            "uri": "viking://resources/sample",
+            "uri": "vibe://resources/sample",
             "account_id": "default",
             "abstract": "sample",
         },
@@ -169,7 +169,7 @@ def _build_queue_payload_for_account(account_id: str) -> dict:
         message="hello",
         context_data={
             "id": "id-1",
-            "uri": "viking://resources/sample",
+            "uri": "vibe://resources/sample",
             "account_id": str(account_id),
             "abstract": "sample",
         },
@@ -185,7 +185,7 @@ async def test_dashboard_source_is_restored_from_each_embedding_delivery(monkeyp
             try_publish_event("embedding.call", {"source_type": None, "prompt_tokens": 3})
             return super().embed(text, is_query=is_query)
 
-    class _VikingDB:
+    class _VectorDB:
         is_closing = False
 
         async def upsert(self, data, *, ctx, options=UpsertOptions()):
@@ -195,10 +195,10 @@ async def test_dashboard_source_is_restored_from_each_embedding_delivery(monkeyp
     monkeypatch.setattr(
         "vibeking_cli.utils.config.get_vibeking_config", lambda: _DummyConfig(embedder)
     )
-    handler = TextEmbeddingHandler(_VikingDB())
+    handler = TextEmbeddingHandler(_VectorDB())
     with bind_dashboard_token_source_type("create_collection"):
         message = EmbeddingMsgConverter.from_context(
-            Context(uri="viking://resources/sample", abstract="summary"), action=IndexAction.UPSERT
+            Context(uri="vibe://resources/sample", abstract="summary"), action=IndexAction.UPSERT
         )
     assert message is not None
 
@@ -236,7 +236,7 @@ def _build_operation_payload(msg: EmbeddingMsg) -> dict:
 
 @pytest.mark.asyncio
 async def test_embedding_handler_delete_skips_embedder_and_strictly_deletes_ids(monkeypatch):
-    class _DeletingVikingDB:
+    class _DeletingVectorDB:
         is_closing = False
 
         def __init__(self):
@@ -256,18 +256,18 @@ async def test_embedding_handler_delete_skips_embedder_and_strictly_deletes_ids(
         "get_embedder",
         lambda: (_ for _ in ()).throw(AssertionError("embedder must stay lazy")),
     )
-    vikingdb = _DeletingVikingDB()
-    handler = TextEmbeddingHandler(vikingdb)
+    vectordb = _DeletingVectorDB()
+    handler = TextEmbeddingHandler(vectordb)
     msg = EmbeddingMsg.for_delete(
         record_ids=["l0-id", "l1-id"],
-        context_data={"account_id": "acct", "uri": "viking://resources/repo"},
+        context_data={"account_id": "acct", "uri": "vibe://resources/repo"},
     )
 
     result = await handler.on_dequeue(_build_operation_payload(msg))
 
     assert result.outcome is ProcessOutcome.SUCCESS
     assert result.value == {"deleted_count": 2}
-    assert vikingdb.deleted == [(["l0-id", "l1-id"], "acct")]
+    assert vectordb.deleted == [(["l0-id", "l1-id"], "acct")]
 
 
 @pytest.mark.asyncio
@@ -276,14 +276,14 @@ async def test_embedding_handler_update_fields_reads_merges_and_uses_strict_part
 ):
     existing = {
         "id": "l2-id",
-        "uri": "viking://resources/repo/a.py",
+        "uri": "vibe://resources/repo/a.py",
         "account_id": "acct",
         "abstract": "old abstract",
         "md5": "old-md5",
         "vector": [0.1, 0.2],
     }
 
-    class _UpdatingVikingDB:
+    class _UpdatingVectorDB:
         is_closing = False
 
         def __init__(self):
@@ -308,8 +308,8 @@ async def test_embedding_handler_update_fields_reads_merges_and_uses_strict_part
         "get_embedder",
         lambda: (_ for _ in ()).throw(AssertionError("embedder must stay lazy")),
     )
-    vikingdb = _UpdatingVikingDB()
-    handler = TextEmbeddingHandler(vikingdb)
+    vectordb = _UpdatingVectorDB()
+    handler = TextEmbeddingHandler(vectordb)
     msg = EmbeddingMsg.for_update_fields(
         record_id="l2-id",
         fields={"abstract": "new abstract", "md5": "new-md5"},
@@ -318,9 +318,9 @@ async def test_embedding_handler_update_fields_reads_merges_and_uses_strict_part
 
     result = await handler.on_dequeue(_build_operation_payload(msg))
 
-    assert vikingdb.reads == [(["l2-id"], "acct")]
-    assert len(vikingdb.updates) == 1
-    updated, account_id = vikingdb.updates[0]
+    assert vectordb.reads == [(["l2-id"], "acct")]
+    assert len(vectordb.updates) == 1
+    updated, account_id = vectordb.updates[0]
     assert account_id == "acct"
     assert updated == {
         "id": "l2-id",
@@ -338,14 +338,14 @@ async def test_embedding_handler_update_fields_append_uses_latest_tags_and_skips
 ):
     existing = {
         "id": "l2-id",
-        "uri": "viking://resources/repo/a.py",
+        "uri": "vibe://resources/repo/a.py",
         "account_id": "acct",
         "level": 2,
         "vector": [0.1, 0.2],
         "search_tags": ["env=old", "scope=new"],
     }
 
-    class _UpdatingVikingDB:
+    class _UpdatingVectorDB:
         is_closing = False
 
         def __init__(self):
@@ -365,8 +365,8 @@ async def test_embedding_handler_update_fields_append_uses_latest_tags_and_skips
         "get_embedder",
         lambda: (_ for _ in ()).throw(AssertionError("embedder must stay lazy")),
     )
-    vikingdb = _UpdatingVikingDB()
-    handler = TextEmbeddingHandler(vikingdb)
+    vectordb = _UpdatingVectorDB()
+    handler = TextEmbeddingHandler(vectordb)
     msg = EmbeddingMsg.for_update_fields(
         record_id="l2-id",
         fields={"search_tags": ["scope=new"]},
@@ -378,7 +378,7 @@ async def test_embedding_handler_update_fields_append_uses_latest_tags_and_skips
 
     assert result.outcome is ProcessOutcome.SUCCESS
     assert result.value == {"id": "l2-id", "status": "skipped"}
-    assert vikingdb.updates == []
+    assert vectordb.updates == []
 
 
 @pytest.mark.asyncio
@@ -387,14 +387,14 @@ async def test_embedding_handler_update_fields_replace_and_clear_do_not_merge_ol
 ):
     existing = {
         "id": "l2-id",
-        "uri": "viking://resources/repo/a.py",
+        "uri": "vibe://resources/repo/a.py",
         "account_id": "acct",
         "level": 2,
         "vector": [0.1, 0.2],
         "search_tags": ["env=old"],
     }
 
-    class _UpdatingVikingDB:
+    class _UpdatingVectorDB:
         is_closing = False
 
         def __init__(self):
@@ -414,8 +414,8 @@ async def test_embedding_handler_update_fields_replace_and_clear_do_not_merge_ol
         "get_embedder",
         lambda: (_ for _ in ()).throw(AssertionError("embedder must stay lazy")),
     )
-    vikingdb = _UpdatingVikingDB()
-    handler = TextEmbeddingHandler(vikingdb)
+    vectordb = _UpdatingVectorDB()
+    handler = TextEmbeddingHandler(vectordb)
 
     for tags in (["scope=new"], []):
         msg = EmbeddingMsg.for_update_fields(
@@ -427,12 +427,12 @@ async def test_embedding_handler_update_fields_replace_and_clear_do_not_merge_ol
         result = await handler.on_dequeue(_build_operation_payload(msg))
         assert result.outcome is ProcessOutcome.SUCCESS
 
-    assert [item["search_tags"] for item in vikingdb.updates] == [["scope=new"], []]
+    assert [item["search_tags"] for item in vectordb.updates] == [["scope=new"], []]
 
 
 @pytest.mark.asyncio
 async def test_embedding_handler_update_fields_read_failure_does_not_create(monkeypatch):
-    class _BrokenVikingDB:
+    class _BrokenVectorDB:
         is_closing = False
 
         async def get_strict(self, ids, *, ctx):
@@ -448,18 +448,18 @@ async def test_embedding_handler_update_fields_read_failure_does_not_create(monk
         "get_embedder",
         lambda: (_ for _ in ()).throw(AssertionError("embedder must stay lazy")),
     )
-    handler = TextEmbeddingHandler(_BrokenVikingDB())
+    handler = TextEmbeddingHandler(_BrokenVectorDB())
     msg = EmbeddingMsg.for_update_fields(
         record_id="l2-id",
         fields={"search_tags": ["scope=new"]},
         field_modes={"search_tags": "append"},
         initial_fields={
-            "uri": "viking://resources/repo/a.py",
+            "uri": "vibe://resources/repo/a.py",
             "account_id": "acct",
             "level": 2,
             "vector": [0.1, 0.2],
         },
-        context_data={"account_id": "acct", "uri": "viking://resources/repo/a.py"},
+        context_data={"account_id": "acct", "uri": "vibe://resources/repo/a.py"},
     )
 
     result = await handler.on_dequeue(_build_operation_payload(msg))
@@ -472,7 +472,7 @@ async def test_embedding_handler_update_fields_read_failure_does_not_create(monk
 async def test_embedding_handler_update_fields_not_found_creates_from_complete_initial_fields(
     monkeypatch,
 ):
-    class _MissingVikingDB:
+    class _MissingVectorDB:
         is_closing = False
 
         def __init__(self):
@@ -492,25 +492,25 @@ async def test_embedding_handler_update_fields_not_found_creates_from_complete_i
         "get_embedder",
         lambda: (_ for _ in ()).throw(AssertionError("embedder must stay lazy")),
     )
-    vikingdb = _MissingVikingDB()
-    handler = TextEmbeddingHandler(vikingdb)
+    vectordb = _MissingVectorDB()
+    handler = TextEmbeddingHandler(vectordb)
     msg = EmbeddingMsg.for_update_fields(
         record_id="l2-id",
         fields={"search_tags": ["scope=new"]},
         field_modes={"search_tags": "append"},
         initial_fields={
-            "uri": "viking://resources/repo/a.py",
+            "uri": "vibe://resources/repo/a.py",
             "account_id": "acct",
             "level": 2,
             "vector": [0.1, 0.2],
         },
-        context_data={"account_id": "acct", "uri": "viking://resources/repo/a.py"},
+        context_data={"account_id": "acct", "uri": "vibe://resources/repo/a.py"},
     )
 
     result = await handler.on_dequeue(_build_operation_payload(msg))
 
     assert result.outcome is ProcessOutcome.SUCCESS
-    created, account_id, options = vikingdb.upserts[0]
+    created, account_id, options = vectordb.upserts[0]
     assert account_id == "acct"
     assert created["search_tags"] == ["scope=new"]
     assert options.partial_update is False
@@ -520,7 +520,7 @@ async def test_embedding_handler_update_fields_not_found_creates_from_complete_i
 async def test_embedding_handler_update_fields_not_found_rejects_incomplete_initial_fields(
     monkeypatch,
 ):
-    class _MissingVikingDB:
+    class _MissingVectorDB:
         is_closing = False
 
         async def get_strict(self, ids, *, ctx):
@@ -536,17 +536,17 @@ async def test_embedding_handler_update_fields_not_found_rejects_incomplete_init
         "get_embedder",
         lambda: (_ for _ in ()).throw(AssertionError("embedder must stay lazy")),
     )
-    handler = TextEmbeddingHandler(_MissingVikingDB())
+    handler = TextEmbeddingHandler(_MissingVectorDB())
     msg = EmbeddingMsg.for_update_fields(
         record_id="l2-id",
         fields={"search_tags": ["scope=new"]},
         field_modes={"search_tags": "append"},
         initial_fields={
-            "uri": "viking://resources/repo/a.py",
+            "uri": "vibe://resources/repo/a.py",
             "account_id": "acct",
             "level": 2,
         },
-        context_data={"account_id": "acct", "uri": "viking://resources/repo/a.py"},
+        context_data={"account_id": "acct", "uri": "vibe://resources/repo/a.py"},
     )
 
     result = await handler.on_dequeue(_build_operation_payload(msg))
@@ -565,7 +565,7 @@ async def test_embedding_handler_merge_action_reads_and_merges_before_full_upser
     )
     captured = {}
 
-    class _MergingVikingDB:
+    class _MergingVectorDB:
         is_closing = False
         uses_content_field = False
 
@@ -585,7 +585,7 @@ async def test_embedding_handler_merge_action_reads_and_merges_before_full_upser
             captured["options"] = options
             return data["id"]
 
-    handler = TextEmbeddingHandler(_MergingVikingDB())
+    handler = TextEmbeddingHandler(_MergingVectorDB())
     msg = EmbeddingMsg(
         message="body",
         action=IndexAction.MERGE,
@@ -593,7 +593,7 @@ async def test_embedding_handler_merge_action_reads_and_merges_before_full_upser
             "id": "generated-id",
             "_upsert_record_id": "generated-id",
             "_upsert_options": {"extracted_memory_type": "events"},
-            "uri": "viking://user/alice/peers/memories/memories/events/event.md",
+            "uri": "vibe://user/alice/peers/memories/memories/events/event.md",
             "account_id": "acct",
             "context_type": "memory",
             "abstract": "summary",
@@ -617,7 +617,7 @@ async def test_embedding_handler_merge_not_found_creates_from_generated_vector(m
     monkeypatch.setattr("vibeking_cli.utils.config.get_vibeking_config", lambda: config)
     captured = {}
 
-    class _MissingVikingDB:
+    class _MissingVectorDB:
         is_closing = False
         uses_content_field = False
 
@@ -628,13 +628,13 @@ async def test_embedding_handler_merge_not_found_creates_from_generated_vector(m
             captured["data"] = dict(data)
             return data["id"]
 
-    handler = TextEmbeddingHandler(_MissingVikingDB())
+    handler = TextEmbeddingHandler(_MissingVectorDB())
     msg = EmbeddingMsg(
         message="body",
         action=IndexAction.MERGE,
         context_data={
             "_upsert_record_id": "generated-id",
-            "uri": "viking://resources/repo/a.py",
+            "uri": "vibe://resources/repo/a.py",
             "account_id": "acct",
             "level": 2,
             "abstract": "summary",
@@ -658,16 +658,16 @@ async def test_embedding_handler_skips_noop_action_without_vector_db_or_embedder
     config = _DummyConfig(_DummyEmbedder())
     monkeypatch.setattr("vibeking_cli.utils.config.get_vibeking_config", lambda: config)
 
-    class _NoopVikingDB:
+    class _NoopVectorDB:
         is_closing = False
 
         def __getattr__(self, name):
             raise AssertionError(f"noop must not call {name}")
 
-    handler = ProductionTextEmbeddingHandler(_NoopVikingDB())
+    handler = ProductionTextEmbeddingHandler(_NoopVectorDB())
     msg = EmbeddingMsg(
         message=None,
-        context_data={"account_id": "acct", "uri": "viking://resources/repo"},
+        context_data={"account_id": "acct", "uri": "vibe://resources/repo"},
         action=IndexAction.NONE,
     )
 
@@ -678,7 +678,7 @@ async def test_embedding_handler_skips_noop_action_without_vector_db_or_embedder
 
 @pytest.mark.asyncio
 async def test_embedding_handler_builds_circuit_breaker_from_config(monkeypatch):
-    class _DummyVikingDB:
+    class _DummyVectorDB:
         is_closing = False
 
     embedder = _DummyEmbedder()
@@ -693,7 +693,7 @@ async def test_embedding_handler_builds_circuit_breaker_from_config(monkeypatch)
         lambda: config,
     )
 
-    handler = TextEmbeddingHandler(_DummyVikingDB())
+    handler = TextEmbeddingHandler(_DummyVectorDB())
 
     breaker = await handler.breaker()
     assert breaker._failure_threshold == 7
@@ -828,7 +828,7 @@ def test_build_embedding_metadata_hashes_resolved_local_model_path(tmp_path):
 
 @pytest.mark.asyncio
 async def test_embedding_handler_skip_all_work_when_manager_is_closing(monkeypatch):
-    class _ClosingVikingDB:
+    class _ClosingVectorDB:
         is_closing = True
 
         async def upsert(self, _data, *, ctx):  # pragma: no cover - should never run
@@ -840,7 +840,7 @@ async def test_embedding_handler_skip_all_work_when_manager_is_closing(monkeypat
         lambda: _DummyConfig(embedder),
     )
 
-    handler = TextEmbeddingHandler(_ClosingVikingDB())
+    handler = TextEmbeddingHandler(_ClosingVectorDB())
 
     result = await handler.on_dequeue(_build_queue_payload())
 
@@ -856,7 +856,7 @@ async def test_embedding_handler_open_breaker_logs_summary_instead_of_per_item_i
 ):
     from vibeking.utils.circuit_breaker import CircuitBreakerOpen
 
-    class _QueueingVikingDB:
+    class _QueueingVectorDB:
         is_closing = False
         has_queue_manager = True
 
@@ -873,8 +873,8 @@ async def test_embedding_handler_open_breaker_logs_summary_instead_of_per_item_i
         lambda: _DummyConfig(embedder),
     )
 
-    vikingdb = _QueueingVikingDB()
-    handler = TextEmbeddingHandler(vikingdb)
+    vectordb = _QueueingVectorDB()
+    handler = TextEmbeddingHandler(vectordb)
     monkeypatch.setattr(
         await handler.breaker(),
         "check",
@@ -899,12 +899,12 @@ async def test_embedding_handler_open_breaker_logs_summary_instead_of_per_item_i
         assert result.outcome is ProcessOutcome.REQUEUED
         assert result.value is None
         assert result.error is None
-    assert all(msg.failure_requeue_count == 0 for msg in vikingdb.enqueued)
+    assert all(msg.failure_requeue_count == 0 for msg in vectordb.enqueued)
 
 
 @pytest.mark.asyncio
 async def test_embedding_model_error_fails_without_reenqueue(monkeypatch):
-    class _QueueingVikingDB:
+    class _QueueingVectorDB:
         is_closing = False
         has_queue_manager = True
 
@@ -918,19 +918,19 @@ async def test_embedding_model_error_fails_without_reenqueue(monkeypatch):
         async def embed_async(self, text: str, is_query: bool = False) -> EmbedResult:
             raise ModelError(ModelErrorKind.TRANSIENT_SERVICE_ERROR, "model request failed")
 
-    vikingdb = _QueueingVikingDB()
+    vectordb = _QueueingVectorDB()
     monkeypatch.setattr(
         "vibeking_cli.utils.config.get_vibeking_config",
         lambda: _DummyConfig(_ModelErrorEmbedder()),
     )
-    handler = TextEmbeddingHandler(vikingdb)
+    handler = TextEmbeddingHandler(vectordb)
 
     result = await handler.on_dequeue(_build_queue_payload())
 
     assert result.outcome is ProcessOutcome.FAILED
     assert result.error is not None
     assert "model request failed" in result.error
-    assert vikingdb.enqueued == []
+    assert vectordb.enqueued == []
 
 
 @pytest.mark.asyncio
@@ -939,7 +939,7 @@ async def test_embedding_auth_error_fails_terminally_without_reenqueue(monkeypat
     infinite re-enqueue holds the resource's tree lock and add-resource --wait
     open, and must not trip the circuit breaker (which re-enqueues too). #2916."""
 
-    class _QueueingVikingDB:
+    class _QueueingVectorDB:
         is_closing = False
         has_queue_manager = True
 
@@ -958,12 +958,12 @@ async def test_embedding_auth_error_fails_terminally_without_reenqueue(monkeypat
                 status_code=401,
             )
 
-    vikingdb = _QueueingVikingDB()
+    vectordb = _QueueingVectorDB()
     monkeypatch.setattr(
         "vibeking_cli.utils.config.get_vibeking_config",
         lambda: _DummyConfig(_AuthErrorEmbedder()),
     )
-    handler = TextEmbeddingHandler(vikingdb)
+    handler = TextEmbeddingHandler(vectordb)
 
     result = await handler.on_dequeue(_build_queue_payload_for_account("acct"))
 
@@ -972,9 +972,9 @@ async def test_embedding_auth_error_fails_terminally_without_reenqueue(monkeypat
     assert result.error == (
         "Failed to generate embedding: "
         "Error code: 401 - {'code': 'AuthenticationError'} Unauthorized "
-        "(uri=viking://resources/sample)"
+        "(uri=vibe://resources/sample)"
     )
-    assert vikingdb.enqueued == []  # terminal: not re-enqueued
+    assert vectordb.enqueued == []  # terminal: not re-enqueued
     (await handler.breaker()).check()  # breaker not tripped (would raise if open)
 
     # The failing resource carries a structured per-resource error: exact uri,
@@ -982,7 +982,7 @@ async def test_embedding_auth_error_fails_terminally_without_reenqueue(monkeypat
     assert len(result.errors) == 1
     detail = result.errors[0]
     assert isinstance(detail, dict)
-    assert detail["uri"] == "viking://resources/sample"
+    assert detail["uri"] == "vibe://resources/sample"
     assert detail["err_brief"] == brief_for(ModelErrorKind.AUTHENTICATION_ERROR.value)
     assert detail["code"] == "UNAUTHENTICATED"
     assert detail["message"] == result.error
@@ -1035,7 +1035,7 @@ async def test_request_level_400_does_not_trip_account_breaker(monkeypatch, is_q
 
 @pytest.mark.asyncio
 async def test_embedding_handler_treats_shutdown_write_lock_as_success(monkeypatch):
-    class _ClosingDuringUpsertVikingDB:
+    class _ClosingDuringUpsertVectorDB:
         uses_content_field = False
 
         def __init__(self):
@@ -1054,15 +1054,15 @@ async def test_embedding_handler_treats_shutdown_write_lock_as_success(monkeypat
         lambda: _DummyConfig(embedder),
     )
 
-    vikingdb = _ClosingDuringUpsertVikingDB()
-    handler = TextEmbeddingHandler(vikingdb)
+    vectordb = _ClosingDuringUpsertVectorDB()
+    handler = TextEmbeddingHandler(vectordb)
 
     result = await handler.on_dequeue(_build_queue_payload())
 
     assert result.outcome is ProcessOutcome.SUCCESS
     assert result.value is None
     assert result.error is None
-    assert vikingdb.calls == 1
+    assert vectordb.calls == 1
     assert embedder.calls == 1
 
 
@@ -1079,7 +1079,7 @@ async def test_embedding_handler_treats_shutdown_write_lock_as_success(monkeypat
 async def test_directory_refresh_locks_only_its_index_commit(
     monkeypatch, task_type, level, fail_write, needs_lock
 ):
-    uri = "viking://resources/team"
+    uri = "vibe://resources/team"
     path = "/local/default/resources/team"
     lease = {"id": "directory-index"}
     events = []
@@ -1099,10 +1099,10 @@ async def test_directory_refresh_locks_only_its_index_commit(
         events.append("unlock")
 
     fs = SimpleNamespace(
-        _uri_to_path=lambda u, ctx: f"/local/{ctx.account_id}/{u.removeprefix('viking://')}",
+        _uri_to_path=lambda u, ctx: f"/local/{ctx.account_id}/{u.removeprefix('vibe://')}",
         _async_agfs=SimpleNamespace(pathlock_acquire_exact=acquire, pathlock_release=release),
     )
-    monkeypatch.setattr(getattr(fs_module, "_wrapped", fs_module), "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(getattr(fs_module, "_wrapped", fs_module), "get_vibe_fs", lambda: fs)
 
     async def upsert(data, **kwargs):
         async def write():
@@ -1150,7 +1150,7 @@ async def test_directory_refresh_locks_only_its_index_commit(
 
 @pytest.mark.asyncio
 async def test_embedding_handler_propagates_account_id_on_success(monkeypatch):
-    class _DummyVikingDB:
+    class _DummyVectorDB:
         is_closing = False
 
         async def upsert(self, _data, *, ctx, options=UpsertOptions()):
@@ -1167,7 +1167,7 @@ async def test_embedding_handler_propagates_account_id_on_success(monkeypatch):
         staticmethod(lambda **kwargs: captured.update(kwargs)),
     )
 
-    handler = TextEmbeddingHandler(_DummyVikingDB())
+    handler = TextEmbeddingHandler(_DummyVectorDB())
     await handler.on_dequeue(_build_queue_payload_for_account("acct-embed-success"))
 
     assert captured["account_id"] == "acct-embed-success"
@@ -1175,7 +1175,7 @@ async def test_embedding_handler_propagates_account_id_on_success(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_embedding_handler_materialize_content_read_failure_is_not_hidden(monkeypatch):
-    class _DummyVikingDB:
+    class _DummyVectorDB:
         is_closing = False
 
     class _BrokenFS:
@@ -1188,13 +1188,13 @@ async def test_embedding_handler_materialize_content_read_failure_is_not_hidden(
         lambda: _DummyConfig(embedder),
     )
     monkeypatch.setattr(
-        getattr(fs_module, "_wrapped", fs_module), "get_viking_fs", lambda: _BrokenFS()
+        getattr(fs_module, "_wrapped", fs_module), "get_vibe_fs", lambda: _BrokenFS()
     )
-    handler = TextEmbeddingHandler(_DummyVikingDB())
+    handler = TextEmbeddingHandler(_DummyVectorDB())
     msg = EmbeddingMsg(
         "embedding text",
         {
-            "uri": "viking://resources/missing.txt",
+            "uri": "vibe://resources/missing.txt",
             "account_id": "default",
             "abstract": "abstract fallback",
             "is_leaf": True,
@@ -1209,14 +1209,14 @@ async def test_embedding_handler_materialize_content_read_failure_is_not_hidden(
 
 @pytest.mark.asyncio
 async def test_embedding_handler_materialize_content_keeps_inline():
-    original = "x" * (VIKINGDB_CONTENT_MAX_SIZE + 17)
+    original = "x" * (VECTORDB_CONTENT_MAX_SIZE + 17)
     msg = EmbeddingMsg(
         original,
         {"abstract": "abstract fallback", "is_leaf": False, "account_id": "default"},
     )
     ctx = RequestContext(user=UserIdentifier("default", "default"), role=Role.ROOT)
     content = await ProductionTextEmbeddingHandler._materialize_content(msg, ctx)
-    assert content == original[:VIKINGDB_CONTENT_MAX_SIZE]
+    assert content == original[:VECTORDB_CONTENT_MAX_SIZE]
 
 
 @pytest.mark.asyncio
@@ -1226,13 +1226,13 @@ async def test_embedding_handler_materialize_content_uses_preloaded_source(monke
             raise AssertionError(f"must not reread {uri}")
 
     monkeypatch.setattr(
-        getattr(fs_module, "_wrapped", fs_module), "get_viking_fs", lambda: _BrokenFS()
+        getattr(fs_module, "_wrapped", fs_module), "get_vibe_fs", lambda: _BrokenFS()
     )
-    original = "x" * (VIKINGDB_CONTENT_MAX_SIZE + 17)
+    original = "x" * (VECTORDB_CONTENT_MAX_SIZE + 17)
     msg = EmbeddingMsg(
         "embedding text",
         {
-            "uri": "viking://resources/current.txt",
+            "uri": "vibe://resources/current.txt",
             "abstract": "abstract",
             "is_leaf": True,
             "context_type": "resource",
@@ -1242,12 +1242,12 @@ async def test_embedding_handler_materialize_content_uses_preloaded_source(monke
     )
     ctx = RequestContext(user=UserIdentifier("default", "default"), role=Role.ROOT)
     content = await ProductionTextEmbeddingHandler._materialize_content(msg, ctx)
-    assert content == original[:VIKINGDB_CONTENT_MAX_SIZE]
+    assert content == original[:VECTORDB_CONTENT_MAX_SIZE]
 
 
 @pytest.mark.asyncio
 async def test_embedding_handler_propagates_account_id_on_error(monkeypatch):
-    class _DummyVikingDB:
+    class _DummyVectorDB:
         is_closing = False
         has_queue_manager = False
 
@@ -1272,7 +1272,7 @@ async def test_embedding_handler_propagates_account_id_on_error(monkeypatch):
         staticmethod(lambda **kwargs: captured.update(kwargs)),
     )
 
-    handler = TextEmbeddingHandler(_DummyVikingDB())
+    handler = TextEmbeddingHandler(_DummyVectorDB())
     await handler.on_dequeue(_build_queue_payload_for_account("acct-embed-error"))
 
     assert captured["account_id"] == "acct-embed-error"
@@ -1280,7 +1280,7 @@ async def test_embedding_handler_propagates_account_id_on_error(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_embedding_handler_truncates_queue_input_before_embed(monkeypatch):
-    class _CapturingVikingDB:
+    class _CapturingVectorDB:
         is_closing = False
 
         async def upsert(self, _data, *, ctx, options=UpsertOptions()):
@@ -1305,7 +1305,7 @@ async def test_embedding_handler_truncates_queue_input_before_embed(monkeypatch)
         lambda: _DummyConfig(embedder, max_input_tokens=10),
     )
 
-    handler = TextEmbeddingHandler(_CapturingVikingDB())
+    handler = TextEmbeddingHandler(_CapturingVectorDB())
     payload = _build_queue_payload()
     queue_data = json.loads(payload["data"])
     queue_data["payload"]["message"] = " ".join(f"token-{idx}" for idx in range(200))
@@ -1320,7 +1320,7 @@ async def test_embedding_handler_truncates_queue_input_before_embed(monkeypatch)
 
 @pytest.mark.asyncio
 async def test_embedding_handler_drops_input_too_large_without_requeue(monkeypatch):
-    class _QueueingVikingDB:
+    class _QueueingVectorDB:
         is_closing = False
         has_queue_manager = True
 
@@ -1346,13 +1346,13 @@ async def test_embedding_handler_drops_input_too_large_without_requeue(monkeypat
         async def embed_async(self, text: str, is_query: bool = False) -> EmbedResult:
             return self.embed(text, is_query=is_query)
 
-    vikingdb = _QueueingVikingDB()
+    vectordb = _QueueingVectorDB()
     monkeypatch.setattr(
         "vibeking_cli.utils.config.get_vibeking_config",
         lambda: _DummyConfig(_OversizedInputEmbedder()),
     )
 
-    handler = TextEmbeddingHandler(vikingdb)
+    handler = TextEmbeddingHandler(vectordb)
 
     result = await handler.on_dequeue(_build_queue_payload())
 
@@ -1361,9 +1361,9 @@ async def test_embedding_handler_drops_input_too_large_without_requeue(monkeypat
     assert result.error == (
         "Failed to generate embedding: "
         "Malformed input request: expected maxLength: 50000, actual: 75000 "
-        "(uri=viking://resources/sample)"
+        "(uri=vibe://resources/sample)"
     )
-    assert vikingdb.enqueued == []
+    assert vectordb.enqueued == []
     assert (await handler.breaker())._failure_count == 0
 
 
@@ -1371,7 +1371,7 @@ async def test_embedding_handler_drops_input_too_large_without_requeue(monkeypat
 async def test_embedding_handler_preserves_parent_uri_for_backend_upsert_logic(monkeypatch):
     captured = {}
 
-    class _CapturingVikingDB:
+    class _CapturingVectorDB:
         is_closing = False
         mode = "local"
         uses_content_field = False
@@ -1387,10 +1387,10 @@ async def test_embedding_handler_preserves_parent_uri_for_backend_upsert_logic(m
         lambda: _DummyConfig(embedder),
     )
 
-    handler = TextEmbeddingHandler(_CapturingVikingDB())
+    handler = TextEmbeddingHandler(_CapturingVectorDB())
     payload = _build_queue_payload()
     queue_data = json.loads(payload["data"])
-    queue_data["payload"]["context_data"]["parent_uri"] = "viking://resources"
+    queue_data["payload"]["context_data"]["parent_uri"] = "vibe://resources"
     payload["data"] = json.dumps(queue_data)
 
     result = await handler.on_dequeue(payload)
@@ -1399,14 +1399,14 @@ async def test_embedding_handler_preserves_parent_uri_for_backend_upsert_logic(m
     assert result.error is None
     assert result.value == {"vector_written": True}
     assert "data" in captured
-    assert captured["data"]["parent_uri"] == "viking://resources"
+    assert captured["data"]["parent_uri"] == "vibe://resources"
 
 
 @pytest.mark.asyncio
 async def test_embedding_handler_honors_explicit_full_upsert(monkeypatch):
     captured = {}
 
-    class _CapturingVikingDB:
+    class _CapturingVectorDB:
         is_closing = False
         uses_content_field = False
 
@@ -1424,7 +1424,7 @@ async def test_embedding_handler_honors_explicit_full_upsert(monkeypatch):
     queue_data["payload"]["context_data"]["_upsert_options"] = {"partial_update": False}
     payload["data"] = json.dumps(queue_data)
 
-    await TextEmbeddingHandler(_CapturingVikingDB()).on_dequeue(payload)
+    await TextEmbeddingHandler(_CapturingVectorDB()).on_dequeue(payload)
 
     assert captured["partial_update"] is False
 
@@ -1433,7 +1433,7 @@ async def test_embedding_handler_honors_explicit_full_upsert(monkeypatch):
 async def test_embedding_handler_honors_existing_record_id_override(monkeypatch):
     captured = {}
 
-    class _CapturingVikingDB:
+    class _CapturingVectorDB:
         is_closing = False
         uses_content_field = False
 
@@ -1451,7 +1451,7 @@ async def test_embedding_handler_honors_existing_record_id_override(monkeypatch)
     queue_data["payload"]["context_data"]["_upsert_record_id"] = "id-from-vector-db"
     payload["data"] = json.dumps(queue_data)
 
-    await TextEmbeddingHandler(_CapturingVikingDB()).on_dequeue(payload)
+    await TextEmbeddingHandler(_CapturingVectorDB()).on_dequeue(payload)
 
     assert captured["data"]["id"] == "id-from-vector-db"
     assert "_upsert_record_id" not in captured["data"]
@@ -1464,7 +1464,7 @@ async def test_embedding_handler_generates_id_and_reports_written_context(
 ):
     captured = {}
 
-    class _CapturingVikingDB:
+    class _CapturingVectorDB:
         is_closing = False
         uses_content_field = False
 
@@ -1483,9 +1483,9 @@ async def test_embedding_handler_generates_id_and_reports_written_context(
     queue_data["_task_work_id"] = "work-1"
     payload["data"] = json.dumps(queue_data)
 
-    result = await TextEmbeddingHandler(_CapturingVikingDB()).on_dequeue(payload)
+    result = await TextEmbeddingHandler(_CapturingVectorDB()).on_dequeue(payload)
 
-    assert captured["data"]["id"] == vector_record_id("acct-new-id", "viking://resources/sample", 2)
+    assert captured["data"]["id"] == vector_record_id("acct-new-id", "vibe://resources/sample", 2)
     if write_result:
         assert result.outcome is ProcessOutcome.SUCCESS
         assert result.value == {"vector_written": True}
@@ -1630,16 +1630,16 @@ def test_single_account_backend_filters_parent_uri_against_current_schema():
     filtered = backend._filter_known_fields(
         {
             "id": "rec-1",
-            "uri": "viking://resources/sample",
+            "uri": "vibe://resources/sample",
             "abstract": "sample",
             "account_id": "acc1",
-            "parent_uri": "viking://resources",
+            "parent_uri": "vibe://resources",
         }
     )
 
     assert filtered == {
         "id": "rec-1",
-        "uri": "viking://resources/sample",
+        "uri": "vibe://resources/sample",
         "abstract": "sample",
         "account_id": "acc1",
     }
@@ -1681,18 +1681,18 @@ async def test_single_account_backend_upsert_drops_legacy_parent_uri_before_writ
     record_id = await backend.upsert(
         {
             "id": "rec-legacy",
-            "uri": "viking://resources/sample",
+            "uri": "vibe://resources/sample",
             "abstract": "sample",
             "active_count": 2,
             "account_id": "acc1",
-            "parent_uri": "viking://resources",
+            "parent_uri": "vibe://resources",
         }
     )
 
     assert record_id == "rec-legacy"
     assert captured["data"] == {
         "id": "rec-legacy",
-        "uri": "viking://resources/sample",
+        "uri": "vibe://resources/sample",
         "abstract": "sample",
         "active_count": 2,
         "account_id": "acc1",
@@ -1706,7 +1706,7 @@ async def test_single_account_backend_upsert_drops_legacy_parent_uri_before_writ
 )
 async def test_single_account_backend_prepares_content_only_at_vector_write(preparation, operation):
     captured, prepared_inputs = {}, []
-    full_content = "x" * (VIKINGDB_CONTENT_MAX_SIZE + 17)
+    full_content = "x" * (VECTORDB_CONTENT_MAX_SIZE + 17)
 
     class _Collection:
         def get_meta_data(self):
@@ -1752,7 +1752,7 @@ async def test_single_account_backend_prepares_content_only_at_vector_write(prep
     source_content = full_content.encode("utf-8") if operation == "update" else full_content
     source_data = {
         "id": "rec-large",
-        "uri": "viking://resources/large.txt",
+        "uri": "vibe://resources/large.txt",
         "abstract": "sample",
         "content": source_content,
         "account_id": "acc1",
@@ -1768,7 +1768,7 @@ async def test_single_account_backend_prepares_content_only_at_vector_write(prep
         else:
             assert not result.error_message
         expected = (
-            full_content[:VIKINGDB_CONTENT_MAX_SIZE]
+            full_content[:VECTORDB_CONTENT_MAX_SIZE]
             if preparation == "default"
             else "prepared:" + full_content
         )
@@ -1778,11 +1778,11 @@ async def test_single_account_backend_prepares_content_only_at_vector_write(prep
 
 
 @pytest.mark.asyncio
-async def test_single_account_backend_drops_content_for_non_vikingdb_backend():
-    """Non-VikingDB backends (USE_CONTENT_FIELD=False) must not receive ``content``.
+async def test_single_account_backend_drops_content_for_non_vectordb_backend():
+    """Non-VectorDB backends (USE_CONTENT_FIELD=False) must not receive ``content``.
 
     The schema still declares ``content`` for cross-backend compatibility, but only
-    VikingDB uses it. For every other backend the (potentially huge) content payload is
+    VectorDB uses it. For every other backend the (potentially huge) content payload is
     dropped on write, and the schema-required text field is not re-added as an empty
     placeholder either.
     """
@@ -1821,7 +1821,7 @@ async def test_single_account_backend_drops_content_for_non_vikingdb_backend():
     record_id = await backend.upsert(
         {
             "id": "rec-1",
-            "uri": "viking://resources/large.txt",
+            "uri": "vibe://resources/large.txt",
             "content": full_content,
             "account_id": "acc1",
         }
@@ -1834,14 +1834,14 @@ async def test_single_account_backend_drops_content_for_non_vikingdb_backend():
     assert captured["data"]["abstract"] == ""
 
 
-def test_vikingdb_text_field_byte_limit_is_one_mb_and_utf8_safe():
+def test_vectordb_text_field_byte_limit_is_one_mb_and_utf8_safe():
     text = "a" * (1024 * 1024) + "😀"
 
     truncated = _truncate_text_field(text)
 
-    assert VIKINGDB_TEXT_FIELD_BYTE_LIMIT == 1024 * 1024
-    assert len(truncated.encode("utf-8")) == VIKINGDB_TEXT_FIELD_BYTE_LIMIT
-    assert truncated == "a" * VIKINGDB_TEXT_FIELD_BYTE_LIMIT
+    assert VECTORDB_TEXT_FIELD_BYTE_LIMIT == 1024 * 1024
+    assert len(truncated.encode("utf-8")) == VECTORDB_TEXT_FIELD_BYTE_LIMIT
+    assert truncated == "a" * VECTORDB_TEXT_FIELD_BYTE_LIMIT
 
 
 @pytest.mark.asyncio
@@ -1883,7 +1883,7 @@ async def test_single_account_backend_update_runs_adapter_in_threadpool():
     result = await backend.update(
         {
             "id": "rec-1",
-            "uri": "viking://resources/sample",
+            "uri": "vibe://resources/sample",
             "abstract": "sample",
             "account_id": "acc1",
             "unknown": "legacy",
@@ -1901,7 +1901,7 @@ async def test_single_account_backend_update_runs_adapter_in_threadpool():
         [
             {
                 "id": "rec-1",
-                "uri": "viking://resources/sample",
+                "uri": "vibe://resources/sample",
                 "abstract": "sample",
                 "account_id": "acc1",
             }
@@ -1960,7 +1960,7 @@ async def test_single_account_backend_partial_update_does_not_fill_omitted_text_
 @pytest.mark.asyncio
 async def test_bound_local_updates_preserve_omitted_fields_and_append_tags(tmp_path):
     config = VectorDBBackendConfig(backend="local", name="context", dimension=4, path=str(tmp_path))
-    manager = VikingDBManager(config)
+    manager = VectorDBManager(config)
     manager.set_vector_config_resolver(
         SimpleNamespace(
             resolve=AsyncMock(
@@ -1969,9 +1969,9 @@ async def test_bound_local_updates_preserve_omitted_fields_and_append_tags(tmp_p
         )
     )
     ctx = RequestContext(user=UserIdentifier("acc1", "alice"), role=Role(Role.USER))
-    proxy = VikingDBManagerProxy(manager, ctx)
+    proxy = VectorDBManagerProxy(manager, ctx)
     key = "rec-1"
-    uri = "viking://resources/sample"
+    uri = "vibe://resources/sample"
     vector = [0.1, 0.2, 0.3, 0.4]
 
     try:
@@ -2247,7 +2247,7 @@ async def test_single_account_backend_upsert_partial_update_reads_then_upserts_e
                     "id": "rec-1",
                     "abstract": "before",
                     "account_id": "acc1",
-                    "uri": "viking://resources/old",
+                    "uri": "vibe://resources/old",
                 }
             ]
 
@@ -2275,7 +2275,7 @@ async def test_single_account_backend_upsert_partial_update_reads_then_upserts_e
                 "id": "rec-1",
                 "abstract": "patched",
                 "account_id": "acc1",
-                "uri": "viking://resources/old",
+                "uri": "vibe://resources/old",
             },
         ),
     ]
@@ -2311,7 +2311,7 @@ async def test_single_account_backend_upsert_partial_update_append_merges_search
                     "id": "rec-1",
                     "abstract": "before",
                     "account_id": "acc1",
-                    "uri": "viking://resources/demo.md",
+                    "uri": "vibe://resources/demo.md",
                     "search_tags": ["owner=alice", "env=dev"],
                 }
             ]
@@ -2344,7 +2344,7 @@ async def test_single_account_backend_upsert_partial_update_append_merges_search
                 "id": "rec-1",
                 "abstract": "patched",
                 "account_id": "acc1",
-                "uri": "viking://resources/demo.md",
+                "uri": "vibe://resources/demo.md",
                 "search_tags": ["owner=alice", "env=prod", "team=search"],
             },
         ),
@@ -2393,7 +2393,7 @@ async def test_single_account_backend_upsert_partial_update_creates_when_record_
     result = await backend.upsert(
         {
             "id": "rec-404",
-            "uri": "viking://resources/new",
+            "uri": "vibe://resources/new",
             "abstract": "created",
             "unknown": "ignored",
         },
@@ -2409,7 +2409,7 @@ async def test_single_account_backend_upsert_partial_update_creates_when_record_
         "upsert",
         {
             "id": "rec-404",
-            "uri": "viking://resources/new",
+            "uri": "vibe://resources/new",
             "abstract": "created",
             "account_id": "acc1",
         },
@@ -2491,7 +2491,7 @@ async def test_single_account_backend_upsert_without_partial_update_keeps_legacy
     assert await bound.upsert({"id": "rec-1", "abstract": "patched"}) == "rec-1"
     assert calls == [{"id": "rec-1", "abstract": "patched", "account_id": "acc1"}]
 
-    vdb = object.__new__(VikingVectorIndexBackend)
+    vdb = object.__new__(VibeVectorIndexBackend)
     vdb._get_backend_for_context = AsyncMock(return_value=bound)
     ctx = SimpleNamespace(account_id="acc1")
 
@@ -2522,7 +2522,7 @@ async def test_single_account_backend_upsert_without_partial_update_keeps_legacy
     vdb._materialize_acl_fields = materialize_acl
     rec = {
         "id": "rec-2",
-        "uri": "viking://resources/team",
+        "uri": "vibe://resources/team",
         "vector": [1, 0],
         ACL_GRANT_FIELDS[0]: ["stale"],
     }
@@ -2609,7 +2609,7 @@ async def test_remote_backend_upsert_partial_update_reads_then_upserts_existing_
             return [
                 {
                     "id": "doc-1",
-                    "uri": "viking://resources/volc",
+                    "uri": "vibe://resources/volc",
                     "abstract": "before",
                     "account_id": "acc1",
                 }
@@ -2631,7 +2631,7 @@ async def test_remote_backend_upsert_partial_update_reads_then_upserts_existing_
     )
 
     result = await backend.upsert(
-        {"id": "doc-1", "uri": "viking://resources/volc", "abstract": "patched"},
+        {"id": "doc-1", "uri": "vibe://resources/volc", "abstract": "patched"},
         options=UpsertOptions(partial_update=True),
     )
 
@@ -2645,7 +2645,7 @@ async def test_remote_backend_upsert_partial_update_reads_then_upserts_existing_
             "upsert",
             {
                 "id": "doc-1",
-                "uri": "viking://resources/volc",
+                "uri": "vibe://resources/volc",
                 "abstract": "patched",
                 "account_id": "acc1",
             },
@@ -2695,7 +2695,7 @@ async def test_remote_backend_upsert_partial_update_creates_when_record_does_not
     )
 
     result = await backend.upsert(
-        {"id": "doc-404", "uri": "viking://resources/volc/new", "abstract": "created"},
+        {"id": "doc-404", "uri": "vibe://resources/volc/new", "abstract": "created"},
         options=UpsertOptions(partial_update=True),
     )
 
@@ -2708,7 +2708,7 @@ async def test_remote_backend_upsert_partial_update_creates_when_record_does_not
         "upsert",
         {
             "id": "doc-404",
-            "uri": "viking://resources/volc/new",
+            "uri": "vibe://resources/volc/new",
             "abstract": "created",
             "account_id": "acc1",
         },
@@ -2716,7 +2716,7 @@ async def test_remote_backend_upsert_partial_update_creates_when_record_does_not
 
 
 @pytest.mark.asyncio
-async def test_viking_vector_index_backend_update_search_tags_updates_exact_uri_only(
+async def test_vibe_vector_index_backend_update_search_tags_updates_exact_uri_only(
     vector_backend_factory,
     tmp_path,
 ):
@@ -2724,7 +2724,7 @@ async def test_viking_vector_index_backend_update_search_tags_updates_exact_uri_
     backend = vector_backend_factory(
         VectorDBBackendConfig(backend="local", name="context", dimension=4, path=str(tmp_path))
     )
-    root = "viking://resources/demo"
+    root = "vibe://resources/demo"
     uris = {"doc": f"{root}/doc.md", "neighbor": f"{root}/doc.md.backup"}
     try:
         assert await backend.create_collection(
@@ -2763,10 +2763,10 @@ async def test_viking_vector_index_backend_update_search_tags_updates_exact_uri_
 @pytest.mark.asyncio
 async def test_update_search_tags_with_levels_queries_directory_uri_only():
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    directory_uri = "viking://resources/demo/doc.md"
+    directory_uri = "vibe://resources/demo/doc.md"
     calls = {"filter": [], "get": [], "update": []}
 
-    backend = VikingVectorIndexBackend.__new__(VikingVectorIndexBackend)
+    backend = VibeVectorIndexBackend.__new__(VibeVectorIndexBackend)
 
     async def _fake_filter(*, filter, limit, output_fields, ctx):
         calls["filter"].append(
@@ -2828,7 +2828,7 @@ async def test_update_search_tags_with_levels_skips_records_without_id():
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
     calls = {"filter": [], "get": [], "update": []}
 
-    backend = VikingVectorIndexBackend.__new__(VikingVectorIndexBackend)
+    backend = VibeVectorIndexBackend.__new__(VibeVectorIndexBackend)
 
     async def _fake_filter(*, filter, limit, output_fields, ctx):
         del filter, limit, output_fields, ctx
@@ -2836,12 +2836,12 @@ async def test_update_search_tags_with_levels_skips_records_without_id():
         return [
             {
                 "id": "r1",
-                "uri": "viking://resources/demo/doc.md",
+                "uri": "vibe://resources/demo/doc.md",
                 "level": 0,
                 "search_tags": ["old=1"],
             },
-            {"uri": "viking://resources/demo/missing-id.md", "level": 1, "search_tags": ["old=2"]},
-            {"id": "r2", "uri": "viking://resources/demo/doc.md", "level": 2, "search_tags": None},
+            {"uri": "vibe://resources/demo/missing-id.md", "level": 1, "search_tags": ["old=2"]},
+            {"id": "r2", "uri": "vibe://resources/demo/doc.md", "level": 2, "search_tags": None},
         ]
 
     async def _fake_update(data, *, ctx):
@@ -2854,11 +2854,11 @@ async def test_update_search_tags_with_levels_skips_records_without_id():
         return [
             {
                 "id": "r1",
-                "uri": "viking://resources/demo/doc.md",
+                "uri": "vibe://resources/demo/doc.md",
                 "level": 0,
                 "search_tags": ["old=1"],
             },
-            {"id": "r2", "uri": "viking://resources/demo/doc.md", "level": 2, "search_tags": None},
+            {"id": "r2", "uri": "vibe://resources/demo/doc.md", "level": 2, "search_tags": None},
         ]
 
     backend.filter = _fake_filter
@@ -2866,7 +2866,7 @@ async def test_update_search_tags_with_levels_skips_records_without_id():
     backend.update = _fake_update
 
     updated = await backend.update_search_tags(
-        "viking://resources/demo/doc.md",
+        "vibe://resources/demo/doc.md",
         ["team=search"],
         mode="append",
         levels=[0, 1, 2],
@@ -2878,13 +2878,13 @@ async def test_update_search_tags_with_levels_skips_records_without_id():
     assert updated == [
         {
             "id": "r1",
-            "uri": "viking://resources/demo/doc.md",
+            "uri": "vibe://resources/demo/doc.md",
             "level": 0,
             "search_tags": ["old=1", "team=search"],
         },
         {
             "id": "r2",
-            "uri": "viking://resources/demo/doc.md",
+            "uri": "vibe://resources/demo/doc.md",
             "level": 2,
             "search_tags": ["team=search"],
         },
@@ -2897,7 +2897,7 @@ async def test_update_search_tags_with_levels_skips_records_without_id():
 @pytest.mark.asyncio
 async def test_update_search_tags_rejects_invalid_mode_before_fetch():
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    backend = VikingVectorIndexBackend.__new__(VikingVectorIndexBackend)
+    backend = VibeVectorIndexBackend.__new__(VibeVectorIndexBackend)
     calls = {"fetch_by_uri": 0}
 
     async def _fake_fetch_by_uri(uri, *, ctx):
@@ -2909,7 +2909,7 @@ async def test_update_search_tags_rejects_invalid_mode_before_fetch():
 
     with pytest.raises(ValueError, match="unsupported tag mode"):
         await backend.update_search_tags(
-            "viking://resources/demo/doc.md",
+            "vibe://resources/demo/doc.md",
             ["team=search"],
             mode="invalid",
             ctx=ctx,
@@ -2921,7 +2921,7 @@ async def test_update_search_tags_rejects_invalid_mode_before_fetch():
 @pytest.mark.asyncio
 async def test_update_search_tags_with_levels_rejects_invalid_mode_before_filter():
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
-    backend = VikingVectorIndexBackend.__new__(VikingVectorIndexBackend)
+    backend = VibeVectorIndexBackend.__new__(VibeVectorIndexBackend)
     calls = {"filter": 0}
 
     async def _fake_filter(*, filter, limit, output_fields, ctx):
@@ -2933,7 +2933,7 @@ async def test_update_search_tags_with_levels_rejects_invalid_mode_before_filter
 
     with pytest.raises(ValueError, match="unsupported tag mode"):
         await backend.update_search_tags(
-            "viking://resources/demo",
+            "vibe://resources/demo",
             ["team=search"],
             mode="invalid",
             levels=[0, 1],
@@ -3024,7 +3024,7 @@ async def test_single_account_backend_query_runs_adapter_in_threadpool(monkeypat
 
         def query(self, **kwargs):
             called["query_kwargs"] = kwargs
-            return [{"id": "rec-1", "uri": "viking://resources/sample", "account_id": "acc1"}]
+            return [{"id": "rec-1", "uri": "vibe://resources/sample", "account_id": "acc1"}]
 
     async def _fake_to_thread(func, /, *args, **kwargs):
         called["func"] = func
@@ -3033,7 +3033,7 @@ async def test_single_account_backend_query_runs_adapter_in_threadpool(monkeypat
         return func(*args, **kwargs)
 
     monkeypatch.setattr(
-        "vibeking.storage.viking_vector_index_backend.asyncio.to_thread", _fake_to_thread
+        "vibeking.storage.vibe_vector_index_backend.asyncio.to_thread", _fake_to_thread
     )
 
     backend = _SingleAccountBackend(
@@ -3048,7 +3048,7 @@ async def test_single_account_backend_query_runs_adapter_in_threadpool(monkeypat
         output_fields=["uri"],
     )
 
-    assert result == [{"id": "rec-1", "uri": "viking://resources/sample", "account_id": "acc1"}]
+    assert result == [{"id": "rec-1", "uri": "vibe://resources/sample", "account_id": "acc1"}]
     assert called["func"].__self__ is backend._adapter
     assert called["func"].__name__ == "query"
     assert called["args"] == ()

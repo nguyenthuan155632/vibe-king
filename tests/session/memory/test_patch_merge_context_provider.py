@@ -38,7 +38,7 @@ def _memory_file(
 
 @pytest.mark.asyncio
 async def test_patch_merge_context_provider_prefetch_reads_originals_and_renders_patch():
-    uri = "viking://user/u/memories/experiences/booking.md"
+    uri = "vibe://user/u/memories/experiences/booking.md"
     provider = PatchMergeContextProvider(
         memory_type="experiences",
         required_file_uris=[uri],
@@ -63,7 +63,7 @@ async def test_patch_merge_context_provider_prefetch_reads_originals_and_renders
     assert provider.read_file.await_count == 1
     read_message = json.loads(messages[0]["content"])
     assert read_message["tool_call_name"] == "read"
-    assert read_message["args"] == {"uri": "viking://user/u/memories/experiences/booking.md"}
+    assert read_message["args"] == {"uri": "vibe://user/u/memories/experiences/booking.md"}
     assert read_message["result"]["experience_name"] == "booking"
     assert messages[1]["role"] == "user"
     assert messages[1]["content"].startswith("# Memory File Patches")
@@ -82,9 +82,9 @@ async def test_patch_merge_context_provider_prefetch_reads_originals_and_renders
 
 @pytest.mark.asyncio
 async def test_experience_merge_uses_reasoning_without_loading_linked_trajectories():
-    exp_uri = "viking://user/u/memories/experiences/update.md"
-    success_uri = "viking://user/u/memories/trajectories/success.md"
-    failure_uri = "viking://user/u/memories/trajectories/failure.md"
+    exp_uri = "vibe://user/u/memories/experiences/update.md"
+    success_uri = "vibe://user/u/memories/trajectories/success.md"
+    failure_uri = "vibe://user/u/memories/trajectories/failure.md"
     old = _memory_file(name="update", uri=exp_uri, content="Old method")
     old.links = [{"to_uri": success_uri, "link_type": "derived_from"}]
     old.extra_fields["reasoning"] = "Old supporting evidence."
@@ -102,7 +102,7 @@ async def test_experience_merge_uses_reasoning_without_loading_linked_trajectori
         ],
     )
     provider._ctx = SimpleNamespace(user=SimpleNamespace(user_id="u"))
-    provider._viking_fs = SimpleNamespace(read_file=AsyncMock())
+    provider._vibe_fs = SimpleNamespace(read_file=AsyncMock())
     provider.read_file = AsyncMock(
         return_value={
             "content": "Old method",
@@ -113,7 +113,7 @@ async def test_experience_merge_uses_reasoning_without_loading_linked_trajectori
 
     messages = await provider.prefetch()
 
-    provider._viking_fs.read_file.assert_not_awaited()
+    provider._vibe_fs.read_file.assert_not_awaited()
     provider.read_file.assert_awaited_once_with(exp_uri)
     assert len(messages) == 2
     existing = json.loads(messages[0]["content"])["result"]
@@ -128,19 +128,19 @@ async def test_patch_merge_context_provider_prefetch_searches_and_reads_extra_ca
     schema = MemoryTypeSchema(
         memory_type="experiences",
         description="Experiences",
-        directory="viking://user/{{ user_space }}/memories/experiences",
+        directory="vibe://user/{{ user_space }}/memories/experiences",
         filename_template="{{ experience_name }}.md",
         fields=[],
     )
     provider = PatchMergeContextProvider(
         memory_type="experiences",
-        required_file_uris=["viking://user/u/memories/experiences/book.md"],
+        required_file_uris=["vibe://user/u/memories/experiences/book.md"],
         patches=[
             PatchMergePatch(
                 before_file=None,
                 after_file=_memory_file(
                     name="books",
-                    uri="viking://user/u/memories/experiences/books.md",
+                    uri="vibe://user/u/memories/experiences/books.md",
                     content="用户喜欢阅读科幻书籍，尤其是太空歌剧。",
                 ),
             )
@@ -150,8 +150,8 @@ async def test_patch_merge_context_provider_prefetch_searches_and_reads_extra_ca
     provider._ctx = SimpleNamespace(user=SimpleNamespace(user_id="u"))
     provider.search_files = AsyncMock(
         return_value=[
-            "viking://user/u/memories/experiences/book.md",
-            *[f"viking://user/u/memories/experiences/candidate_{idx}.md" for idx in range(10)],
+            "vibe://user/u/memories/experiences/book.md",
+            *[f"vibe://user/u/memories/experiences/candidate_{idx}.md" for idx in range(10)],
         ]
     )
     provider.read_file = AsyncMock(
@@ -166,20 +166,20 @@ async def test_patch_merge_context_provider_prefetch_searches_and_reads_extra_ca
 
     provider.search_files.assert_awaited_once()
     _, search_kwargs = provider.search_files.await_args
-    assert search_kwargs["search_uris"] == ["viking://user/u/memories/experiences"]
+    assert search_kwargs["search_uris"] == ["vibe://user/u/memories/experiences"]
     assert search_kwargs["limit"] == 10
     assert provider.read_file.await_count == 6
     read_uris = [call.args[0] for call in provider.read_file.await_args_list]
-    assert read_uris[0] == "viking://user/u/memories/experiences/book.md"
-    assert "viking://user/u/memories/experiences/candidate_0.md" in read_uris
-    assert "viking://user/u/memories/experiences/candidate_4.md" in read_uris
-    assert "viking://user/u/memories/experiences/candidate_5.md" not in read_uris
+    assert read_uris[0] == "vibe://user/u/memories/experiences/book.md"
+    assert "vibe://user/u/memories/experiences/candidate_0.md" in read_uris
+    assert "vibe://user/u/memories/experiences/candidate_4.md" in read_uris
+    assert "vibe://user/u/memories/experiences/candidate_5.md" not in read_uris
     assert messages[-1]["content"].startswith("# Memory File Patches")
 
 
 @pytest.mark.asyncio
 async def test_patch_merge_context_provider_skips_extra_candidates_for_existing_files():
-    uri = "viking://user/u/memories/experiences/booking.md"
+    uri = "vibe://user/u/memories/experiences/booking.md"
     provider = PatchMergeContextProvider(
         memory_type="experiences",
         required_file_uris=[uri],
@@ -191,7 +191,7 @@ async def test_patch_merge_context_provider_skips_extra_candidates_for_existing_
         ],
     )
     provider.search_files = AsyncMock(
-        return_value=["viking://user/u/memories/experiences/other.md"]
+        return_value=["vibe://user/u/memories/experiences/other.md"]
     )
     provider.read_file = AsyncMock(
         return_value={
@@ -213,11 +213,11 @@ async def test_patch_merge_context_provider_caps_extra_candidate_reads_at_ten():
     schema = MemoryTypeSchema(
         memory_type="experiences",
         description="Experiences",
-        directory="viking://user/{{ user_space }}/memories/experiences",
+        directory="vibe://user/{{ user_space }}/memories/experiences",
         filename_template="{{ experience_name }}.md",
         fields=[],
     )
-    required_uris = [f"viking://user/u/memories/experiences/required_{idx}.md" for idx in range(12)]
+    required_uris = [f"vibe://user/u/memories/experiences/required_{idx}.md" for idx in range(12)]
     provider = PatchMergeContextProvider(
         memory_type="experiences",
         required_file_uris=required_uris,
@@ -226,7 +226,7 @@ async def test_patch_merge_context_provider_caps_extra_candidate_reads_at_ten():
                 before_file=None,
                 after_file=_memory_file(
                     name="books",
-                    uri="viking://user/u/memories/experiences/books.md",
+                    uri="vibe://user/u/memories/experiences/books.md",
                     content="用户喜欢阅读科幻书籍，尤其是太空歌剧。",
                 ),
             )
@@ -237,7 +237,7 @@ async def test_patch_merge_context_provider_caps_extra_candidate_reads_at_ten():
     provider.search_files = AsyncMock(
         return_value=[
             *required_uris,
-            *[f"viking://user/u/memories/experiences/candidate_{idx}.md" for idx in range(20)],
+            *[f"vibe://user/u/memories/experiences/candidate_{idx}.md" for idx in range(20)],
         ]
     )
     provider.read_file = AsyncMock(
@@ -255,8 +255,8 @@ async def test_patch_merge_context_provider_caps_extra_candidate_reads_at_ten():
     assert provider.read_file.await_count == 22
     read_uris = [call.args[0] for call in provider.read_file.await_args_list]
     assert required_uris[-1] in read_uris
-    assert "viking://user/u/memories/experiences/candidate_9.md" in read_uris
-    assert "viking://user/u/memories/experiences/candidate_10.md" not in read_uris
+    assert "vibe://user/u/memories/experiences/candidate_9.md" in read_uris
+    assert "vibe://user/u/memories/experiences/candidate_10.md" not in read_uris
 
 
 @pytest.mark.asyncio
@@ -276,9 +276,9 @@ async def test_patch_merge_context_provider_renders_compact_patch_metadata():
                     "base_version": 3,
                     "rationale": "useful reason",
                     "confidence": 0.9,
-                    "links": [{"to_uri": "viking://user/u/memories/trajectories/t.md"}],
+                    "links": [{"to_uri": "vibe://user/u/memories/trajectories/t.md"}],
                     "memory_fields": {"content": "created line"},
-                    "uris": ["viking://user/u/memories/experiences/new_booking.md"],
+                    "uris": ["vibe://user/u/memories/experiences/new_booking.md"],
                     "gradient_metadata": {
                         "trajectory_outcome": "success",
                         "rubric_passed": True,
@@ -318,7 +318,7 @@ async def test_patch_merge_context_provider_hides_last_update_trace_id_from_patc
         patches=[
             PatchMergePatch(
                 before_file=MemoryFile(
-                    uri="viking://user/u/memories/experiences/booking.md",
+                    uri="vibe://user/u/memories/experiences/booking.md",
                     content="same content",
                     memory_type="experiences",
                     extra_fields={
@@ -328,7 +328,7 @@ async def test_patch_merge_context_provider_hides_last_update_trace_id_from_patc
                     },
                 ),
                 after_file=MemoryFile(
-                    uri="viking://user/u/memories/experiences/booking.md",
+                    uri="vibe://user/u/memories/experiences/booking.md",
                     content="same content",
                     memory_type="experiences",
                     extra_fields={
@@ -381,7 +381,7 @@ def test_patch_merge_context_provider_get_memory_schema_single_type():
     schema = MemoryTypeSchema(
         memory_type="experiences",
         description="Experiences",
-        directory="viking://user/{{ user_space }}/memories/experiences",
+        directory="vibe://user/{{ user_space }}/memories/experiences",
         filename_template="{{ experience_name }}.md",
         fields=[
             MemoryField(
@@ -503,13 +503,13 @@ def test_patch_merge_context_provider_ignores_before_file_language(monkeypatch):
         patches=[
             PatchMergePatch(
                 before_file=MemoryFile(
-                    uri="viking://user/u/memories/preferences/old.md",
+                    uri="vibe://user/u/memories/preferences/old.md",
                     content="用户偏好简洁实现。",
                     memory_type="preferences",
                     extra_fields={"memory_type": "preferences", "topic": "代码风格"},
                 ),
                 after_file=MemoryFile(
-                    uri="viking://user/u/memories/preferences/old.md",
+                    uri="vibe://user/u/memories/preferences/old.md",
                     content="User prefers concise implementation.",
                     memory_type="preferences",
                     extra_fields={"memory_type": "preferences", "topic": "code_style"},

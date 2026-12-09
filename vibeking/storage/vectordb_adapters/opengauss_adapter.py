@@ -20,8 +20,8 @@ from vibeking.observability.log_safety import short_hash
 from vibeking.storage.expr import FilterExpr, Or
 from vibeking.storage.vectordb.collection.collection import Collection
 from vibeking.storage.vectordb_adapters.base import (
-    VIKINGDB_STRING_FIELD_BYTE_LIMIT,
-    VIKINGDB_TEXT_FIELD_BYTE_LIMIT,
+    VECTORDB_STRING_FIELD_BYTE_LIMIT,
+    VECTORDB_TEXT_FIELD_BYTE_LIMIT,
     CollectionAdapter,
 )
 from vibeking_cli.exceptions import UnimplementedError
@@ -211,8 +211,8 @@ class OpenGaussCollectionAdapter(CollectionAdapter):
         return probe_fulltext_capabilities(self._conn)
 
     USE_CONTENT_FIELD = True
-    _STRING_FIELD_BYTE_LIMIT = VIKINGDB_STRING_FIELD_BYTE_LIMIT
-    _TEXT_FIELD_BYTE_LIMIT = VIKINGDB_TEXT_FIELD_BYTE_LIMIT
+    _STRING_FIELD_BYTE_LIMIT = VECTORDB_STRING_FIELD_BYTE_LIMIT
+    _TEXT_FIELD_BYTE_LIMIT = VECTORDB_TEXT_FIELD_BYTE_LIMIT
 
     @property
     def supports_event_time_decay(self) -> bool:

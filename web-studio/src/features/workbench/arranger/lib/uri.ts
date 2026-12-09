@@ -1,26 +1,26 @@
 import i18n from '#/i18n/core'
 
-const VIKING_URI = /^viking:\/\/([a-zA-Z0-9._-]+)(?:\/(.*))?$/
+const VIBE_URI = /^vibe:\/\/([a-zA-Z0-9._-]+)(?:\/(.*))?$/
 
 export const LIVE_CONTEXT_EXTENSION = '.md'
 
-export function normalizeVikingUri(value: string): string {
+export function normalizeVibeUri(value: string): string {
   const trimmed = value.trim().replace(/\/+$/, '')
-  const match = VIKING_URI.exec(trimmed)
+  const match = VIBE_URI.exec(trimmed)
   if (!match || !match[1]) {
-    throw new Error(i18n.t('arranger:validation.validVikingUri'))
+    throw new Error(i18n.t('arranger:validation.validVibeUri'))
   }
 
   const segments = (match[2] || '').split('/').filter(Boolean)
   if (segments.some((segment) => segment === '.' || segment === '..')) {
     throw new Error(i18n.t('arranger:validation.noRelativePathSegments'))
   }
-  return `viking://${match[1]}${segments.length ? `/${segments.join('/')}` : ''}`
+  return `vibe://${match[1]}${segments.length ? `/${segments.join('/')}` : ''}`
 }
 
 export function isWithinRoot(uri: string, rootUri: string): boolean {
-  const uriValue = normalizeVikingUri(uri)
-  const rootValue = normalizeVikingUri(rootUri)
+  const uriValue = normalizeVibeUri(uri)
+  const rootValue = normalizeVibeUri(rootUri)
   return uriValue === rootValue || uriValue.startsWith(`${rootValue}/`)
 }
 
@@ -28,9 +28,9 @@ export function toggleExpandedUri(
   expanded: ReadonlySet<string>,
   uri: string,
 ): Set<string> {
-  const target = normalizeVikingUri(uri)
+  const target = normalizeVibeUri(uri)
   const isExpanded = [...expanded].some(
-    (current) => normalizeVikingUri(current) === target,
+    (current) => normalizeVibeUri(current) === target,
   )
   if (!isExpanded) return new Set([...expanded, uri])
 
@@ -39,7 +39,7 @@ export function toggleExpandedUri(
   )
 }
 
-export function joinVikingUri(parent: string, name: string): string {
+export function joinVibeUri(parent: string, name: string): string {
   const cleanName = name.trim()
   if (
     !cleanName ||
@@ -49,11 +49,11 @@ export function joinVikingUri(parent: string, name: string): string {
   ) {
     throw new Error(i18n.t('arranger:validation.singlePathSegment'))
   }
-  return `${normalizeVikingUri(parent)}/${cleanName}`
+  return `${normalizeVibeUri(parent)}/${cleanName}`
 }
 
-export function parentVikingUri(uri: string): string {
-  const normalized = normalizeVikingUri(uri)
+export function parentVibeUri(uri: string): string {
+  const normalized = normalizeVibeUri(uri)
   const schemeIndex = normalized.indexOf('://')
   const slash = normalized.lastIndexOf('/')
   if (slash <= schemeIndex + 2) {
@@ -62,28 +62,28 @@ export function parentVikingUri(uri: string): string {
   return normalized.slice(0, slash)
 }
 
-export function nameFromVikingUri(uri: string): string {
-  return normalizeVikingUri(uri).split('/').pop() || ''
+export function nameFromVibeUri(uri: string): string {
+  return normalizeVibeUri(uri).split('/').pop() || ''
 }
 
 export function defaultCopyTargetUri(
   sourceUri: string,
   isDirectory: boolean,
 ): string {
-  const name = nameFromVikingUri(sourceUri)
+  const name = nameFromVibeUri(sourceUri)
   const extensionIndex = isDirectory ? -1 : name.lastIndexOf('.')
   const copyName =
     extensionIndex > 0
       ? `${name.slice(0, extensionIndex)}-copy${name.slice(extensionIndex)}`
       : `${name}-copy`
-  return joinVikingUri(parentVikingUri(sourceUri), copyName)
+  return joinVibeUri(parentVibeUri(sourceUri), copyName)
 }
 
 export function mcpServerNameFromToolUri(uri: string): string | null {
   try {
     const match =
-      /^viking:\/\/(?:agent|user\/[^/]+)\/tools\/([^/]+)\/[^/]+\.json$/.exec(
-        normalizeVikingUri(uri),
+      /^vibe:\/\/(?:agent|user\/[^/]+)\/tools\/([^/]+)\/[^/]+\.json$/.exec(
+        normalizeVibeUri(uri),
       )
     return match?.[1] || null
   } catch {
@@ -96,8 +96,8 @@ export function resolveMountNodeUri(
   name: string,
   existingUri?: string,
 ): string {
-  const uri = joinVikingUri(
-    existingUri ? parentVikingUri(existingUri) : parentUri,
+  const uri = joinVibeUri(
+    existingUri ? parentVibeUri(existingUri) : parentUri,
     name,
   )
   return uri.toLowerCase().endsWith(LIVE_CONTEXT_EXTENSION)
@@ -110,8 +110,8 @@ export function assertMutationBoundary(
   target: string | undefined,
   rootUri: string,
 ): void {
-  const root = normalizeVikingUri(rootUri)
-  if (normalizeVikingUri(source) === root) {
+  const root = normalizeVibeUri(rootUri)
+  if (normalizeVibeUri(source) === root) {
     throw new Error(i18n.t('arranger:validation.rootImmutable'))
   }
   if (target && !isWithinRoot(target, root)) {
@@ -119,8 +119,8 @@ export function assertMutationBoundary(
   }
   if (
     target &&
-    (normalizeVikingUri(target) === normalizeVikingUri(source) ||
-      normalizeVikingUri(target).startsWith(`${normalizeVikingUri(source)}/`))
+    (normalizeVibeUri(target) === normalizeVibeUri(source) ||
+      normalizeVibeUri(target).startsWith(`${normalizeVibeUri(source)}/`))
   ) {
     throw new Error(i18n.t('arranger:validation.destinationInsideSource'))
   }

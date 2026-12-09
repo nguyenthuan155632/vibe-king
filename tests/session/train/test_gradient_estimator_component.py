@@ -54,7 +54,7 @@ def _analysis(*, passed: bool = True, outcome: str = "success") -> RolloutAnalys
         trajectories=[
             Trajectory(
                 name="booking_duplicate",
-                uri="viking://user/u/memories/trajectories/booking_duplicate.md",
+                uri="vibe://user/u/memories/trajectories/booking_duplicate.md",
                 content="trajectory content",
                 outcome=outcome,
                 retrieval_anchor="Stage: final",
@@ -66,11 +66,11 @@ def _analysis(*, passed: bool = True, outcome: str = "success") -> RolloutAnalys
 
 def _experience_set() -> ExperienceSet:
     return ExperienceSet(
-        root_uri="viking://user/u/memories/experiences",
+        root_uri="vibe://user/u/memories/experiences",
         policies=[
             Experience(
                 name="booking_duplicate_handling",
-                uri="viking://user/u/memories/experiences/booking_duplicate_handling.md",
+                uri="vibe://user/u/memories/experiences/booking_duplicate_handling.md",
                 version=3,
                 status="production",
                 content="old body from policy set",
@@ -87,7 +87,7 @@ def _context() -> ExperienceGradientContext:
 async def test_experience_gradient_estimator_converts_experience_operations():
     analysis = _analysis(passed=True, outcome="success")
     old_file = MemoryFile(
-        uri="viking://user/u/memories/experiences/booking_duplicate_handling.md",
+        uri="vibe://user/u/memories/experiences/booking_duplicate_handling.md",
         content="old body with [[links]]",
         memory_type="experiences",
         extra_fields={"version": "7"},
@@ -102,13 +102,13 @@ async def test_experience_gradient_estimator_converts_experience_operations():
                     "reasoning": "The observed state change supports this method only before submission.",
                     "supersedes": ["older_experience"],
                 },
-                uris=["viking://user/u/memories/experiences/booking_duplicate_handling.md"],
+                uris=["vibe://user/u/memories/experiences/booking_duplicate_handling.md"],
                 old_memory_file_content=old_file,
             ),
             SimpleNamespace(
                 memory_type="trajectories",
                 memory_fields={"content": "ignored"},
-                uris=["viking://user/u/memories/trajectories/ignored.md"],
+                uris=["vibe://user/u/memories/trajectories/ignored.md"],
                 old_memory_file_content=None,
             ),
         ]
@@ -121,7 +121,7 @@ async def test_experience_gradient_estimator_converts_experience_operations():
     gradient = gradients[0]
     assert gradient.target_name == "booking_duplicate_handling"
     assert gradient.target_uri == (
-        "viking://user/u/memories/experiences/booking_duplicate_handling.md"
+        "vibe://user/u/memories/experiences/booking_duplicate_handling.md"
     )
     assert gradient.base_version == 7
     assert gradient.before_file is old_file
@@ -153,7 +153,7 @@ async def test_experience_gradient_estimator_uses_policy_version_for_newer_old_f
             SimpleNamespace(
                 memory_type="experiences",
                 memory_fields={"content": "replacement body"},
-                uris=["viking://user/u/memories/experiences/booking_duplicate_handling.md"],
+                uris=["vibe://user/u/memories/experiences/booking_duplicate_handling.md"],
                 old_memory_file_content=None,
             )
         ]
@@ -177,7 +177,7 @@ async def test_experience_gradient_estimator_runs_trajectory_extracts_in_paralle
     analysis.trajectories.append(
         Trajectory(
             name="booking_duplicate_second",
-            uri="viking://user/u/memories/trajectories/booking_duplicate_second.md",
+            uri="vibe://user/u/memories/trajectories/booking_duplicate_second.md",
             content="second trajectory content",
             outcome="success",
             retrieval_anchor="Stage: final",
@@ -234,11 +234,11 @@ async def test_experience_gradient_estimator_skips_empty_content_and_handles_ext
 async def test_experience_gradient_estimator_runs_extract_loop(monkeypatch, use_resolver):
     analysis = _analysis()
     analysis.trajectories[0].metadata.update(
-        case_uris=["viking://user/u/memories/cases/booking.md"],
-        source_archive_uri="viking://user/u/sessions/new/history/archive_001",
+        case_uris=["vibe://user/u/memories/cases/booking.md"],
+        source_archive_uri="vibe://user/u/sessions/new/history/archive_001",
         task_query="Update the selected record first.",
     )
-    history_uri = "viking://user/u/memories/trajectories/old.md"
+    history_uri = "vibe://user/u/memories/trajectories/old.md"
     captured = {}
 
     class FakeProvider:
@@ -265,7 +265,7 @@ async def test_experience_gradient_estimator_runs_extract_loop(monkeypatch, use_
                     ResolvedOperation(
                         memory_type="experiences",
                         memory_fields={"experience_name": "booking", "content": "new body"},
-                        uris=["viking://user/u/memories/experiences/booking.md"],
+                        uris=["vibe://user/u/memories/experiences/booking.md"],
                     )
                 ],
                 delete_file_contents=[],
@@ -279,7 +279,7 @@ async def test_experience_gradient_estimator_runs_extract_loop(monkeypatch, use_
     vlm = SimpleNamespace(model="account-model")
     resolver = SimpleNamespace(get_vlm=AsyncMock(return_value=vlm))
     estimator = ExperienceGradientEstimator(
-        viking_fs=SimpleNamespace(),
+        vibe_fs=SimpleNamespace(),
         vlm=None if use_resolver else vlm,
         vlm_resolver=resolver if use_resolver else None,
     )
@@ -361,7 +361,7 @@ async def test_rollout_evaluation_is_not_assigned_to_unscoped_tasks(scope):
         analysis.trajectories.append(
             Trajectory(
                 name="independent_task",
-                uri="viking://user/u/memories/trajectories/independent_task.md",
+                uri="vibe://user/u/memories/trajectories/independent_task.md",
                 content="An independent task without a task-specific evaluation.",
                 outcome="unknown",
                 retrieval_anchor="independent task",

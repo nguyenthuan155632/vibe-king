@@ -11,7 +11,7 @@ def test_ctx_from_semantic_msg_preserves_identity_and_enables_acl_bypass(monkeyp
     monkeypatch.setattr(Role, "_TOKEN_ROLE_ALLOWLIST", Role._TOKEN_ROLE_ALLOWLIST.copy())
     Role.register("reviewer")
     msg = SemanticMsg(
-        uri="viking://resources/doc",
+        uri="vibe://resources/doc",
         context_type="resource",
         account_id="acme",
         user_id="alice",

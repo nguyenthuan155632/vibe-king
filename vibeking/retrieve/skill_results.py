@@ -11,7 +11,7 @@ from vibeking_cli.exceptions import PermissionDeniedError
 from vibeking_cli.retrieve.types import ContextType, MatchedContext
 
 LEVEL_SUFFIXES = ("/.abstract.md", "/.overview.md")
-# Tail of the placeholder VikingFS returns for a directory whose .abstract.md
+# Tail of the placeholder VibeFS returns for a directory whose .abstract.md
 # has not been generated yet.
 ABSTRACT_NOT_READY = "[Directory abstract is not ready]"
 
@@ -36,7 +36,7 @@ def skill_root_uri(uri: str) -> str:
         # Internal update backups retain their original vectors, but are not
         # installed Skills. Hidden attachments inside a normal package remain valid.
         return ""
-    return "viking://" + "/".join(shape.parts[: index + 2])
+    return "vibe://" + "/".join(shape.parts[: index + 2])
 
 
 async def package_abstract(fs: Any, ctx: RequestContext, root: str) -> str:

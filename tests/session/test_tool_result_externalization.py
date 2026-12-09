@@ -12,7 +12,7 @@ from vibeking.message import ToolPart
 from vibeking.server.config import ToolOutputExternalizationConfig
 from vibeking.session import Session
 from vibeking.session.tool_result_store import ToolResultStore
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.exceptions import FailedPreconditionError
 from tests.utils.mock_agfs import MockLocalAGFS
 
@@ -25,7 +25,7 @@ def _drain_background_tasks():
 @pytest.fixture
 def session(tmp_path):
     return Session(
-        VikingFS(agfs=MockLocalAGFS(root_path=tmp_path)),
+        VibeFS(agfs=MockLocalAGFS(root_path=tmp_path)),
         session_id="test_session_tool_results",
     )
 
@@ -118,7 +118,7 @@ async def test_tool_output_externalization_write_contract(
             if failure_mode is None:
                 assert part.tool_output_ref
                 assert (
-                    await session._viking_fs.read_file(f"{part.tool_output_ref}/output.txt") == raw
+                    await session._vibe_fs.read_file(f"{part.tool_output_ref}/output.txt") == raw
                 )
                 assert calls == 1
             else:
@@ -135,7 +135,7 @@ async def test_tool_output_externalization_write_contract(
 
 
 async def test_list_tool_results_filters_tool_name_before_limit():
-    class FakeVikingFS:
+    class FakeVibeFS:
         def __init__(self):
             self.entries = [
                 {"name": "tr_other", "isDir": True},
@@ -154,8 +154,8 @@ async def test_list_tool_results_filters_tool_name_before_limit():
             return json.dumps(self.metadata[tool_result_id])
 
     store = ToolResultStore(
-        FakeVikingFS(),
-        "viking://user/alice/sessions/filter-before-limit",
+        FakeVibeFS(),
+        "vibe://user/alice/sessions/filter-before-limit",
         "filter-before-limit",
         ctx=None,
     )

@@ -4,16 +4,16 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 
 import { ContextTree } from '#/features/workbench/filesystem/components/context-explorer'
 
-const { useVikingFsListMock } = vi.hoisted(() => ({
-  useVikingFsListMock: vi.fn(),
+const { useVibeFsListMock } = vi.hoisted(() => ({
+  useVibeFsListMock: vi.fn(),
 }))
 
-vi.mock('#/features/workbench/resources/hooks/viking-fm', () => ({
-  useVikingFsList: useVikingFsListMock,
+vi.mock('#/features/workbench/resources/hooks/vibe-fm', () => ({
+  useVibeFsList: useVibeFsListMock,
 }))
 
 vi.mock('react-i18next', () => ({
@@ -34,7 +34,7 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 
-const directory: VikingFsEntry = {
+const directory: VibeFsEntry = {
   abstract: '',
   isDir: true,
   modTime: '2026-08-24 12:00',
@@ -43,10 +43,10 @@ const directory: VikingFsEntry = {
   overview: '',
   size: '',
   sizeBytes: null,
-  uri: 'viking://resources',
+  uri: 'vibe://resources',
 }
 
-const file: VikingFsEntry = {
+const file: VibeFsEntry = {
   abstract: '',
   isDir: false,
   modTime: '2026-08-24 12:00',
@@ -55,12 +55,12 @@ const file: VikingFsEntry = {
   overview: '',
   size: '1 KB',
   sizeBytes: 1024,
-  uri: 'viking://resources/guide.md',
+  uri: 'vibe://resources/guide.md',
 }
 
 beforeEach(() => {
-  useVikingFsListMock.mockImplementation((uri: string) => ({
-    data: { entries: uri === 'viking://' ? [directory] : [file] },
+  useVibeFsListMock.mockImplementation((uri: string) => ({
+    data: { entries: uri === 'vibe://' ? [directory] : [file] },
     isError: false,
     isLoading: false,
   }))
@@ -78,7 +78,7 @@ afterEach(() => {
 })
 
 function renderTree({
-  currentUri = 'viking://',
+  currentUri = 'vibe://',
   expandedKeys = new Set<string>(),
   selectedFileUri = null,
 }: {

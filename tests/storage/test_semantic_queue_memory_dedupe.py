@@ -45,7 +45,7 @@ async def test_worker_without_lock_reenqueues_memory_work(monkeypatch, native_qu
         lambda: SimpleNamespace(SEMANTIC="semantic", get_queue=lambda _: native_queue),
     )
     msg = SemanticMsg(
-        uri="viking://user/default/memories/entities",
+        uri="vibe://user/default/memories/entities",
         context_type="memory",
         account_id="acc",
         user_id="u1",
@@ -71,12 +71,12 @@ async def test_write_and_ingest_directory_refreshes_coalesce(monkeypatch, native
         "vibeking.service.task_tracker._instance",
         TaskTracker(PersistentTaskStore(_FakeAgfs())),
     )
-    directory_uri = f"viking://resources/docs/{uuid4().hex}"
+    directory_uri = f"vibe://resources/docs/{uuid4().hex}"
     monkeypatch.setattr(
         "vibeking.storage.queuefs.get_queue_manager",
         lambda: SimpleNamespace(SEMANTIC="semantic", get_queue=lambda *a, **kw: q),
     )
-    monkeypatch.setattr("vibeking.storage.viking_fs.get_viking_fs", lambda: SimpleNamespace())
+    monkeypatch.setattr("vibeking.storage.vibe_fs.get_vibe_fs", lambda: SimpleNamespace())
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_ops.directory_refresh.plan_abstract_overview_refresh",
         AsyncMock(

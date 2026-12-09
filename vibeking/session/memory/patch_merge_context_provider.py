@@ -455,7 +455,7 @@ def _infer_user_space_from_uris(uris: list[str | None]) -> str | None:
     for uri in uris:
         if not uri:
             continue
-        prefix = "viking://user/"
+        prefix = "vibe://user/"
         if not uri.startswith(prefix):
             continue
         rest = uri.removeprefix(prefix)

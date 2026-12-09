@@ -40,13 +40,13 @@ async def test_rm_omits_legacy_memory_cleanup(monkeypatch):
     )
 
     response = await filesystem.rm(
-        uri="viking://resources/id_card.pdf",
+        uri="vibe://resources/id_card.pdf",
         recursive=True,
         _ctx=RequestContext(user=UserIdentifier("acct", "alice"), role=Role.USER),
     )
 
     assert response.result == {
-        "uri": "viking://resources/id_card.pdf",
+        "uri": "vibe://resources/id_card.pdf",
         "estimated_deleted_count": 1,
     }
 
@@ -58,18 +58,18 @@ async def test_cp_resolves_paths_and_preserves_service_result(client, service, m
     )
     monkeypatch.setattr(path_variables, "_default_resolver", resolver)
     ctx = RequestContext(user=service.user, role=Role.ROOT)
-    source = "viking://resources/2026/a.md"
-    archive = "viking://resources/archive/05"
+    source = "vibe://resources/2026/a.md"
+    archive = "vibe://resources/archive/05"
     destination = f"{archive}/a.md"
     text = "dated source"
-    await service.viking_fs.write_file(source, text, ctx=ctx)
-    await service.viking_fs.mkdir(archive, ctx=ctx, exist_ok=True)
+    await service.vibe_fs.write_file(source, text, ctx=ctx)
+    await service.vibe_fs.mkdir(archive, ctx=ctx, exist_ok=True)
 
     response = await client.post(
         "/api/v1/fs/cp",
         json={
-            "from_uri": "viking://resources/{calendar:year}/a.md",
-            "to_uri": "viking://resources/archive/{calendar:month}/a.md",
+            "from_uri": "vibe://resources/{calendar:year}/a.md",
+            "to_uri": "vibe://resources/archive/{calendar:month}/a.md",
         },
     )
 
@@ -78,8 +78,8 @@ async def test_cp_resolves_paths_and_preserves_service_result(client, service, m
     assert (result["from"], result["to"]) == (source, destination)
     assert result["recursive"] is False
     assert result["semantic_root_uri"] == archive
-    assert await service.viking_fs.read_file(source, ctx=ctx) == text
-    assert await service.viking_fs.read_file(destination, ctx=ctx) == text
+    assert await service.vibe_fs.read_file(source, ctx=ctx) == text
+    assert await service.vibe_fs.read_file(destination, ctx=ctx) == text
 
 
 @pytest.mark.asyncio
@@ -88,31 +88,31 @@ async def test_cp_resolves_paths_and_preserves_service_result(client, service, m
     [
         (
             "cp",
-            "viking://system/compile/example-skills/llm-wiki/SKILL.md",
-            "viking://resources/transferred-file-copy.md",
+            "vibe://system/compile/example-skills/llm-wiki/SKILL.md",
+            "vibe://resources/transferred-file-copy.md",
             False,
-            "viking://resources/transferred-file-copy.md",
+            "vibe://resources/transferred-file-copy.md",
         ),
         (
             "mv",
-            "viking://system/compile/example-skills/llm-wiki/SKILL.md",
-            "viking://resources/transferred-file-move.md",
+            "vibe://system/compile/example-skills/llm-wiki/SKILL.md",
+            "vibe://resources/transferred-file-move.md",
             False,
-            "viking://resources/transferred-file-move.md",
+            "vibe://resources/transferred-file-move.md",
         ),
         (
             "cp",
-            "viking://system/compile/example-skills/llm-wiki",
-            "viking://resources/transferred-dir-copy",
+            "vibe://system/compile/example-skills/llm-wiki",
+            "vibe://resources/transferred-dir-copy",
             True,
-            "viking://resources/transferred-dir-copy/SKILL.md",
+            "vibe://resources/transferred-dir-copy/SKILL.md",
         ),
         (
             "mv",
-            "viking://system/compile/example-skills/llm-wiki",
-            "viking://resources/transferred-dir-move",
+            "vibe://system/compile/example-skills/llm-wiki",
+            "vibe://resources/transferred-dir-move",
             True,
-            "viking://resources/transferred-dir-move/SKILL.md",
+            "vibe://resources/transferred-dir-move/SKILL.md",
         ),
     ],
 )
@@ -127,19 +127,19 @@ async def test_file_only_transfer_builds_searchable_target_index(
     ctx = RequestContext(user=service.user, role=Role.ROOT)
 
     input_file = f"{source}/SKILL.md" if recursive else source
-    input_text = await service.viking_fs.read_file(input_file, ctx=ctx)
+    input_text = await service.vibe_fs.read_file(input_file, ctx=ctx)
     if operation == "cp":
         copied = await service.fs.cp(source, target, recursive=recursive, ctx=ctx)
         assert copied["semantic_status"] == "queued"
         assert copied["semantic_root_uri"] == (target if recursive else target.rsplit("/", 1)[0])
-        assert await service.viking_fs.read_file(input_file, ctx=ctx) == input_text
+        assert await service.vibe_fs.read_file(input_file, ctx=ctx) == input_text
     else:
         await service.fs.mv(source, target, ctx=ctx)
-        assert not await service.viking_fs.exists(input_file, ctx=ctx)
+        assert not await service.vibe_fs.exists(input_file, ctx=ctx)
     await asyncio.wait_for(get_queue_manager().wait_complete(), 30)
 
-    assert await service.viking_fs.read_file(indexed_file, ctx=ctx) == input_text
-    record = await service.viking_fs.vector_store.fetch_by_uri(indexed_file, ctx=ctx)
+    assert await service.vibe_fs.read_file(indexed_file, ctx=ctx) == input_text
+    record = await service.vibe_fs.vector_store.fetch_by_uri(indexed_file, ctx=ctx)
     assert record is not None
     assert record["level"] == 2
     result = await service.search.search(
@@ -170,22 +170,22 @@ async def test_cp_canonicalizes_home_aliases(monkeypatch):
 
     response = await filesystem.cp(
         filesystem.CpRequest(
-            from_uri="viking://~/resources/a.md",
-            to_uri="viking://~/resources/b.md",
+            from_uri="vibe://~/resources/a.md",
+            to_uri="vibe://~/resources/b.md",
         ),
         _ctx=ctx,
     )
 
     assert calls == [
         (
-            "viking://user/alice/resources/a.md",
-            "viking://user/alice/resources/b.md",
+            "vibe://user/alice/resources/a.md",
+            "vibe://user/alice/resources/b.md",
             False,
             ctx,
         )
     ]
-    assert response.result["from"] == "viking://user/alice/resources/a.md"
-    assert response.result["to"] == "viking://user/alice/resources/b.md"
+    assert response.result["from"] == "vibe://user/alice/resources/a.md"
+    assert response.result["to"] == "vibe://user/alice/resources/b.md"
 
 
 @pytest.mark.asyncio
@@ -201,7 +201,7 @@ async def test_cp_rejects_invalid_uri_before_calling_service(monkeypatch):
         await filesystem.cp(
             filesystem.CpRequest(
                 from_uri="/local/acct/resources/a.md",
-                to_uri="viking://resources/b.md",
+                to_uri="vibe://resources/b.md",
             ),
             _ctx=RequestContext(user=UserIdentifier("acct", "alice"), role=Role.USER),
         )
@@ -215,7 +215,7 @@ async def test_attrs_returns_memory_fields_and_tags(monkeypatch):
         "Original preference\n\n"
         "<!-- MEMORY_FIELDS\n"
         '{"memory_type": "preferences", "tags": ["ui"], "fields": {"topic": "theme"}, '
-        '"resource_refs": ["viking://resources/docs/api.md"]}\n'
+        '"resource_refs": ["vibe://resources/docs/api.md"]}\n'
         "-->"
     )
 
@@ -229,13 +229,13 @@ async def test_attrs_returns_memory_fields_and_tags(monkeypatch):
         async def filter(self, **kwargs):
             return [
                 {
-                    "uri": "viking://user/alice/memories/preferences/theme.md",
+                    "uri": "vibe://user/alice/memories/preferences/theme.md",
                     "level": 2,
                     "search_tags": ["team=search"],
                 }
             ]
 
-    fs = FSService(vikingdb=FakeVectorManager())
+    fs = FSService(vectordb=FakeVectorManager())
     monkeypatch.setattr(fs, "stat", fake_stat)
     monkeypatch.setattr(fs, "read", fake_read)
     monkeypatch.setattr(
@@ -245,7 +245,7 @@ async def test_attrs_returns_memory_fields_and_tags(monkeypatch):
     )
 
     response = await filesystem.attrs(
-        uri="viking://user/alice/memories/preferences/theme.md",
+        uri="vibe://user/alice/memories/preferences/theme.md",
         _ctx=RequestContext(user=UserIdentifier("acct", "alice"), role=Role.USER),
     )
 
@@ -254,7 +254,7 @@ async def test_attrs_returns_memory_fields_and_tags(monkeypatch):
         "version": 1,
         "tags": ["ui"],
         "fields": {"topic": "theme"},
-        "resource_refs": ["viking://resources/docs/api.md"],
+        "resource_refs": ["vibe://resources/docs/api.md"],
         "memory_type": "preferences",
     }
     assert attrs["tags"] == ["team=search"]
@@ -262,10 +262,10 @@ async def test_attrs_returns_memory_fields_and_tags(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_system_attrs_returns_empty_tags_without_querying_vector_store(monkeypatch):
-    uri = "viking://system/memory/memory_templates/custom/demo.md"
+    uri = "vibe://system/memory/memory_templates/custom/demo.md"
     stat = AsyncMock(return_value={"isDir": False})
     vector_filter = AsyncMock(side_effect=AssertionError("system attrs must not query vectors"))
-    fs = FSService(vikingdb=SimpleNamespace(filter=vector_filter))
+    fs = FSService(vectordb=SimpleNamespace(filter=vector_filter))
     monkeypatch.setattr(fs, "stat", stat)
     monkeypatch.setattr(
         filesystem,
@@ -300,12 +300,12 @@ async def test_mkdir_echoes_canonical_home_alias(monkeypatch, role):
     )
 
     response = await filesystem.mkdir(
-        filesystem.MkdirRequest(uri="viking://~/resources/notes"),
+        filesystem.MkdirRequest(uri="vibe://~/resources/notes"),
         _ctx=RequestContext(user=UserIdentifier("acct", "alice"), role=role),
     )
 
-    assert seen["uri"] == "viking://user/alice/resources/notes"
-    assert response.result["uri"] == "viking://user/alice/resources/notes"
+    assert seen["uri"] == "vibe://user/alice/resources/notes"
+    assert response.result["uri"] == "vibe://user/alice/resources/notes"
 
 
 @pytest.mark.asyncio
@@ -326,7 +326,7 @@ async def test_dev_root_http_mkdir_expands_home_alias_from_request_identity(
 
     response = await client.post(
         "/api/v1/fs/mkdir",
-        json={"uri": "viking://~/resources/notes", "description": "private notes"},
+        json={"uri": "vibe://~/resources/notes", "description": "private notes"},
         headers={
             "X-VibeKing-Account": "acct",
             "X-VibeKing-User": "alice",
@@ -334,8 +334,8 @@ async def test_dev_root_http_mkdir_expands_home_alias_from_request_identity(
     )
 
     assert response.status_code == 200, response.text
-    assert response.json()["result"]["uri"] == "viking://user/alice/resources/notes"
-    assert seen["uri"] == "viking://user/alice/resources/notes"
+    assert response.json()["result"]["uri"] == "vibe://user/alice/resources/notes"
+    assert seen["uri"] == "vibe://user/alice/resources/notes"
     assert seen["ctx"].role == Role.ROOT
     assert seen["ctx"].account_id == "acct"
     assert seen["ctx"].user.user_id == "alice"
@@ -344,17 +344,17 @@ async def test_dev_root_http_mkdir_expands_home_alias_from_request_identity(
 @pytest.mark.asyncio
 async def test_http_stat_returns_canonical_request_uri(client, service):
     ctx = RequestContext(user=UserIdentifier("acct", "alice"), role=Role.ROOT)
-    uri = "viking://user/alice/resources/notes.md"
+    uri = "vibe://user/alice/resources/notes.md"
     text = "original notes"
-    await service.viking_fs.write_file(uri, text, ctx=ctx)
-    path = service.viking_fs._uri_to_path(uri, ctx=ctx)
-    agfs = service.viking_fs._async_agfs
+    await service.vibe_fs.write_file(uri, text, ctx=ctx)
+    path = service.vibe_fs._uri_to_path(uri, ctx=ctx)
+    agfs = service.vibe_fs._async_agfs
     headers = {"X-VibeKing-Account": "acct", "X-VibeKing-User": "alice"}
     lease = await agfs.pathlock_acquire_exact(path)
     try:
         response = await client.get(
             "/api/v1/fs/stat",
-            params={"uri": "viking://~/resources/notes.md"},
+            params={"uri": "vibe://~/resources/notes.md"},
             headers=headers,
         )
     finally:
@@ -385,12 +385,12 @@ async def test_http_stat_by_record_id_returns_resolved_uri(client_with_resource)
 
 @pytest.mark.asyncio
 async def test_ls_user_container_lists_only_caller_space(app, client, service):
-    """`viking://user` is the container of user spaces, not a current-user shorthand."""
+    """`vibe://user` is the container of user spaces, not a current-user shorthand."""
     from vibeking.server.auth import get_request_context
 
     root_ctx = RequestContext(user=UserIdentifier("default", "default"), role=Role.ROOT)
-    await service.viking_fs.mkdir("viking://user/alice", exist_ok=True, ctx=root_ctx)
-    await service.viking_fs.mkdir("viking://user/bob", exist_ok=True, ctx=root_ctx)
+    await service.vibe_fs.mkdir("vibe://user/alice", exist_ok=True, ctx=root_ctx)
+    await service.vibe_fs.mkdir("vibe://user/bob", exist_ok=True, ctx=root_ctx)
 
     app.dependency_overrides[get_request_context] = lambda: RequestContext(
         user=UserIdentifier("default", "alice"), role=Role.USER
@@ -398,7 +398,7 @@ async def test_ls_user_container_lists_only_caller_space(app, client, service):
     try:
         response = await client.get(
             "/api/v1/fs/ls",
-            params={"uri": "viking://user", "output": "original"},
+            params={"uri": "vibe://user", "output": "original"},
         )
     finally:
         app.dependency_overrides.pop(get_request_context, None)
@@ -414,10 +414,10 @@ async def test_ls_user_container_lists_only_caller_space(app, client, service):
 async def test_system_listing_default_http_output_uses_only_physical_metadata(
     app, client, service, endpoint
 ):
-    root = "viking://system/memory/memory_templates/custom/http-default"
+    root = "vibe://system/memory/memory_templates/custom/http-default"
     child = f"{root}/demo"
     root_ctx = RequestContext(user=UserIdentifier("default", "default"), role=Role.ROOT)
-    await service.viking_fs.mkdir(child, exist_ok=True, ctx=root_ctx)
+    await service.vibe_fs.mkdir(child, exist_ok=True, ctx=root_ctx)
 
     app.dependency_overrides[get_request_context] = lambda: RequestContext(
         user=UserIdentifier("default", "alice"), role=Role.USER
@@ -439,14 +439,14 @@ async def test_service_startup_syncs_builtin_assets_and_custom_directory(service
     profile_uri = f"{SYSTEM_MEMORY_BUILTIN_ROOT}/profile.yaml"
 
     assert (
-        await service.viking_fs.read_file_bytes(
+        await service.vibe_fs.read_file_bytes(
             profile_uri,
             ctx=ctx,
         )
         == (builtin_memory_templates_dir() / "profile.yaml").read_bytes()
     )
     assert (
-        await service.viking_fs.stat(
+        await service.vibe_fs.stat(
             SYSTEM_MEMORY_CUSTOM_ROOT,
             ctx=ctx,
             skip_count=True,
@@ -473,7 +473,7 @@ async def test_ls_and_tree_forward_pagination_to_filesystem_service(monkeypatch)
     )
 
     ls_response = await filesystem.ls(
-        uri="viking://resources",
+        uri="vibe://resources",
         tags=["team=search", "env=prod"],
         offset=4,
         limit=9,
@@ -483,7 +483,7 @@ async def test_ls_and_tree_forward_pagination_to_filesystem_service(monkeypatch)
         _ctx=RequestContext(user=UserIdentifier("acct", "alice"), role=Role.USER),
     )
     tree_response = await filesystem.tree(
-        uri="viking://resources",
+        uri="vibe://resources",
         offset=3,
         limit=5,
         _ctx=RequestContext(user=UserIdentifier("acct", "alice"), role=Role.USER),

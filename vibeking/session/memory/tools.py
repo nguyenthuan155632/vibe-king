@@ -1,12 +1,12 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""Memory tools - encapsulate VikingFS read operations for ReAct loop."""
+"""Memory tools - encapsulate VibeFS read operations for ReAct loop."""
 
 import json
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.session.memory.utils import add_line_numbers, line_count, slice_content_lines
 from vibeking.session.memory.utils.memory_file_utils import MemoryFileUtils, _serialize_datetime
 from vibeking.session.memory.utils.uri import render_template
@@ -39,7 +39,7 @@ _DIRECTORY_LIST_MAX_ENTRIES = 512
 
 async def list_memory_directory_entries(ctx: "ToolContext", uri: str) -> dict[str, Any]:
     """Return a bounded list of visible direct children."""
-    rows = await ctx.viking_fs.ls(
+    rows = await ctx.vibe_fs.ls(
         uri,
         include_abstract=False,
         include_overview=False,
@@ -248,7 +248,7 @@ class MemoryTool(ABC):
         Execute the tool with given parameters.
 
         Args:
-            ctx: Tool context (contains viking_fs)
+            ctx: Tool context (contains vibe_fs)
             **kwargs: Tool-specific parameters
 
         Returns:
@@ -288,7 +288,7 @@ class MemoryReadTool(MemoryTool):
                     "type": "string",
                     "description": (
                         "Memory URI to read. e.g., current user: "
-                        "'viking://~/memories/profile.md'"
+                        "'vibe://~/memories/profile.md'"
                     ),
                 },
                 "offset": {
@@ -316,8 +316,8 @@ class MemoryReadTool(MemoryTool):
         offset = kwargs.get("offset", 0)
         limit = kwargs.get("limit", -1)
         try:
-            uri = validate_request_viking_uri(uri, ctx.request_ctx)
-            content = await ctx.viking_fs.read_file(
+            uri = validate_request_vibe_uri(uri, ctx.request_ctx)
+            content = await ctx.vibe_fs.read_file(
                 uri,
                 ctx=ctx.request_ctx,
             )
@@ -402,7 +402,7 @@ class MemorySearchTool(MemoryTool):
             limit = kwargs.get("limit", 10)
             request_ctx = ctx.request_ctx if ctx else None
             # Search 10 extra, then truncate after filtering abstract files
-            search_result = await ctx.viking_fs.search(
+            search_result = await ctx.vibe_fs.search(
                 query,
                 target_uri=target_uri,
                 limit=limit + 10,
@@ -450,7 +450,7 @@ class MemoryLsTool(MemoryTool):
                     "type": "string",
                     "description": (
                         "Directory URI to list. e.g., current user: "
-                        "'viking://~/memories'"
+                        "'vibe://~/memories'"
                     ),
                 },
                 "recursive": {
@@ -471,10 +471,10 @@ class MemoryLsTool(MemoryTool):
         **kwargs: Any,
     ) -> Any:
         try:
-            uri = validate_request_viking_uri(kwargs.get("uri", ""), ctx.request_ctx)
+            uri = validate_request_vibe_uri(kwargs.get("uri", ""), ctx.request_ctx)
             if kwargs.get("recursive"):
                 return await self._execute_recursive(ctx, uri)
-            entries = await ctx.viking_fs.ls(
+            entries = await ctx.vibe_fs.ls(
                 uri,
                 output="agent",
                 abs_limit=256,
@@ -504,7 +504,7 @@ class MemoryLsTool(MemoryTool):
 
     async def _execute_recursive(self, ctx: Optional["ToolContext"], uri: str) -> Any:
         base = uri.rstrip("/")
-        result = await ctx.viking_fs.glob(
+        result = await ctx.vibe_fs.glob(
             "**/*",
             uri=base,
             node_limit=self._RECURSIVE_NODE_LIMIT + 1,

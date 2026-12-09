@@ -16,7 +16,7 @@ def exporter():
 
 
 class Client:
-    root = "viking://user/default/sessions/source"
+    root = "vibe://user/default/sessions/source"
 
     def __init__(self):
         self.old = {

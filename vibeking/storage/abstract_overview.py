@@ -46,8 +46,8 @@ _MARKDOWN_URI_SAFE_ASCII = frozenset(
 _MAX_SOURCE_URI_CHARS = 4096
 _MAX_LABEL_CHARS = 128
 _T = TypeVar("_T")
-_VIKING_URI_BODY_DELIMITERS = frozenset(" \t\r\n)]}>,'\"`")
-_VIKING_URI_TRAILING_PUNCTUATION = frozenset(".,;:!?")
+_VIBE_URI_BODY_DELIMITERS = frozenset(" \t\r\n)]}>,'\"`")
+_VIBE_URI_TRAILING_PUNCTUATION = frozenset(".,;:!?")
 
 
 class AbstractOverviewFormatError(ValueError):
@@ -74,7 +74,7 @@ class AbstractOverviewDocument:
         return self.metadata.get("maintenance") == "manual" or self.metadata.get(
             "generated_by"
         ) == {
-            "component": "VikingFS.write_context",
+            "component": "VibeFS.write_context",
             "trigger": "context_write",
         }
 
@@ -102,8 +102,8 @@ def _normalize_directory_uri(dir_uri: str) -> str:
     value = str(dir_uri or "").strip()
     if not value:
         raise AbstractOverviewFormatError("abstract overview directory must not be empty")
-    if not value.startswith("viking://"):
-        raise AbstractOverviewFormatError("abstract overview directory must be a viking:// URI")
+    if not value.startswith("vibe://"):
+        raise AbstractOverviewFormatError("abstract overview directory must be a vibe:// URI")
     return value.rstrip("/") + "/"
 
 
@@ -286,7 +286,7 @@ def render_abstract_overview(
     return f"---\n{frontmatter}\n---\n\n{body.strip()}\n"
 
 
-def markdown_safe_viking_uri(uri: str) -> str:
+def markdown_safe_vibe_uri(uri: str) -> str:
     """Encode ASCII-only URI syntax hazards while preserving Unicode path text."""
 
     if not isinstance(uri, str):
@@ -297,31 +297,31 @@ def markdown_safe_viking_uri(uri: str) -> str:
     )
 
 
-def _normalize_markdown_viking_uris(text: str) -> str:
-    """Normalize embedded Viking URIs to the canonical Markdown-safe form."""
+def _normalize_markdown_vibe_uris(text: str) -> str:
+    """Normalize embedded Vibe URIs to the canonical Markdown-safe form."""
 
     normalized: list[str] = []
     cursor = 0
     while True:
-        start = text.find("viking://", cursor)
+        start = text.find("vibe://", cursor)
         if start < 0:
             normalized.append(text[cursor:])
             return "".join(normalized)
         normalized.append(text[cursor:start])
-        end = start + len("viking://")
-        while end < len(text) and text[end] not in _VIKING_URI_BODY_DELIMITERS:
+        end = start + len("vibe://")
+        while end < len(text) and text[end] not in _VIBE_URI_BODY_DELIMITERS:
             end += 1
         raw_uri = text[start:end]
         trailing = ""
-        while raw_uri and raw_uri[-1] in _VIKING_URI_TRAILING_PUNCTUATION:
+        while raw_uri and raw_uri[-1] in _VIBE_URI_TRAILING_PUNCTUATION:
             trailing = raw_uri[-1] + trailing
             raw_uri = raw_uri[:-1]
-        normalized.append(markdown_safe_viking_uri(unquote(raw_uri)))
+        normalized.append(markdown_safe_vibe_uri(unquote(raw_uri)))
         normalized.append(trailing)
         cursor = end
 
 
-def rewrite_viking_uri_references(text: str, source_uri: str, target_uri: str) -> str:
+def rewrite_vibe_uri_references(text: str, source_uri: str, target_uri: str) -> str:
     """Rewrite generated raw or URL-encoded URI references within one transfer scope."""
 
     if not isinstance(text, str):
@@ -331,10 +331,10 @@ def rewrite_viking_uri_references(text: str, source_uri: str, target_uri: str) -
     if not source or source == target:
         return text
 
-    markdown_safe_target = markdown_safe_viking_uri(target)
+    markdown_safe_target = markdown_safe_vibe_uri(target)
     variants = (
         (quote(source, safe=":/"), markdown_safe_target),
-        (markdown_safe_viking_uri(source), markdown_safe_target),
+        (markdown_safe_vibe_uri(source), markdown_safe_target),
         (source, markdown_safe_target),
     )
     rewritten = text
@@ -351,7 +351,7 @@ def rewrite_viking_uri_references(text: str, source_uri: str, target_uri: str) -
             lambda _match, replacement=new: replacement,
             rewritten,
         )
-    return _normalize_markdown_viking_uris(rewritten)
+    return _normalize_markdown_vibe_uris(rewritten)
 
 
 def rewrite_abstract_overview_for_transfer(
@@ -366,7 +366,7 @@ def rewrite_abstract_overview_for_transfer(
     """Retarget generated sidecar metadata and body links without regeneration."""
 
     document = parse_abstract_overview(raw)
-    body = rewrite_viking_uri_references(
+    body = rewrite_vibe_uri_references(
         document.body,
         source_scope_uri or source_dir_uri,
         target_scope_uri or target_dir_uri,
@@ -498,9 +498,9 @@ def freshness_metadata(
 
 
 async def _read_existing_document(
-    viking_fs: Any, uri: str, ctx: Optional[RequestContext]
+    vibe_fs: Any, uri: str, ctx: Optional[RequestContext]
 ) -> Optional[AbstractOverviewDocument]:
-    return _parse_existing_document(await read_sidecar_if_exists(viking_fs, uri, ctx), uri)
+    return _parse_existing_document(await read_sidecar_if_exists(vibe_fs, uri, ctx), uri)
 
 
 def _parse_existing_document(
@@ -517,7 +517,7 @@ def _parse_existing_document(
 
 async def write_abstract_overview(
     *,
-    viking_fs: Any,
+    vibe_fs: Any,
     dir_uri: str,
     overview: str | None,
     abstract: str | None,
@@ -547,13 +547,13 @@ async def write_abstract_overview(
     overview_uri = f"{dir_uri}/.overview.md"
     abstract_uri = f"{dir_uri}/.abstract.md"
     lock_paths = [
-        viking_fs._uri_to_path(overview_uri, ctx=ctx),
-        viking_fs._uri_to_path(abstract_uri, ctx=ctx),
+        vibe_fs._uri_to_path(overview_uri, ctx=ctx),
+        vibe_fs._uri_to_path(abstract_uri, ctx=ctx),
     ]
     sidecar_lease = lock
     owns_lease = sidecar_lease is None
     if sidecar_lease is None:
-        sidecar_lease = await viking_fs._async_agfs.pathlock_acquire_exact_batch(lock_paths)
+        sidecar_lease = await vibe_fs._async_agfs.pathlock_acquire_exact_batch(lock_paths)
     try:
         if is_stale is not None and await is_stale():
             logger.info(
@@ -564,8 +564,8 @@ async def write_abstract_overview(
             return AbstractOverviewWriteResult(wrote=False)
 
         if existing_raw is None:
-            current_overview = await read_sidecar_if_exists(viking_fs, overview_uri, ctx)
-            current_abstract = await read_sidecar_if_exists(viking_fs, abstract_uri, ctx)
+            current_overview = await read_sidecar_if_exists(vibe_fs, overview_uri, ctx)
+            current_abstract = await read_sidecar_if_exists(vibe_fs, abstract_uri, ctx)
         else:
             current_overview = existing_raw.get(ContextLevel.OVERVIEW)
             current_abstract = existing_raw.get(ContextLevel.ABSTRACT)
@@ -627,13 +627,13 @@ async def write_abstract_overview(
             current_abstract = current_abstract.decode("utf-8")
 
         if rendered_overview is None and current_overview is not None:
-            await viking_fs.rm(overview_uri, ctx=ctx, lease_ref=sidecar_lease, no_vector=True)
+            await vibe_fs.rm(overview_uri, ctx=ctx, lease_ref=sidecar_lease, no_vector=True)
         elif rendered_overview is not None and current_overview != rendered_overview:
-            await viking_fs.write_file(
+            await vibe_fs.write_file(
                 overview_uri, rendered_overview, ctx=ctx, lease_ref=sidecar_lease
             )
         if rendered_abstract is not None and current_abstract != rendered_abstract:
-            await viking_fs.write_file(
+            await vibe_fs.write_file(
                 abstract_uri, rendered_abstract, ctx=ctx, lease_ref=sidecar_lease
             )
         return AbstractOverviewWriteResult(
@@ -644,13 +644,13 @@ async def write_abstract_overview(
         )
     finally:
         if owns_lease:
-            await viking_fs._async_agfs.pathlock_release(sidecar_lease)
+            await vibe_fs._async_agfs.pathlock_release(sidecar_lease)
 
 
 async def read_sidecar_if_exists(
-    viking_fs: Any, uri: str, ctx: Optional[RequestContext]
+    vibe_fs: Any, uri: str, ctx: Optional[RequestContext]
 ) -> str | bytes | None:
-    read_file = getattr(viking_fs, "read_file", None)
+    read_file = getattr(vibe_fs, "read_file", None)
     if read_file is None:
         return None
     try:
@@ -668,7 +668,7 @@ async def read_sidecar_if_exists(
 
 async def plan_abstract_overview_refresh(
     *,
-    viking_fs: Any,
+    vibe_fs: Any,
     dir_uri: str,
     changed_entries: int,
     ctx: Optional[RequestContext],
@@ -683,8 +683,8 @@ async def plan_abstract_overview_refresh(
     Large directories record the same counter on both sidecars under one lease.
     Small directories and directories without a current baseline refresh directly.
     """
-    # Lazy import keeps this low-level sidecar module importable by VikingFS
-    # while queuefs itself imports VikingFS during package initialization.
+    # Lazy import keeps this low-level sidecar module importable by VibeFS
+    # while queuefs itself imports VibeFS during package initialization.
     from vibeking.storage.queuefs.semantic_ops.freshness_policy import (
         FreshnessAction,
         FreshnessDecision,
@@ -700,7 +700,7 @@ async def plan_abstract_overview_refresh(
     # Missing/legacy sidecars have no counter to update and must refresh now.
     # Avoid acquiring exact paths in that common migration case; if a baseline
     # appears immediately afterwards, the queued full refresh safely replaces it.
-    preliminary = [await _read_existing_document(viking_fs, uri, ctx) for uri in uris]
+    preliminary = [await _read_existing_document(vibe_fs, uri, ctx) for uri in uris]
     if not all(
         document is not None
         and not document.legacy
@@ -717,12 +717,12 @@ async def plan_abstract_overview_refresh(
             refresh_ratio=refresh_ratio,
             force_refresh=force_refresh,
         )
-    lock_paths = [viking_fs._uri_to_path(uri, ctx=ctx) for uri in uris]
-    lease = await viking_fs._async_agfs.pathlock_acquire_exact_batch(
+    lock_paths = [vibe_fs._uri_to_path(uri, ctx=ctx) for uri in uris]
+    lease = await vibe_fs._async_agfs.pathlock_acquire_exact_batch(
         lock_paths, timeout_secs=lock_timeout_secs
     )
     try:
-        raw_sidecars = [await read_sidecar_if_exists(viking_fs, uri, ctx) for uri in uris]
+        raw_sidecars = [await read_sidecar_if_exists(vibe_fs, uri, ctx) for uri in uris]
         documents = [
             _parse_existing_document(raw, uri) for uri, raw in zip(uris, raw_sidecars, strict=True)
         ]
@@ -780,15 +780,15 @@ async def plan_abstract_overview_refresh(
             metadata["freshness"] = updated_freshness
             rendered = render_abstract_overview(level, dir_uri, document.body, metadata)
             if rendered != raw:
-                await viking_fs.write_file(uri, rendered, ctx=ctx, lease_ref=lease)
+                await vibe_fs.write_file(uri, rendered, ctx=ctx, lease_ref=lease)
         return decision
     finally:
-        await viking_fs._async_agfs.pathlock_release(lease)
+        await vibe_fs._async_agfs.pathlock_release(lease)
 
 
 async def read_abstract_overview_pending_snapshot(
     *,
-    viking_fs: Any,
+    vibe_fs: Any,
     dir_uri: str,
     ctx: Optional[RequestContext],
     lock: Optional[Dict[str, Any]] = None,
@@ -823,13 +823,13 @@ async def read_abstract_overview_pending_snapshot(
         # Read-only: when neither sidecar exists there is no counter to
         # snapshot, and acquiring exact locks there would create the parent
         # directory just to hold lock metadata (a deleted directory reappears).
-        preliminary = [await _read_existing_document(viking_fs, uri, ctx) for uri in uris]
+        preliminary = [await _read_existing_document(vibe_fs, uri, ctx) for uri in uris]
         if all(document is None for document in preliminary):
             return _pending_of(preliminary)
-        lock_paths = [viking_fs._uri_to_path(uri, ctx=ctx) for uri in uris]
-        snapshot_lease = await viking_fs._async_agfs.pathlock_acquire_exact_batch(lock_paths)
+        lock_paths = [vibe_fs._uri_to_path(uri, ctx=ctx) for uri in uris]
+        snapshot_lease = await vibe_fs._async_agfs.pathlock_acquire_exact_batch(lock_paths)
     try:
-        return _pending_of([await _read_existing_document(viking_fs, uri, ctx) for uri in uris])
+        return _pending_of([await _read_existing_document(vibe_fs, uri, ctx) for uri in uris])
     finally:
         if owns_lease:
-            await viking_fs._async_agfs.pathlock_release(snapshot_lease)
+            await vibe_fs._async_agfs.pathlock_release(snapshot_lease)

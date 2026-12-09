@@ -15,18 +15,18 @@ from vibeking.privacy.validation import (
 )
 
 _REFERENCE_RE = re.compile(
-    r"^\{\{[ \t]*ov_privacy:(?P<owner>[^\s:{}]+):viking://~/privacy/"
+    r"^\{\{[ \t]*ov_privacy:(?P<owner>[^\s:{}]+):vibe://~/privacy/"
     r"(?P<category>[^/\s]+)/(?P<target>[^#\s]+)#/values/"
     r"(?P<field>[^}\s]+)[ \t]*\}\}$"
 )
 # Anything the matcher and restorer could treat as a placeholder start.
 _EMBEDDED_REFERENCE_RE = re.compile(r"\{\{[ \t]*ov_privacy:")
 _FIELD_URI_RE = re.compile(
-    r"^viking://(?P<scope>~|user/(?P<owner>[^/]+))/privacy/"
+    r"^vibe://(?P<scope>~|user/(?P<owner>[^/]+))/privacy/"
     r"(?P<category>[^/]+)/(?P<target>[^#]+)#/values/(?P<field>.+)$"
 )
 _TARGET_URI_RE = re.compile(
-    r"^viking://(?P<scope>~|user/(?P<owner>[^/]+))/privacy/"
+    r"^vibe://(?P<scope>~|user/(?P<owner>[^/]+))/privacy/"
     r"(?P<category>[^/]+)/(?P<target>[^#]+)$"
 )
 
@@ -69,7 +69,7 @@ def build_privacy_field_reference(
     validate_privacy_field_name(field, location="field")
 
     return (
-        f"{{{{ov_privacy:{owner_user_id}:viking://~/privacy/"
+        f"{{{{ov_privacy:{owner_user_id}:vibe://~/privacy/"
         f"{quote(category, safe='')}/{quote(target_key, safe='')}"
         f"#/values/{quote(field, safe='')}}}}}"
     )

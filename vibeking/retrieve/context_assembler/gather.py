@@ -107,7 +107,7 @@ def category_targets(category: str, ctx: RequestContext) -> List[str]:
         targets = default_target_directories(ctx, context_type=ContextType.RESOURCE)
         if targets:
             return targets
-        fallback = [f"{user_root}/resources", "viking://resources"]
+        fallback = [f"{user_root}/resources", "vibe://resources"]
         if ctx.actor_peer_id:
             fallback.append(f"{user_root}/peers/{ctx.actor_peer_id}/resources")
         return fallback
@@ -167,7 +167,7 @@ def category_for(item: Any, bucket: Optional[str]) -> str:
         return declared
     if "/skills/" in uri:
         return "skills"
-    if "/resources/" in uri or uri.startswith("viking://resources"):
+    if "/resources/" in uri or uri.startswith("vibe://resources"):
         return "resources"
     return OTHER_MEMORY_CATEGORY
 
@@ -445,7 +445,7 @@ async def gather_candidates(
             )
         results = await asyncio.gather(*searches)
         # Keep each hit's owning bucket: inferring the category from the URI
-        # alone reads viking://resources/backup/memories/events/log.md as an
+        # alone reads vibe://resources/backup/memories/events/log.md as an
         # event, which would lift a large resource past its tier ceiling.
         buckets: Dict[str, Optional[str]] = {}
         found: List[Any] = []

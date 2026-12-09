@@ -64,7 +64,7 @@ describe('server message presentation', () => {
       msg('3', 'user', [
         {
           type: 'context',
-          uri: 'viking://resources/a',
+          uri: 'vibe://resources/a',
           abstract: '',
           context_type: 'resource',
         },

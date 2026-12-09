@@ -79,8 +79,8 @@ def is_http_url(value: str) -> bool:
     return value.startswith(("http://", "https://"))
 
 
-def is_viking_uri(value: str) -> bool:
-    return value.startswith("viking://")
+def is_vibe_uri(value: str) -> bool:
+    return value.startswith("vibe://")
 
 
 def build_multimodal_embedding_input(
@@ -105,7 +105,7 @@ def normalize_client_image_input(image: Any) -> str | list[str] | None:
         return image_bytes_to_data_uri(image)
 
     value = os.fspath(image) if isinstance(image, os.PathLike) else str(image)
-    if is_data_image_uri(value) or is_http_url(value) or is_viking_uri(value):
+    if is_data_image_uri(value) or is_http_url(value) or is_vibe_uri(value):
         return value
 
     path = Path(value).expanduser()

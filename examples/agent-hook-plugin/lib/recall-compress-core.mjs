@@ -36,7 +36,7 @@ Format rules:
 - Start every bullet with "- ".
 - Write in the language of the user query.
 - End every bullet with its source, copied verbatim from the fragments above:
-  "source: viking://...". Never edit, shorten, or invent a URI.
+  "source: vibe://...". Never edit, shorten, or invent a URI.
 - Output the digest body only. No preamble, no closing remark.
 
 If nothing above is relevant to the query, output exactly: ${NO_RELEVANT_MEMORY}`;
@@ -96,7 +96,7 @@ export function repairDigestUris(digest, validUris = []) {
       if (/\s/.test(uri)) tokenized = tokenized.split(uri).join(encodeURI(uri));
     }
     let dropped = false;
-    const repaired = tokenized.replace(/viking:\/\/[^\s<>"')\]]+/g, (uri) => {
+    const repaired = tokenized.replace(/vibe:\/\/[^\s<>"')\]]+/g, (uri) => {
       let decoded = uri;
       try { decoded = decodeURI(uri); } catch { /* keep the original candidate */ }
       if (validSet.has(decoded)) return decoded;
@@ -116,7 +116,7 @@ export function normalizeCompressedContext(raw, maxChars = 4000, maxBullets = 6)
   if (text.toUpperCase() === NO_RELEVANT_MEMORY) return "";
   const bullets = text.split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((line) => /^[-*]\s+/.test(line) && line.includes("viking://"))
+    .filter((line) => /^[-*]\s+/.test(line) && line.includes("vibe://"))
     .slice(0, Math.max(1, maxBullets))
     .map((line) => `- ${line.replace(/^[-*]\s+/, "").slice(0, 500).trim()}`);
   if (!bullets.length) return null;
@@ -202,7 +202,7 @@ export async function compressRecallContext({
   const validUris = entries.map((entry) => entry?.uri).filter(Boolean);
   const repaired = repairDigestUris(normalized, validUris.length
     ? validUris
-    : (input.match(/viking:\/\/[^\s<>"']+/g) || []));
+    : (input.match(/vibe:\/\/[^\s<>"']+/g) || []));
   const digest = normalizeCompressedContext(repaired, 4000, maxBullets);
   if (!digest) return { status: COMPRESS_FAILED, context: "" };
 

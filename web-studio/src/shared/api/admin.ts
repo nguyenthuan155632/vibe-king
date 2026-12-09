@@ -286,7 +286,7 @@ async function probeDataAccess(
       params: {
         node_limit: 1,
         output: 'agent',
-        uri: input.dataRootUri ?? 'viking://',
+        uri: input.dataRootUri ?? 'vibe://',
       },
     })
     return {

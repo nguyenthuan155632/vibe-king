@@ -1106,9 +1106,9 @@ mod tests {
         let result = json!({
             "name": "demo-skill",
             "description": "Demo skill",
-            "uri": "viking://agent/skills/demo-skill",
-            "root_uri": "viking://agent/skills/demo-skill",
-            "skill_md_uri": "viking://agent/skills/demo-skill/SKILL.md",
+            "uri": "vibe://agent/skills/demo-skill",
+            "root_uri": "vibe://agent/skills/demo-skill",
+            "skill_md_uri": "vibe://agent/skills/demo-skill/SKILL.md",
             "tags": ["test"],
             "allowed_tools": ["shell"],
             "abstract": "name: demo-skill\ndescription: Demo skill",
@@ -1118,14 +1118,14 @@ mod tests {
                 {
                     "name": "SKILL.md",
                     "path": "SKILL.md",
-                    "uri": "viking://agent/skills/demo-skill/SKILL.md",
+                    "uri": "vibe://agent/skills/demo-skill/SKILL.md",
                     "kind": "definition",
                     "is_dir": false
                 },
                 {
                     "name": "helper.md",
                     "path": "references/helper.md",
-                    "uri": "viking://agent/skills/demo-skill/references/helper.md",
+                    "uri": "vibe://agent/skills/demo-skill/references/helper.md",
                     "kind": "auxiliary",
                     "is_dir": false
                 }
@@ -1151,7 +1151,7 @@ mod tests {
     fn skill_show_level_one_filters_other_levels_before_rendering() {
         let mut result = json!({
             "name": "demo-skill",
-            "skill_md_uri": "viking://agent/skills/demo-skill/SKILL.md",
+            "skill_md_uri": "vibe://agent/skills/demo-skill/SKILL.md",
             "abstract": "L0 text",
             "overview": "L1 text",
             "content": "# L2 text"

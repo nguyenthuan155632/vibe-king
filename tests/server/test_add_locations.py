@@ -78,43 +78,43 @@ async def test_add_locations_resource_server_default_and_precedence(
 ):
     client = user_role_client
     app.state.config.user_config_defaults = UserConfig(
-        add_targets=AddTargetsConfig(resource_uri="viking://~/resources")
+        add_targets=AddTargetsConfig(resource_uri="vibe://~/resources")
     )
     root_uri = await _add_resource(client, sample_markdown_file.name)
-    assert root_uri.startswith("viking://user/default/resources/")
+    assert root_uri.startswith("vibe://user/default/resources/")
 
     response = await client.patch(
         "/api/v1/user-settings/add-locations",
-        json={"resource_uri": "viking://~/resources/project-a", "skill_uri": "viking://~/skills"},
+        json={"resource_uri": "vibe://~/resources/project-a", "skill_uri": "vibe://~/skills"},
     )
     assert response.status_code == 200, response.text
     body = response.json()["result"]
-    assert body["effective"]["resource_uri"] == "viking://user/default/resources/project-a"
-    assert body["effective"]["skill_uri"] == "viking://user/default/skills"
+    assert body["effective"]["resource_uri"] == "vibe://user/default/resources/project-a"
+    assert body["effective"]["skill_uri"] == "vibe://user/default/skills"
 
     root_uri = await _add_resource(client, sample_markdown_file.name)
-    assert root_uri.startswith("viking://user/default/resources/project-a/")
+    assert root_uri.startswith("vibe://user/default/resources/project-a/")
 
     root_uri = await _add_resource(
         client,
         sample_markdown_file.name,
-        to="viking://resources/one-off/sample",
+        to="vibe://resources/one-off/sample",
     )
-    assert root_uri == "viking://resources/one-off/sample"
+    assert root_uri == "vibe://resources/one-off/sample"
 
     response = await client.delete("/api/v1/user-settings/add-locations")
     assert response.status_code == 200, response.text
     root_uri = await _add_resource(client, sample_markdown_file.name)
-    assert root_uri.startswith("viking://user/default/resources/")
+    assert root_uri.startswith("vibe://user/default/resources/")
     assert "/project-a/" not in root_uri
 
     from vibeking.server.identity import RequestContext, Role
     from vibeking.storage.acl import AclMode
     from vibeking_cli.session.user_id import UserIdentifier
 
-    restricted_uri = "viking://resources/one-off/sample"
+    restricted_uri = "vibe://resources/one-off/sample"
     await service.runtime_config_manager.patch_account("default", {"acl": {"enabled": True}})
-    await service.viking_fs.set_acl(
+    await service.vibe_fs.set_acl(
         restricted_uri,
         [{"principal": "user:editor", "level": "write"}],
         acl_mode=AclMode.RESTRICTED,
@@ -142,7 +142,7 @@ async def test_add_locations_skill_server_default(
     client: httpx.AsyncClient,
 ):
     app.state.config.user_config_defaults = UserConfig(
-        add_targets=AddTargetsConfig(skill_uri="viking://agent/skills")
+        add_targets=AddTargetsConfig(skill_uri="vibe://agent/skills")
     )
 
     response = await client.post(
@@ -157,23 +157,23 @@ async def test_add_locations_skill_server_default(
         },
     )
     assert response.status_code == 200, response.text
-    assert response.json()["result"]["root_uri"] == "viking://agent/skills/default-agent-skill"
+    assert response.json()["result"]["root_uri"] == "vibe://agent/skills/default-agent-skill"
 
 
 async def test_add_locations_patch_rejects_bad_uris(client: httpx.AsyncClient):
     response = await client.patch(
         "/api/v1/user-settings/add-locations",
-        json={"skill_uri": "viking://user/skills/nested"},
+        json={"skill_uri": "vibe://user/skills/nested"},
     )
     assert response.status_code == 400
     body = response.json()
     assert body["status"] == "error"
     assert body["error"]["code"] == "INVALID_ARGUMENT"
-    assert "skill_uri must be viking://~/skills" in body["error"]["message"]
+    assert "skill_uri must be vibe://~/skills" in body["error"]["message"]
 
     response = await client.patch(
         "/api/v1/user-settings/add-locations",
-        json={"resource_uri": "viking://user/skills"},
+        json={"resource_uri": "vibe://user/skills"},
     )
     assert response.status_code == 400
     body = response.json()
@@ -184,10 +184,10 @@ async def test_add_locations_patch_rejects_bad_uris(client: httpx.AsyncClient):
 @pytest.mark.parametrize(
     "uri",
     [
-        "viking://~/resources",
-        "viking://~/resources/project-a",
-        "viking://resources/shared",
-        "viking://~/peers/work/resources/project-a",
+        "vibe://~/resources",
+        "vibe://~/resources/project-a",
+        "vibe://resources/shared",
+        "vibe://~/peers/work/resources/project-a",
     ],
 )
 def test_add_targets_accepts_supported_resource_uris(uri):
@@ -196,7 +196,7 @@ def test_add_targets_accepts_supported_resource_uris(uri):
 
 @pytest.mark.parametrize(
     "uri",
-    ["viking://~/skills", "viking://agent/skills"],
+    ["vibe://~/skills", "vibe://agent/skills"],
 )
 def test_add_targets_accepts_supported_skill_uris(uri):
     assert AddTargetsConfig(skill_uri=uri).skill_uri == uri
@@ -205,12 +205,12 @@ def test_add_targets_accepts_supported_skill_uris(uri):
 @pytest.mark.parametrize(
     "uri",
     [
-        "viking://user/skills",
-        "viking://user/memories",
-        "viking://~/memories",
-        "viking://agent/skills",
-        "viking://user/alice/resources/project-a",
-        "viking://user/alice/peers/work/resources",
+        "vibe://user/skills",
+        "vibe://user/memories",
+        "vibe://~/memories",
+        "vibe://agent/skills",
+        "vibe://user/alice/resources/project-a",
+        "vibe://user/alice/peers/work/resources",
     ],
 )
 def test_add_targets_rejects_invalid_resource_uris(uri):
@@ -221,15 +221,15 @@ def test_add_targets_rejects_invalid_resource_uris(uri):
 @pytest.mark.parametrize(
     "uri",
     [
-        "viking://user/skills/nested",
-        "viking://user/resources",
-        "viking://~/skills/nested",
-        "viking://resources/skills",
-        "viking://user/alice/skills",
+        "vibe://user/skills/nested",
+        "vibe://user/resources",
+        "vibe://~/skills/nested",
+        "vibe://resources/skills",
+        "vibe://user/alice/skills",
     ],
 )
 def test_add_targets_rejects_invalid_skill_uris(uri):
-    with pytest.raises(ValueError, match="skill_uri must be viking://~/skills"):
+    with pytest.raises(ValueError, match="skill_uri must be vibe://~/skills"):
         AddTargetsConfig(skill_uri=uri)
 
 
@@ -241,8 +241,8 @@ def test_load_server_config_add_locations(tmp_path):
                 "server": {
                     "user_config_defaults": {
                         "add_targets": {
-                            "resource_uri": "viking://user/resources",
-                            "skill_uri": "viking://user/skills",
+                            "resource_uri": "vibe://user/resources",
+                            "skill_uri": "vibe://user/skills",
                         }
                     }
                 }
@@ -253,14 +253,14 @@ def test_load_server_config_add_locations(tmp_path):
 
     config = load_server_config(str(config_path))
     assert config.user_config_defaults.add_targets.model_dump() == {
-        "resource_uri": "viking://~/resources",
-        "skill_uri": "viking://~/skills",
+        "resource_uri": "vibe://~/resources",
+        "skill_uri": "vibe://~/skills",
     }
 
     for field, uri in [
-        ("resource_uri", "viking://user/skills"),
-        ("resource_uri", "viking://user/alice/resources"),
-        ("skill_uri", "viking://user/alice/skills"),
+        ("resource_uri", "vibe://user/skills"),
+        ("resource_uri", "vibe://user/alice/resources"),
+        ("skill_uri", "vibe://user/alice/skills"),
     ]:
         config_path.write_text(
             json.dumps({"server": {"user_config_defaults": {"add_targets": {field: uri}}}}),

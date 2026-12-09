@@ -15,16 +15,16 @@ from vibeking.session.memory.memory_type_registry import MemoryTypeRegistry
 from vibeking.session.memory.memory_updater import MemoryUpdater
 from vibeking.session.memory.schema_model_generator import SchemaModelGenerator
 from vibeking.session.memory.session_extract_context_provider import SessionExtractContextProvider
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.session.user_id import UserIdentifier
 from tests.utils.mock_agfs import MockLocalAGFS
 
 
 @pytest.mark.asyncio
 async def test_extraction_applies_memory_changes_and_preserves_agent_files(tmp_path):
-    fs = VikingFS(MockLocalAGFS(root_path=tmp_path))
+    fs = VibeFS(MockLocalAGFS(root_path=tmp_path))
     ctx = RequestContext(user=UserIdentifier("acme", "alice"), role=Role.USER)
-    root = "viking://user/alice/memories"
+    root = "vibe://user/alice/memories"
     profile_uri = f"{root}/profile.md"
     protected = {f"{root}/{name}.md": f"# Custom {name}" for name in ("soul", "identity")}
     for uri, content in protected.items():
@@ -33,7 +33,7 @@ async def test_extraction_applies_memory_changes_and_preserves_agent_files(tmp_p
 
     registry = MemoryTypeRegistry()
     provider = SessionExtractContextProvider(
-        messages=[], ctx=ctx, viking_fs=fs, memory_registry=registry
+        messages=[], ctx=ctx, vibe_fs=fs, memory_registry=registry
     )
     extract_context = provider.get_extract_context()
     isolation = MemoryIsolationHandler(ctx, extract_context)
@@ -59,7 +59,7 @@ async def test_extraction_applies_memory_changes_and_preserves_agent_files(tmp_p
     assert error is None
     loop = ExtractLoop(
         vlm=SimpleNamespace(model="test"),
-        viking_fs=fs,
+        vibe_fs=fs,
         ctx=ctx,
         context_provider=provider,
         isolation_handler=isolation,
@@ -68,7 +68,7 @@ async def test_extraction_applies_memory_changes_and_preserves_agent_files(tmp_p
     resolved, _ = await loop.resolve_operations(operations)
 
     updater = MemoryUpdater(registry=registry)
-    updater._viking_fs = fs
+    updater._vibe_fs = fs
     updater._submit_directory_changes = AsyncMock()
     result = await updater.apply_operations(resolved, ctx, extract_context=extract_context)
     assert result.errors == []

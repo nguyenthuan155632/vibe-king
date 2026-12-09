@@ -5,7 +5,7 @@
 from typing import TYPE_CHECKING, Optional
 
 from vibeking.session.session import Session, SessionCompression, SessionMeta, SessionStats
-from vibeking.storage.vikingdb_manager import VikingDBManager
+from vibeking.storage.vectordb_manager import VectorDBManager
 from vibeking_cli.utils import get_logger
 
 logger = get_logger(__name__)
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 
 def create_session_compressor(
-    vikingdb: VikingDBManager,
+    vectordb: VectorDBManager,
     memory_version: Optional[str] = None,
     skill_processor=None,
     vlm_resolver: Optional["VLMResolver"] = None,
@@ -26,7 +26,7 @@ def create_session_compressor(
     Create the session compressor.
 
     Args:
-        vikingdb: VikingDBManager instance
+        vectordb: VectorDBManager instance
         memory_version: Deprecated and ignored; v3 is always used. Existing
             configs that still set memory.version continue to load, but no
             longer select the implementation.
@@ -44,7 +44,7 @@ def create_session_compressor(
     from vibeking.session.compressor_v3 import SessionCompressorV3
 
     return SessionCompressorV3(
-        vikingdb=vikingdb,
+        vectordb=vectordb,
         skill_processor=skill_processor,
         vlm_resolver=vlm_resolver,
         runtime_config_manager=runtime_config_manager,

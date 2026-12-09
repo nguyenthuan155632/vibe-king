@@ -14,16 +14,16 @@ import pytest
 from vibeking.session.compressor_v3 import SessionCompressorV3
 from vibeking.session.memory.dataclass import MemoryFile, ResolvedOperation, ResolvedOperations
 from vibeking.session.memory.memory_updater import MemoryUpdateResult
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 
 
 class TestMemoryDiffArchive:
     """Tests for memory diff archive feature."""
 
     @pytest.fixture
-    def mock_viking_fs(self):
-        """Mock VikingFS for testing."""
-        fs = MagicMock(spec=VikingFS)
+    def mock_vibe_fs(self):
+        """Mock VibeFS for testing."""
+        fs = MagicMock(spec=VibeFS)
         fs.read_file = AsyncMock()
         fs.write_file = AsyncMock()
         return fs
@@ -40,10 +40,10 @@ class TestMemoryDiffArchive:
     @pytest.fixture
     def compressor(self):
         """Create SessionCompressorV3 instance."""
-        return SessionCompressorV3(vikingdb=MagicMock(), rollout_analyzer=MagicMock())
+        return SessionCompressorV3(vectordb=MagicMock(), rollout_analyzer=MagicMock())
 
     @pytest.mark.asyncio
-    async def test_build_memory_diff_add(self, compressor, mock_viking_fs, mock_ctx):
+    async def test_build_memory_diff_add(self, compressor, mock_vibe_fs, mock_ctx):
         """Test building memory_diff for new memory files (adds)."""
         result = MemoryUpdateResult()
         result.written_uris = [
@@ -66,12 +66,12 @@ class TestMemoryDiffArchive:
         async def mock_read(uri, ctx=None):
             return "# Identity\n\nTest identity content"
 
-        mock_viking_fs.read_file.side_effect = mock_read
+        mock_vibe_fs.read_file.side_effect = mock_read
 
         diff = await compressor._build_memory_diff(
             result=result,
             operations=operations,
-            viking_fs=mock_viking_fs,
+            vibe_fs=mock_vibe_fs,
             ctx=mock_ctx,
         )
 
@@ -81,7 +81,7 @@ class TestMemoryDiffArchive:
         assert diff["summary"]["total_deletes"] == 0
 
     @pytest.mark.asyncio
-    async def test_build_memory_diff_update(self, compressor, mock_viking_fs, mock_ctx):
+    async def test_build_memory_diff_update(self, compressor, mock_vibe_fs, mock_ctx):
         """Test building memory_diff for modified memory files (updates)."""
 
         # Setup: files exist
@@ -105,12 +105,12 @@ class TestMemoryDiffArchive:
             errors=[],
         )
 
-        mock_viking_fs.read_file = AsyncMock(return_value="# Identity\n\nNew identity content")
+        mock_vibe_fs.read_file = AsyncMock(return_value="# Identity\n\nNew identity content")
 
         diff = await compressor._build_memory_diff(
             result=result,
             operations=operations,
-            viking_fs=mock_viking_fs,
+            vibe_fs=mock_vibe_fs,
             ctx=mock_ctx,
         )
 
@@ -124,9 +124,9 @@ class TestMemoryDiffArchive:
         ids=["card-move", "directory-move"],
     )
     async def test_build_memory_diff_classifies_move_by_origin(
-        self, compressor, mock_viking_fs, mock_ctx, directory_migration, expected_operation
+        self, compressor, mock_vibe_fs, mock_ctx, directory_migration, expected_operation
     ):
-        root = "viking://user/test_user/memories/entities"
+        root = "vibe://user/test_user/memories/entities"
         source = MemoryFile(uri=f"{root}/old/probe.md", memory_type="entities", content="Old")
         target = f"{root}/new/probe.md"
         result = MemoryUpdateResult()
@@ -145,9 +145,9 @@ class TestMemoryDiffArchive:
             delete_file_contents=[source],
             errors=[],
         )
-        mock_viking_fs.read_file.return_value = "New"
+        mock_vibe_fs.read_file.return_value = "New"
 
-        diff = await compressor._build_memory_diff(result, operations, mock_viking_fs, mock_ctx)
+        diff = await compressor._build_memory_diff(result, operations, mock_vibe_fs, mock_ctx)
 
         for operation in ("adds", "updates"):
             assert [item["uri"] for item in diff["operations"][operation]] == (
@@ -156,7 +156,7 @@ class TestMemoryDiffArchive:
         assert [item["uri"] for item in diff["operations"]["deletes"]] == [source.uri]
 
     @pytest.mark.asyncio
-    async def test_build_memory_diff_delete(self, compressor, mock_viking_fs, mock_ctx):
+    async def test_build_memory_diff_delete(self, compressor, mock_vibe_fs, mock_ctx):
         """Test building memory_diff for deleted memory files."""
         result = MemoryUpdateResult()
         result.deleted_uris = ["memory/user/test/context/old_project.md"]
@@ -177,7 +177,7 @@ class TestMemoryDiffArchive:
         diff = await compressor._build_memory_diff(
             result=result,
             operations=operations,
-            viking_fs=mock_viking_fs,
+            vibe_fs=mock_vibe_fs,
             ctx=mock_ctx,
         )
 
@@ -187,7 +187,7 @@ class TestMemoryDiffArchive:
         assert "This project was deleted" in diff["operations"]["deletes"][0]["deleted_content"]
 
     @pytest.mark.asyncio
-    async def test_build_memory_diff_edited(self, compressor, mock_viking_fs, mock_ctx):
+    async def test_build_memory_diff_edited(self, compressor, mock_vibe_fs, mock_ctx):
         """Test building memory_diff for edited memory files."""
         result = MemoryUpdateResult()
         result.edited_uris = ["memory/user/test/identity.md"]
@@ -214,12 +214,12 @@ class TestMemoryDiffArchive:
 
         # For edited_uris, the code only reads content for "after" field
         # It doesn't check if file exists first (unlike written_uris)
-        mock_viking_fs.read_file = AsyncMock(return_value="# Identity\n\nNew content")
+        mock_vibe_fs.read_file = AsyncMock(return_value="# Identity\n\nNew content")
 
         diff = await compressor._build_memory_diff(
             result=result,
             operations=operations,
-            viking_fs=mock_viking_fs,
+            vibe_fs=mock_vibe_fs,
             ctx=mock_ctx,
         )
 
@@ -232,7 +232,7 @@ class TestMemoryDiffArchive:
 
     @pytest.mark.asyncio
     async def test_build_memory_diff_skips_unchanged_update(
-        self, compressor, mock_viking_fs, mock_ctx
+        self, compressor, mock_vibe_fs, mock_ctx
     ):
         """Unchanged existing files should not be included as memory diff updates."""
         uri = "memory/user/test/identity.md"
@@ -256,12 +256,12 @@ class TestMemoryDiffArchive:
             errors=[],
         )
 
-        mock_viking_fs.read_file = AsyncMock(return_value="# Identity\n\nSame identity content")
+        mock_vibe_fs.read_file = AsyncMock(return_value="# Identity\n\nSame identity content")
 
         diff = await compressor._build_memory_diff(
             result=result,
             operations=operations,
-            viking_fs=mock_viking_fs,
+            vibe_fs=mock_vibe_fs,
             ctx=mock_ctx,
         )
 
@@ -270,7 +270,7 @@ class TestMemoryDiffArchive:
 
     @pytest.mark.asyncio
     async def test_build_memory_diff_skips_unchanged_written_existing_file(
-        self, compressor, mock_viking_fs, mock_ctx
+        self, compressor, mock_vibe_fs, mock_ctx
     ):
         """Existing files reported via written_uris are also filtered when unchanged."""
         uri = "memory/user/test/identity.md"
@@ -295,7 +295,7 @@ class TestMemoryDiffArchive:
             errors=[],
         )
 
-        mock_viking_fs.read_file = AsyncMock(
+        mock_vibe_fs.read_file = AsyncMock(
             return_value=(
                 'Same identity content\n\n<!-- MEMORY_FIELDS\n{"memory_type":"identity","name":"same"}\n-->'
             )
@@ -304,7 +304,7 @@ class TestMemoryDiffArchive:
         diff = await compressor._build_memory_diff(
             result=result,
             operations=operations,
-            viking_fs=mock_viking_fs,
+            vibe_fs=mock_vibe_fs,
             ctx=mock_ctx,
         )
 
@@ -313,7 +313,7 @@ class TestMemoryDiffArchive:
 
     @pytest.mark.asyncio
     async def test_build_memory_diff_keeps_changed_update_with_unchanged_sibling(
-        self, compressor, mock_viking_fs, mock_ctx
+        self, compressor, mock_vibe_fs, mock_ctx
     ):
         """Only unchanged files are filtered when a diff has mixed update results."""
         unchanged_uri = "memory/user/test/identity.md"
@@ -357,12 +357,12 @@ class TestMemoryDiffArchive:
                 return "New preference content"
             raise AssertionError(f"unexpected uri: {uri}")
 
-        mock_viking_fs.read_file.side_effect = mock_read
+        mock_vibe_fs.read_file.side_effect = mock_read
 
         diff = await compressor._build_memory_diff(
             result=result,
             operations=operations,
-            viking_fs=mock_viking_fs,
+            vibe_fs=mock_vibe_fs,
             ctx=mock_ctx,
         )
 
@@ -373,7 +373,7 @@ class TestMemoryDiffArchive:
 
     @pytest.mark.asyncio
     async def test_build_memory_diff_keeps_metadata_only_update(
-        self, compressor, mock_viking_fs, mock_ctx
+        self, compressor, mock_vibe_fs, mock_ctx
     ):
         """A file with metadata changes is still an effective memory update."""
         uri = "memory/user/test/identity.md"
@@ -398,7 +398,7 @@ class TestMemoryDiffArchive:
             errors=[],
         )
 
-        mock_viking_fs.read_file = AsyncMock(
+        mock_vibe_fs.read_file = AsyncMock(
             return_value=(
                 'Same identity content\n\n<!-- MEMORY_FIELDS\n{"memory_type":"identity","name":"new"}\n-->'
             )
@@ -407,7 +407,7 @@ class TestMemoryDiffArchive:
         diff = await compressor._build_memory_diff(
             result=result,
             operations=operations,
-            viking_fs=mock_viking_fs,
+            vibe_fs=mock_vibe_fs,
             ctx=mock_ctx,
         )
 
@@ -415,7 +415,7 @@ class TestMemoryDiffArchive:
         assert diff["operations"]["updates"][0]["uri"] == uri
 
     @pytest.mark.asyncio
-    async def test_build_memory_diff_mixed(self, compressor, mock_viking_fs, mock_ctx):
+    async def test_build_memory_diff_mixed(self, compressor, mock_vibe_fs, mock_ctx):
         """Test building memory_diff with mixed operations."""
         # Setup: one file exists (update), one doesn't (add)
         call_count = 0
@@ -429,7 +429,7 @@ class TestMemoryDiffArchive:
                 return "# New\n\nNew content"
             raise Exception("File not found")
 
-        mock_viking_fs.read_file.side_effect = mock_read
+        mock_vibe_fs.read_file.side_effect = mock_read
 
         result = MemoryUpdateResult()
         result.written_uris = [
@@ -462,7 +462,7 @@ class TestMemoryDiffArchive:
         diff = await compressor._build_memory_diff(
             result=result,
             operations=operations,
-            viking_fs=mock_viking_fs,
+            vibe_fs=mock_vibe_fs,
             ctx=mock_ctx,
         )
 
@@ -471,7 +471,7 @@ class TestMemoryDiffArchive:
         assert diff["summary"]["total_deletes"] == 0
 
     @pytest.mark.asyncio
-    async def test_build_memory_diff_empty(self, compressor, mock_viking_fs, mock_ctx):
+    async def test_build_memory_diff_empty(self, compressor, mock_vibe_fs, mock_ctx):
         """Test building memory_diff with no operations."""
         result = MemoryUpdateResult()
         operations = ResolvedOperations(
@@ -483,7 +483,7 @@ class TestMemoryDiffArchive:
         diff = await compressor._build_memory_diff(
             result=result,
             operations=operations,
-            viking_fs=mock_viking_fs,
+            vibe_fs=mock_vibe_fs,
             ctx=mock_ctx,
         )
 

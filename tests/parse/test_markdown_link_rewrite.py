@@ -60,7 +60,7 @@ class TestRewriteRelativeLinks:
         rewrite_ctx = _RewriteContext(
             source_path=str(kb / "文档.md"),
             doc_name="文档",
-            root_dir="viking://temp/test/文档",
+            root_dir="vibe://temp/test/文档",
             import_root=str(kb),
             base_dir=kb,
             allowed_media_dirs=None,
@@ -106,7 +106,7 @@ class TestRewriteRelativeLinks:
         p = self._parser()
         for link in (
             "https://x.com/a",
-            "viking://resources/x",
+            "vibe://resources/x",
             "#sec",
             "/abs/p.md",
             "mailto:a@b.c",
@@ -279,22 +279,22 @@ class TestSectionSubpath:
         return MarkdownParser()
 
     def test_file_directly_under_root_is_empty(self):
-        root = "viking://temp/x/文档"
+        root = "vibe://temp/x/文档"
         assert self._parser()._section_subpath(f"{root}/文档.md", root) == ""
 
     def test_file_in_subdir(self):
-        root = "viking://temp/x/文档"
+        root = "vibe://temp/x/文档"
         uri = f"{root}/二、示例小节/sec_1.md"
         assert self._parser()._section_subpath(uri, root) == "二、示例小节"
 
     def test_file_in_nested_subdir(self):
-        root = "viking://temp/x/文档"
+        root = "vibe://temp/x/文档"
         uri = f"{root}/a/b/sec.md"
         assert self._parser()._section_subpath(uri, root) == "a/b"
 
 
-class FakeVikingFS:
-    """Minimal VikingFS mock that records calls and supports merge ops."""
+class FakeVibeFS:
+    """Minimal VibeFS mock that records calls and supports merge ops."""
 
     def __init__(self):
         self.dirs = []
@@ -329,7 +329,7 @@ class FakeVikingFS:
         return data.decode("utf-8") if isinstance(data, bytes) else data
 
     async def glob(self, pattern, uri="", **kw):
-        # Mirror VikingFS.glob enough for _ingest_local_images, which only ever asks
+        # Mirror VibeFS.glob enough for _ingest_local_images, which only ever asks
         # for recursive Markdown files under a root: list files matching the suffix.
         suffix = pattern.rsplit("*", 1)[-1]
         prefix = uri.rstrip("/") + "/"
@@ -358,7 +358,7 @@ class FakeVikingFS:
                     children[child_name] = is_dir
         result = []
         for name in sorted(children):
-            # Mirror VikingFS._ls_original: hidden FILES are filtered unless
+            # Mirror VibeFS._ls_original: hidden FILES are filtered unless
             # show_all_hidden is set; directories are always listed.
             if not children[name] and name.startswith(".") and not show_all_hidden:
                 continue
@@ -386,7 +386,7 @@ class FakeVikingFS:
 
     def create_temp_uri(self):
         self._temp_counter += 1
-        return f"viking://temp/md_{self._temp_counter}"
+        return f"vibe://temp/md_{self._temp_counter}"
 
 
 def _decode(v):
@@ -408,8 +408,8 @@ class TestParseContentRewiring:
         index = kb / "index.md"
         index.write_text("[安装说明](manual.md#安装)", encoding="utf-8")
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             await MarkdownParser().parse(
                 str(index),
                 enable_link_rewrite=True,
@@ -428,8 +428,8 @@ class TestParseContentRewiring:
         src = kb / "文档.md"
         src.write_text("见 [x](./目录甲/目录乙/目录丙/文档.md)", encoding="utf-8")
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             await MarkdownParser().parse(
                 str(src), enable_link_rewrite=True, link_rewrite_root=str(kb)
             )
@@ -446,8 +446,8 @@ class TestParseContentRewiring:
         src = kb / "文档.md"
         src.write_text("见 [x](./目录甲/目录乙/目录丙/文档.md)", encoding="utf-8")
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             await MarkdownParser().parse(str(src))  # rewrite disabled by default
 
         written = [_decode(c) for u, c in fake.files.items() if "见" in _decode(c)]
@@ -464,8 +464,8 @@ class TestParseContentRewiring:
         src = kb / "文档.md"
         src.write_text("见 [x](./目录甲/目录乙/目录丙/文档.md)", encoding="utf-8")
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             await MarkdownParser().parse(str(src), enable_link_rewrite=True)
 
         written = [_decode(c) for u, c in fake.files.items() if "见" in _decode(c)]
@@ -483,8 +483,8 @@ class TestDirectoryEndToEnd:
             encoding="utf-8",
         )
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             result = await DirectoryParser().parse(str(kb), split_content=False)
 
         root = f"{result.temp_dir_path}/{kb.name}"
@@ -501,8 +501,8 @@ class TestDirectoryEndToEnd:
             encoding="utf-8",
         )
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             result = await DirectoryParser().parse(str(kb), split_content=False)
 
         root = f"{result.temp_dir_path}/{kb.name}"
@@ -523,8 +523,8 @@ class TestDirectoryEndToEnd:
             encoding="utf-8",
         )
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             result = await DirectoryParser().parse(str(kb), split_content=False)
 
         root = f"{result.temp_dir_path}/{kb.name}"
@@ -539,8 +539,8 @@ class TestDirectoryEndToEnd:
         (tgt / "文档.md").write_text("# 目标\n\n内容", encoding="utf-8")
         (kb / "文档.md").write_text("见 [x](./目录甲/目录乙/目录丙/文档.md)", encoding="utf-8")
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             await DirectoryParser().parse(str(kb))
 
         written = [_decode(c) for c in fake.files.values() if "见" in _decode(c)]
@@ -555,8 +555,8 @@ class TestDirectoryEndToEnd:
         (sub / "target.md").write_text("# 目标\n\n内容", encoding="utf-8")
         (kb / "root.md").write_text("见 [x](./sub/target.md)", encoding="utf-8")
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             await DirectoryParser().parse(str(kb), preserve_structure=False)
 
         written = [_decode(c) for c in fake.files.values() if "见" in _decode(c)]
@@ -576,7 +576,7 @@ class TestImageLinkSplit:
     - Images that #2429's _ingest_local_images WILL take (resolvable within
       base_dir/allowed_media_dirs and passing validation) are left untouched —
       ingestion copies them next to the section and rewrite_image_uris later
-      turns them into viking:// URIs.
+      turns them into vibe:// URIs.
     - Images it will NOT take (outside base_dir, missing, or failing validation)
       get the same depth adjustment as document links so the relative path stays
       valid after the doc moves into its ingest directory.
@@ -591,8 +591,8 @@ class TestImageLinkSplit:
             "![p](./img/photo.png)\n\n![remote](https://example.com/a.png)", encoding="utf-8"
         )
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             await MarkdownParser().parse(
                 str(src), enable_link_rewrite=True, link_rewrite_root=str(kb)
             )
@@ -613,8 +613,8 @@ class TestImageLinkSplit:
         image_ref = "<resource name/images/photo.png>"
         src.write_text(f"![p]({image_ref})", encoding="utf-8")
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             await MarkdownParser().parse(
                 str(src), enable_link_rewrite=True, link_rewrite_root=str(kb)
             )
@@ -636,8 +636,8 @@ class TestImageLinkSplit:
         src = kb / "sub" / "page.md"
         src.write_text("![p](../img/photo.png)", encoding="utf-8")
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             await MarkdownParser().parse(
                 str(src), enable_link_rewrite=True, link_rewrite_root=str(kb)
             )
@@ -656,8 +656,8 @@ class TestImageLinkSplit:
         src = kb / "page.md"
         src.write_text('<img src="./img/photo.png" width="80%">', encoding="utf-8")
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             await MarkdownParser().parse(
                 str(src), enable_link_rewrite=True, link_rewrite_root=str(kb)
             )
@@ -679,8 +679,8 @@ class TestImageLinkSplit:
         src = kb / "sub" / "page.md"
         src.write_text('<img src="../img/photo.png" width="80%">', encoding="utf-8")
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             await MarkdownParser().parse(
                 str(src), enable_link_rewrite=True, link_rewrite_root=str(kb)
             )
@@ -688,10 +688,10 @@ class TestImageLinkSplit:
         md = [_decode(c) for u, c in fake.files.items() if u.endswith(".md")]
         assert md and '<img src="../../img/photo.png" width="80%">' in md[0], fake.files
 
-    async def test_directory_ingest_image_within_import_root_becomes_viking(self, tmp_path: Path):
+    async def test_directory_ingest_image_within_import_root_becomes_vibe(self, tmp_path: Path):
         # Directory ingest passes the import root as allowed_media_dirs, so an
         # image outside the md's own dir but inside the ingested tree IS taken:
-        # copied next to the section and rewritten to a viking:// URI.
+        # copied next to the section and rewritten to a vibe:// URI.
         from vibeking.parse.image_rewrite import rewrite_image_uris
 
         kb = tmp_path / "kb"
@@ -703,14 +703,14 @@ class TestImageLinkSplit:
             encoding="utf-8",
         )
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             result = await DirectoryParser().parse(str(kb))
 
             temp = result.temp_dir_path
             entries = await fake.ls(temp)
             doc_dirs = [e for e in entries if e["isDir"]]
-            root = f"viking://resources/{doc_dirs[0]['name']}"
+            root = f"vibe://resources/{doc_dirs[0]['name']}"
             src_prefix = doc_dirs[0]["uri"].rstrip("/") + "/"
             for u in list(fake.files):
                 if u.startswith(src_prefix):
@@ -718,7 +718,7 @@ class TestImageLinkSplit:
 
             import vibeking.parse.image_rewrite as image_rewrite_mod
 
-            with patch.object(image_rewrite_mod, "get_viking_fs", return_value=fake):
+            with patch.object(image_rewrite_mod, "get_vibe_fs", return_value=fake):
                 stats = await rewrite_image_uris(root, lease_ref=None)
 
         assert stats["references_rewritten"] == 2, stats
@@ -734,8 +734,8 @@ class TestImageLinkSplit:
         src = kb / "page.md"
         src.write_text("![p](./img/bad.png)", encoding="utf-8")
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             await MarkdownParser().parse(
                 str(src), enable_link_rewrite=True, link_rewrite_root=str(kb)
             )
@@ -753,13 +753,13 @@ class TestRewriteImageUris:
     def _patched(self, fake):
         import vibeking.parse.image_rewrite as image_rewrite_mod
 
-        return patch.object(image_rewrite_mod, "get_viking_fs", return_value=fake)
+        return patch.object(image_rewrite_mod, "get_vibe_fs", return_value=fake)
 
     async def test_nested_mapping_consumed(self):
         from vibeking.parse.image_rewrite import rewrite_image_uris
 
-        root = "viking://resources/res"
-        fake = FakeVikingFS()
+        root = "vibe://resources/res"
+        fake = FakeVibeFS()
         fake.files = {
             f"{root}/index/index.md": "![p](./assets/logo.png)".encode(),
             f"{root}/index/logo.png": b"img",
@@ -780,8 +780,8 @@ class TestRewriteImageUris:
         # holding the mapping (possibly several levels deep).
         from vibeking.parse.image_rewrite import rewrite_image_uris
 
-        root = "viking://resources/res"
-        fake = FakeVikingFS()
+        root = "vibe://resources/res"
+        fake = FakeVibeFS()
         fake.files = {
             f"{root}/big/标题/章一/部分_1.md": "![p](./assets/d.jpg)".encode(),
             f"{root}/big/标题/章一/d.jpg": b"img",
@@ -804,8 +804,8 @@ class TestRewriteImageUris:
         # must keep working unchanged.
         from vibeking.parse.image_rewrite import rewrite_image_uris
 
-        root = "viking://resources/doc"
-        fake = FakeVikingFS()
+        root = "vibe://resources/doc"
+        fake = FakeVibeFS()
         fake.files = {
             f"{root}/doc.md": "![p](./assets/logo.png)".encode(),
             f"{root}/logo.png": b"img",
@@ -825,9 +825,9 @@ class TestRewriteImageUris:
         # _merge_temp must carry the declared .image_mappings.json sidecar, but
         # keep filtering every other hidden file a parser (or anything else)
         # may have left in its temp tree.
-        src = "viking://temp/one"
-        dest = "viking://temp/dir/docs"
-        fake = FakeVikingFS()
+        src = "vibe://temp/one"
+        dest = "vibe://temp/dir/docs"
+        fake = FakeVibeFS()
         fake.files = {
             f"{src}/doc/doc.md": b"![p](./a.png)",
             f"{src}/doc/a.png": b"img",
@@ -842,10 +842,10 @@ class TestRewriteImageUris:
         assert not any(u.endswith(".stray_hidden") for u in fake.files), fake.files
 
     async def test_flatten_single_output_does_not_overwrite_existing_destination(self):
-        fake = FakeVikingFS()
-        src = "viking://temp/source"
+        fake = FakeVibeFS()
+        src = "vibe://temp/source"
         wrapper = f"{src}/report"
-        dest = "viking://resources/import"
+        dest = "vibe://resources/import"
         await fake.mkdir(src)
         await fake.mkdir(wrapper)
         await fake.mkdir(dest)
@@ -863,10 +863,10 @@ class TestRewriteImageUris:
         assert fake.files[f"{dest}/report/report.md"] == b"new"
 
     async def test_flatten_single_output_keeps_wrapper_with_mapping_sidecar(self):
-        fake = FakeVikingFS()
-        src = "viking://temp/source"
+        fake = FakeVibeFS()
+        src = "vibe://temp/source"
         wrapper = f"{src}/report"
-        dest = "viking://resources/import"
+        dest = "vibe://resources/import"
         await fake.mkdir(src)
         await fake.mkdir(wrapper)
         await fake.mkdir(dest)
@@ -895,9 +895,9 @@ class TestRewriteImageUris:
         import vibeking.storage.queuefs.semantic_processor as sp_mod
         from vibeking.storage.queuefs.semantic_processor import SemanticProcessor
 
-        root = "viking://temp/sync_src"
-        target = "viking://resources/res"
-        fake = FakeVikingFS()
+        root = "vibe://temp/sync_src"
+        target = "vibe://resources/res"
+        fake = FakeVibeFS()
         fake.files = {
             # temp tree after sync: visible files moved away, sidecar left behind
             f"{root}/index/.image_mappings.json": (
@@ -910,10 +910,10 @@ class TestRewriteImageUris:
 
         processor = SemanticProcessor.__new__(SemanticProcessor)
         with (
-            patch.object(sp_mod, "get_viking_fs", return_value=fake),
+            patch.object(sp_mod, "get_vibe_fs", return_value=fake),
             patch.object(
                 __import__("vibeking.parse.image_rewrite", fromlist=["x"]),
-                "get_viking_fs",
+                "get_vibe_fs",
                 return_value=fake,
             ),
         ):
@@ -922,13 +922,13 @@ class TestRewriteImageUris:
         assert _decode(fake.files[f"{target}/index/index.md"]) == (f"![p]({target}/index/logo.png)")
 
     @pytest.mark.parametrize("split_content", [True, False])
-    async def test_directory_ingest_images_become_viking_uris(
+    async def test_directory_ingest_images_become_vibe_uris(
         self,
         tmp_path: Path,
         split_content: bool,
     ):
         # End to end: directory ingest -> persist -> rewrite. Every md referencing
-        # an ingestable image must end up with a viking:// URI.
+        # an ingestable image must end up with a vibe:// URI.
         from vibeking.parse.image_rewrite import rewrite_image_uris
 
         kb = tmp_path / "kb"
@@ -937,8 +937,8 @@ class TestRewriteImageUris:
         (kb / "index.md").write_text("![logo](./assets/logo.png)", encoding="utf-8")
         (kb / "guide.md").write_text("![logo2](./assets/logo.png)", encoding="utf-8")
 
-        fake = FakeVikingFS()
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake):
+        fake = FakeVibeFS()
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake):
             result = await DirectoryParser().parse(
                 str(kb),
                 split_content=split_content,
@@ -950,7 +950,7 @@ class TestRewriteImageUris:
             entries = await fake.ls(temp)
             doc_dirs = [e for e in entries if e["isDir"]]
             assert len(doc_dirs) == 1, entries
-            root = f"viking://resources/{doc_dirs[0]['name']}"
+            root = f"vibe://resources/{doc_dirs[0]['name']}"
             src_prefix = doc_dirs[0]["uri"].rstrip("/") + "/"
             for u in list(fake.files):
                 if u.startswith(src_prefix):

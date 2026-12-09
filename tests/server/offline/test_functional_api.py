@@ -49,15 +49,15 @@ async def test_default_resource_policy_validates_creation_before_identity_write(
     try:
         await service.initialize()
         set_service(service)
-        default_workspace_exists = await service.viking_fs.exists(
-            "viking://resources/.abstract.md",
+        default_workspace_exists = await service.vibe_fs.exists(
+            "vibe://resources/.abstract.md",
             ctx=RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT),
         )
         assert default_workspace_exists == enable_default_resources
         if auth_mode in {"dev", "trusted"}:
             with pytest.raises(ValueError, match=f"auth_mode='{auth_mode}'.*Cluster.*VLM"):
                 await initialize_auth_plugin(app, service, config)
-            assert not (temp_dir / "empty" / "viking" / "_system" / "accounts.json").exists()
+            assert not (temp_dir / "empty" / "vibe" / "_system" / "accounts.json").exists()
             return
         await initialize_auth_plugin(app, service, config)
         if not enable_default_resources:
@@ -109,8 +109,8 @@ async def test_valid_cluster_creates_default_record_without_workspace(
         await initialize_auth_plugin(app, service, config)
         manager = app.state.api_key_manager
         assert await manager.get_account("default") is not None
-        assert not await service.viking_fs.exists(
-            "viking://resources/.abstract.md",
+        assert not await service.vibe_fs.exists(
+            "vibe://resources/.abstract.md",
             ctx=RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT),
         )
     finally:
@@ -250,7 +250,7 @@ async def test_resource_delete_removes_files_and_index(offline_resource_api):
     after = result(
         await client.post(
             "/api/v1/search/find",
-            json={"query": "OAuth", "target_uri": "viking://resources", "level": [2], "limit": 5},
+            json={"query": "OAuth", "target_uri": "vibe://resources", "level": [2], "limit": 5},
         )
     )
     assert not any(
@@ -275,7 +275,7 @@ async def test_basic_retrieval_contract(offline_resource_api, service, monkeypat
             assert len(documents) == 1
             return [0.6]
 
-    monkeypatch.setattr(service.viking_fs, "rerank_config", RerankConfig(api_key="key"))
+    monkeypatch.setattr(service.vibe_fs, "rerank_config", RerankConfig(api_key="key"))
     monkeypatch.setattr(RerankClient, "from_config", lambda config: Model())
 
     found = result(await client.post("/api/v1/search/find", json=payload))
@@ -288,7 +288,7 @@ async def test_basic_retrieval_contract(offline_resource_api, service, monkeypat
 
 
 async def test_copy_file_preserves_source_content_and_index(client):
-    source, target = "viking://resources/source.md", "viking://resources/target.md"
+    source, target = "vibe://resources/source.md", "vibe://resources/target.md"
     content = "# Copy payload\n\nSource must remain after copying."
     await write(client, source, content)
     await assert_indexed(client, source)
@@ -307,12 +307,12 @@ async def test_copy_file_preserves_source_content_and_index(client):
 
 
 async def test_copy_overwrites_target_content_and_index(client, service):
-    source, target = "viking://resources/source.md", "viking://resources/target.md"
+    source, target = "vibe://resources/source.md", "vibe://resources/target.md"
     await write(client, source, "New source content.")
     old_content = "Old target content must be replaced.\n" * 200
     await write(client, target, old_content)
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    index = service.viking_fs.vector_store
+    index = service.vibe_fs.vector_store
     before = await index.get_l2_diff_records_by_uris([source, target], ctx=ctx)
     assert set(before) == {source, target}
     assert before[source]["md5"] and before[target]["md5"]
@@ -329,7 +329,7 @@ async def test_copy_overwrites_target_content_and_index(client, service):
 
 
 async def test_copy_directory_requires_recursive_and_copies_tree(client):
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     for uri in (source, source + "/nested", source + "/empty"):
         result(await client.post("/api/v1/fs/mkdir", json={"uri": uri}))
     await write(client, source + "/nested/child.md", "Recursive copy child.")
@@ -356,7 +356,7 @@ async def test_copy_directory_requires_recursive_and_copies_tree(client):
 
 @pytest.mark.parametrize("source_is_dir", [False, True], ids=["file-to-dir", "dir-to-file"])
 async def test_copy_rejects_file_directory_conflicts(client, source_is_dir):
-    file_uri, directory = "viking://resources/file.md", "viking://resources/directory"
+    file_uri, directory = "vibe://resources/file.md", "vibe://resources/directory"
     result(await client.post("/api/v1/fs/mkdir", json={"uri": directory}))
     await write(client, file_uri, "File remains.")
     await write(client, directory + "/child.md", "Directory child remains.")

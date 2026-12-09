@@ -1,5 +1,5 @@
 import type { LiveContextMount, LiveMountStatus } from './model'
-import { isWithinRoot, normalizeVikingUri, parentVikingUri } from './uri'
+import { isWithinRoot, normalizeVibeUri, parentVibeUri } from './uri'
 
 export const mountStatusStyles: Record<
   LiveMountStatus,
@@ -36,18 +36,18 @@ export function getAbnormalMountDirectories(
   mounts: ReadonlyMap<string, LiveContextMount>,
   rootUri: string,
 ): Set<string> {
-  const root = normalizeVikingUri(rootUri)
+  const root = normalizeVibeUri(rootUri)
   const directories = new Set<string>()
   for (const [uri, mount] of mounts) {
     if (getLiveMountStatus(mount) === 'VALID' || !isWithinRoot(uri, root)) {
       continue
     }
-    let parent = parentVikingUri(uri)
+    let parent = parentVibeUri(uri)
     while (isWithinRoot(parent, root)) {
       if (directories.has(parent)) break
       directories.add(parent)
       if (parent === root) break
-      parent = parentVikingUri(parent)
+      parent = parentVibeUri(parent)
     }
   }
   return directories

@@ -139,7 +139,7 @@ void test_logging_utf8_and_flush() {
   std::string line;
   for (const auto& entry : cases) {
     ASSERT_TRUE(static_cast<bool>(std::getline(stream, line)));
-    ASSERT_TRUE(line.find(" INFO vikingdb pid=") != std::string::npos);
+    ASSERT_TRUE(line.find(" INFO vectordb pid=") != std::string::npos);
     const auto start = line.find("message=");
     ASSERT_TRUE(start != std::string::npos);
     rapidjson::Document message;

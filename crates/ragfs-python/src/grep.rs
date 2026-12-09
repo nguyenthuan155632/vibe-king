@@ -1,4 +1,4 @@
-//! Expose the RAGFS grep matcher for text projected by VikingFS.
+//! Expose the RAGFS grep matcher for text projected by VibeFS.
 
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;

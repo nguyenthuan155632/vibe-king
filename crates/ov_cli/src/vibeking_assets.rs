@@ -285,7 +285,7 @@ fn target_uri(
     }
     Ok(existing
         .map(str::to_string)
-        .or_else(|| external_connector.then(|| format!("viking://resources/{asset_name}"))))
+        .or_else(|| external_connector.then(|| format!("vibe://resources/{asset_name}"))))
 }
 
 impl Default for ManifestRunOptions {
@@ -1288,16 +1288,16 @@ mod tests {
         assert_eq!(target_uri(None, None, false, "alpha").unwrap(), None);
         // A declared target is used for a first create in either mode.
         assert_eq!(
-            target_uri(Some("viking://resources/repos/alpha"), None, false, "alpha").unwrap(),
-            Some("viking://resources/repos/alpha".to_string())
+            target_uri(Some("vibe://resources/repos/alpha"), None, false, "alpha").unwrap(),
+            Some("vibe://resources/repos/alpha".to_string())
         );
         // A declared add_type requires an exact target, derived from the name.
         assert_eq!(
             target_uri(None, None, true, "alpha").unwrap(),
-            Some("viking://resources/alpha".to_string())
+            Some("vibe://resources/alpha".to_string())
         );
         // An existing resource is synced in place under either mode.
-        let existing = "viking://resources/renamed";
+        let existing = "vibe://resources/renamed";
         assert_eq!(
             target_uri(None, Some(existing), false, "alpha").unwrap(),
             Some(existing.to_string())
@@ -1308,7 +1308,7 @@ mod tests {
         );
         // A changed declaration cannot silently move a State-owned resource.
         let err = target_uri(
-            Some("viking://resources/new"),
+            Some("vibe://resources/new"),
             Some(existing),
             false,
             "alpha",
@@ -1349,7 +1349,7 @@ mod tests {
             ResolvedAsset {
                 name: "alpha".into(),
                 connector: "git".into(),
-                to: Some("viking://resources/repos/alpha".into()),
+                to: Some("vibe://resources/repos/alpha".into()),
                 repo_url: "https://github.com/org/alpha".into(),
                 branch: Some("main".into()),
                 commit: None,
@@ -1402,7 +1402,7 @@ mod tests {
                 locator: "github.com/org/repo".into(),
                 git_ref: "main".into(),
                 status: "submitted".into(),
-                resource_uri: Some("viking://resources/repo".into()),
+                resource_uri: Some("vibe://resources/repo".into()),
                 task_id: Some("task-1".into()),
                 ..Default::default()
             },
@@ -1412,7 +1412,7 @@ mod tests {
         let loaded = load_state(&manifest).unwrap();
         assert_eq!(
             loaded.assets["abc"].resource_uri.as_deref(),
-            Some("viking://resources/repo")
+            Some("vibe://resources/repo")
         );
         assert!(loaded.assets["abc"].last_applied_at.is_some());
         let ids: HashSet<String> = HashSet::new();
@@ -1481,7 +1481,7 @@ mod tests {
         ) -> Result<Value> {
             let root_uri = to
                 .clone()
-                .unwrap_or_else(|| format!("viking://resources/{}", asset.name));
+                .unwrap_or_else(|| format!("vibe://resources/{}", asset.name));
             self.calls
                 .lock()
                 .unwrap()
@@ -1537,7 +1537,7 @@ mod tests {
             let calls = submitter.calls.lock().unwrap();
             assert_eq!(
                 calls[0].1.as_deref(),
-                Some("viking://resources/repos/alpha")
+                Some("vibe://resources/repos/alpha")
             );
             assert!(calls[1..].iter().all(|(_, to, _, _)| to.is_none()));
             assert_eq!(calls[0].2, 30.0);
@@ -1562,7 +1562,7 @@ mod tests {
         let calls = submitter2.calls.lock().unwrap();
         assert_eq!(
             calls[0].1.as_deref(),
-            Some("viking://resources/repos/alpha")
+            Some("vibe://resources/repos/alpha")
         );
         let actions: Vec<&str> = events
             .iter()
@@ -1587,7 +1587,7 @@ mod tests {
         )
         .await;
 
-        assets[0].to = Some("viking://resources/repos/moved-alpha".into());
+        assets[0].to = Some("vibe://resources/repos/moved-alpha".into());
         let submitter = FakeSubmitter::new(vec![]);
         let mut emit = |_event: Value| {};
         let err = apply_manifest_core(
@@ -1639,7 +1639,7 @@ mod tests {
 
         assert_eq!(
             submitter.calls.lock().unwrap()[0].1.as_deref(),
-            Some("viking://resources/repos/alpha")
+            Some("vibe://resources/repos/alpha")
         );
         assert!(
             !events
@@ -1673,7 +1673,7 @@ mod tests {
         inherited.to = None;
         let mut declared = assets[1].clone();
         declared.asset_id = "beta-at-alpha-target".into();
-        declared.to = Some("viking://resources/repos/alpha/".into());
+        declared.to = Some("vibe://resources/repos/alpha/".into());
         let selected = vec![inherited, declared];
         let submitter = FakeSubmitter::new(vec![]);
         let mut emit = |_event: Value| {};

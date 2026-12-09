@@ -41,12 +41,12 @@ from vibeking.storage.queuefs import get_queue_manager
 from vibeking.storage.queuefs.embedding_msg import EmbeddingMsg
 from vibeking.storage.queuefs.embedding_msg_converter import EmbeddingMsgConverter
 from vibeking.storage.resource_rnfv import NON_PORTABLE_VECTOR_RECORD_FIELDS
-from vibeking.storage.viking_fs import LS_ALL_NODES, get_viking_fs
+from vibeking.storage.vibe_fs import LS_ALL_NODES, get_vibe_fs
 from vibeking.utils.embedding_input import truncate_embedding_input
 from vibeking.utils.image_search import image_bytes_to_model_data_uri
 from vibeking.utils.ingest_options import IngestOptions
 from vibeking.utils.time_utils import parse_iso_datetime
-from vibeking_cli.utils import VikingURI, get_logger
+from vibeking_cli.utils import VibeURI, get_logger
 from vibeking_cli.utils.config import get_vibeking_config
 from vibeking_cli.utils.config.embedding_config import (
     SUMMARY_TEXT_SOURCES,
@@ -182,9 +182,9 @@ async def _get_existing_created_at(
         from vibeking.server.dependencies import get_service
 
         service = get_service()
-        if not service or not service.vikingdb_manager:
+        if not service or not service.vectordb_manager:
             return None
-        record = await service.vikingdb_manager.fetch_by_uri(uri, ctx=ctx)
+        record = await service.vectordb_manager.fetch_by_uri(uri, ctx=ctx)
         if not record:
             return None
         return _coerce_datetime(record.get("created_at"))
@@ -197,11 +197,11 @@ async def _resolve_context_timestamps(
     ctx: Optional[RequestContext],
     *,
     preserve_existing_created_at: bool = False,
-    viking_fs: Any = None,
+    vibe_fs: Any = None,
 ) -> tuple[datetime, datetime]:
     updated_at = datetime.now(timezone.utc)
     try:
-        fs = viking_fs if viking_fs is not None else get_viking_fs()
+        fs = vibe_fs if vibe_fs is not None else get_vibe_fs()
         stat_result = await fs.stat(uri, ctx=ctx, skip_count=True)
         stat_mod_time = _coerce_datetime((stat_result or {}).get("modTime"))
         if stat_mod_time is not None:
@@ -306,19 +306,19 @@ def get_resource_content_type(file_name: str) -> Optional[ResourceContentType]:
 async def _build_image_data_uri(
     file_path: str,
     file_name: str,
-    viking_fs,
+    vibe_fs,
     ctx: Optional[RequestContext],
     content: Optional[bytes] = None,
 ) -> Optional[str]:
     """Read an image file and encode it as a base64 ``data:`` URI.
 
     Oversized images are downsampled only for the embedding request. The
-    original resource bytes in VikingFS are left unchanged.
+    original resource bytes in VibeFS are left unchanged.
     Returns None if the image cannot be read.
     """
     try:
         if content is None:
-            content = await viking_fs.read_file_bytes(file_path, ctx=ctx)
+            content = await vibe_fs.read_file_bytes(file_path, ctx=ctx)
         image_config = getattr(get_vibeking_config(), "image", None)
         return image_bytes_to_model_data_uri(content, file_name, config=image_config)
     except Exception as e:
@@ -333,7 +333,7 @@ async def _build_image_data_uri(
 async def _resolve_resource_content_type(
     file_path: str,
     file_name: str,
-    viking_fs: Any,
+    vibe_fs: Any,
     ctx: Optional[RequestContext],
     file_content: Optional[bytes] = None,
 ) -> Optional[ResourceContentType]:
@@ -344,7 +344,7 @@ async def _resolve_resource_content_type(
         prefix = (
             file_content[:MPEG_TS_PROBE_BYTES]
             if file_content is not None
-            else await viking_fs.read(
+            else await vibe_fs.read(
                 file_path,
                 offset=0,
                 size=MPEG_TS_PROBE_BYTES,
@@ -359,7 +359,7 @@ async def _resolve_resource_content_type(
 
 
 def _coerce_text_file_content(raw: Any) -> str:
-    """Coerce known text-file content returned by VikingFS into str."""
+    """Coerce known text-file content returned by VibeFS into str."""
     if isinstance(raw, bytes):
         return _decode_text_bytes(raw)
     return raw or ""
@@ -381,22 +381,22 @@ async def materialize_record_content(
     is_leaf: bool,
     fallback: str,
     preloaded: Any = None,
-    viking_fs: Any = None,
+    vibe_fs: Any = None,
     ctx: Optional[RequestContext] = None,
     read_raw: Callable[[], bytes] | None = None,
 ) -> str:
     """Resolve bounded full-text ``content`` for a vector record."""
-    from vibeking.storage.viking_vector_index_backend import VIKINGDB_CONTENT_MAX_SIZE
+    from vibeking.storage.vibe_vector_index_backend import VECTORDB_CONTENT_MAX_SIZE
 
     if isinstance(preloaded, str):
-        return preloaded[:VIKINGDB_CONTENT_MAX_SIZE]
+        return preloaded[:VECTORDB_CONTENT_MAX_SIZE]
     if is_leaf and uri and context_type in _CONTENT_MATERIALIZED_TYPES:
         file_name = uri.rsplit("/", 1)[-1]
         fs = None
         if read_raw is None:
-            from vibeking.storage.viking_fs import get_viking_fs as _get_viking_fs
+            from vibeking.storage.vibe_fs import get_vibe_fs as _get_vibe_fs
 
-            fs = viking_fs if viking_fs is not None else _get_viking_fs()
+            fs = vibe_fs if vibe_fs is not None else _get_vibe_fs()
             resolved = await _resolve_resource_content_type(uri, file_name, fs, ctx)
         else:
             resolved = get_resource_content_type(file_name)
@@ -407,8 +407,8 @@ async def materialize_record_content(
                     uri, file_name, None, None, file_content=raw
                 )
             if _is_text_content(file_name, resolved):
-                return _coerce_text_file_content(raw)[:VIKINGDB_CONTENT_MAX_SIZE]
-    return str(fallback or "")[:VIKINGDB_CONTENT_MAX_SIZE]
+                return _coerce_text_file_content(raw)[:VECTORDB_CONTENT_MAX_SIZE]
+    return str(fallback or "")[:VECTORDB_CONTENT_MAX_SIZE]
 
 
 def _looks_like_binary_bytes(raw: bytes) -> bool:
@@ -466,7 +466,7 @@ async def vectorize_directory_meta(
     telemetry_id: str | None = None,
     md5s: Optional[Dict[int, str]] = None,
     write_embedding: EmbeddingWriter | None = None,
-    viking_fs: Any = None,
+    vibe_fs: Any = None,
 ) -> set[int]:
     """
     Vectorize directory metadata (.abstract.md and .overview.md).
@@ -492,10 +492,10 @@ async def vectorize_directory_meta(
 
         submit = write_embedding or queued_embedding_writer()
 
-        parent_uri = VikingURI(uri).parent.uri
+        parent_uri = VibeURI(uri).parent.uri
         owner_space = owner_space_for_uri(uri)
 
-        created_at, updated_at = await _resolve_context_timestamps(uri, ctx, viking_fs=viking_fs)
+        created_at, updated_at = await _resolve_context_timestamps(uri, ctx, vibe_fs=vibe_fs)
         # Cap the abstract scalar below the bytes_row 65535-byte limit. #2774
         # added this for the memory path; the resource indexing paths (here and
         # index_resource, which feeds this function) were missed, so an
@@ -596,7 +596,7 @@ async def vectorize_file(
     action: str = "merge",
     telemetry_id: str | None = None,
     write_embedding: EmbeddingWriter | None = None,
-    viking_fs: Any = None,
+    vibe_fs: Any = None,
 ) -> bool:
     """
     Vectorize a single file.
@@ -614,7 +614,7 @@ async def vectorize_file(
             return False
 
         submit = write_embedding or queued_embedding_writer()
-        resolved_fs = viking_fs if viking_fs is not None else get_viking_fs()
+        resolved_fs = vibe_fs if vibe_fs is not None else get_vibe_fs()
 
         file_name = summary_dict.get("name") or os.path.basename(file_path)
         summary = summary_dict.get("summary", "")
@@ -625,7 +625,7 @@ async def vectorize_file(
             file_path,
             ctx,
             preserve_existing_created_at=preserve_existing_created_at,
-            viking_fs=resolved_fs,
+            vibe_fs=resolved_fs,
         )
         context = Context(
             uri=file_path,
@@ -806,11 +806,11 @@ async def vectorize_file(
             and file_content is not None
             and _is_text_content(file_name, content_type)
         ):
-            from vibeking.storage.viking_vector_index_backend import VIKINGDB_CONTENT_MAX_SIZE
+            from vibeking.storage.vibe_vector_index_backend import VECTORDB_CONTENT_MAX_SIZE
 
             embedding_msg.context_data["_materialized_content"] = _coerce_text_file_content(
                 file_content
-            )[:VIKINGDB_CONTENT_MAX_SIZE]
+            )[:VECTORDB_CONTENT_MAX_SIZE]
         _apply_planned_field_patch(embedding_msg, field_patch)
         enqueued = await submit(embedding_msg)
         if not enqueued:
@@ -851,7 +851,7 @@ async def index_resource(
         logger.debug("session namespace indexing skipped uri=%s", safe_uri_for_log(uri))
         return
 
-    viking_fs = get_viking_fs()
+    vibe_fs = get_vibe_fs()
     context_type = context_type_for_uri(uri)
 
     # 1. Index Directory Metadata
@@ -861,12 +861,12 @@ async def index_resource(
     abstract = ""
     overview = ""
 
-    if await viking_fs.exists(abstract_uri, ctx=ctx):
-        content = await viking_fs.read_file(abstract_uri, ctx=ctx)
+    if await vibe_fs.exists(abstract_uri, ctx=ctx):
+        content = await vibe_fs.read_file(abstract_uri, ctx=ctx)
         abstract = content.decode("utf-8") if isinstance(content, bytes) else content
 
-    if await viking_fs.exists(overview_uri, ctx=ctx):
-        content = await viking_fs.read_file(overview_uri, ctx=ctx)
+    if await vibe_fs.exists(overview_uri, ctx=ctx):
+        content = await vibe_fs.read_file(overview_uri, ctx=ctx)
         overview = content.decode("utf-8") if isinstance(content, bytes) else content
 
     if abstract or overview:
@@ -881,7 +881,7 @@ async def index_resource(
 
     # 2. Index Files
     try:
-        files = await viking_fs.ls(uri, node_limit=LS_ALL_NODES, ctx=ctx)
+        files = await vibe_fs.ls(uri, node_limit=LS_ALL_NODES, ctx=ctx)
         for file_info in files:
             file_name = file_info["name"]
 

@@ -18,32 +18,32 @@ def _ctx() -> RequestContext:
     return RequestContext(user=UserIdentifier("account-a", "alice"), role=Role.USER)
 
 
-class _VikingFS:
+class _VibeFS:
     def __init__(self):
         self.read_limits: list[int | None] = []
 
     async def stat(self, uri, *, ctx, skip_count):  # noqa: ANN001
         del ctx, skip_count
-        if uri == "viking://resources/demo":
+        if uri == "vibe://resources/demo":
             return {"isDir": True, "size": 0}
         raise AssertionError(f"unexpected stat: {uri}")
 
     async def tree(self, uri, **kwargs):  # noqa: ANN001
-        assert uri == "viking://resources/demo"
+        assert uri == "vibe://resources/demo"
         assert kwargs["node_limit"] == privacy_scan.PRIVACY_SCAN_MAX_NODES
         return [
             {
-                "uri": "viking://resources/demo/large.md",
+                "uri": "vibe://resources/demo/large.md",
                 "size": privacy_scan.PRIVACY_SCAN_MAX_FILE_BYTES + 1,
                 "isDir": False,
             },
             {
-                "uri": "viking://resources/demo/content.md",
+                "uri": "vibe://resources/demo/content.md",
                 "size": 13,
                 "isDir": False,
             },
             {
-                "uri": "viking://resources/demo/.abstract.md",
+                "uri": "vibe://resources/demo/.abstract.md",
                 "size": 10,
                 "isDir": False,
             },
@@ -51,7 +51,7 @@ class _VikingFS:
 
     async def read_file_bytes(self, uri, *, ctx, max_bytes):  # noqa: ANN001
         del ctx
-        assert uri == "viking://resources/demo/content.md"
+        assert uri == "vibe://resources/demo/content.md"
         self.read_limits.append(max_bytes)
         return b"prefix secret"
 
@@ -69,7 +69,7 @@ class _Sanitizer:
     ):
         del ctx
         assert content == "prefix secret"
-        assert uri == "viking://resources/demo/content.md"
+        assert uri == "vibe://resources/demo/content.md"
         assert max_replacements == privacy_scan.PRIVACY_SCAN_MAX_REPLACEMENTS_PER_FILE
         assert fail_on_match_limit is False
         assert settings.mode == "registered"
@@ -80,9 +80,9 @@ class _Sanitizer:
 
 
 async def test_privacy_scan_applies_file_and_node_budgets_before_reading():
-    viking_fs = _VikingFS()
+    vibe_fs = _VibeFS()
     service = SimpleNamespace(
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
         privacy_configs=SimpleNamespace(
             get_settings=AsyncMock(return_value=ResolvedPrivacyConfig())
         ),
@@ -92,24 +92,24 @@ async def test_privacy_scan_applies_file_and_node_budgets_before_reading():
         service=service,
         ctx=_ctx(),
         sanitizer=_Sanitizer(),
-        uri="viking://resources/demo",
+        uri="vibe://resources/demo",
     )
 
     assert result["enumerated_files"] == 3
     assert result["scanned_files"] == 1
     assert result["matched_files"] == 1
     assert result["skipped_files"] == {"file_too_large": 1, "internal_metadata": 1}
-    assert viking_fs.read_limits == [privacy_scan.PRIVACY_SCAN_MAX_FILE_BYTES]
+    assert vibe_fs.read_limits == [privacy_scan.PRIVACY_SCAN_MAX_FILE_BYTES]
 
 
 async def test_privacy_scan_rejects_invalid_budget_and_concurrent_run():
-    service = SimpleNamespace(viking_fs=_VikingFS())
+    service = SimpleNamespace(vibe_fs=_VibeFS())
     with pytest.raises(InvalidArgumentError, match="node_limit"):
         await privacy_scan.scan_privacy_content(
             service=service,
             ctx=_ctx(),
             sanitizer=_Sanitizer(),
-            uri="viking://resources/demo",
+            uri="vibe://resources/demo",
             node_limit=privacy_scan.PRIVACY_SCAN_MAX_NODES + 1,
         )
 
@@ -120,7 +120,7 @@ async def test_privacy_scan_rejects_invalid_budget_and_concurrent_run():
                 service=service,
                 ctx=_ctx(),
                 sanitizer=_Sanitizer(),
-                uri="viking://resources/demo",
+                uri="vibe://resources/demo",
             )
     finally:
         privacy_scan._SCAN_ACTIVE = False

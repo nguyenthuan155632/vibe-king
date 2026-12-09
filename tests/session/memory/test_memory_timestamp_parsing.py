@@ -132,7 +132,7 @@ def test_peer_id_routes_peer_memory_for_all_role_selected_types(stub_provider_co
 
     profile_schema = MemoryTypeSchema(
         memory_type="profile",
-        directory="viking://user/{{ user_space }}/memories",
+        directory="vibe://user/{{ user_space }}/memories",
         filename_template="profile.md",
         fields=[],
     )
@@ -141,11 +141,11 @@ def test_peer_id_routes_peer_memory_for_all_role_selected_types(stub_provider_co
         ResolvedOperation(memory_fields=fields, memory_type="profile", uris=[]),
         extract_context,
     )
-    assert profile_uris == ["viking://user/support_bot/peers/web-visitor-alice/memories/profile.md"]
+    assert profile_uris == ["vibe://user/support_bot/peers/web-visitor-alice/memories/profile.md"]
 
     tool_schema = MemoryTypeSchema(
         memory_type="tools",
-        directory="viking://user/{{ user_space }}/memories/tools",
+        directory="vibe://user/{{ user_space }}/memories/tools",
         filename_template="{{ tool_name }}.md",
         fields=[],
     )
@@ -156,7 +156,7 @@ def test_peer_id_routes_peer_memory_for_all_role_selected_types(stub_provider_co
         extract_context,
     )
     assert tool_uris == [
-        "viking://user/support_bot/peers/web-visitor-alice/memories/tools/email.md"
+        "vibe://user/support_bot/peers/web-visitor-alice/memories/tools/email.md"
     ]
 
 
@@ -181,7 +181,7 @@ def test_peer_id_range_does_not_route_without_allowed_peer_ids(stub_provider_con
 
     profile_schema = MemoryTypeSchema(
         memory_type="profile",
-        directory="viking://user/{{ user_space }}/memories",
+        directory="vibe://user/{{ user_space }}/memories",
         filename_template="profile.md",
         fields=[],
     )

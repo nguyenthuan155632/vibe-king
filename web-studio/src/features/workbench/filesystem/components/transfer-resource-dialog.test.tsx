@@ -38,7 +38,7 @@ it('copies recursively to the default target and waits before refreshing', async
     <TransferResourceDialog
       open
       operation="copy"
-      uri="viking://resources/project/"
+      uri="vibe://resources/project/"
       isDirectory
       onCompleted={onCompleted}
       onOpenChange={onOpenChange}
@@ -52,8 +52,8 @@ it('copies recursively to the default target and waits before refreshing', async
   await user.click(confirm)
   expect(transferSharedResource).toHaveBeenCalledWith(
     'copy',
-    'viking://resources/project',
-    'viking://resources/project-copy',
+    'vibe://resources/project',
+    'vibe://resources/project-copy',
     true,
   )
   expect(onCompleted).not.toHaveBeenCalled()
@@ -63,7 +63,7 @@ it('copies recursively to the default target and waits before refreshing', async
 
   completeCopy()
   await waitFor(() =>
-    expect(onCompleted).toHaveBeenCalledWith('viking://resources/project-copy'),
+    expect(onCompleted).toHaveBeenCalledWith('vibe://resources/project-copy'),
   )
   expect(onOpenChange).toHaveBeenCalledWith(false)
 })
@@ -76,7 +76,7 @@ it('requires a different shared target before moving', async () => {
     <TransferResourceDialog
       open
       operation="move"
-      uri="viking://resources/old-name.md"
+      uri="vibe://resources/old-name.md"
       isDirectory={false}
       onCompleted={onCompleted}
       onOpenChange={vi.fn()}
@@ -90,17 +90,17 @@ it('requires a different shared target before moving', async () => {
   await user.clear(screen.getByLabelText('transferResource.targetLabel'))
   await user.type(
     screen.getByLabelText('transferResource.targetLabel'),
-    'viking://agent/tools/not-allowed',
+    'vibe://agent/tools/not-allowed',
   )
   expect(confirm).toHaveProperty('disabled', true)
   await user.clear(screen.getByLabelText('transferResource.targetLabel'))
   await user.type(
     screen.getByLabelText('transferResource.targetLabel'),
-    'viking://resources/new-name.md',
+    'vibe://resources/new-name.md',
   )
   expect(screen.getByLabelText('transferResource.targetLabel')).toHaveProperty(
     'value',
-    'viking://resources/new-name.md',
+    'vibe://resources/new-name.md',
   )
   await waitFor(() => expect(confirm).toHaveProperty('disabled', false))
   await user.click(confirm)
@@ -108,12 +108,12 @@ it('requires a different shared target before moving', async () => {
   await waitFor(() =>
     expect(transferSharedResource).toHaveBeenCalledWith(
       'move',
-      'viking://resources/old-name.md',
-      'viking://resources/new-name.md',
+      'vibe://resources/old-name.md',
+      'vibe://resources/new-name.md',
       false,
     ),
   )
-  expect(onCompleted).toHaveBeenCalledWith('viking://resources/new-name.md')
+  expect(onCompleted).toHaveBeenCalledWith('vibe://resources/new-name.md')
 })
 
 it('keeps the dialog open when the transfer fails', async () => {
@@ -125,7 +125,7 @@ it('keeps the dialog open when the transfer fails', async () => {
     <TransferResourceDialog
       open
       operation="copy"
-      uri="viking://resources/project"
+      uri="vibe://resources/project"
       isDirectory
       onCompleted={onCompleted}
       onOpenChange={onOpenChange}

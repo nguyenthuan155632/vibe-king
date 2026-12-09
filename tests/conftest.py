@@ -16,7 +16,7 @@ from vibeking.models.embedder.base import DenseEmbedderBase, EmbedResult
 from vibeking.server.identity import RequestContext, Role
 from vibeking.service.core import VibeKingService
 from vibeking.service.task_tracker import set_task_tracker
-from vibeking.storage import viking_fs as viking_fs_module
+from vibeking.storage import vibe_fs as vibe_fs_module
 from vibeking_cli.session.user_id import UserIdentifier
 from vibeking_cli.utils.config.embedding_config import EmbeddingConfig
 from vibeking_cli.utils.config.vibe_king_config import VibeKingConfigSingleton
@@ -91,10 +91,10 @@ def vector_backend_factory():
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
-    from vibeking.storage.viking_vector_index_backend import VikingVectorIndexBackend
+    from vibeking.storage.vibe_vector_index_backend import VibeVectorIndexBackend
 
     def create(config):
-        backend = VikingVectorIndexBackend(config)
+        backend = VibeVectorIndexBackend(config)
         settings = SimpleNamespace(vectordb=config, dedicated_vectordb=False)
         backend.set_vector_config_resolver(
             SimpleNamespace(resolve=AsyncMock(return_value=settings))
@@ -114,7 +114,7 @@ async def service(
 ) -> AsyncGenerator[VibeKingService, None]:
     """Create an initialized service for domain-level tests."""
 
-    previous_viking_fs = viking_fs_module._instance
+    previous_vibe_fs = vibe_fs_module._instance
 
     class FakeEmbedder(DenseEmbedderBase):
         def __init__(self):
@@ -165,7 +165,7 @@ async def service(
     finally:
         await instance.close()
         set_task_tracker(None)
-        viking_fs_module._instance = previous_viking_fs
+        vibe_fs_module._instance = previous_vibe_fs
         VibeKingConfigSingleton.reset_instance()
 
 

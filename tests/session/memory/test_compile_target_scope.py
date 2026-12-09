@@ -28,7 +28,7 @@ from tests.session.memory.test_consolidation_compile import _ctx
 from tests.session.memory.test_consolidation_compile import language_config as _language_config
 
 language_config = _language_config
-ROOT = "viking://user/u1/memories"
+ROOT = "vibe://user/u1/memories"
 
 
 def _file(uri, memory_type="entities", **kwargs):
@@ -266,7 +266,7 @@ async def test_compile_real_updater_keeps_automatic_external_relations(
     registry.register(
         MemoryTypeSchema(
             memory_type="entities",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ name }}.md",
             content_template="{{ content }}",
             fields=[
@@ -291,7 +291,7 @@ async def test_compile_real_updater_keeps_automatic_external_relations(
         "vibeking.service.memory_compile.acquire_memory_operation_lease",
         AsyncMock(return_value=None),
     )
-    monkeypatch.setattr("vibeking.session.memory.memory_updater.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.session.memory.memory_updater.get_vibe_fs", lambda: fs)
     for method in (
         "_submit_directory_changes",
         "_vectorize_memories",

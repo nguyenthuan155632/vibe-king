@@ -76,9 +76,9 @@ describe('pattern retrieval', () => {
   it('uses one find request for the server-grouped result types', async () => {
     postSearchFindMock.mockReturnValue(
       response({
-        memories: [{ uri: 'viking://user/default/memories/profile.md' }],
-        resources: [{ uri: 'viking://resources/guide.md' }],
-        skills: [{ uri: 'viking://user/default/skills/reviewer' }],
+        memories: [{ uri: 'vibe://user/default/memories/profile.md' }],
+        resources: [{ uri: 'vibe://resources/guide.md' }],
+        skills: [{ uri: 'vibe://user/default/skills/reviewer' }],
         total: 3,
       }),
     )
@@ -111,7 +111,7 @@ describe('pattern retrieval', () => {
           {
             content: 'VibeKing authentication',
             line: 15,
-            uri: 'viking://resources/docs/auth.md',
+            uri: 'vibe://resources/docs/auth.md',
           },
         ],
       }),
@@ -120,7 +120,7 @@ describe('pattern retrieval', () => {
     const result = await fetchGrep('authentication', {
       caseInsensitive: true,
       limit: 20,
-      uri: 'viking://resources/',
+      uri: 'vibe://resources/',
     })
 
     expect(postSearchGrepMock).toHaveBeenCalledWith({
@@ -128,14 +128,14 @@ describe('pattern retrieval', () => {
         case_insensitive: true,
         node_limit: 20,
         pattern: 'authentication',
-        uri: 'viking://resources/',
+        uri: 'vibe://resources/',
       },
     })
     expect(result.resources[0]).toMatchObject({
       abstract: 'VibeKing authentication',
       line: 15,
       result_kind: 'grep',
-      uri: 'viking://resources/docs/auth.md',
+      uri: 'vibe://resources/docs/auth.md',
     })
     expect(result.total).toBe(1)
   })
@@ -145,29 +145,29 @@ describe('pattern retrieval', () => {
       response({
         count: 2,
         matches: [
-          'viking://resources/docs/api.md',
-          'viking://resources/docs/guide.md',
+          'vibe://resources/docs/api.md',
+          'vibe://resources/docs/guide.md',
         ],
       }),
     )
 
     const result = await fetchGlob('**/*.md', {
       limit: 50,
-      uri: 'viking://',
+      uri: 'vibe://',
     })
 
     expect(postSearchGlobMock).toHaveBeenCalledWith({
       body: {
         node_limit: 50,
         pattern: '**/*.md',
-        uri: 'viking://',
+        uri: 'vibe://',
       },
     })
     expect(
       result.resources.map(({ result_kind, uri }) => [result_kind, uri]),
     ).toEqual([
-      ['glob', 'viking://resources/docs/api.md'],
-      ['glob', 'viking://resources/docs/guide.md'],
+      ['glob', 'vibe://resources/docs/api.md'],
+      ['glob', 'vibe://resources/docs/guide.md'],
     ])
     expect(result.total).toBe(2)
   })

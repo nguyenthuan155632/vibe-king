@@ -12,7 +12,7 @@ The shared core capability is "a URL that enumerates many page URLs". Whatever
 the source, this accessor mirrors the listed pages into a single local temp
 directory and returns it as a directory ``LocalResource`` — exactly the contract
 GitAccessor uses. The downstream DirectoryParser then builds ONE resource tree
-(one ``viking://resources/<host>`` URI, one watchable node) with a child per page.
+(one ``vibe://resources/<host>`` URI, one watchable node) with a child per page.
 
 Because a watch re-runs ``add_resource(path=<feed url>)`` on each refresh, watching
 a sitemap/feed URL keeps the whole site up to date: new pages appear and removed
@@ -341,7 +341,7 @@ class WebFeedAccessor(DataAccessor):
 
             host = urlparse(feed_url).netloc
             meta = {
-                # Drives the root URI -> viking://resources/<host>
+                # Drives the root URI -> vibe://resources/<host>
                 "original_filename": host,
                 "feed_url": feed_url,
                 "feed_kind": feed_kind,

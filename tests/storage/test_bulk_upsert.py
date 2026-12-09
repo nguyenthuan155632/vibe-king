@@ -10,11 +10,11 @@ from unittest.mock import AsyncMock
 import pytest
 
 from vibeking.server.identity import RequestContext, Role
-from vibeking.storage.viking_vector_index_backend import (
-    VikingVectorIndexBackend,
+from vibeking.storage.vibe_vector_index_backend import (
+    VibeVectorIndexBackend,
     _SingleAccountBackend,
 )
-from vibeking.storage.vikingdb_manager import VikingDBManager, VikingDBManagerProxy
+from vibeking.storage.vectordb_manager import VectorDBManager, VectorDBManagerProxy
 from vibeking_cli.session.user_id import UserIdentifier
 from vibeking_cli.utils.config.vectordb_config import VectorDBBackendConfig
 
@@ -73,7 +73,7 @@ async def test_single_account_backend_upsert_many_preserves_payload_contract():
     records = [
         {
             "id": "rec-1",
-            "uri": "viking://resources/one",
+            "uri": "vibe://resources/one",
             "abstract": "one",
             "context_type": "resource",
             "unknown": "ignored",
@@ -83,7 +83,7 @@ async def test_single_account_backend_upsert_many_preserves_payload_contract():
             "search_tags": [],
         },
         {
-            "uri": "viking://resources/two",
+            "uri": "vibe://resources/two",
             "context_type": "resource",
             "acl_inherited_grants": ["1:user:alice"],
         },
@@ -99,7 +99,7 @@ async def test_single_account_backend_upsert_many_preserves_payload_contract():
     assert calls[0] == [
         {
             "id": "rec-1",
-            "uri": "viking://resources/one",
+            "uri": "vibe://resources/one",
             "abstract": "one",
             "account_id": "acc1",
             "context_type": "resource",
@@ -110,7 +110,7 @@ async def test_single_account_backend_upsert_many_preserves_payload_contract():
         },
         {
             "id": ids[1],
-            "uri": "viking://resources/two",
+            "uri": "vibe://resources/two",
             "abstract": "",
             "account_id": "acc1",
             "context_type": "resource",
@@ -212,8 +212,8 @@ async def test_single_account_backend_upsert_many_rejects_invalid_adapter_result
 
 
 @pytest.mark.asyncio
-async def test_viking_vector_index_backend_bulk_ingest_balances_scope_on_error():
-    backend = object.__new__(VikingDBManager)
+async def test_vibe_vector_index_backend_bulk_ingest_balances_scope_on_error():
+    backend = object.__new__(VectorDBManager)
     ctx = RequestContext(user=UserIdentifier("acc1", "user1"), role=Role.USER)
     calls = []
 
@@ -228,7 +228,7 @@ async def test_viking_vector_index_backend_bulk_ingest_balances_scope_on_error()
     backend._get_backend_for_context = AsyncMock(return_value=bound_backend)
 
     with pytest.raises(RuntimeError, match="injected"):
-        async with VikingDBManagerProxy(backend, ctx).bulk_ingest():
+        async with VectorDBManagerProxy(backend, ctx).bulk_ingest():
             calls.append("body")
             raise RuntimeError("injected")
 
@@ -238,7 +238,7 @@ async def test_viking_vector_index_backend_bulk_ingest_balances_scope_on_error()
 
 @pytest.mark.asyncio
 async def test_bulk_ingest_cancellation_during_threaded_begin_balances_scope():
-    backend = object.__new__(VikingVectorIndexBackend)
+    backend = object.__new__(VibeVectorIndexBackend)
     ctx = SimpleNamespace(account_id="acc1")
     begin_started = threading.Event()
     allow_begin = threading.Event()
@@ -286,7 +286,7 @@ async def test_bulk_ingest_cancellation_during_threaded_begin_balances_scope():
 
 @pytest.mark.asyncio
 async def test_bulk_ingest_cancellation_during_threaded_end_waits_for_cleanup():
-    backend = object.__new__(VikingVectorIndexBackend)
+    backend = object.__new__(VibeVectorIndexBackend)
     ctx = SimpleNamespace(account_id="acc1")
     end_started = threading.Event()
     allow_end = threading.Event()
@@ -336,7 +336,7 @@ async def test_bulk_ingest_cancellation_during_threaded_end_waits_for_cleanup():
 @pytest.mark.asyncio
 async def test_bound_vector_manager_upsert_many_persists_batch(tmp_path):
     collection_name = "bulk_upsert_test"
-    backend = VikingDBManager(
+    backend = VectorDBManager(
         VectorDBBackendConfig(
             backend="local",
             name=collection_name,
@@ -370,7 +370,7 @@ async def test_bound_vector_manager_upsert_many_persists_batch(tmp_path):
     records = [
         {
             "id": f"rec-{index}",
-            "uri": f"viking://resources/{index}",
+            "uri": f"vibe://resources/{index}",
             "vector": [1.0, 0.0, 0.0, float(index)],
             "abstract": f"record {index}",
             "context_type": "resource",
@@ -380,7 +380,7 @@ async def test_bound_vector_manager_upsert_many_persists_batch(tmp_path):
 
     try:
         assert await backend.create_collection(collection_name, schema)
-        proxy = VikingDBManagerProxy(backend, ctx)
+        proxy = VectorDBManagerProxy(backend, ctx)
         assert await proxy.upsert_many(records) == ["rec-0", "rec-1"]
         assert await backend.count(ctx=ctx) == 2
         fetched = await proxy.get(["rec-0", "rec-1"])

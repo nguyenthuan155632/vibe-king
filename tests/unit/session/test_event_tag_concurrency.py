@@ -29,7 +29,7 @@ class _PathLock:
         self.released += 1
 
 
-class _MetaVikingFS:
+class _MetaVibeFS:
     def __init__(
         self,
         session_uri: str,
@@ -61,14 +61,14 @@ class _MetaVikingFS:
 
 @pytest.mark.asyncio
 async def test_commit_uses_event_tags_from_lock_protected_meta_snapshot(monkeypatch):
-    session_uri = "viking://user/default/sessions/session-1"
+    session_uri = "vibe://user/default/sessions/session-1"
     persisted_meta = SessionMeta(
         session_id="session-1",
         event_search_tags=["channel=app"],
     )
-    viking_fs = _MetaVikingFS(session_uri, persisted_meta)
+    vibe_fs = _MetaVibeFS(session_uri, persisted_meta)
     session = Session(
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
         session_id="session-1",
         session_uri=session_uri,
     )
@@ -99,13 +99,13 @@ async def test_commit_uses_event_tags_from_lock_protected_meta_snapshot(monkeypa
         await session.commit_async()
 
     assert captured_queue_message["event_search_tags"] == ["channel=app"]
-    assert viking_fs._async_agfs.acquired == 1
-    assert viking_fs._async_agfs.released == 1
+    assert vibe_fs._async_agfs.acquired == 1
+    assert vibe_fs._async_agfs.released == 1
 
 
 @pytest.mark.asyncio
 async def test_update_config_updates_policy_and_tags_in_one_locked_write():
-    session_uri = "viking://user/default/sessions/session-1"
+    session_uri = "vibe://user/default/sessions/session-1"
     persisted_meta = SessionMeta(
         session_id="session-1",
         message_count=41,
@@ -116,9 +116,9 @@ async def test_update_config_updates_policy_and_tags_in_one_locked_write():
         },
         event_search_tags=["channel=web"],
     )
-    viking_fs = _MetaVikingFS(session_uri, persisted_meta)
+    vibe_fs = _MetaVibeFS(session_uri, persisted_meta)
     session = Session(
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
         session_id="session-1",
         session_uri=session_uri,
     )
@@ -134,10 +134,10 @@ async def test_update_config_updates_policy_and_tags_in_one_locked_write():
         },
     )
 
-    saved_meta = SessionMeta.from_dict(json.loads(viking_fs.files[viking_fs.meta_uri]))
+    saved_meta = SessionMeta.from_dict(json.loads(vibe_fs.files[vibe_fs.meta_uri]))
     assert saved_meta.event_search_tags == ["channel=app"]
     assert saved_meta.auto_commit_policy["message_count_threshold"] == 25
     assert saved_meta.message_count == 41
     assert saved_meta.pending_tokens == 8200
-    assert len(viking_fs.writes) == 1
-    assert viking_fs._async_agfs.acquired == viking_fs._async_agfs.released
+    assert len(vibe_fs.writes) == 1
+    assert vibe_fs._async_agfs.acquired == vibe_fs._async_agfs.released

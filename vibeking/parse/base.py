@@ -205,14 +205,14 @@ class ResourceNode:
         return ""
 
     async def get_detail_content_async(self, temp_uri: str) -> str:
-        """Read detail file content from VikingFS temp directory."""
-        from vibeking.storage.viking_fs import get_viking_fs
+        """Read detail file content from VibeFS temp directory."""
+        from vibeking.storage.vibe_fs import get_vibe_fs
 
         if not self.detail_file:
             return ""
         file_uri = f"{temp_uri}/{self.detail_file}"
         try:
-            return await get_viking_fs().read_file(file_uri)
+            return await get_vibe_fs().read_file(file_uri)
         except Exception:
             return ""
 
@@ -325,7 +325,7 @@ class ParseResult:
             return self.artifact_ref
         if not self.temp_dir_path:
             return None
-        if not self.temp_dir_path.startswith("viking://temp/"):
+        if not self.temp_dir_path.startswith("vibe://temp/"):
             raise ValueError("parse result with a non-AGFS temp path must provide artifact_ref")
         from vibeking.parse.output import ParseArtifactRef
 

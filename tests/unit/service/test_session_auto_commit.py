@@ -42,7 +42,7 @@ class _Python310LikeDateTime:
         return _REAL_DATETIME.fromtimestamp(timestamp, tz=tz)
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(
         self,
         tree_entries: list[dict[str, object]],
@@ -125,7 +125,7 @@ class _FakeSessionService:
         ls_errors: dict[str, BaseException] | None = None,
         read_delay_seconds: float = 0.0,
     ) -> None:
-        self.viking_fs = _FakeVikingFS(
+        self.vibe_fs = _FakeVibeFS(
             tree_entries,
             metas,
             users_by_account=users_by_account,
@@ -473,12 +473,12 @@ async def test_scheduler_scans_agfs_paths_directly_without_account_user_indices(
 
     await scheduler._scan_once()
 
-    assert service.viking_fs.ls_calls == [
+    assert service.vibe_fs.ls_calls == [
         ("/local", "_system"),
         ("/local/acct_a/user", "acct_a"),
         ("/local/acct_a/user/user_b/sessions", "acct_a"),
     ]
-    assert service.viking_fs.read_calls == [
+    assert service.vibe_fs.read_calls == [
         "/local/acct_a/user/user_b/sessions/session_due/.meta.json",
         "/local/acct_a/user/user_b/sessions/session_skip/.meta.json",
     ]
@@ -603,8 +603,8 @@ async def test_scheduler_reads_session_meta_serially():
 
     await scheduler._scan_once()
 
-    assert service.viking_fs.max_active_reads == 1
-    assert len(service.viking_fs.read_calls) == 6
+    assert service.vibe_fs.max_active_reads == 1
+    assert len(service.vibe_fs.read_calls) == 6
     assert len(service.calls) == 6
 
 
@@ -735,7 +735,7 @@ async def test_scheduler_skips_malformed_due_fields_without_aborting_batch():
 
     await scheduler._scan_once()
 
-    assert service.viking_fs.read_calls == [
+    assert service.vibe_fs.read_calls == [
         f"/local/acct_a/user/user_b/sessions/{session}/.meta.json" for session in sessions
     ]
     assert service.calls == [("good_session", "idle_timeout", "user_b")]

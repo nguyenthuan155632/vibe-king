@@ -110,7 +110,7 @@ async def test_reset_empty_archive_survives_late_summary_and_next_commit(
     session = await finish(jobs[1])
     assert summary_inputs[1][1].endswith("old task one")
     assert (await context())["latest_archive_overview"] == ""
-    fs = session._viking_fs
+    fs = session._vibe_fs
     boundary = f"{session._session_uri}/history/archive_003"
     assert not await fs.exists(f"{boundary}/.overview.md", ctx=session.ctx)
     assert not await fs.exists(f"{boundary}/messages.jsonl", ctx=session.ctx)
@@ -161,7 +161,7 @@ async def test_reset_write_failure_does_not_block_next_archive(service, monkeypa
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER)
     session = service.sessions.session(ctx, session_id="reset-write-failure")
     await session.ensure_exists()
-    fs = session._viking_fs
+    fs = session._vibe_fs
     write = fs.write_file
     failed = False
 

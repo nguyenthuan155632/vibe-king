@@ -28,7 +28,7 @@ from vibeking.storage.resource_rnfv import (
 from vibeking.storage.vector_ids import vector_record_id
 from vibeking.utils.ingest_options import IngestOptions
 from vibeking.utils.log_correlation import log_correlation
-from vibeking_cli.utils import VikingURI
+from vibeking_cli.utils import VibeURI
 
 logger = logging.getLogger(__name__)
 
@@ -61,8 +61,8 @@ class FileRefreshIntent:
     md5: str | None = None
 
     def __post_init__(self) -> None:
-        if not self.file_uri.startswith("viking://"):
-            raise ValueError("file refresh requires a Viking URI")
+        if not self.file_uri.startswith("vibe://"):
+            raise ValueError("file refresh requires a Vibe URI")
 
 
 def _validate_relative_path(value: str) -> str:
@@ -248,7 +248,7 @@ class SemanticPlan:
     source_metadata: Mapping[str, str] | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "root_uri", VikingURI(self.root_uri).uri.rstrip("/"))
+        object.__setattr__(self, "root_uri", VibeURI(self.root_uri).uri.rstrip("/"))
         object.__setattr__(self, "file_vector_source", FileVectorSource(self.file_vector_source))
         object.__setattr__(self, "ingest_options", IngestOptions.from_value(self.ingest_options))
         if self.context_type not in {"resource", "skill", "memory"}:
@@ -698,7 +698,7 @@ async def hydrate_context_plan_records(
     diff: Any,
     new_kinds: Mapping[str, str],
     inventory: Mapping[str, VectorRecordSnapshot],
-    vikingdb: Any,
+    vectordb: Any,
     ctx: Any,
     request: RequestIntent | None = None,
     repair_indexes: bool = True,
@@ -747,7 +747,7 @@ async def hydrate_context_plan_records(
     while True:
         required = required_summary_ids()
         hydrated = (
-            await vikingdb.hydrate_incremental_records(
+            await vectordb.hydrate_incremental_records(
                 required, ctx=ctx, output_fields={"abstract"}
             )
             if required
@@ -790,7 +790,7 @@ async def hydrate_context_plan_records(
                 continue
             required_scalars[record_id] = {"uri": record.uri, "level": record.level}
         if required_scalars:
-            merge_hydrated(await vikingdb.hydrate_incremental_records(required_scalars, ctx=ctx))
+            merge_hydrated(await vectordb.hydrate_incremental_records(required_scalars, ctx=ctx))
 
     return result, (active, membership_changed, retained)
 
@@ -1235,7 +1235,7 @@ async def build_context_update_plan_from_snapshot(
     store: Any,
     artifact_ref: Any,
     target: Any,
-    vikingdb: Any,
+    vectordb: Any,
     context_type: str,
     is_code_repo: bool,
     account_id: str,
@@ -1267,7 +1267,7 @@ async def build_context_update_plan_from_snapshot(
         diff=diff,
         new_kinds=new_kinds,
         inventory=snapshot.vectors.records_by_id,
-        vikingdb=vikingdb,
+        vectordb=vectordb,
         ctx=ctx,
         request=snapshot.request,
         repair_indexes=(

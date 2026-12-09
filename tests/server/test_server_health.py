@@ -137,10 +137,10 @@ async def test_system_status(app, roles):
 @pytest.mark.parametrize(
     ("method", "path", "json"),
     [
-        ("POST", "/api/v1/system/backend/sync-status", {"uri": "viking://resources"}),
-        ("POST", "/api/v1/system/backend/sync-retry", {"uri": "viking://resources"}),
-        ("GET", "/api/v1/system/sync/viking://resources", None),
-        ("POST", "/api/v1/system/sync/viking://resources/retry", None),
+        ("POST", "/api/v1/system/backend/sync-status", {"uri": "vibe://resources"}),
+        ("POST", "/api/v1/system/backend/sync-retry", {"uri": "vibe://resources"}),
+        ("GET", "/api/v1/system/sync/vibe://resources", None),
+        ("POST", "/api/v1/system/sync/vibe://resources/retry", None),
     ],
 )
 async def test_removed_sync_routes_return_404(
@@ -164,7 +164,7 @@ async def test_process_time_header(client: httpx.AsyncClient):
 async def test_vibeking_error_handler(client: httpx.AsyncClient):
     """Requesting a non-existent resource should return structured error."""
     resp = await client.get(
-        "/api/v1/fs/stat", params={"uri": "viking://resources/nonexistent/path"}
+        "/api/v1/fs/stat", params={"uri": "vibe://resources/nonexistent/path"}
     )
     assert resp.status_code == 404
     body = resp.json()
@@ -195,7 +195,7 @@ async def test_non_api_route_access(roles):
         assert (await client.get("/api/v1/system/status")).status_code == 401
         assert (await client.post("/api/v1/system/wait", json={})).status_code == 401
         assert (
-            await client.post("/api/v1/system/consistency", json={"uri": "viking://resources"})
+            await client.post("/api/v1/system/consistency", json={"uri": "vibe://resources"})
         ).status_code == 401
 
 
@@ -242,7 +242,7 @@ async def test_readiness_tracks_startup_and_filesystem_health(
     )
     monkeypatch.setattr(VibeKingConfigSingleton, "_instance", config)
     monkeypatch.setattr("vibeking.server.dependencies._service", service)
-    monkeypatch.setattr("vibeking.server.routers.system.get_viking_fs", lambda: filesystem)
+    monkeypatch.setattr("vibeking.server.routers.system.get_vibe_fs", lambda: filesystem)
     monkeypatch.setattr(
         "vibeking_cli.utils.ollama.detect_ollama_in_config",
         lambda config: (False, None, None),

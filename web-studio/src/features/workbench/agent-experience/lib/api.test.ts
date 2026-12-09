@@ -20,7 +20,7 @@ vi.mock('#/shared/api/ov-client/index', () => ({
   isOvClientError: () => false,
 }))
 
-const experiencesUri = 'viking://user/default/memories/experiences'
+const experiencesUri = 'vibe://user/default/memories/experiences'
 const file = (name: string) => ({ name, uri: `${experiencesUri}/${name}` })
 
 describe('experience listing server pagination', () => {
@@ -96,7 +96,7 @@ describe('experience search', () => {
       memories: [
         { uri: `${experiencesUri}/matching.md` },
         { uri: `${experiencesUri}/nested/other.md` },
-        { uri: 'viking://user/other/memories/experiences/leak.md' },
+        { uri: 'vibe://user/other/memories/experiences/leak.md' },
       ],
     })
     const signal = new AbortController().signal

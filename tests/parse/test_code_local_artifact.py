@@ -4,7 +4,7 @@
 
 When a parse_output_store is threaded through parse kwargs (local mode), the
 repository parser must write its artifacts into that store and never touch the
-VikingFS singleton (AGFS temp). Without a store it keeps the legacy AGFS path.
+VibeFS singleton (AGFS temp). Without a store it keeps the legacy AGFS path.
 """
 
 from pathlib import Path
@@ -27,17 +27,17 @@ def _make_repo(tmp_path: Path) -> Path:
     return repo
 
 
-class _ExplodingVikingFS:
+class _ExplodingVibeFS:
     """Any write here means the local path leaked back to AGFS temp."""
 
     def create_temp_uri(self, ctx=None):
         raise AssertionError("local mode must not allocate an AGFS temp uri")
 
     async def write_file_bytes(self, uri, content, **kwargs):
-        raise AssertionError("local mode must not write VikingFS")
+        raise AssertionError("local mode must not write VibeFS")
 
     async def mkdir(self, uri, exist_ok=False, **kwargs):
-        raise AssertionError("local mode must not mkdir on VikingFS")
+        raise AssertionError("local mode must not mkdir on VibeFS")
 
 
 class _FailingLocalStore(LocalParseOutputStore):
@@ -57,7 +57,7 @@ async def test_code_parse_writes_to_local_store(tmp_path, monkeypatch):
     store = LocalParseOutputStore(local_root=str(tmp_path / "artifacts"))
 
     parser = CodeRepositoryParser()
-    monkeypatch.setattr(parser, "_get_viking_fs", lambda: _ExplodingVikingFS())
+    monkeypatch.setattr(parser, "_get_vibe_fs", lambda: _ExplodingVibeFS())
 
     result = await parser.parse(
         str(repo),
@@ -89,7 +89,7 @@ async def test_code_parse_rejects_and_cleans_partial_local_artifact(tmp_path, mo
     artifact_root = tmp_path / "artifacts"
     store = _FailingLocalStore(local_root=str(artifact_root))
     parser = CodeRepositoryParser()
-    monkeypatch.setattr(parser, "_get_viking_fs", lambda: _ExplodingVikingFS())
+    monkeypatch.setattr(parser, "_get_vibe_fs", lambda: _ExplodingVibeFS())
 
     result = await parser.parse(
         str(repo),
@@ -119,7 +119,7 @@ async def test_code_parse_without_store_uses_agfs(tmp_path):
 
         def create_temp_uri(self, ctx=None):
             self._n += 1
-            return f"viking://temp/code{self._n}"
+            return f"vibe://temp/code{self._n}"
 
         async def mkdir(self, uri, exist_ok=False, **kwargs):
             pass
@@ -129,12 +129,12 @@ async def test_code_parse_without_store_uses_agfs(tmp_path):
 
     parser = CodeRepositoryParser()
     fake = _FakeAgfs()
-    parser._get_viking_fs = lambda: fake  # type: ignore[method-assign]
+    parser._get_vibe_fs = lambda: fake  # type: ignore[method-assign]
 
     result = await parser.parse(str(repo), _source_meta={"repo_name": "acme/demo"})
 
     assert result.artifact_ref is None or result.artifact_ref.backend == "agfs"
-    assert result.temp_dir_path.startswith("viking://temp/")
+    assert result.temp_dir_path.startswith("vibe://temp/")
     assert any("/repository/" in uri for uri in fake.files)
 
 
@@ -147,7 +147,7 @@ async def test_code_parse_rejects_and_cleans_partial_agfs_artifact(tmp_path):
             self.deleted = []
 
         def create_temp_uri(self, ctx=None):
-            return "viking://temp/code-failed"
+            return "vibe://temp/code-failed"
 
         async def mkdir(self, uri, exist_ok=False, **kwargs):
             return None
@@ -161,10 +161,10 @@ async def test_code_parse_rejects_and_cleans_partial_agfs_artifact(tmp_path):
 
     parser = CodeRepositoryParser()
     fake = _FailingAgfs()
-    parser._get_viking_fs = lambda: fake  # type: ignore[method-assign]
+    parser._get_vibe_fs = lambda: fake  # type: ignore[method-assign]
 
     result = await parser.parse(str(repo), _source_meta={"repo_name": "acme/demo"})
 
     assert result.temp_dir_path is None
     assert "injected AGFS write failure" in result.warnings[0]
-    assert fake.deleted == ["viking://temp/code-failed"]
+    assert fake.deleted == ["vibe://temp/code-failed"]

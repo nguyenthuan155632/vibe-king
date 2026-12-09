@@ -52,7 +52,7 @@ description: temp uploaded skill
     )
     assert resp.status_code == 200, resp.text
     root = resp.json()["result"]["root_uri"]
-    assert root == "viking://user/default/skills/uploaded-arbitrary-name"
+    assert root == "vibe://user/default/skills/uploaded-arbitrary-name"
     read = await client.get("/api/v1/content/read", params={"uri": f"{root}/SKILL.md"})
     assert read.status_code == 200, read.text
     assert "# Uploaded Skill" in read.json()["result"]
@@ -118,7 +118,7 @@ async def test_add_skill_accepts_raw_skill_content(client: httpx.AsyncClient):
 
     assert response.status_code == 200, response.text
     root = response.json()["result"]["root_uri"]
-    assert root == "viking://user/default/skills/inline-skill"
+    assert root == "vibe://user/default/skills/inline-skill"
     read = await client.get("/api/v1/content/read", params={"uri": f"{root}/SKILL.md"})
     assert read.status_code == 200, read.text
     assert text.strip() in read.json()["result"]
@@ -193,11 +193,11 @@ async def test_ovpack_http_round_trip(
 
     imported = await client.post(
         "/api/v1/pack/import",
-        json={"temp_file_id": upload_id, "parent": "viking://resources/imported"},
+        json={"temp_file_id": upload_id, "parent": "vibe://resources/imported"},
     )
     assert imported.status_code == 200, imported.text
     root = imported.json()["result"]["uri"]
-    assert root == "viking://resources/imported/pkg"
+    assert root == "vibe://resources/imported/pkg"
     [local_copy] = materialized
     assert not local_copy.exists()
     read = await client.get("/api/v1/content/read", params={"uri": f"{root}/content.md"})
@@ -231,10 +231,10 @@ async def test_ovpack_http_round_trip(
     )
     assert foreign.status_code == 404, foreign.text
 
-    async_import = {"temp_file_id": upload_id, "parent": "viking://resources/async", "wait": False}
+    async_import = {"temp_file_id": upload_id, "parent": "vibe://resources/async", "wait": False}
     imported = await wait_for_task(await client.post("/api/v1/pack/import", json=async_import))
     assert imported["status"] == "completed", imported
-    assert imported["result"]["uri"] == "viking://resources/async/pkg"
+    assert imported["result"]["uri"] == "vibe://resources/async/pkg"
     assert imported["result"]["files_written"] is True
     conflict = await wait_for_task(await client.post("/api/v1/pack/import", json=async_import))
     assert conflict["status"] == "failed", conflict
@@ -261,12 +261,12 @@ async def test_ovpack_http_round_trip(
         )
     )
     assert restored["status"] == "completed", restored
-    assert restored["result"]["uri"] == "viking://"
+    assert restored["result"]["uri"] == "vibe://"
 
     # Multi-part HTTP export, streaming manifest/part download, and multi-part import/restore.
     user = UserIdentifier.the_default_user()
     ctx = RequestContext(user=user, role=Role.ROOT)
-    await service.viking_fs.write_file_bytes(f"{root}/extra.txt", b"extra payload 123456", ctx=ctx)
+    await service.vibe_fs.write_file_bytes(f"{root}/extra.txt", b"extra payload 123456", ctx=ctx)
     bundle_export = await wait_for_task(
         await client.post(
             "/api/v1/pack/export",
@@ -308,16 +308,16 @@ async def test_ovpack_http_round_trip(
             json={
                 "manifest_temp_file_id": manifest_temp_id,
                 "part_temp_file_ids": part_temp_ids,
-                "parent": "viking://resources/bundle_imported",
+                "parent": "vibe://resources/bundle_imported",
                 "wait": False,
             },
         )
     )
     assert bundle_import["status"] == "completed", bundle_import
-    assert bundle_import["result"]["uri"] == "viking://resources/bundle_imported/pkg"
+    assert bundle_import["result"]["uri"] == "vibe://resources/bundle_imported/pkg"
     extra_read = await client.get(
         "/api/v1/content/read",
-        params={"uri": "viking://resources/bundle_imported/pkg/extra.txt"},
+        params={"uri": "vibe://resources/bundle_imported/pkg/extra.txt"},
     )
     assert extra_read.status_code == 200, extra_read.text
     assert extra_read.json()["result"] == "extra payload 123456"
@@ -332,18 +332,18 @@ async def test_ovpack_http_round_trip(
     tracker = get_task_tracker()
     user = UserIdentifier.the_default_user()
     ctx = RequestContext(user=user, role=Role.ROOT)
-    archive_uri = f"viking://temp/{user.user_space_name()}/ovpack/{exported['task_id']}"
-    bundle_archive_uri = f"viking://temp/{user.user_space_name()}/ovpack/{bundle_export['task_id']}"
-    assert await service.viking_fs.exists(f"{archive_uri}/0", ctx=ctx)
-    assert await service.viking_fs.exists(f"{bundle_archive_uri}/manifest.json", ctx=ctx)
+    archive_uri = f"vibe://temp/{user.user_space_name()}/ovpack/{exported['task_id']}"
+    bundle_archive_uri = f"vibe://temp/{user.user_space_name()}/ovpack/{bundle_export['task_id']}"
+    assert await service.vibe_fs.exists(f"{archive_uri}/0", ctx=ctx)
+    assert await service.vibe_fs.exists(f"{bundle_archive_uri}/manifest.json", ctx=ctx)
     monkeypatch.setattr(tracker, "TTL_COMPLETED", 0)
     await tracker.delete_expired()
     expired = await client.get(exported["result"]["download_path"])
     assert expired.status_code == 404, expired.text
     expired_bundle = await client.get(bundle_result["manifest"]["download_path"])
     assert expired_bundle.status_code == 404, expired_bundle.text
-    assert not await service.viking_fs.exists(archive_uri, ctx=ctx)
-    assert not await service.viking_fs.exists(bundle_archive_uri, ctx=ctx)
+    assert not await service.vibe_fs.exists(archive_uri, ctx=ctx)
+    assert not await service.vibe_fs.exists(bundle_archive_uri, ctx=ctx)
 
 
 async def test_import_ovpack_conflict_returns_structured_conflict(
@@ -358,7 +358,7 @@ async def test_import_ovpack_conflict_returns_structured_conflict(
         "/api/v1/pack/import",
         json={
             "temp_file_id": ovpack_file.name,
-            "parent": "viking://resources/imported",
+            "parent": "vibe://resources/imported",
         },
     )
     assert first.status_code == 200
@@ -368,7 +368,7 @@ async def test_import_ovpack_conflict_returns_structured_conflict(
         "/api/v1/pack/import",
         json={
             "temp_file_id": ovpack_file.name,
-            "parent": "viking://resources/imported",
+            "parent": "vibe://resources/imported",
         },
     )
 
@@ -377,7 +377,7 @@ async def test_import_ovpack_conflict_returns_structured_conflict(
     assert body["status"] == "error"
     assert body["error"]["code"] == "CONFLICT"
     assert "Use on_conflict='overwrite'" in body["error"]["message"]
-    assert body["error"]["details"]["resource"] == "viking://resources/imported/pkg"
+    assert body["error"]["details"]["resource"] == "vibe://resources/imported/pkg"
 
 
 async def test_import_ovpack_rejects_direct_file_path_field(client: httpx.AsyncClient):
@@ -385,7 +385,7 @@ async def test_import_ovpack_rejects_direct_file_path_field(client: httpx.AsyncC
         "/api/v1/pack/import",
         json={
             "file_path": "/tmp/demo.ovpack",
-            "parent": "viking://resources/imported",
+            "parent": "vibe://resources/imported",
         },
     )
     assert resp.status_code == 400
@@ -398,7 +398,7 @@ async def test_import_ovpack_rejects_legacy_temp_path_field(client: httpx.AsyncC
         "/api/v1/pack/import",
         json={
             "temp_path": "upload_pack.ovpack",
-            "parent": "viking://resources/imported",
+            "parent": "vibe://resources/imported",
         },
     )
     assert resp.status_code == 400
@@ -411,7 +411,7 @@ async def test_import_ovpack_rejects_removed_fields(client: httpx.AsyncClient):
         "/api/v1/pack/import",
         json={
             "temp_file_id": "demo.ovpack",
-            "parent": "viking://resources/imported",
+            "parent": "vibe://resources/imported",
             "vectorize": False,
             "force": True,
         },
@@ -435,7 +435,7 @@ async def test_import_ovpack_rejects_forged_temp_file_id(
         "/api/v1/pack/import",
         json={
             "temp_file_id": "../outside.ovpack",
-            "parent": "viking://resources/imported",
+            "parent": "vibe://resources/imported",
         },
     )
     assert resp.status_code == 403

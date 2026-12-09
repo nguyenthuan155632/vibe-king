@@ -37,7 +37,7 @@ def _build_nested_skill_dir(tmp_path):
 def test_parse_skill_directory_keeps_nested_skill_md(tmp_path):
     skill_dir = _build_nested_skill_dir(tmp_path)
 
-    processor = SkillProcessor(vikingdb=None)
+    processor = SkillProcessor(vectordb=None)
     skill_dict, auxiliary_files, base_path, cleanup_path = processor._parse_skill(
         skill_dir, allow_local_path_resolution=True
     )
@@ -61,7 +61,7 @@ def test_parse_skill_zip_keeps_nested_skill_md(tmp_path):
         zf.writestr("demo/notes/SKILL.md", NESTED_SKILL_MD)
         zf.writestr("demo/notes/api.md", "api reference")
 
-    processor = SkillProcessor(vikingdb=None)
+    processor = SkillProcessor(vectordb=None)
     cleanup_path = None
     try:
         skill_dict, auxiliary_files, base_path, cleanup_path = processor._parse_skill(

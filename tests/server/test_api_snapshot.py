@@ -63,9 +63,9 @@ async def snapshot_router_client():
 
 async def test_log_returns_recent_commits(client, service):
     ctx = RequestContext(user=service.user, role=Role.ROOT)
-    uri = "viking://resources/new-snapshot.md"
+    uri = "vibe://resources/new-snapshot.md"
     message = "new file snapshot"
-    await service.viking_fs.write_file(uri, "new content", ctx=ctx)
+    await service.vibe_fs.write_file(uri, "new content", ctx=ctx)
     committed = await client.post(
         "/api/v1/snapshot/commit",
         json={
@@ -105,8 +105,8 @@ async def test_native_file_versions_and_restore_without_compile_config(
     """Ordinary files use commit cursors and restore snapshots without a Compile registration."""
     client, first_oid, uri, first_bytes = client_with_resource_and_blob
     ctx = RequestContext(user=service.user, role=Role.ROOT)
-    await service.viking_fs.write_file(uri, b"second version", ctx=ctx)
-    second = await service.viking_fs.commit(message="second file version", paths=[uri], ctx=ctx)
+    await service.vibe_fs.write_file(uri, b"second version", ctx=ctx)
+    second = await service.vibe_fs.commit(message="second file version", paths=[uri], ctx=ctx)
     second_oid = second["commit_oid"]
 
     response = await client.get("/api/v1/snapshot/versions", params={"uri": uri, "limit": 1})
@@ -128,13 +128,13 @@ async def test_native_file_versions_and_restore_without_compile_config(
     dry_run = await client.post("/api/v1/snapshot/restore", json={**payload, "dry_run": True})
     assert dry_run.status_code == 200, dry_run.text
     assert dry_run.json()["result"]["result"] == "dry_run"
-    assert await service.viking_fs.read_file_bytes(uri, ctx=ctx) == b"second version"
+    assert await service.vibe_fs.read_file_bytes(uri, ctx=ctx) == b"second version"
     restored = await client.post("/api/v1/snapshot/restore", json=payload)
     assert restored.status_code == 200, restored.text
     result = restored.json()["result"]
     assert set(result) == {"uri", "snapshot_id", "result"}
     assert result["result"] == "created"
-    assert await service.viking_fs.read_file_bytes(uri, ctx=ctx) == first_bytes
+    assert await service.vibe_fs.read_file_bytes(uri, ctx=ctx) == first_bytes
     stale = await client.post(
         "/api/v1/snapshot/restore", json={**payload, "current_commit_id": second_oid}
     )
@@ -156,7 +156,7 @@ async def test_log_value_error_is_mapped(monkeypatch):
     fake_service = SimpleNamespace(
         fs=SimpleNamespace(
             log=AsyncMock(
-                side_effect=ValueError("git tree path cannot be the account root: 'viking://'")
+                side_effect=ValueError("git tree path cannot be the account root: 'vibe://'")
             )
         )
     )
@@ -164,7 +164,7 @@ async def test_log_value_error_is_mapped(monkeypatch):
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
 
     with pytest.raises((InvalidArgumentError, InvalidURIError)):
-        await snapshot.log(branch="main", limit=5, paths=["viking://"], _ctx=ctx)
+        await snapshot.log(branch="main", limit=5, paths=["vibe://"], _ctx=ctx)
 
 
 async def test_log_accepts_32_raw_path_parameters(snapshot_router_client, monkeypatch):
@@ -176,7 +176,7 @@ async def test_log_accepts_32_raw_path_parameters(snapshot_router_client, monkey
         "get_service",
         lambda: SimpleNamespace(fs=SimpleNamespace(log=log_mock)),
     )
-    paths = [f"viking://resources/{index}.md" for index in range(32)]
+    paths = [f"vibe://resources/{index}.md" for index in range(32)]
     response = await snapshot_router_client.get("/api/v1/snapshot/log", params={"paths": paths})
     assert response.status_code == 200
     assert log_mock.await_args.kwargs["paths"] == paths
@@ -209,23 +209,23 @@ async def test_log_scan_limit_error_maps_to_invalid_argument(monkeypatch):
         await snapshot.log(
             branch="main",
             limit=1,
-            paths=["viking://resources/missing.md"],
+            paths=["vibe://resources/missing.md"],
             _ctx=ctx,
         )
 
 
 @pytest_asyncio.fixture(scope="function")
 async def client_with_resource_and_blob(client_with_resource, service):
-    """client_with_resource + a known blob written via VikingFS.write_file, then committed."""
+    """client_with_resource + a known blob written via VibeFS.write_file, then committed."""
     from vibeking.server.identity import RequestContext, Role
     from vibeking_cli.session.user_id import UserIdentifier
 
     client, _root = client_with_resource
-    blob_uri = "viking://resources/snapshot_blob_fixture.txt"
+    blob_uri = "vibe://resources/snapshot_blob_fixture.txt"
     expected_bytes = b"hello from snapshot fixture\n"
 
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    await service.viking_fs.write_file(blob_uri, expected_bytes, ctx=ctx)
+    await service.vibe_fs.write_file(blob_uri, expected_bytes, ctx=ctx)
 
     commit_resp = await client.post(
         "/api/v1/snapshot/commit",
@@ -251,7 +251,7 @@ async def test_restore_acl_and_reindex_identity(client_with_resource, service, m
         user=UserIdentifier(admin.account_id, "snapshot_reader"),
         role=Role.USER,
     )
-    root = "viking://resources/snapshot_acl_restore"
+    root = "vibe://resources/snapshot_acl_restore"
     file_uri = f"{root}/document.md"
     extra_uri = f"{root}/remove.md"
 
@@ -390,7 +390,7 @@ async def test_show_blob_can_hide_memory_fields(snapshot_router_client, monkeypa
         "/api/v1/snapshot/show",
         params={
             "target_ref": "b" * 40,
-            "path": "viking://user/default/memories/experiences/example.md",
+            "path": "vibe://user/default/memories/experiences/example.md",
             "raw": "false",
         },
     )
@@ -412,7 +412,7 @@ async def test_show_path_not_found_returns_404(client_with_resource):
         "/api/v1/snapshot/show",
         params={
             "target_ref": commit["commit_oid"],
-            "path": "viking://resources/does_not_exist.txt",
+            "path": "vibe://resources/does_not_exist.txt",
         },
     )
     assert resp.status_code == 404
@@ -421,7 +421,7 @@ async def test_show_path_not_found_returns_404(client_with_resource):
     assert body["error"]["code"] == "NOT_FOUND"
     assert body["error"]["details"] == {
         "type": "git_blob",
-        "resource": "viking://resources/does_not_exist.txt",
+        "resource": "vibe://resources/does_not_exist.txt",
         "reason": "path_not_found",
         "deleted_file": False,
     }
@@ -432,9 +432,9 @@ async def test_show_deleted_path_reports_whether_first_parent_had_a_file(
     client_with_resource, service, was_directory
 ):
     client, _ = client_with_resource
-    path = "viking://resources/recreated_wiki.md"
+    path = "vibe://resources/recreated_wiki.md"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    vfs = service.viking_fs
+    vfs = service.vibe_fs
     if was_directory:
         await vfs.mkdir(path, ctx=ctx)
         await vfs.write_file(f"{path}/page.md", b"a directory child\n", ctx=ctx)
@@ -465,7 +465,7 @@ async def test_show_missing_snapshot_object_does_not_report_missing_tree_path(
 ):
     from vibeking.server.routers import snapshot
 
-    path = "viking://resources/tracked.txt"
+    path = "vibe://resources/tracked.txt"
     show_mock = AsyncMock(side_effect=AGFSNotFoundError("object not found"))
     monkeypatch.setattr(
         snapshot,
@@ -485,10 +485,10 @@ async def test_show_missing_snapshot_object_does_not_report_missing_tree_path(
 
 async def test_diff_returns_unified_diff_for_path(client_with_resource, service):
     client, _ = client_with_resource
-    path = "viking://resources/snapshot_diff_fixture.md"
+    path = "vibe://resources/snapshot_diff_fixture.md"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
 
-    await service.viking_fs.write_file(path, b"# Title\n\nold line\n", ctx=ctx)
+    await service.vibe_fs.write_file(path, b"# Title\n\nold line\n", ctx=ctx)
     from_commit = (
         await client.post(
             "/api/v1/snapshot/commit",
@@ -496,7 +496,7 @@ async def test_diff_returns_unified_diff_for_path(client_with_resource, service)
         )
     ).json()["result"]["commit_oid"]
 
-    await service.viking_fs.write_file(path, b"# Title\n\nnew line\n", ctx=ctx)
+    await service.vibe_fs.write_file(path, b"# Title\n\nnew line\n", ctx=ctx)
     to_commit = (
         await client.post(
             "/api/v1/snapshot/commit",
@@ -520,7 +520,7 @@ async def test_diff_returns_unified_diff_for_path(client_with_resource, service)
 
     response = await client.get(
         "/api/v1/snapshot/diff-paths",
-        params={"paths": "viking://resources", "from": from_commit, "to": to_commit, "limit": 1},
+        params={"paths": "vibe://resources", "from": from_commit, "to": to_commit, "limit": 1},
     )
     assert response.status_code == 200, response.text
     page = response.json()["result"]
@@ -530,10 +530,10 @@ async def test_diff_returns_unified_diff_for_path(client_with_resource, service)
 
 async def test_diff_supports_first_version_without_from_commit(client_with_resource, service):
     client, _ = client_with_resource
-    path = "viking://resources/snapshot_diff_added_fixture.md"
+    path = "vibe://resources/snapshot_diff_added_fixture.md"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
 
-    await service.viking_fs.write_file(path, b"first version\n", ctx=ctx)
+    await service.vibe_fs.write_file(path, b"first version\n", ctx=ctx)
     to_commit = (
         await client.post(
             "/api/v1/snapshot/commit",
@@ -556,10 +556,10 @@ async def test_diff_supports_first_version_without_from_commit(client_with_resou
 
 async def test_diff_reports_missing_final_newline(client_with_resource, service):
     client, _ = client_with_resource
-    path = "viking://resources/snapshot_diff_newline_fixture.md"
+    path = "vibe://resources/snapshot_diff_newline_fixture.md"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
 
-    await service.viking_fs.write_file(path, b"same line\n", ctx=ctx)
+    await service.vibe_fs.write_file(path, b"same line\n", ctx=ctx)
     from_commit = (
         await client.post(
             "/api/v1/snapshot/commit",
@@ -567,7 +567,7 @@ async def test_diff_reports_missing_final_newline(client_with_resource, service)
         )
     ).json()["result"]["commit_oid"]
 
-    await service.viking_fs.write_file(path, b"same line", ctx=ctx)
+    await service.vibe_fs.write_file(path, b"same line", ctx=ctx)
     to_commit = (
         await client.post(
             "/api/v1/snapshot/commit",
@@ -590,10 +590,10 @@ async def test_diff_reports_missing_final_newline(client_with_resource, service)
 
 async def test_diff_reports_deleted_path(client_with_resource, service):
     client, _ = client_with_resource
-    path = "viking://resources/snapshot_diff_deleted_fixture.md"
+    path = "vibe://resources/snapshot_diff_deleted_fixture.md"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
 
-    await service.viking_fs.write_file(path, b"deleted content\n", ctx=ctx)
+    await service.vibe_fs.write_file(path, b"deleted content\n", ctx=ctx)
     from_commit = (
         await client.post(
             "/api/v1/snapshot/commit",
@@ -601,7 +601,7 @@ async def test_diff_reports_deleted_path(client_with_resource, service):
         )
     ).json()["result"]["commit_oid"]
 
-    await service.viking_fs.rm(path, ctx=ctx)
+    await service.vibe_fs.rm(path, ctx=ctx)
     to_commit = (
         await client.post(
             "/api/v1/snapshot/commit",
@@ -622,11 +622,11 @@ async def test_diff_reports_deleted_path(client_with_resource, service):
 
 async def test_diff_reports_unchanged_path(client_with_resource, service):
     client, _ = client_with_resource
-    path = "viking://resources/snapshot_diff_unchanged_fixture.md"
-    other_path = "viking://resources/snapshot_diff_other_fixture.md"
+    path = "vibe://resources/snapshot_diff_unchanged_fixture.md"
+    other_path = "vibe://resources/snapshot_diff_other_fixture.md"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
 
-    await service.viking_fs.write_file(path, b"unchanged content\n", ctx=ctx)
+    await service.vibe_fs.write_file(path, b"unchanged content\n", ctx=ctx)
     from_commit = (
         await client.post(
             "/api/v1/snapshot/commit",
@@ -634,7 +634,7 @@ async def test_diff_reports_unchanged_path(client_with_resource, service):
         )
     ).json()["result"]["commit_oid"]
 
-    await service.viking_fs.write_file(other_path, b"advance snapshot\n", ctx=ctx)
+    await service.vibe_fs.write_file(other_path, b"advance snapshot\n", ctx=ctx)
     to_commit = (
         await client.post(
             "/api/v1/snapshot/commit",
@@ -673,7 +673,7 @@ async def test_restore_apply_advances_head_with_forward_commit(
 
     # Overwrite the blob and commit a second snapshot (c2 becomes new HEAD).
     v2_bytes = b"v2 modified content\n"
-    await service.viking_fs.write_file(blob_uri, v2_bytes, ctx=ctx)
+    await service.vibe_fs.write_file(blob_uri, v2_bytes, ctx=ctx)
     c2_resp = await client.post("/api/v1/snapshot/commit", json={"message": "v2"})
     assert c2_resp.status_code == 200, c2_resp.text
     c2 = c2_resp.json()["result"]
@@ -684,7 +684,7 @@ async def test_restore_apply_advances_head_with_forward_commit(
     restore_resp = await client.post(
         "/api/v1/snapshot/restore",
         json={
-            "project_dir": "viking://resources",
+            "project_dir": "vibe://resources",
             "source_commit": c1_oid,
             "message": "Restore earlier contents",
             "author_name": "Snapshot Restorer",
@@ -728,10 +728,10 @@ async def test_restore_without_project_dir_restores_full_account_tree(
 
     client, c1_oid, blob_uri, v1_bytes = client_with_resource_and_blob
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    extra_uri = "viking://resources/full_restore_new.txt"
+    extra_uri = "vibe://resources/full_restore_new.txt"
 
-    await service.viking_fs.write_file(blob_uri, b"v2 modified content\n", ctx=ctx)
-    await service.viking_fs.write_file(extra_uri, b"new at v2\n", ctx=ctx)
+    await service.vibe_fs.write_file(blob_uri, b"v2 modified content\n", ctx=ctx)
+    await service.vibe_fs.write_file(extra_uri, b"new at v2\n", ctx=ctx)
     c2_resp = await client.post(
         "/api/v1/snapshot/commit", json={"message": "v2 full restore setup"}
     )
@@ -746,8 +746,8 @@ async def test_restore_without_project_dir_restores_full_account_tree(
             list_frozen_files=AsyncMock(return_value={}),
         )
     )
-    preflight = AsyncMock(wraps=service.viking_fs._ensure_restore_plan_access)
-    monkeypatch.setattr(service.viking_fs, "_ensure_restore_plan_access", preflight)
+    preflight = AsyncMock(wraps=service.vibe_fs._ensure_restore_plan_access)
+    monkeypatch.setattr(service.vibe_fs, "_ensure_restore_plan_access", preflight)
     restore_resp = await client.post(
         "/api/v1/snapshot/restore",
         json={"source_commit": c1_oid},
@@ -758,8 +758,8 @@ async def test_restore_without_project_dir_restores_full_account_tree(
     assert result["result"] == "applied"
     assert result["source_commit"] == c1_oid
     assert result["parent_commit"] == c2_oid
-    assert blob_uri.removeprefix("viking://") in result["written_paths"]
-    assert extra_uri.removeprefix("viking://") in result["deleted_paths"]
+    assert blob_uri.removeprefix("vibe://") in result["written_paths"]
+    assert extra_uri.removeprefix("vibe://") in result["deleted_paths"]
 
     show_resp = await client.get(
         "/api/v1/snapshot/show",
@@ -777,7 +777,7 @@ async def test_restore_without_project_dir_restores_full_account_tree(
 
 async def test_restore_delete_removes_orphaned_vectors(client, service, monkeypatch):
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    root = "viking://resources/snapshot-vectors"
+    root = "vibe://resources/snapshot-vectors"
     restored_uri = f"{root}/restored.md"
     deleted_uri = f"{root}/deleted.md"
 
@@ -789,7 +789,7 @@ async def test_restore_delete_removes_orphaned_vectors(client, service, monkeypa
         assert response.status_code == 200, response.text
 
     async def vectors():
-        return await service.viking_fs.vector_store.get_l2_diff_records_by_uris(
+        return await service.vibe_fs.vector_store.get_l2_diff_records_by_uris(
             [restored_uri, deleted_uri], ctx=ctx
         )
 
@@ -836,8 +836,8 @@ async def test_restore_delete_removes_orphaned_vectors(client, service, monkeypa
     task = await _wait_task_terminal(client, result["task_id"])
     assert task["status"] == "completed", task
     assert task["resource_id"] == root
-    assert await service.viking_fs.read_file(restored_uri, ctx=ctx) == "Initial snapshot body."
-    assert not await service.viking_fs.exists(deleted_uri, ctx=ctx)
+    assert await service.vibe_fs.read_file(restored_uri, ctx=ctx) == "Initial snapshot body."
+    assert not await service.vibe_fs.exists(deleted_uri, ctx=ctx)
     restored_vectors = await vectors()
     assert set(restored_vectors) == {restored_uri}
     assert restored_vectors[restored_uri]["md5"] == initial_vectors[restored_uri]["md5"]
@@ -856,13 +856,13 @@ async def test_restore_concurrent_commit_returns_409(
     async def _raise_conflict(self, *, message=None, **kwargs):
         raise GitConcurrentCommitError("git ref refs/heads/main changed under us")
 
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
 
-    monkeypatch.setattr(VikingFS, "restore", _raise_conflict)
+    monkeypatch.setattr(VibeFS, "restore", _raise_conflict)
 
     resp = await client.post(
         "/api/v1/snapshot/restore",
-        json={"project_dir": "viking://resources", "source_commit": c1_oid},
+        json={"project_dir": "vibe://resources", "source_commit": c1_oid},
     )
     assert resp.status_code == 409, resp.text
     body = resp.json()
@@ -873,7 +873,7 @@ async def test_restore_concurrent_commit_returns_409(
 async def test_restore_partial_writeback_surfaces_structured_error(
     client_with_resource_and_blob, service, monkeypatch
 ):
-    """When VikingFS.restore raises GitRestoreWritebackPartialError, the
+    """When VibeFS.restore raises GitRestoreWritebackPartialError, the
     router must turn it into an VibeKingError(code='RESTORE_WRITEBACK_PARTIAL')
     whose ``details`` carry the full payload (new_commit_oid, failed paths,
     task_id) — NOT a generic InternalError.
@@ -902,13 +902,13 @@ async def test_restore_partial_writeback_surfaces_structured_error(
         exc.task_id = "task-fixture-xyz"
         raise exc
 
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
 
-    monkeypatch.setattr(VikingFS, "restore", _raise_partial)
+    monkeypatch.setattr(VibeFS, "restore", _raise_partial)
 
     resp = await client.post(
         "/api/v1/snapshot/restore",
-        json={"project_dir": "viking://resources", "source_commit": c1_oid},
+        json={"project_dir": "vibe://resources", "source_commit": c1_oid},
     )
     assert resp.status_code == 500, resp.text
     body = resp.json()
@@ -934,7 +934,7 @@ async def test_restore_rejects_unknown_field_per_pydantic_forbid(client_with_res
     resp = await client.post(
         "/api/v1/snapshot/restore",
         json={
-            "project_dir": "viking://resources",
+            "project_dir": "vibe://resources",
             "source_commit": commit["commit_oid"],
             "dryRun": True,  # typo: should be dry_run
         },
@@ -951,32 +951,32 @@ async def test_full_restore_preserves_frozen_files_for_reserved_name_user(servic
     from vibeking.server.store_assembly import build_api_key_manager
 
     account_id, user_id = "frozen-restore", ".sync_log.json"
-    manager = build_api_key_manager(root_key="snapshot-test-root", viking_fs=service.viking_fs)
+    manager = build_api_key_manager(root_key="snapshot-test-root", vibe_fs=service.vibe_fs)
     await manager.load()
     manager.bind_data_policy_service(service.privacy_configs.data_policies)
     try:
         await manager.create_account(account_id, "admin")
         await manager.register_user(account_id, user_id)
         ctx = RequestContext(UserIdentifier(account_id, user_id), Role.ROOT)
-        root = f"viking://user/{user_id}/resources/project"
+        root = f"vibe://user/{user_id}/resources/project"
         frozen_uri, free_uri = f"{root}/keep.md", f"{root}/free.md"
         for uri in (frozen_uri, free_uri):
-            await service.viking_fs.write_file(uri, "v1", ctx=ctx)
-        v1 = await service.viking_fs.commit(message="user snapshot v1", paths=[root], ctx=ctx)
+            await service.vibe_fs.write_file(uri, "v1", ctx=ctx)
+        v1 = await service.vibe_fs.commit(message="user snapshot v1", paths=[root], ctx=ctx)
         for uri in (frozen_uri, free_uri):
-            await service.viking_fs.write_file(uri, "v2", ctx=ctx)
-        await service.viking_fs.commit(message="user snapshot v2", paths=[root], ctx=ctx)
+            await service.vibe_fs.write_file(uri, "v2", ctx=ctx)
+        await service.vibe_fs.commit(message="user snapshot v2", paths=[root], ctx=ctx)
         await manager.set_frozen_file(account_id, user_id, "resources/project/keep.md", True)
 
         with pytest.raises(PermissionDeniedError) as denied:
-            await service.viking_fs.restore(source_commit=v1["commit_oid"], ctx=ctx)
+            await service.vibe_fs.restore(source_commit=v1["commit_oid"], ctx=ctx)
         assert denied.value.details["reason"] == "admin_file_frozen"
         for uri in (frozen_uri, free_uri):
-            assert await service.viking_fs.read_file(uri, ctx=ctx) == "v2"
+            assert await service.vibe_fs.read_file(uri, ctx=ctx) == "v2"
 
         await manager.set_frozen_file(account_id, user_id, "resources/project/keep.md", False)
-        await service.viking_fs.restore(source_commit=v1["commit_oid"], ctx=ctx)
+        await service.vibe_fs.restore(source_commit=v1["commit_oid"], ctx=ctx)
         for uri in (frozen_uri, free_uri):
-            assert await service.viking_fs.read_file(uri, ctx=ctx) == "v1"
+            assert await service.vibe_fs.read_file(uri, ctx=ctx) == "v1"
     finally:
         await manager.close()

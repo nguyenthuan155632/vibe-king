@@ -39,7 +39,7 @@ pub(crate) enum SnapshotCmd {
     Commit {
         #[arg(short = 'm', long)]
         message: String,
-        /// Limit to specific viking:// URIs (comma-separated); accepts files and directories. Directories are expanded recursively with the snapshot pruning rules. Required for USER/ADMIN callers; only local ROOT mode may omit paths to snapshot the full account tree.
+        /// Limit to specific vibe:// URIs (comma-separated); accepts files and directories. Directories are expanded recursively with the snapshot pruning rules. Required for USER/ADMIN callers; only local ROOT mode may omit paths to snapshot the full account tree.
         #[arg(long, value_delimiter = ',')]
         paths: Option<Vec<String>>,
         #[arg(long, default_value = "main")]
@@ -53,7 +53,7 @@ pub(crate) enum SnapshotCmd {
     Restore {
         /// Source commit (full 40-character ID for --file); directories also accept a branch or tag
         source_commit: String,
-        /// Optional viking:// directory or relative tree path; omit for full-tree restore
+        /// Optional vibe:// directory or relative tree path; omit for full-tree restore
         project_dir: Option<String>,
         /// Restore only this file URI on main
         #[arg(long, conflicts_with_all = ["project_dir", "branch", "message", "author_name", "author_email"])]
@@ -75,7 +75,7 @@ pub(crate) enum SnapshotCmd {
     /// Show a commit's metadata, or a single blob at a path
     Show {
         target_ref: String,
-        /// viking:// URI of a file; omit to show commit metadata
+        /// vibe:// URI of a file; omit to show commit metadata
         #[arg(long)]
         path: Option<String>,
         /// Write blob bytes to this file (default: stdout)
@@ -90,13 +90,13 @@ pub(crate) enum SnapshotCmd {
         limit: u32,
         #[arg(long, default_value_t = 0)]
         offset: u32,
-        /// Show only commits touching any of these viking:// URIs (comma-separated); accepts files and directories.
+        /// Show only commits touching any of these vibe:// URIs (comma-separated); accepts files and directories.
         #[arg(long, value_delimiter = ',')]
         paths: Option<Vec<String>>,
     },
     /// Compare one file between two snapshots
     Diff {
-        /// viking:// URI of the file to compare
+        /// vibe:// URI of the file to compare
         path: String,
         /// Older commit oid, branch, or tag; omit to compare an empty file
         #[arg(long = "from")]
@@ -146,7 +146,7 @@ pub(crate) enum SystemCommands {
     Health,
     /// Check filesystem and vector-index consistency for a URI subtree
     Consistency {
-        /// Viking URI to check
+        /// Vibe URI to check
         #[arg(value_name = "uri")]
         uri: String,
     },
@@ -161,8 +161,8 @@ pub(crate) enum SystemCommands {
 pub(crate) enum ObserverCommands {
     /// Get queue status
     Queue,
-    /// Get VikingDB status
-    Vikingdb,
+    /// Get VectorDB status
+    Vectordb,
     /// Get models status (VLM, Embedding, Rerank)
     Models,
     /// Get retrieval quality metrics
@@ -184,32 +184,32 @@ pub(crate) enum WatchCommands {
     },
     /// Show details of a single watch task
     Show {
-        /// task_id (UUID) or to_uri (viking:// URI)
+        /// task_id (UUID) or to_uri (vibe:// URI)
         #[arg(value_name = "task-or-uri")]
         key: String,
     },
     /// Delete a watch task
     Rm {
-        /// task_id (UUID) or to_uri (viking:// URI)
+        /// task_id (UUID) or to_uri (vibe:// URI)
         #[arg(value_name = "task-or-uri")]
         key: String,
     },
     /// Pause a watch task (preserves cadence, stops scheduling)
     Pause {
-        /// task_id (UUID) or to_uri (viking:// URI)
+        /// task_id (UUID) or to_uri (vibe:// URI)
         #[arg(value_name = "task-or-uri")]
         key: String,
     },
     /// Resume a paused watch task
     Resume {
-        /// task_id (UUID) or to_uri (viking:// URI)
+        /// task_id (UUID) or to_uri (vibe:// URI)
         #[arg(value_name = "task-or-uri")]
         key: String,
     },
     /// Update one or more mutable fields of a watch task.
     /// At least one flag is required.
     Update {
-        /// task_id (UUID) or to_uri (viking:// URI)
+        /// task_id (UUID) or to_uri (vibe:// URI)
         #[arg(value_name = "task-or-uri")]
         key: String,
         /// New refresh interval in minutes (must be > 0)
@@ -227,7 +227,7 @@ pub(crate) enum WatchCommands {
     },
     /// Trigger an immediate refresh, bypassing the schedule
     Trigger {
-        /// task_id (UUID) or to_uri (viking:// URI)
+        /// task_id (UUID) or to_uri (vibe:// URI)
         #[arg(value_name = "task-or-uri")]
         key: String,
     },

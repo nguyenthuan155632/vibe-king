@@ -29,8 +29,8 @@ vi.mock('react-i18next', async (importOriginal) => ({
   }),
 }))
 
-const root = 'viking://user/alice/resources/'
-const shared = 'viking://resources/'
+const root = 'vibe://user/alice/resources/'
+const shared = 'vibe://resources/'
 const folders: Record<string, string[]> = {
   [root]: ['project/', 'notes/'],
   [`${root}project/`]: ['research/'],

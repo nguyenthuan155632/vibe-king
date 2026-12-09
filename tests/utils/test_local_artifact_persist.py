@@ -20,7 +20,7 @@ from vibeking.utils.content_hash import content_md5
 from vibeking.utils.resource_processor import ResourceProcessor
 
 
-class _DummyVikingDB:
+class _DummyVectorDB:
     def get_embedder(self):
         return None
 
@@ -79,16 +79,16 @@ async def test_commit_local_artifact_uploads_to_resource_tree(tmp_path, monkeypa
     )
 
     agfs = _RecordingAgfs()
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: agfs)
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: agfs)
 
-    rp = ResourceProcessor(vikingdb=_DummyVikingDB(), media_storage=None)
+    rp = ResourceProcessor(vectordb=_DummyVectorDB(), media_storage=None)
 
     # temp_doc_uri is <artifact_root>/repository (finalize builds it this way).
     doc_rel = rp._artifact_doc_rel(ref, f"{ref.root}/repository")
     assert doc_rel == "repository"
 
     plan = ContextUpdatePlan(
-        root_uri="viking://resources/acme/demo",
+        root_uri="vibe://resources/acme/demo",
         context_type="resource",
         content_tree_actions=(
             ContentTreeAction(
@@ -124,7 +124,7 @@ async def test_commit_local_artifact_uploads_to_resource_tree(tmp_path, monkeypa
         output_store=store,
         artifact_ref=ref,
         doc_rel=doc_rel,
-        root_uri="viking://resources/acme/demo",
+        root_uri="vibe://resources/acme/demo",
         target_preexisting=False,
         ctx=SimpleNamespace(account_id="test-account"),
         lease_ref=None,
@@ -138,8 +138,8 @@ async def test_commit_local_artifact_uploads_to_resource_tree(tmp_path, monkeypa
 
     # Files landed under the resource root with the repository prefix stripped,
     # bytes intact, and no temp-tree persistence / AGFS temp allocation occurred.
-    assert agfs.files["viking://resources/acme/demo/a.py"] == b"print('a')"
-    assert agfs.files["viking://resources/acme/demo/src/b.py"] == b"print('b')"
+    assert agfs.files["vibe://resources/acme/demo/a.py"] == b"print('a')"
+    assert agfs.files["vibe://resources/acme/demo/src/b.py"] == b"print('b')"
     assert agfs.persist_temp_tree_calls == 0
     assert agfs.created_temp_uris == 0
     assert committed.content_tree_actions == ()
@@ -151,10 +151,10 @@ async def test_commit_local_flat_file_uploads_exact_target(tmp_path, monkeypatch
     ref = await store.create_artifact(root_type="dir")
     await store.write_bytes(ref, "document/report.md", b"report")
     agfs = _RecordingAgfs()
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: agfs)
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: agfs)
 
     plan = ContextUpdatePlan(
-        root_uri="viking://resources/report.md",
+        root_uri="vibe://resources/report.md",
         context_type="resource",
         content_tree_actions=(
             ContentTreeAction(
@@ -180,12 +180,12 @@ async def test_commit_local_flat_file_uploads_exact_target(tmp_path, monkeypatch
     )
 
     result = await ResourceProcessor(
-        vikingdb=_DummyVikingDB(), media_storage=None
+        vectordb=_DummyVectorDB(), media_storage=None
     )._commit_directory_artifact_with_plan(
         output_store=store,
         artifact_ref=ref,
         doc_rel="document/report.md",
-        root_uri="viking://resources/report.md",
+        root_uri="vibe://resources/report.md",
         target_preexisting=False,
         root_is_file=True,
         ctx=SimpleNamespace(account_id="test-account"),
@@ -198,13 +198,13 @@ async def test_commit_local_flat_file_uploads_exact_target(tmp_path, monkeypatch
         source_metadata=None,
     )
 
-    assert agfs.files == {"viking://resources/report.md": b"report"}
+    assert agfs.files == {"vibe://resources/report.md": b"report"}
     assert result.content_tree_actions == ()
 
 
 def test_build_parse_output_store_defaults_to_none(monkeypatch):
     # Default (agfs) config yields no store, so callers keep legacy behaviour.
-    rp = ResourceProcessor(vikingdb=_DummyVikingDB(), media_storage=None)
+    rp = ResourceProcessor(vectordb=_DummyVectorDB(), media_storage=None)
     assert rp._build_parse_output_store() is None
 
 

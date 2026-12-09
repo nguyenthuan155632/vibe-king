@@ -16,7 +16,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({
-  BUILTIN_SKILLS_ROOT: 'viking://system/compile/example-skills',
+  BUILTIN_SKILLS_ROOT: 'vibe://system/compile/example-skills',
   createCompile: vi.fn(),
   createCompileConfig: vi.fn(),
   isCompileName: (name: string) => /^[A-Za-z0-9_][A-Za-z0-9_-]*$/.test(name),
@@ -118,10 +118,10 @@ beforeEach(() => {
 })
 
 const savedDraft = {
-  skill: 'viking://agent/skills/wiki',
+  skill: 'vibe://agent/skills/wiki',
   sources:
-    'viking://resources/one\nviking://resources/two\nviking://resources/three',
-  to: 'viking://resources/wiki',
+    'vibe://resources/one\nvibe://resources/two\nvibe://resources/three',
+  to: 'vibe://resources/wiki',
   instruction: 'Keep citations',
 }
 const draftKey = 'compile-draft:recovery-test'
@@ -132,7 +132,7 @@ it('prefills only the current user resource root and preserves the old draft unt
   const fields = page.getAllByRole('textbox', { name: 'sourceNumber' })
   expect(fields).toHaveLength(1)
   expect((fields[0] as HTMLInputElement).value).toBe(
-    'viking://user/alice/resources',
+    'vibe://user/alice/resources',
   )
   expect(JSON.parse(localStorage.getItem(draftKey)!)).toEqual(savedDraft)
   fireEvent.click(page.getByRole('button', { name: 'restoreDraft' }))
@@ -151,10 +151,10 @@ it('starts a new draft on editing and keeps clear from restoring previous source
   localStorage.setItem(draftKey, JSON.stringify(savedDraft))
   const page = mount()
   fireEvent.change(page.getByRole('textbox', { name: 'sourceNumber' }), {
-    target: { value: 'viking://resources/new' },
+    target: { value: 'vibe://resources/new' },
   })
   expect(JSON.parse(localStorage.getItem(draftKey)!).sources).toBe(
-    'viking://resources/new',
+    'vibe://resources/new',
   )
   expect(page.queryByRole('button', { name: 'restoreDraft' })).toBeNull()
   fireEvent.click(page.getByRole('button', { name: 'clear' }))
@@ -168,11 +168,11 @@ it('starts a new draft on editing and keeps clear from restoring previous source
 
 it('uses only the filesystem entry directory instead of merging old draft sources', () => {
   localStorage.setItem(draftKey, JSON.stringify(savedDraft))
-  const page = mount({ sourceUri: 'viking://resources/current' })
+  const page = mount({ sourceUri: 'vibe://resources/current' })
   const fields = page.getAllByRole('textbox', { name: 'sourceNumber' })
   expect(fields).toHaveLength(1)
   expect((fields[0] as HTMLInputElement).value).toBe(
-    'viking://resources/current',
+    'vibe://resources/current',
   )
 })
 
@@ -202,20 +202,20 @@ it('preserves pending submission parameters ahead of new entry and rerun values'
   sessionStorage.setItem(storageKey, `${Date.now()}:pending`)
   prepareCompileHandoff(
     'recovery-test',
-    'compile --from viking://resources/handoff --to viking://resources/new --skill viking://agent/skills/new',
+    'compile --from vibe://resources/handoff --to vibe://resources/new --skill vibe://agent/skills/new',
   )
   api.fetchCompileTask.mockResolvedValueOnce({
     meta: {
       request: {
-        skill: 'viking://agent/skills/other',
-        from: ['viking://resources/rerun'],
-        to: 'viking://resources/rerun-output',
+        skill: 'vibe://agent/skills/other',
+        from: ['vibe://resources/rerun'],
+        to: 'vibe://resources/rerun-output',
       },
     },
   })
   const page = mount({
     fromTask: 'different-task',
-    sourceUri: 'viking://resources/current',
+    sourceUri: 'vibe://resources/current',
   })
   await waitFor(() => expect(api.fetchCompileTask).toHaveBeenCalled())
   expect(
@@ -232,7 +232,7 @@ it('preserves pending submission parameters ahead of new entry and rerun values'
 it('blocks a direct form submission when execution requirements are not met', async () => {
   prepareCompileHandoff(
     'recovery-test',
-    'compile --from viking://resources/source --to viking://resources/wiki --skill viking://system/compile/example-skills/llm-wiki',
+    'compile --from vibe://resources/source --to vibe://resources/wiki --skill vibe://system/compile/example-skills/llm-wiki',
   )
   api.fetchCapabilities.mockResolvedValue({
     configured: false,
@@ -281,7 +281,7 @@ const planName = () => screen.getByRole('textbox', { name: 'schedule.name *' })
 it('saves a weekly plan without navigating to a task or leaving a submission recovery key', async () => {
   prepareCompileHandoff(
     'recovery-test',
-    'compile --from viking://resources/source --to viking://resources/wiki --skill viking://agent/skills/wiki',
+    'compile --from vibe://resources/source --to vibe://resources/wiki --skill vibe://agent/skills/wiki',
   )
   api.createCompileConfig.mockResolvedValueOnce({ compile_name: 'weekly-wiki' })
   const page = mount()
@@ -306,9 +306,9 @@ it('saves a weekly plan without navigating to a task or leaving a submission rec
   )
   expect(api.createCompileConfig).toHaveBeenCalledWith({
     compile_name: 'weekly-wiki',
-    from: ['viking://resources/source'],
-    to: 'viking://resources/wiki',
-    skill: 'viking://agent/skills/wiki',
+    from: ['vibe://resources/source'],
+    to: 'vibe://resources/wiki',
+    skill: 'vibe://agent/skills/wiki',
     args: {
       auto_update: true,
       update_schedule: configuredTarget.update_schedule,
@@ -321,7 +321,7 @@ it('saves a weekly plan without navigating to a task or leaving a submission rec
 it('requires a valid plan name before saving a schedule', async () => {
   prepareCompileHandoff(
     'recovery-test',
-    'compile --from viking://resources/source --to viking://resources/wiki --skill viking://agent/skills/wiki',
+    'compile --from vibe://resources/source --to vibe://resources/wiki --skill vibe://agent/skills/wiki',
   )
   const page = mount()
   fireEvent.click(page.getByRole('checkbox', { name: 'schedule.enabled' }))
@@ -337,7 +337,7 @@ it('requires a valid plan name before saving a schedule', async () => {
 it('keeps a failed plan save retryable without task submission recovery', async () => {
   prepareCompileHandoff(
     'recovery-test',
-    'compile --from viking://resources/source --to viking://resources/wiki --skill viking://agent/skills/wiki',
+    'compile --from vibe://resources/source --to vibe://resources/wiki --skill vibe://agent/skills/wiki',
   )
   api.createCompileConfig
     .mockRejectedValueOnce(new Error('response lost'))
@@ -433,8 +433,8 @@ it('refetches a fresh cached configuration before enabling the editor', async ()
 it('loads fresh configuration after a failed read instead of submitting cached settings', async () => {
   const freshConfig = {
     ...configuredTarget,
-    from: ['viking://resources/new-source'],
-    skill: 'viking://agent/skills/new-skill',
+    from: ['vibe://resources/new-source'],
+    skill: 'vibe://agent/skills/new-skill',
     instruction: 'Use the latest configuration',
     auto_update: false,
     update_schedule: null,
@@ -488,7 +488,7 @@ it('submits over HTTP origins without crypto.randomUUID', async () => {
   vi.stubGlobal('crypto', { getRandomValues })
   prepareCompileHandoff(
     'recovery-test',
-    'compile --from viking://resources/source --to viking://resources/wiki --skill viking://agent/skills/wiki',
+    'compile --from vibe://resources/source --to vibe://resources/wiki --skill vibe://agent/skills/wiki',
   )
   api.createCompile.mockResolvedValueOnce(task)
 
@@ -504,7 +504,7 @@ it('submits over HTTP origins without crypto.randomUUID', async () => {
 it('recovers an accepted submission after response loss and reload without resubmitting missing args', async () => {
   prepareCompileHandoff(
     'recovery-test',
-    `compile --from viking://resources/source --to viking://resources/wiki --skill viking://agent/skills/wiki --args '{"mode":"summary"}'`,
+    `compile --from vibe://resources/source --to vibe://resources/wiki --skill vibe://agent/skills/wiki --args '{"mode":"summary"}'`,
   )
   api.createCompile.mockRejectedValueOnce(
     new OvClientError({ code: 'NETWORK_ERROR', message: 'Response lost' }),
@@ -535,9 +535,9 @@ it('keeps the restored key after a lookup race and conflict, then finds the orig
   localStorage.setItem(
     'compile-draft:recovery-test',
     JSON.stringify({
-      skill: 'viking://agent/skills/wiki',
-      sources: 'viking://resources/source',
-      to: 'viking://resources/wiki',
+      skill: 'vibe://agent/skills/wiki',
+      sources: 'vibe://resources/source',
+      to: 'vibe://resources/wiki',
       instruction: '',
     }),
   )

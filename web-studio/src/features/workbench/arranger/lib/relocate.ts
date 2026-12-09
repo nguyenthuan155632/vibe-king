@@ -1,6 +1,6 @@
 import i18n from '#/i18n/core'
 import { normalizeOvClientError } from '#/shared/api/ov-client'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 
 import {
   copyResource,
@@ -20,9 +20,9 @@ import { assertResourceIdle } from './processing'
 import {
   assertMutationBoundary,
   isWithinRoot,
-  nameFromVikingUri,
-  normalizeVikingUri,
-  parentVikingUri,
+  nameFromVibeUri,
+  normalizeVibeUri,
+  parentVibeUri,
 } from './uri'
 
 export class RelocationError extends Error {
@@ -92,16 +92,16 @@ async function assertAbsent(uri: string): Promise<void> {
   throw new Error(i18n.t('arranger:errors.destinationExists', { uri }))
 }
 
-async function children(uri: string): Promise<VikingFsEntry[]> {
-  const entries: VikingFsEntry[] = []
+async function children(uri: string): Promise<VibeFsEntry[]> {
+  const entries: VibeFsEntry[] = []
   let offset = 0
   for (;;) {
     const page = await listDirectory(uri, offset, 500)
     for (const entry of page.entries) {
-      if (parentVikingUri(entry.uri) !== normalizeVikingUri(uri)) {
+      if (parentVibeUri(entry.uri) !== normalizeVibeUri(uri)) {
         throw new Error(i18n.t('arranger:errors.preflightFailed'))
       }
-      entries.push({ ...entry, uri: normalizeVikingUri(entry.uri) })
+      entries.push({ ...entry, uri: normalizeVibeUri(entry.uri) })
     }
     if (!page.hasMore) return entries
     if (page.nextOffset <= offset) {
@@ -116,13 +116,13 @@ export async function relocateResource(options: {
   kind?: 'copy' | 'move'
   mount?: MountInput
   rootUri: string
-  source: VikingFsEntry
+  source: VibeFsEntry
   target: string
 }): Promise<string> {
   const kind = options.kind ?? 'move'
-  const root = normalizeVikingUri(options.rootUri)
-  const source = normalizeVikingUri(options.source.uri)
-  const target = normalizeVikingUri(options.target)
+  const root = normalizeVibeUri(options.rootUri)
+  const source = normalizeVibeUri(options.source.uri)
+  const target = normalizeVibeUri(options.target)
   if (!isWithinRoot(source, root)) {
     throw new Error(i18n.t('arranger:validation.destinationOutsideRoot'))
   }
@@ -135,15 +135,15 @@ export async function relocateResource(options: {
     throw new Error(i18n.t('arranger:errors.mountInventoryIncomplete'))
   }
   await assertAbsent(target)
-  if (!(await statResource(parentVikingUri(target))).isDir) {
+  if (!(await statResource(parentVibeUri(target))).isDir) {
     throw new Error(i18n.t('arranger:errors.destinationParentNotDirectory'))
   }
 
-  const directories: VikingFsEntry[] = []
-  const files: Array<{ entry: VikingFsEntry; mount?: MountInput }> = []
+  const directories: VibeFsEntry[] = []
+  const files: Array<{ entry: VibeFsEntry; mount?: MountInput }> = []
   const destination = (uri: string) => `${target}${uri.slice(source.length)}`
-  const visit = async (entry: VikingFsEntry): Promise<void> => {
-    const uri = normalizeVikingUri(entry.uri)
+  const visit = async (entry: VibeFsEntry): Promise<void> => {
+    const uri = normalizeVibeUri(entry.uri)
     const nodeUri = destination(uri)
     if (index.mounts.has(nodeUri)) {
       throw new Error(
@@ -174,7 +174,7 @@ export async function relocateResource(options: {
           description: config.description,
           tags: indexed?.tags,
           timeout_seconds: config.timeout_seconds ?? 60,
-          title: config.title || nameFromVikingUri(uri),
+          title: config.title || nameFromVibeUri(uri),
           tool_uri: config.tool_uri,
           ...(uri === source ? options.mount : undefined),
           node_uri: nodeUri,

@@ -70,7 +70,7 @@ async def test_stats_session_internal_error_returns_500(
 async def test_debug_vector_endpoints_return_503_without_index(client, monkeypatch):
     monkeypatch.setattr(
         "vibeking.server.routers.debug.get_service",
-        lambda: SimpleNamespace(vikingdb_manager=None),
+        lambda: SimpleNamespace(vectordb_manager=None),
     )
     for operation in ("scroll", "count"):
         response = await client.get(f"/api/v1/debug/vector/{operation}")

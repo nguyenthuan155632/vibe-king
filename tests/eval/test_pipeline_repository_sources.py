@@ -20,9 +20,9 @@ from vibeking.eval.ragas.pipeline import RAGQueryPipeline
 def test_add_code_repos_forwards_git_url(url):
     pipeline = RAGQueryPipeline()
     pipeline._client = Mock()
-    pipeline._client.add_resource.return_value = {"root_uri": "viking://resources/repo"}
+    pipeline._client.add_resource.return_value = {"root_uri": "vibe://resources/repo"}
 
-    assert pipeline.add_code_repos([url], wait=False) == ["viking://resources/repo"]
+    assert pipeline.add_code_repos([url], wait=False) == ["vibe://resources/repo"]
     pipeline._client.add_resource.assert_called_once_with(url, wait=False)
 
 
@@ -31,13 +31,13 @@ def test_add_code_repos_preserves_input_order_and_skips_missing_paths(tmp_path):
     pipeline = RAGQueryPipeline()
     pipeline._client = Mock()
     pipeline._client.add_resource.side_effect = [
-        {"root_uri": "viking://resources/local"},
-        {"root_uri": "viking://resources/remote"},
+        {"root_uri": "vibe://resources/local"},
+        {"root_uri": "vibe://resources/remote"},
     ]
 
     roots = pipeline.add_code_repos([tmp_path, tmp_path / "missing", url])
 
-    assert roots == ["viking://resources/local", "viking://resources/remote"]
+    assert roots == ["vibe://resources/local", "vibe://resources/remote"]
     assert pipeline._client.add_resource.call_args_list == [
         call(str(tmp_path), wait=True),
         call(url, wait=True),
@@ -47,11 +47,11 @@ def test_add_code_repos_preserves_input_order_and_skips_missing_paths(tmp_path):
 def test_add_documents_keeps_local_path_handling(tmp_path):
     pipeline = RAGQueryPipeline()
     pipeline._client = Mock()
-    pipeline._client.add_resource.return_value = {"root_uri": "viking://resources/local"}
+    pipeline._client.add_resource.return_value = {"root_uri": "vibe://resources/local"}
 
     roots = pipeline.add_documents(
         [str(tmp_path), tmp_path / "missing", "https://git.vibeking.invalid/vibe-king.git"]
     )
 
-    assert roots == ["viking://resources/local"]
+    assert roots == ["vibe://resources/local"]
     pipeline._client.add_resource.assert_called_once_with(str(tmp_path), wait=True)

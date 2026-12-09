@@ -47,7 +47,7 @@ export async function archiveBlock(ctx, maxBytes, owed = false) {
   if (!overview) return "";
   const cut = truncateToBytes(overview, maxBytes);
   if (cut !== overview) {
-    overview = `${cut}\nMore detail: read viking://~/sessions/${ctx.sessionId}/history/ with the VibeKing MCP read tool.`;
+    overview = `${cut}\nMore detail: read vibe://~/sessions/${ctx.sessionId}/history/ with the VibeKing MCP read tool.`;
   }
   return `<session-archive>\n  <archive-overview>${overview}</archive-overview>\n</session-archive>`;
 }

@@ -4,7 +4,7 @@
 
 Mirrors the Win32 device-name guard that PR #4517 added to the memory path
 (``vibeking/session/memory/utils/uri.py``) onto the resource path's
-``VikingURI.sanitize_segment``. A segment whose stem is a Win32 reserved
+``VibeURI.sanitize_segment``. A segment whose stem is a Win32 reserved
 name (``CON``, ``PRN``, ``NUL``, ``AUX``, ``COM1``..``COM9``,
 ``LPT1``..``LPT9``) is prefixed with ``_`` so it does not collide with a
 Windows device name and cause a silent write failure.
@@ -12,7 +12,7 @@ Windows device name and cause a silent write failure.
 
 import pytest
 
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 
 @pytest.mark.parametrize(
@@ -21,7 +21,7 @@ from vibeking_cli.utils.uri import VikingURI
 )
 def test_sanitize_segment_rejects_windows_reserved_names(reserved: str):
     """A bare Win32 reserved stem is prefixed so it is not a device name."""
-    result = VikingURI.sanitize_segment(reserved)
+    result = VibeURI.sanitize_segment(reserved)
     assert result != reserved
     assert result.startswith("_")
     # Exact pin: for an already-clean name the only transformation
@@ -37,12 +37,12 @@ def test_sanitize_segment_reserved_with_extension():
     guard runs after the existing ``strip("_.")`` step, so the extension
     survives and only the stem is defused.
     """
-    assert VikingURI.sanitize_segment("CON.txt") == "_CON.txt"
+    assert VibeURI.sanitize_segment("CON.txt") == "_CON.txt"
 
 
 def test_sanitize_segment_preserves_normal_names():
     """Non-reserved names are unaffected by the added guard."""
-    assert VikingURI.sanitize_segment("my_resource") == "my_resource"
+    assert VibeURI.sanitize_segment("my_resource") == "my_resource"
     # CJK characters are preserved by the existing sanitizer and must not be
     # touched by the reserved-name guard.
-    assert VikingURI.sanitize_segment("报告") == "报告"
+    assert VibeURI.sanitize_segment("报告") == "报告"

@@ -4,7 +4,7 @@
 
 The adapter is a singleton per server process. ``VibeKingService`` creates the built-in
 implementation from ``server.ttl_adapter``, registers it here and installs its
-post-write hook on the VikingFS instance. The admin configuration routes consult
+post-write hook on the VibeFS instance. The admin configuration routes consult
 :func:`ttl_config_supported` to decide whether an explicit TTL section is
 allowed or must be rejected with 501. When no adapter is registered
 (default configuration) every TTL entry point is inert.
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from vibeking.pyagfs.protocols import CacheRuntimeHandleProtocol
     from vibeking.server.config import TTLAdapterConfig
     from vibeking.server.identity import RequestContext
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
     from vibeking.ttl.adapter import TTLAdapter
 
 logger = get_logger(__name__)
@@ -63,16 +63,16 @@ def ttl_config_supported() -> bool:
     return _adapter is not None and _adapter.supports_config()
 
 
-def install_ttl_hook(viking_fs: "VikingFS", adapter: Optional["TTLAdapter"]) -> None:
+def install_ttl_hook(vibe_fs: "VibeFS", adapter: Optional["TTLAdapter"]) -> None:
     """Install the adapter's post-write hook, or leave the default-off hook.
 
-    Called once after the VikingFS instance exists. When no adapter is present
+    Called once after the VibeFS instance exists. When no adapter is present
     the hook stays unset, so a committed write never reads the clock or does any
     TTL I/O (default-off behavior).
     """
     if adapter is None:
         return
-    viking_fs.set_post_write_hook(adapter.on_post_write)
+    vibe_fs.set_post_write_hook(adapter.on_post_write)
     logger.info("ttl post-write hook installed")
 
 

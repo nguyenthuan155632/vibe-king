@@ -59,7 +59,7 @@ class FakePathlockClient:
         self.release_calls.append(lease)
 
 
-class FakeVikingFS:
+class FakeVibeFS:
     def __init__(
         self,
         files: dict[str, str],
@@ -73,7 +73,7 @@ class FakeVikingFS:
 
     def _uri_to_path(self, uri: str, ctx=None) -> str:
         account_id = getattr(getattr(ctx, "user", None), "account_id", None) or "default"
-        return f"/local/{account_id}/{uri.removeprefix('viking://')}"
+        return f"/local/{account_id}/{uri.removeprefix('vibe://')}"
 
     async def ls(self, uri: str, output: str = "original", ctx=None, **kwargs):
         del kwargs
@@ -105,7 +105,7 @@ class FakeVikingFS:
         return {"estimated_deleted_count": 1}
 
 
-class FakeVikingDB:
+class FakeVectorDB:
     def __init__(self):
         self.embedding_messages = []
 
@@ -116,11 +116,11 @@ class FakeVikingDB:
 
 def _experience_set() -> ExperienceSet:
     return ExperienceSet(
-        root_uri="viking://user/u/memories/experiences",
+        root_uri="vibe://user/u/memories/experiences",
         policies=[
             Experience(
                 name="booking_duplicate_handling",
-                uri="viking://user/u/memories/experiences/booking_duplicate_handling.md",
+                uri="vibe://user/u/memories/experiences/booking_duplicate_handling.md",
                 version=1,
                 status="production",
                 content="content",
@@ -155,7 +155,7 @@ def _memory_file(
 def _patch_gradient(
     *,
     name: str = "booking_duplicate_handling",
-    uri: str | None = "viking://user/u/memories/experiences/booking_duplicate_handling.md",
+    uri: str | None = "vibe://user/u/memories/experiences/booking_duplicate_handling.md",
     before: str | None = "content",
     after: str = "new content",
     base_version: int | None = 1,
@@ -179,7 +179,7 @@ def _patch_gradient(
             else [
                 StoredLink(
                     from_uri=uri or "",
-                    to_uri="viking://user/u/memories/trajectories/traj1.md",
+                    to_uri="vibe://user/u/memories/trajectories/traj1.md",
                     link_type="derived_from",
                     weight=1.0,
                 )
@@ -234,7 +234,7 @@ def _delete_plan(*, uri: str, before_content: str = "content") -> PolicyUpdatePl
                 links=[
                     StoredLink(
                         from_uri=uri,
-                        to_uri="viking://user/u/memories/trajectories/traj1.md",
+                        to_uri="vibe://user/u/memories/trajectories/traj1.md",
                         link_type="derived_from",
                         weight=1.0,
                     )
@@ -247,8 +247,8 @@ def _delete_plan(*, uri: str, before_content: str = "content") -> PolicyUpdatePl
 
 @pytest.mark.asyncio
 async def test_experience_set_loader_reads_memory_files():
-    root = "viking://user/u/memories/experiences"
-    fs = FakeVikingFS(
+    root = "vibe://user/u/memories/experiences"
+    fs = FakeVibeFS(
         {
             f"{root}/booking_duplicate_handling.md": '## Situation\n- test\n\n<!-- MEMORY_FIELDS\n{"memory_type": "experiences", "experience_name": "booking_duplicate_handling", "version": 3, "status": "staging"}\n-->',
             f"{root}/.overview.md": "hidden",
@@ -256,10 +256,10 @@ async def test_experience_set_loader_reads_memory_files():
     )
 
     ctx = fake_request_context()
-    loaded = await ExperienceSetLoader(viking_fs=fs).load(root, ctx=ctx)
+    loaded = await ExperienceSetLoader(vibe_fs=fs).load(root, ctx=ctx)
 
     assert loaded.root_uri == root
-    assert loaded.viking_fs is fs
+    assert loaded.vibe_fs is fs
     assert loaded.request_context is ctx
     assert len(loaded.policies) == 1
     policy = loaded.policies[0]
@@ -272,11 +272,11 @@ async def test_experience_set_loader_reads_memory_files():
 
 @pytest.mark.asyncio
 async def test_experience_set_loader_requires_request_context():
-    root = "viking://user/u/memories/experiences"
-    fs = FakeVikingFS({})
+    root = "vibe://user/u/memories/experiences"
+    fs = FakeVibeFS({})
 
     with pytest.raises(ValueError, match="requires request_context ctx"):
-        await ExperienceSetLoader(viking_fs=fs).load(root)
+        await ExperienceSetLoader(vibe_fs=fs).load(root)
 
 
 @pytest.mark.asyncio
@@ -342,7 +342,7 @@ async def test_dry_run_policy_updater_simulates_delete_plan_items():
 @pytest.mark.asyncio
 async def test_memory_file_policy_updater_writes_experience_files():
     policy_set = _experience_set()
-    fs = FakeVikingFS({})
+    fs = FakeVibeFS({})
     gradient = _patch_gradient(
         uri=policy_set.policies[0].uri,
         before="content",
@@ -351,7 +351,7 @@ async def test_memory_file_policy_updater_writes_experience_files():
     )
     plan = _plan_from_gradient(gradient)
 
-    result = await MemoryFilePolicyUpdater(viking_fs=fs).apply(
+    result = await MemoryFilePolicyUpdater(vibe_fs=fs).apply(
         plan,
         policy_set,
         fake_request_context(),
@@ -369,7 +369,7 @@ async def test_memory_file_policy_updater_writes_experience_files():
 @pytest.mark.asyncio
 async def test_memory_file_policy_updater_does_not_expand_lock_without_trajectory_links():
     policy_set = _experience_set()
-    fs = FakeVikingFS({})
+    fs = FakeVibeFS({})
     lock_handle = object()
     gradient = _patch_gradient(
         uri=policy_set.policies[0].uri,
@@ -379,7 +379,7 @@ async def test_memory_file_policy_updater_does_not_expand_lock_without_trajector
     )
     plan = _plan_from_gradient(gradient)
 
-    result = await MemoryFilePolicyUpdater(viking_fs=fs).apply(
+    result = await MemoryFilePolicyUpdater(vibe_fs=fs).apply(
         plan,
         policy_set,
         fake_request_context(),
@@ -396,8 +396,8 @@ async def test_memory_file_policy_updater_does_not_expand_lock_without_trajector
 @pytest.mark.asyncio
 async def test_memory_file_policy_updater_vectorizes_written_experience_files():
     policy_set = _experience_set()
-    fs = FakeVikingFS({})
-    vikingdb = FakeVikingDB()
+    fs = FakeVibeFS({})
+    vectordb = FakeVectorDB()
     gradient = _patch_gradient(
         uri=policy_set.policies[0].uri,
         before="content",
@@ -409,7 +409,7 @@ async def test_memory_file_policy_updater_vectorizes_written_experience_files():
     from vibeking.server.identity import RequestContext, Role
     from vibeking_cli.session.user_id import UserIdentifier
 
-    result = await MemoryFilePolicyUpdater(viking_fs=fs, vikingdb=vikingdb).apply(
+    result = await MemoryFilePolicyUpdater(vibe_fs=fs, vectordb=vectordb).apply(
         plan,
         policy_set,
         RequestContext(user=UserIdentifier("default", "u"), role=Role.USER),
@@ -417,8 +417,8 @@ async def test_memory_file_policy_updater_vectorizes_written_experience_files():
 
     assert result.errors == []
     assert result.written_uris == [policy_set.policies[0].uri]
-    assert len(vikingdb.embedding_messages) == 1
-    embedding_msg = vikingdb.embedding_messages[0]
+    assert len(vectordb.embedding_messages) == 1
+    embedding_msg = vectordb.embedding_messages[0]
     assert embedding_msg.context_data["uri"] == policy_set.policies[0].uri
     assert embedding_msg.context_data["context_type"] == "memory"
     assert "new content" in embedding_msg.message
@@ -428,10 +428,10 @@ async def test_memory_file_policy_updater_vectorizes_written_experience_files():
 async def test_memory_file_policy_updater_writes_v2_compatible_source_trajectory_links():
     policy_set = _experience_set()
     exp_uri = policy_set.policies[0].uri
-    traj_uri = "viking://user/u/memories/trajectories/booking_duplicate.md"
+    traj_uri = "vibe://user/u/memories/trajectories/booking_duplicate.md"
     ctx = fake_request_context()
     transaction_lease = {"lease_ref": "experience-tree-lease"}
-    fs = FakeVikingFS(
+    fs = FakeVibeFS(
         {
             traj_uri: MemoryFileUtils.write(
                 MemoryFile(
@@ -461,7 +461,7 @@ async def test_memory_file_policy_updater_writes_v2_compatible_source_trajectory
     )
     plan = _plan_from_gradient(gradient)
 
-    result = await MemoryFilePolicyUpdater(viking_fs=fs).apply(
+    result = await MemoryFilePolicyUpdater(vibe_fs=fs).apply(
         plan,
         policy_set,
         ctx,
@@ -509,12 +509,12 @@ async def test_memory_file_policy_updater_locks_and_writes_multiple_trajectory_b
     policy_set = _experience_set()
     exp_uri = policy_set.policies[0].uri
     trajectory_uris = [
-        "viking://user/u/memories/trajectories/traj1.md",
-        "viking://user/u/memories/trajectories/traj2.md",
+        "vibe://user/u/memories/trajectories/traj1.md",
+        "vibe://user/u/memories/trajectories/traj2.md",
     ]
     ctx = fake_request_context()
     transaction_lease = {"lease_ref": "experience-tree-lease"}
-    fs = FakeVikingFS(
+    fs = FakeVibeFS(
         {
             uri: MemoryFileUtils.write(
                 MemoryFile(
@@ -545,7 +545,7 @@ async def test_memory_file_policy_updater_locks_and_writes_multiple_trajectory_b
         ],
     )
 
-    result = await MemoryFilePolicyUpdater(viking_fs=fs).apply(
+    result = await MemoryFilePolicyUpdater(vibe_fs=fs).apply(
         _plan_from_gradient(gradient),
         policy_set,
         ctx,
@@ -580,7 +580,7 @@ async def test_memory_file_policy_updater_locks_and_writes_multiple_trajectory_b
 async def test_memory_file_policy_updater_propagates_combined_lock_failure_before_writes():
     policy_set = _experience_set()
     exp_uri = policy_set.policies[0].uri
-    traj_uri = "viking://user/u/memories/trajectories/traj1.md"
+    traj_uri = "vibe://user/u/memories/trajectories/traj1.md"
     initial_files = {
         exp_uri: MemoryFileUtils.write(
             _memory_file(
@@ -599,7 +599,7 @@ async def test_memory_file_policy_updater_propagates_combined_lock_failure_befor
             )
         ),
     }
-    fs = FakeVikingFS(
+    fs = FakeVibeFS(
         dict(initial_files),
         lock_acquire_error=LockAcquisitionError("combined lock timed out"),
     )
@@ -618,7 +618,7 @@ async def test_memory_file_policy_updater_propagates_combined_lock_failure_befor
     )
 
     with pytest.raises(LockAcquisitionError, match="combined lock timed out"):
-        await MemoryFilePolicyUpdater(viking_fs=fs).apply(
+        await MemoryFilePolicyUpdater(vibe_fs=fs).apply(
             _plan_from_gradient(gradient),
             policy_set,
             fake_request_context(),
@@ -638,11 +638,11 @@ async def test_memory_file_policy_updater_propagates_combined_lock_failure_befor
 async def test_memory_file_policy_updater_deletes_experience_files():
     policy_set = _experience_set()
     uri = policy_set.policies[0].uri
-    fs = FakeVikingFS({uri: "content"})
+    fs = FakeVibeFS({uri: "content"})
     plan = _delete_plan(uri=uri)
     lock_handle = object()
 
-    result = await MemoryFilePolicyUpdater(viking_fs=fs).apply(
+    result = await MemoryFilePolicyUpdater(vibe_fs=fs).apply(
         plan,
         policy_set,
         transaction_handle=lock_handle,
@@ -659,7 +659,7 @@ async def test_memory_file_policy_updater_deletes_experience_files():
 @pytest.mark.asyncio
 async def test_memory_file_policy_updater_detects_base_content_mismatch():
     policy_set = _experience_set()
-    fs = FakeVikingFS({})
+    fs = FakeVibeFS({})
     gradient = _patch_gradient(
         uri=policy_set.policies[0].uri,
         before="stale content",
@@ -667,7 +667,7 @@ async def test_memory_file_policy_updater_detects_base_content_mismatch():
     )
     plan = _plan_from_gradient(gradient)
 
-    result = await MemoryFilePolicyUpdater(viking_fs=fs).apply(plan, policy_set)
+    result = await MemoryFilePolicyUpdater(vibe_fs=fs).apply(plan, policy_set)
 
     assert result.written_uris == []
     assert result.errors == [
@@ -742,7 +742,7 @@ async def test_patch_merge_policy_optimizer_runs_patch_merge_extract_loop(monkey
         extra_fields={"outcome": "failure"},
     )
     plan = await PatchMergePolicyOptimizer(
-        viking_fs=FakeVikingFS({source_uri: MemoryFileUtils.write(source)}), vlm=object()
+        vibe_fs=FakeVibeFS({source_uri: MemoryFileUtils.write(source)}), vlm=object()
     ).plan(
         [gradient],
         policy_set,
@@ -755,7 +755,7 @@ async def test_patch_merge_policy_optimizer_runs_patch_merge_extract_loop(monkey
     assert plan.items[0].before_content == "content"
     assert plan.items[0].after_content == "merged content"
     assert [link.to_uri for link in plan.items[0].links] == [
-        "viking://user/u/memories/trajectories/traj1.md"
+        "vibe://user/u/memories/trajectories/traj1.md"
     ]
     assert captured["context_provider"].__class__.__name__ == "PatchMergeContextProvider"
     assert captured["context_provider"].get_tools() == []
@@ -775,8 +775,8 @@ async def test_patch_merge_policy_optimizer_runs_patch_merge_extract_loop(monkey
         == "Final evidence summary with the supported boundary."
     )
 
-    fs = FakeVikingFS({source_uri: MemoryFileUtils.write(source)})
-    result = await MemoryFilePolicyUpdater(viking_fs=fs).apply(
+    fs = FakeVibeFS({source_uri: MemoryFileUtils.write(source)})
+    result = await MemoryFilePolicyUpdater(vibe_fs=fs).apply(
         plan, policy_set, fake_request_context()
     )
     assert result.errors == []
@@ -822,7 +822,7 @@ async def test_patch_merge_policy_optimizer_thinking_defaults_to_config_passthro
         before="stale content",
         after="merged content",
     )
-    await PatchMergePolicyOptimizer(viking_fs=FakeVikingFS({}), vlm=object()).plan(
+    await PatchMergePolicyOptimizer(vibe_fs=FakeVibeFS({}), vlm=object()).plan(
         [gradient],
         policy_set,
         PatchMergePolicyOptimizerContext(request_context=fake_request_context()),
@@ -857,7 +857,7 @@ async def test_patch_merge_policy_optimizer_explicit_thinking_is_forwarded(monke
         after="merged content",
     )
     optimizer = PatchMergePolicyOptimizer(
-        viking_fs=FakeVikingFS({}),
+        vibe_fs=FakeVibeFS({}),
         vlm=object(),
         thinking=thinking,
     )
@@ -890,7 +890,7 @@ async def test_patch_merge_policy_optimizer_merges_all_patch_gradients_once(monk
             links=[
                 StoredLink(
                     from_uri=f"{root}/重复预订处理.md",
-                    to_uri="viking://user/u/memories/trajectories/traj1.md",
+                    to_uri="vibe://user/u/memories/trajectories/traj1.md",
                     link_type="derived_from",
                     weight=1.0,
                 )
@@ -907,7 +907,7 @@ async def test_patch_merge_policy_optimizer_merges_all_patch_gradients_once(monk
             links=[
                 StoredLink(
                     from_uri=f"{root}/处理酒店重复预订.md",
-                    to_uri="viking://user/u/memories/trajectories/traj2.md",
+                    to_uri="vibe://user/u/memories/trajectories/traj2.md",
                     link_type="derived_from",
                     weight=1.0,
                 )
@@ -948,7 +948,7 @@ async def test_patch_merge_policy_optimizer_merges_all_patch_gradients_once(monk
         "vibeking.session.train.components.policy_optimizer.ExtractLoop", FakeExtractLoop
     )
 
-    plan = await PatchMergePolicyOptimizer(viking_fs=FakeVikingFS({}), vlm=object()).plan(
+    plan = await PatchMergePolicyOptimizer(vibe_fs=FakeVibeFS({}), vlm=object()).plan(
         gradients,
         policy_set,
         PatchMergePolicyOptimizerContext(request_context=fake_request_context()),
@@ -967,8 +967,8 @@ async def test_patch_merge_policy_optimizer_merges_all_patch_gradients_once(monk
     assert len(plan.items) == 1
     assert plan.items[0].target_name == "重复预订处理"
     assert [link.to_uri for link in plan.items[0].links] == [
-        "viking://user/u/memories/trajectories/traj1.md",
-        "viking://user/u/memories/trajectories/traj2.md",
+        "vibe://user/u/memories/trajectories/traj1.md",
+        "vibe://user/u/memories/trajectories/traj2.md",
     ]
     assert {link.from_uri for link in plan.items[0].links} == {f"{root}/重复预订处理.md"}
 
@@ -980,7 +980,7 @@ async def test_patch_merge_policy_optimizer_keeps_distinct_output_source_links_s
         ResolvedOperations,
     )
 
-    policy_set = ExperienceSet(root_uri="viking://user/u/memories/experiences", policies=[])
+    policy_set = ExperienceSet(root_uri="vibe://user/u/memories/experiences", policies=[])
     root = policy_set.root_uri
     gradients = [
         _patch_gradient(
@@ -992,7 +992,7 @@ async def test_patch_merge_policy_optimizer_keeps_distinct_output_source_links_s
             links=[
                 StoredLink(
                     from_uri=f"{root}/取消资格核验.md",
-                    to_uri="viking://user/u/memories/trajectories/traj_cancel.md",
+                    to_uri="vibe://user/u/memories/trajectories/traj_cancel.md",
                     link_type="derived_from",
                     weight=1.0,
                 )
@@ -1007,7 +1007,7 @@ async def test_patch_merge_policy_optimizer_keeps_distinct_output_source_links_s
             links=[
                 StoredLink(
                     from_uri=f"{root}/退款总额传达.md",
-                    to_uri="viking://user/u/memories/trajectories/traj_refund.md",
+                    to_uri="vibe://user/u/memories/trajectories/traj_refund.md",
                     link_type="derived_from",
                     weight=1.0,
                 )
@@ -1015,12 +1015,12 @@ async def test_patch_merge_policy_optimizer_keeps_distinct_output_source_links_s
         ),
     ]
 
-    shared_uri = "viking://user/u/memories/trajectories/shared.md"
+    shared_uri = "vibe://user/u/memories/trajectories/shared.md"
     for gradient, case_name in zip(gradients, ("cancel", "refund"), strict=True):
         gradient.links.append(
             StoredLink(from_uri=gradient.target_uri, to_uri=shared_uri, link_type="derived_from")
         )
-        gradient.metadata["case_uris"] = [f"viking://user/u/memories/cases/{case_name}.md"]
+        gradient.metadata["case_uris"] = [f"vibe://user/u/memories/cases/{case_name}.md"]
 
     class FakeExtractLoop:
         def __init__(self, **kwargs):
@@ -1059,7 +1059,7 @@ async def test_patch_merge_policy_optimizer_keeps_distinct_output_source_links_s
         "vibeking.session.train.components.policy_optimizer.ExtractLoop", FakeExtractLoop
     )
 
-    plan = await PatchMergePolicyOptimizer(viking_fs=FakeVikingFS({}), vlm=object()).plan(
+    plan = await PatchMergePolicyOptimizer(vibe_fs=FakeVibeFS({}), vlm=object()).plan(
         gradients,
         policy_set,
         PatchMergePolicyOptimizerContext(request_context=fake_request_context()),
@@ -1070,15 +1070,15 @@ async def test_patch_merge_policy_optimizer_keeps_distinct_output_source_links_s
         for item in plan.items
     }
     assert links_by_name == {
-        "取消资格核验": {"viking://user/u/memories/trajectories/traj_cancel.md", shared_uri},
-        "退款总额传达": {"viking://user/u/memories/trajectories/traj_refund.md", shared_uri},
+        "取消资格核验": {"vibe://user/u/memories/trajectories/traj_cancel.md", shared_uri},
+        "退款总额传达": {"vibe://user/u/memories/trajectories/traj_refund.md", shared_uri},
     }
     assert {
         item.target_name: {link.from_uri for link in item.links if "/cases/" in link.from_uri}
         for item in plan.items
     } == {
-        "取消资格核验": {"viking://user/u/memories/cases/cancel.md"},
-        "退款总额传达": {"viking://user/u/memories/cases/refund.md"},
+        "取消资格核验": {"vibe://user/u/memories/cases/cancel.md"},
+        "退款总额传达": {"vibe://user/u/memories/cases/refund.md"},
     }
     assert {item.target_name: item.target_uri for item in plan.items} == {
         "取消资格核验": f"{root}/new_experience.md",
@@ -1101,10 +1101,10 @@ async def test_patch_merge_policy_optimizer_single_canonical_output_inherits_all
         ResolvedOperations,
     )
 
-    policy_set = ExperienceSet(root_uri="viking://user/u/memories/experiences", policies=[])
+    policy_set = ExperienceSet(root_uri="vibe://user/u/memories/experiences", policies=[])
     root = policy_set.root_uri
     old_uri = f"{root}/older_pattern.md"
-    old_history = "viking://user/u/memories/trajectories/older.md"
+    old_history = "vibe://user/u/memories/trajectories/older.md"
     policy_set.policies.append(
         Experience(
             name="older_pattern",
@@ -1127,7 +1127,7 @@ async def test_patch_merge_policy_optimizer_single_canonical_output_inherits_all
             links=[
                 StoredLink(
                     from_uri=f"{root}/重复预订处理.md",
-                    to_uri="viking://user/u/memories/trajectories/traj1.md",
+                    to_uri="vibe://user/u/memories/trajectories/traj1.md",
                     link_type="derived_from",
                     weight=1.0,
                 )
@@ -1142,7 +1142,7 @@ async def test_patch_merge_policy_optimizer_single_canonical_output_inherits_all
             links=[
                 StoredLink(
                     from_uri=f"{root}/处理酒店重复预订.md",
-                    to_uri="viking://user/u/memories/trajectories/traj2.md",
+                    to_uri="vibe://user/u/memories/trajectories/traj2.md",
                     link_type="derived_from",
                     weight=1.0,
                 )
@@ -1184,7 +1184,7 @@ async def test_patch_merge_policy_optimizer_single_canonical_output_inherits_all
         "vibeking.session.train.components.policy_optimizer.ExtractLoop", FakeExtractLoop
     )
 
-    plan = await PatchMergePolicyOptimizer(viking_fs=FakeVikingFS({}), vlm=object()).plan(
+    plan = await PatchMergePolicyOptimizer(vibe_fs=FakeVibeFS({}), vlm=object()).plan(
         gradients,
         policy_set,
         PatchMergePolicyOptimizerContext(request_context=fake_request_context()),
@@ -1195,8 +1195,8 @@ async def test_patch_merge_policy_optimizer_single_canonical_output_inherits_all
     assert deletes == []
     assert len(upserts) == 1
     assert {link.to_uri for link in upserts[0].links} == {
-        "viking://user/u/memories/trajectories/traj1.md",
-        "viking://user/u/memories/trajectories/traj2.md",
+        "vibe://user/u/memories/trajectories/traj1.md",
+        "vibe://user/u/memories/trajectories/traj2.md",
     } | ({old_history} if supersedes else set())
 
 
@@ -1253,7 +1253,7 @@ async def test_patch_merge_policy_optimizer_runs_llm_for_single_patch(monkeypatc
         "vibeking.session.train.components.policy_optimizer.ExtractLoop", FakeExtractLoop
     )
 
-    plan = await PatchMergePolicyOptimizer(viking_fs=FakeVikingFS({}), vlm=object()).plan(
+    plan = await PatchMergePolicyOptimizer(vibe_fs=FakeVibeFS({}), vlm=object()).plan(
         [gradient],
         policy_set,
         PatchMergePolicyOptimizerContext(request_context=fake_request_context()),
@@ -1274,14 +1274,14 @@ async def test_patch_merge_policy_optimizer_uses_session_skill_registry(monkeypa
     )
     from vibeking.session.train.components.skill_policy_updater import SkillPolicyUpdater
 
-    skill_uri = "viking://user/u/skills/code-review/SKILL.md"
+    skill_uri = "vibe://user/u/skills/code-review/SKILL.md"
     old_skill = {
         "name": "code-review",
         "description": "Old description",
         "content": "Old content.",
     }
 
-    class SkillFS(FakeVikingFS):
+    class SkillFS(FakeVibeFS):
         async def search(self, *args, **kwargs):
             from types import SimpleNamespace
 
@@ -1303,7 +1303,7 @@ async def test_patch_merge_policy_optimizer_uses_session_skill_registry(monkeypa
             return skill
 
     policy_set = ExperienceSet(
-        root_uri="viking://user/u/skills",
+        root_uri="vibe://user/u/skills",
         policies=[
             Experience(
                 name=old_skill["name"],
@@ -1367,7 +1367,7 @@ async def test_patch_merge_policy_optimizer_uses_session_skill_registry(monkeypa
     )
 
     plan = await PatchMergePolicyOptimizer(
-        viking_fs=fs,
+        vibe_fs=fs,
         vlm=object(),
         memory_type=SESSION_SKILL_MEMORY_TYPE,
         memory_registry=load_skill_extract_registry(),
@@ -1384,7 +1384,7 @@ async def test_patch_merge_policy_optimizer_uses_session_skill_registry(monkeypa
     assert plan.items[0].target_uri == skill_uri
     assert plan.items[0].after_content == "Merged skill content."
 
-    result = await SkillPolicyUpdater(skill_processor=FakeProcessor(), viking_fs=fs).apply(
+    result = await SkillPolicyUpdater(skill_processor=FakeProcessor(), vibe_fs=fs).apply(
         plan, policy_set, fake_request_context()
     )
     assert result.errors == []
@@ -1408,23 +1408,23 @@ async def test_skill_policy_creation_preserves_lock_ownership(tmp_path, monkeypa
     from vibeking.server.identity import RequestContext, Role
     from vibeking.session.train.components.skill_policy_updater import SkillPolicyUpdater
     from vibeking.session.train.domain import PolicyPlanItem
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
     from vibeking.utils.agfs_utils import RagfsBindingConfig, create_agfs_client
     from vibeking.utils.skill_processor import SkillProcessor
     from vibeking_cli.session.user_id import UserIdentifier
     from vibeking_cli.utils.config.agfs_config import AGFSConfig
 
     agfs = create_agfs_client(RagfsBindingConfig(agfs=AGFSConfig(path=str(tmp_path))))
-    fs = VikingFS(agfs=agfs)
+    fs = VibeFS(agfs=agfs)
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role(Role.ROOT))
-    root = "viking://user/default/skills"
+    root = "vibe://user/default/skills"
     uri = f"{root}/code-review/SKILL.md"
-    processor = SkillProcessor(vikingdb=AsyncMock())
+    processor = SkillProcessor(vectordb=AsyncMock())
     queue = SimpleNamespace(enqueue=AsyncMock())
     manager = SimpleNamespace(SEMANTIC="Semantic", get_queue=lambda *args, **kwargs: queue)
     monkeypatch.setattr("vibeking.storage.queuefs.get_queue_manager", lambda: manager)
-    policy_set = ExperienceSet(root_uri=root, policies=[], viking_fs=fs, request_context=ctx)
-    updater = SkillPolicyUpdater(skill_processor=processor, viking_fs=fs)
+    policy_set = ExperienceSet(root_uri=root, policies=[], vibe_fs=fs, request_context=ctx)
+    updater = SkillPolicyUpdater(skill_processor=processor, vibe_fs=fs)
     plan = PolicyUpdatePlan(
         items=[
             PolicyPlanItem(

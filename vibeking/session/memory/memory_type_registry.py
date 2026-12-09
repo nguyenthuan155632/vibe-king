@@ -288,7 +288,7 @@ class MemoryTypeRegistry:
             allowed_memory_types: Optional memory type whitelist. When set, only
                 initializes templates whose memory_type is included.
         """
-        from vibeking.storage.viking_fs import get_viking_fs
+        from vibeking.storage.vibe_fs import get_vibe_fs
 
         logger = get_logger(__name__)
 
@@ -296,7 +296,7 @@ class MemoryTypeRegistry:
 
         logger.debug("memory file initialization planned")
 
-        viking_fs = get_viking_fs()
+        vibe_fs = get_vibe_fs()
 
         for schema in self.list_all(include_disabled=False):
             if allowed_memory_types is not None and schema.memory_type not in allowed_memory_types:
@@ -336,7 +336,7 @@ class MemoryTypeRegistry:
 
             # Check if file already exists
             try:
-                await viking_fs.read_file(file_uri, ctx=ctx)
+                await vibe_fs.read_file(file_uri, ctx=ctx)
                 continue
             except Exception:
                 pass
@@ -363,7 +363,7 @@ class MemoryTypeRegistry:
                 from vibeking.observability.reporting.facts import bind_memory_type
 
                 with bind_memory_type(schema.memory_type):
-                    await viking_fs.write_file(file_uri, full_content, ctx=ctx)
+                    await vibe_fs.write_file(file_uri, full_content, ctx=ctx)
                 logger.debug("memory file initialized uri=%s", safe_uri_for_log(file_uri))
             except Exception:
                 pass

@@ -39,7 +39,7 @@ class TestMemoryTools:
             def get_page_id(self, uri):
                 return None
 
-        class MockVikingFS:
+        class MockVibeFS:
             async def read_file(self, uri, ctx=None, **kwargs):
                 return (
                     "Gina values [emotional support](../../events/2023/03/23/mutual_business_support.md) "
@@ -50,7 +50,7 @@ class TestMemoryTools:
                 )
 
         tool_ctx = ToolContext(
-            viking_fs=MockVikingFS(),
+            vibe_fs=MockVibeFS(),
             request_ctx=RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER),
             default_search_uris=[],
             read_file_contents={},
@@ -59,7 +59,7 @@ class TestMemoryTools:
 
         result = await MemoryReadTool().execute(
             tool_ctx,
-            uri="viking://user/default/memories/experiences/test.md",
+            uri="vibe://user/default/memories/experiences/test.md",
         )
 
         assert result["content"] == "1\tGina values emotional support with Jon."
@@ -86,11 +86,11 @@ class TestMemoryTools:
         assert "Delete or replace the oversized source" in guidance
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("root", ["viking://~", "viking://user/alice"])
+    @pytest.mark.parametrize("root", ["vibe://~", "vibe://user/alice"])
     async def test_read_tool_uses_offset_and_limit_for_visible_content(self, root):
-        canonical_uri = "viking://user/alice/memories/experiences/test.md"
+        canonical_uri = "vibe://user/alice/memories/experiences/test.md"
 
-        class MockVikingFS:
+        class MockVibeFS:
             async def read_file(self, uri, ctx=None, **kwargs):
                 assert uri == canonical_uri
                 return (
@@ -98,7 +98,7 @@ class TestMemoryTools:
                 )
 
         tool_ctx = ToolContext(
-            viking_fs=MockVikingFS(),
+            vibe_fs=MockVibeFS(),
             request_ctx=RequestContext(
                 user=UserIdentifier(account_id="test-account", user_id="alice"), role=Role.USER
             ),
@@ -126,12 +126,12 @@ class TestMemoryTools:
             def get_page_id(self, uri):
                 return None
 
-        class MockVikingFS:
+        class MockVibeFS:
             async def read_file(self, uri, ctx=None, **kwargs):
                 return 'line1\nline2\n\n<!-- MEMORY_FIELDS\n{"memory_type": "experiences"}\n-->'
 
         tool_ctx = ToolContext(
-            viking_fs=MockVikingFS(),
+            vibe_fs=MockVibeFS(),
             request_ctx=RequestContext(user=UserIdentifier.the_default_user(), role=Role.USER),
             default_search_uris=[],
             read_file_contents={},
@@ -140,7 +140,7 @@ class TestMemoryTools:
 
         result = await MemoryReadTool().execute(
             tool_ctx,
-            uri="viking://user/default/memories/experiences/test.md",
+            uri="vibe://user/default/memories/experiences/test.md",
             offset=5,
         )
 
@@ -160,14 +160,14 @@ class TestMemoryTools:
 
     @pytest.mark.asyncio
     async def test_search_tool_uses_request_context(self):
-        """Test MemorySearchTool passes RequestContext into VikingFS search."""
+        """Test MemorySearchTool passes RequestContext into VibeFS search."""
 
         class MockSearchResult:
             def to_dict(self):
                 return {
                     "memories": [
                         {
-                            "uri": "viking://user/test-account/test-user/memories/profile.md",
+                            "uri": "vibe://user/test-account/test-user/memories/profile.md",
                             "score": 0.9,
                         }
                     ],
@@ -175,7 +175,7 @@ class TestMemoryTools:
                     "skills": [],
                 }
 
-        class MockVikingFS:
+        class MockVibeFS:
             def __init__(self):
                 self.received_ctx = None
                 self.received_target_uri = None
@@ -194,12 +194,12 @@ class TestMemoryTools:
             ),
             role=Role.USER,
         )
-        viking_fs = MockVikingFS()
-        # Create tool_ctx with viking_fs included
+        vibe_fs = MockVibeFS()
+        # Create tool_ctx with vibe_fs included
         tool_ctx = ToolContext(
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             request_ctx=request_ctx,
-            default_search_uris=["viking://user/test-account/test-user/memories"],
+            default_search_uris=["vibe://user/test-account/test-user/memories"],
             read_file_contents={},
         )
 
@@ -210,19 +210,19 @@ class TestMemoryTools:
         )
 
         assert result == [
-            {"uri": "viking://user/test-account/test-user/memories/profile.md", "score": 0.9}
+            {"uri": "vibe://user/test-account/test-user/memories/profile.md", "score": 0.9}
         ]
-        assert viking_fs.received_ctx is request_ctx
-        assert viking_fs.received_target_uri == tool_ctx.default_search_uris
-        assert viking_fs.received_limit == 12
+        assert vibe_fs.received_ctx is request_ctx
+        assert vibe_fs.received_target_uri == tool_ctx.default_search_uris
+        assert vibe_fs.received_limit == 12
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("root", ["viking://~", "viking://user/alice"])
+    @pytest.mark.parametrize("root", ["vibe://~", "vibe://user/alice"])
     @pytest.mark.parametrize("recursive", [False, True])
     async def test_ls_tool_lists_memory_directory(self, root, recursive):
-        canonical_uri = "viking://user/alice/memories"
+        canonical_uri = "vibe://user/alice/memories"
 
-        class MockVikingFS:
+        class MockVibeFS:
             async def ls(self, uri, **kwargs):
                 assert uri == canonical_uri
                 return [{"name": "entities", "isDir": True}]
@@ -234,7 +234,7 @@ class TestMemoryTools:
                 }
 
         tool_ctx = ToolContext(
-            viking_fs=MockVikingFS(),
+            vibe_fs=MockVibeFS(),
             request_ctx=RequestContext(
                 user=UserIdentifier(account_id="test-account", user_id="alice"), role=Role.USER
             ),

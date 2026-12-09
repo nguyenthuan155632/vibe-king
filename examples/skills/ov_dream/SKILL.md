@@ -22,7 +22,7 @@ Do not treat those messages as normal conversation. They are explicit operator c
   Manual sync. Read OpenClaw's `sessions.json`, sync eligible chat transcripts to VibeKing, then commit each session when new messages exist.
 
 - `ov recall <query>`
-  Manual recall. Search VibeKing under the default user root URI, `viking://user/default`.
+  Manual recall. Search VibeKing under the default user root URI, `vibe://user/default`.
 
 ## Sync Behavior
 

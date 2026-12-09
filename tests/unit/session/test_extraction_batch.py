@@ -67,7 +67,7 @@ async def test_summary_output_budget_respects_configured_limit(
         vlm = FailoverVLM(primary, backup)
         vlm.is_available = lambda: True
         vlm.get_completion_async = completion
-    session = Session(viking_fs=None)
+    session = Session(vibe_fs=None)
     session._get_vlm_config = AsyncMock(return_value=vlm)
 
     await session._generate_archive_summary_async(
@@ -100,7 +100,7 @@ async def test_summary_output_budget_respects_configured_limit(
 
 @pytest.mark.asyncio
 async def test_session_context_reserves_summary_before_active_messages():
-    session = Session(viking_fs=None)
+    session = Session(vibe_fs=None)
     summary = "Earlier decisions " * 10
     session._collect_session_context_components = AsyncMock(
         return_value={
@@ -124,7 +124,7 @@ async def test_rolling_summary_stops_when_generated_summary_fills_material_windo
     monkeypatch.setattr(
         "vibeking.session.session._estimate_summary_template_tokens", lambda *args: 0
     )
-    session = Session(viking_fs=None)
+    session = Session(vibe_fs=None)
     session._get_vlm_config = AsyncMock(return_value=SimpleNamespace(is_available=lambda: True))
     generate = AsyncMock(return_value="x" * 280)
     session._generate_archive_summary_async = generate
@@ -142,7 +142,7 @@ async def test_rolling_summary_splits_a_single_oversized_message(monkeypatch):
     monkeypatch.setattr(
         "vibeking.session.session._estimate_summary_template_tokens", lambda *args: 0
     )
-    session = Session(viking_fs=None)
+    session = Session(vibe_fs=None)
     session._get_vlm_config = AsyncMock(return_value=SimpleNamespace(is_available=lambda: True))
     chunks = []
 
@@ -171,7 +171,7 @@ async def test_rolling_summary_splits_a_single_oversized_message(monkeypatch):
 async def test_rolling_summary_includes_compression_template_in_material_budget(monkeypatch):
     from vibeking.session.session import _estimate_summary_template_tokens
 
-    session = Session(viking_fs=None)
+    session = Session(vibe_fs=None)
     session._get_vlm_config = AsyncMock(return_value=SimpleNamespace(is_available=lambda: True))
     prior = "## Current State\n" + "x" * 8000
     source = "x" * 14000
@@ -217,7 +217,7 @@ async def test_rolling_summary_with_real_update_template_fits_small_window(monke
             ]
         )
     )
-    session = Session(viking_fs=None)
+    session = Session(vibe_fs=None)
     session._get_vlm_config = AsyncMock(
         return_value=SimpleNamespace(is_available=lambda: True, get_completion_async=completion)
     )
@@ -233,7 +233,7 @@ async def test_rolling_summary_with_real_update_template_fits_small_window(monke
 @pytest.mark.asyncio
 @pytest.mark.parametrize("path", ["missing_tool", "invalid_arguments", "checkpoint"])
 async def test_update_fallback_and_checkpoint_check_final_summary_budget(monkeypatch, path):
-    session = Session(viking_fs=None)
+    session = Session(vibe_fs=None)
     checkpoint = path == "checkpoint"
     prior = "## Current State\n" + "x" * 12000
     response = (
@@ -332,7 +332,7 @@ async def test_update_budget_retry_uses_complete_merged_summary(monkeypatch):
             "compact",
         ]
     )
-    session = Session(viking_fs=None)
+    session = Session(vibe_fs=None)
     session._get_vlm_config = AsyncMock(
         return_value=SimpleNamespace(is_available=lambda: True, get_completion_async=completion)
     )
@@ -361,7 +361,7 @@ async def test_update_budget_retry_uses_complete_merged_summary(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_fallback_rejects_input_larger_than_model_window():
-    session = Session(viking_fs=None)
+    session = Session(vibe_fs=None)
     completion = AsyncMock()
     session._get_vlm_config = AsyncMock(
         return_value=SimpleNamespace(get_completion_async=completion)
@@ -444,7 +444,7 @@ async def test_working_memory_batches_carry_the_previous_summary_forward(monkeyp
     )
     vlm = type("VLM", (), {"is_available": lambda self: True})()
     session = Session(
-        viking_fs=None,
+        vibe_fs=None,
         vlm_resolver=type(
             "Resolver",
             (),
@@ -487,7 +487,7 @@ async def test_working_memory_batches_reserve_room_for_rolling_summary(monkeypat
     )
     vlm = type("VLM", (), {"is_available": lambda self: True})()
     session = Session(
-        viking_fs=None,
+        vibe_fs=None,
         vlm_resolver=type(
             "Resolver",
             (),
@@ -533,7 +533,7 @@ async def test_working_memory_no_vlm_fallback_uses_all_messages(monkeypatch):
     config = type("Config", (), {"vlm": None})()
     monkeypatch.setattr("vibeking.session.session.get_vibeking_config", lambda: config)
     session = Session(
-        viking_fs=None,
+        vibe_fs=None,
         vlm_resolver=type(
             "Resolver",
             (),
@@ -568,7 +568,7 @@ async def test_working_memory_propagates_model_errors(monkeypatch, path, message
         lambda: SimpleNamespace(output_language_override="en"),
     )
     session = Session(
-        viking_fs=None,
+        vibe_fs=None,
         vlm_resolver=SimpleNamespace(get_vlm=AsyncMock(return_value=vlm)),
     )
 
@@ -603,7 +603,7 @@ async def test_working_memory_prompt_uses_turn_created_at_in_messages(monkeypatc
         get_completion_async=AsyncMock(return_value="wm"),
     )
     session = Session(
-        viking_fs=None,
+        vibe_fs=None,
         vlm_resolver=SimpleNamespace(get_vlm=AsyncMock(return_value=vlm)),
     )
 
@@ -636,7 +636,7 @@ async def test_working_memory_prompt_uses_turn_created_at_in_messages(monkeypatc
 
 @pytest.mark.asyncio
 async def test_long_term_memory_batches_follow_the_planned_limit():
-    session = Session(viking_fs=None)
+    session = Session(vibe_fs=None)
     messages = [_message("u1"), _message("u2"), _message("u3")]
     recorded_batches = []
 
@@ -654,7 +654,7 @@ async def test_long_term_memory_batches_follow_the_planned_limit():
             ExtractionBatchLimits(max_messages=1),
             allowed_memory_types={"events"},
         ),
-        archive_uri="viking://user/default/sessions/s1/history/archive_001",
+        archive_uri="vibe://user/default/sessions/s1/history/archive_001",
         extract_batch=extract,
         record_batch=record,
     )

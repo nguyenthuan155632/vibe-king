@@ -4,7 +4,7 @@
 Collection schema definitions for VibeKing.
 
 Provides centralized schema definitions and factory functions for creating collections,
-similar to how init_viking_fs encapsulates VikingFS initialization.
+similar to how init_vibe_fs encapsulates VibeFS initialization.
 """
 
 import asyncio
@@ -48,9 +48,9 @@ from vibeking.storage.queuefs.embedding_msg import (
 from vibeking.storage.queuefs.named_queue import DequeueHandlerBase
 from vibeking.storage.queuefs.process_result import ProcessOutcome, ProcessResult
 from vibeking.storage.vector_ids import vector_record_id
-from vibeking.storage.viking_vector_index_backend import (
+from vibeking.storage.vibe_vector_index_backend import (
     UpsertOptions,
-    VikingVectorIndexBackend,
+    VibeVectorIndexBackend,
     normalize_upsert_options,
 )
 from vibeking.telemetry import bind_ingestion_source_type, bind_telemetry, resolve_telemetry
@@ -370,13 +370,13 @@ async def init_context_collection(storage) -> bool:
     )
 
     # Schema compatibility check: actual collection schema controls whether
-    # VikingDB full-text grep can be used. Missing content/FullText should only
-    # disable the vikingdb grep path, not block server startup.
+    # VectorDB full-text grep can be used. Missing content/FullText should only
+    # disable the vectordb grep path, not block server startup.
     if (
         "Fields" in existing_meta or "FullText" in existing_meta
     ) and not _collection_has_content_fulltext(existing_meta):
         logger.info(
-            "Collection schema does not support VikingDB full-text grep Missing 'content' field or FullText config. grep engine=auto will fall back to fs. Recreate the collection to enable vikingdb-based grep."
+            "Collection schema does not support VectorDB full-text grep Missing 'content' field or FullText config. grep engine=auto will fall back to fs. Recreate the collection to enable vectordb-based grep."
         )
 
     if _embedding_metadata_compatible(existing_embedding_meta, embedding_meta):
@@ -483,13 +483,13 @@ class TextEmbeddingHandler(DequeueHandlerBase):
     _request_stats_order: List[str] = []
     _max_cached_stats = 1024
 
-    def __init__(self, vikingdb: VikingVectorIndexBackend, embedding_provider=None):
+    def __init__(self, vectordb: VibeVectorIndexBackend, embedding_provider=None):
         """Initialize the text embedding handler.
 
         Args:
-            vikingdb: VikingVectorIndexBackend instance for writing to vector database
+            vectordb: VibeVectorIndexBackend instance for writing to vector database
         """
-        self._vikingdb = vikingdb
+        self._vectordb = vectordb
         self._embedding_provider = embedding_provider
         self._breaker_open_last_log_at: Dict[str, float] = {}
         self._breaker_open_log_interval = 30.0
@@ -639,7 +639,7 @@ class TextEmbeddingHandler(DequeueHandlerBase):
         ctx: RequestContext,
     ) -> Dict[str, Any]:
         if embedding_msg.action is IndexAction.DELETE:
-            deleted_count = await self._vikingdb.strict_delete(
+            deleted_count = await self._vectordb.strict_delete(
                 embedding_msg.record_ids,
                 ctx=ctx,
             )
@@ -651,7 +651,7 @@ class TextEmbeddingHandler(DequeueHandlerBase):
         # UPDATE_FIELDS is a read-modify-write patch.  The exact read happens at
         # execution time so append semantics use the latest stored tags rather
         # than the inventory snapshot that produced the durable plan.
-        existing_records = await self._vikingdb.get_strict([record_id], ctx=ctx)
+        existing_records = await self._vectordb.get_strict([record_id], ctx=ctx)
         if existing_records:
             existing = dict(existing_records[0])
             resolved = field_patch.resolve(existing)
@@ -664,7 +664,7 @@ class TextEmbeddingHandler(DequeueHandlerBase):
                 return {"id": record_id, "status": "skipped"}
             changed_fields["updated_at"] = get_current_timestamp()
             updated_record = {"id": record_id, **changed_fields}
-            result = await self._vikingdb.update(updated_record, ctx=ctx)
+            result = await self._vectordb.update(updated_record, ctx=ctx)
             if not result.ok:
                 raise RuntimeError(
                     result.error_message or f"failed to update vector record: {record_id}"
@@ -675,7 +675,7 @@ class TextEmbeddingHandler(DequeueHandlerBase):
         missing_fields = missing_initial_record_fields(initial_record)
         if missing_fields:
             raise IncompleteInitialRecordError(record_id, missing_fields)
-        created_id = await self._vikingdb.upsert(initial_record, ctx=ctx)
+        created_id = await self._vectordb.upsert(initial_record, ctx=ctx)
         if not created_id:
             raise RuntimeError(f"failed to create missing vector record: {record_id}")
         return {"id": record_id, "status": "created"}
@@ -708,9 +708,9 @@ class TextEmbeddingHandler(DequeueHandlerBase):
     async def _upsert_directory_refresh(
         self, data: Dict[str, Any], ctx: RequestContext, options: UpsertOptions
     ) -> str:
-        from vibeking.storage.viking_fs import get_viking_fs
+        from vibeking.storage.vibe_fs import get_vibe_fs
 
-        fs = get_viking_fs()
+        fs = get_vibe_fs()
 
         @asynccontextmanager
         async def commit_guard():
@@ -729,9 +729,9 @@ class TextEmbeddingHandler(DequeueHandlerBase):
             # Explicit ACL updates may also converge descendant records. Preserve
             # their existing lock scope rather than treating them as refresh-only.
             async with commit_guard():
-                return await self._vikingdb.upsert(data, ctx=ctx, options=options)
+                return await self._vectordb.upsert(data, ctx=ctx, options=options)
 
-        return await self._vikingdb.upsert(
+        return await self._vectordb.upsert(
             data, ctx=ctx, options=options, _commit_guard=commit_guard
         )
 
@@ -764,7 +764,7 @@ class TextEmbeddingHandler(DequeueHandlerBase):
             telemetry_ctx = bind_telemetry(collector) if collector is not None else nullcontext()
 
             with telemetry_ctx:
-                if self._vikingdb.is_closing:
+                if self._vectordb.is_closing:
                     if delivery is None:
                         raise RuntimeError("Vector store is closing")
                     logger.debug("Skip embedding dequeue during shutdown")
@@ -831,7 +831,7 @@ class TextEmbeddingHandler(DequeueHandlerBase):
                         except Exception:
                             pass
                     except CircuitBreakerOpen as embed_err:
-                        if delivery is not None and self._vikingdb.has_queue_manager:
+                        if delivery is not None and self._vectordb.has_queue_manager:
                             self._log_breaker_open_reenqueue_summary(account_id)
                             execute_status = "requeued"
                             wait = getattr(embed_err, "retry_after", 0)
@@ -931,7 +931,7 @@ class TextEmbeddingHandler(DequeueHandlerBase):
                             account_id, uri, inserted_data.get("level", 2)
                         )
 
-                    if await self._vikingdb.account_uses_content_field(account_id):
+                    if await self._vectordb.account_uses_content_field(account_id):
                         inserted_data["content"] = await self._materialize_content(
                             embedding_msg,
                             ctx,
@@ -949,7 +949,7 @@ class TextEmbeddingHandler(DequeueHandlerBase):
                             merge_modes["search_tags"] = str(
                                 raw_upsert_options.get("search_tag_mode", "replace")
                             )
-                        existing_records = await self._vikingdb.get_strict(
+                        existing_records = await self._vectordb.get_strict(
                             [inserted_data["id"]], ctx=ctx
                         )
                         base = (
@@ -1008,12 +1008,12 @@ class TextEmbeddingHandler(DequeueHandlerBase):
                         # Cancelling the waiter cannot stop a threaded DB write.
                         # Keep this task active until that write has settled.
                         result = await run_to_completion(
-                            lambda: self._vikingdb.upsert(
+                            lambda: self._vectordb.upsert(
                                 inserted_data, ctx=ctx, options=upsert_options
                             )
                         )
                     else:
-                        result = await self._vikingdb.upsert(
+                        result = await self._vectordb.upsert(
                             inserted_data, ctx=ctx, options=upsert_options
                         )
                     record_id = result
@@ -1025,7 +1025,7 @@ class TextEmbeddingHandler(DequeueHandlerBase):
                     )
                 except CollectionNotFoundError as db_err:
                     # During shutdown, queue workers may finish one dequeued item.
-                    if delivery is not None and self._vikingdb.is_closing:
+                    if delivery is not None and self._vectordb.is_closing:
                         logger.debug(
                             "Skip embedding write during shutdown: %s", type(db_err).__name__
                         )
@@ -1042,7 +1042,7 @@ class TextEmbeddingHandler(DequeueHandlerBase):
                     request_failed_message = error_msg
                     return self._embedding_failed(embedding_msg, error_msg)
                 except Exception as db_err:
-                    if delivery is not None and self._vikingdb.is_closing:
+                    if delivery is not None and self._vectordb.is_closing:
                         logger.debug(
                             "Skip embedding write during shutdown: %s", type(db_err).__name__
                         )
@@ -1119,6 +1119,6 @@ class TextEmbeddingHandler(DequeueHandlerBase):
 
     async def _reenqueue_embedding_msg(self, msg: EmbeddingMsg) -> None:
         if msg.context_data.get("context_type") == ContextType.SKILL.value:
-            await run_to_completion(lambda: self._vikingdb.enqueue_embedding_msg(msg))
+            await run_to_completion(lambda: self._vectordb.enqueue_embedding_msg(msg))
         else:
-            await self._vikingdb.enqueue_embedding_msg(msg)
+            await self._vectordb.enqueue_embedding_msg(msg)

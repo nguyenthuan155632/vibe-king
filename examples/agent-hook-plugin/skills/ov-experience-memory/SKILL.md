@@ -51,7 +51,7 @@ context or deeper intent analysis is useful.
 3. Search only the current user's Experience root:
 
    ```text
-   viking://~/memories/experiences
+   vibe://~/memories/experiences
    ```
 
    For tools using MCP-style parameters, set `target_uri` to this root.
@@ -65,7 +65,7 @@ context or deeper intent analysis is useful.
 5. Select only the one to three Experience files likely to change execution.
    Require an exact file URI without a query or fragment. Ignore directories,
    unrelated memory types, and sidecars such as `.abstract.md` and `.overview.md`.
-6. Read every selected canonical `viking://.../memories/experiences/...` URI
+6. Read every selected canonical `vibe://.../memories/experiences/...` URI
    with the runtime's VibeKing read tool. Search abstracts help selection but
    are not a substitute for reading the Experience body.
 7. Apply relevant steps and checks while executing the task. Do not repeat the
@@ -77,21 +77,21 @@ context or deeper intent analysis is useful.
 
 ## Servers Without the Home Alias
 
-`viking://~` is the home alias for the caller's own space. A server released
+`vibe://~` is the home alias for the caller's own space. A server released
 before the alias (VibeKing v0.4.16) does not resolve it and rejects the
 request with `INVALID_URI` (HTTP 400) instead of searching. Retry once against
 the caller's explicit root, resolved from evidence rather than guessed:
 
-- If a canonical `viking://user/<user_id>/...` URI is already visible in this
+- If a canonical `vibe://user/<user_id>/...` URI is already visible in this
   session — injected VibeKing context, or an earlier VibeKing tool result —
   reuse that `<user_id>` and search
-  `viking://user/<user_id>/memories/experiences`.
+  `vibe://user/<user_id>/memories/experiences`.
 - Otherwise repeat the same query with no target scope, narrowed to memories
   with `context_type` when the tool accepts it, and keep only hits whose URI
   contains `/memories/experiences/`. Those hits carry the canonical user ID;
   reuse it for the reads and for any later Experience search in this task.
 
-Do not fall back to the uid-less `viking://user/memories/experiences`: only
+Do not fall back to the uid-less `vibe://user/memories/experiences`: only
 some older servers and roles expand it, and current servers reject it. If no
 explicit root can be resolved, continue without Experience.
 

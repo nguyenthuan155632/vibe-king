@@ -5,7 +5,7 @@ import {
 } from '#/features/workbench/compile/lib/skills'
 import { fetchFsStat } from '#/features/workbench/resources/lib/api'
 import { cn } from '#/shared/lib/utils'
-import { parentUri } from '#/shared/lib/viking-uri'
+import { parentUri } from '#/shared/lib/vibe-uri'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'

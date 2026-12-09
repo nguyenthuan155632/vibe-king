@@ -71,7 +71,7 @@ it('does not request tenant directories with only a Root key and loads them afte
   state.apiKey = 'user-key'
   view.rerender(content())
   await waitFor(() =>
-    expect(state.listDirectory).toHaveBeenCalledWith('viking://resources/'),
+    expect(state.listDirectory).toHaveBeenCalledWith('vibe://resources/'),
   )
   expect(
     screen.queryByRole('heading', {

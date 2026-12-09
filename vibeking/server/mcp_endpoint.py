@@ -52,7 +52,7 @@ from vibeking.core.retrieval_types import SearchType
 from vibeking.core.search_args import validate_search_args
 from vibeking.core.uri_validation import (
     validate_content_target_uri,
-    validate_request_viking_uri,
+    validate_request_vibe_uri,
 )
 from vibeking.parse.mode import ParseMode, normalize_parse_mode
 from vibeking.privacy.operations import (
@@ -140,8 +140,8 @@ def _get_ctx() -> RequestContext:
 
 
 def _resolve_mcp_workspace_uri(uri: str, ctx: RequestContext) -> str:
-    """Resolve MCP workspace URIs, expanding the viking://~ home alias, at its boundary."""
-    return validate_request_viking_uri(resolve_path_variables(uri), ctx)
+    """Resolve MCP workspace URIs, expanding the vibe://~ home alias, at its boundary."""
+    return validate_request_vibe_uri(resolve_path_variables(uri), ctx)
 
 
 def _scope_to_origin(scope: Scope) -> Optional[str]:
@@ -498,7 +498,7 @@ async def privacy_resolve(
 ) -> dict[str, Any]:
     """Turn an {{ov_privacy:...}} placeholder into its actual API key or token.
     When a SKILL.md, document or tool result contains, for example,
-    {{ov_privacy:alice:viking://~/privacy/credential/github#/values/pat}},
+    {{ov_privacy:alice:vibe://~/privacy/credential/github#/values/pat}},
     and the task needs that credential, pass the whole placeholder as reference.
     Use the returned value in the API's Authorization header or credential field;
     do not send the placeholder itself as a key. Returns one current field owned
@@ -788,7 +788,7 @@ async def find(
     if target_uri:
         target_uri = _resolve_mcp_workspace_uri(target_uri, ctx)
     elif skill_only:
-        # The generic default targets stop at the user root and miss viking://agent/skills.
+        # The generic default targets stop at the user root and miss vibe://agent/skills.
         target_uri = default_target_directories(ctx, context_type=ContextType.SKILL)
     # A query-less call is a filter-only listing, which package retrieval does not serve.
     if skill_only and query.strip() and not search_as_item:
@@ -1301,17 +1301,17 @@ def _mcp_download_hint(uri: str) -> str:
 async def read(
     uri: Annotated[
         str | list[str] | None,
-        Field(description="One viking:// file URI"),
+        Field(description="One vibe:// file URI"),
     ] = None,
     uris: Annotated[
         str | list[str] | None,
-        Field(description="Several viking:// file URIs, read in one call"),
+        Field(description="Several vibe:// file URIs, read in one call"),
     ] = None,
     offset: int = 0,
     limit: int = -1,
     raw: bool = False,
 ) -> str | list[ContentBlock] | CallToolResult:
-    """Read viking:// files. Pass uri for one file, or uris with a list to read several files in one call. A complete read of an VibeKing Live Context node returns its definition and guidance followed by the evaluated text under Live Result. Set raw=true to return stored text without memory-field cleanup or live tool execution; paginated reads also skip live execution. Text reads accept line-based offset/limit. Raster images and supported audio return native MCP content blocks; other binary files (such as PDFs, Office documents, archives, or videos) are rejected and should be fetched with the download tool. For directory listing, use the list tool instead."""
+    """Read vibe:// files. Pass uri for one file, or uris with a list to read several files in one call. A complete read of an VibeKing Live Context node returns its definition and guidance followed by the evaluated text under Live Result. Set raw=true to return stored text without memory-field cleanup or live tool execution; paginated reads also skip live execution. Text reads accept line-based offset/limit. Raster images and supported audio return native MCP content blocks; other binary files (such as PDFs, Office documents, archives, or videos) are rejected and should be fetched with the download tool. For directory listing, use the list tool instead."""
     import asyncio
 
     # `uri` matches every other tool. Both names accept a string or a list, so a
@@ -1323,8 +1323,8 @@ async def read(
     if not uri_list or any(not item for item in uri_list):
         raise InvalidArgumentError(
             "read takes uri for one file or uris for several, e.g. "
-            'read(uri="viking://resources/a.md") or '
-            'read(uris=["viking://resources/a.md", "viking://resources/b.md"])'
+            'read(uri="vibe://resources/a.md") or '
+            'read(uris=["vibe://resources/a.md", "vibe://resources/b.md"])'
         )
 
     service = get_service()
@@ -1592,7 +1592,7 @@ async def download(uri: str) -> str:
 @_mcp_error_results()
 @mcp.tool(name="list", annotations=_READ_ONLY_TOOL_ANNOTATIONS)
 async def ls(
-    uri: str = "viking://",
+    uri: str = "vibe://",
     recursive: bool = False,
     offset: int = 0,
     limit: int | None = None,
@@ -1610,7 +1610,7 @@ async def ls(
     """List one sorted directory page or return the requested file itself.
 
     Args:
-        uri: File or directory URI; defaults to "viking://" like tree and glob.
+        uri: File or directory URI; defaults to "vibe://" like tree and glob.
         recursive: Whether to recursively list descendants.
         offset: Number of visible entries to skip.
         limit: Optional maximum number of entries.
@@ -1700,7 +1700,7 @@ def _listing_abstract(entry: Dict[str, Any]) -> str:
 @_mcp_error_results()
 @mcp.tool(annotations=_READ_ONLY_TOOL_ANNOTATIONS)
 async def tree(
-    uri: str = "viking://",
+    uri: str = "vibe://",
     level_limit: int = 3,
     node_limit: int = 1000,
     include_abstract: bool = False,
@@ -1850,7 +1850,7 @@ async def write(
     use_snapshot: bool = False,
     defer_processing: bool = False,
 ) -> str:
-    """Write text to a viking:// file. Use this for files you author yourself (notes, profiles, state), the same way you would use a working directory. To change part of an existing file, prefer the edit tool over a full rewrite. To store a file, document, URL, or repo the user gives you, use add_resource; for a skill, use add_skill. Do not copy its text into a file here instead.
+    """Write text to a vibe:// file. Use this for files you author yourself (notes, profiles, state), the same way you would use a working directory. To change part of an existing file, prefer the edit tool over a full rewrite. To store a file, document, URL, or repo the user gives you, use add_resource; for a skill, use add_skill. Do not copy its text into a file here instead.
 
     - mode="replace" (default): overwrite the file; creates it and any missing parent directories if needed.
     - mode="create": compatibility alias for replace; overwrite an existing file or create it if missing.
@@ -1865,7 +1865,7 @@ async def write(
       requires manage on the target, or its parent for a new file. Omit to preserve
       existing ACL or inherit on creation.
 
-    Writable scopes: viking://resources/, viking://user/{user_id}/, viking://agent/. The viking://~ home alias expands to the caller's user root. The managed user subtrees skills/, peers/, privacy/ and sessions/ are read-only. Do not write inside a skill package under viking://agent/skills/ either: a plain write skips installation, so the skill's abstract, overview and source metadata go stale. Change a skill with the add_skill tool. After a write, semantic search indexes refresh in the background; pass wait=true to block until search reflects the change."""
+    Writable scopes: vibe://resources/, vibe://user/{user_id}/, vibe://agent/. The vibe://~ home alias expands to the caller's user root. The managed user subtrees skills/, peers/, privacy/ and sessions/ are read-only. Do not write inside a skill package under vibe://agent/skills/ either: a plain write skips installation, so the skill's abstract, overview and source metadata go stale. Change a skill with the add_skill tool. After a write, semantic search indexes refresh in the background; pass wait=true to block until search reflects the change."""
     # An explicit ACL uses the kernel's manage check before any content is written.
     service = get_service()
     ctx = _get_ctx()
@@ -1904,7 +1904,7 @@ async def edit(
         ),
     ] = None,
 ) -> str:
-    """Replace an exact string with new text in an existing viking:// file. Use this for targeted changes instead of rewriting the whole file with the write tool. old_string must match the file's current content exactly, including indentation and newlines; use the read tool first to see it. The edit fails and the file is left unchanged if old_string is not found, or if it matches more than once and replace_all is false (pass more surrounding context to make it unique, or set replace_all=true to replace every occurrence). Pass new_string="" to delete old_string.
+    """Replace an exact string with new text in an existing vibe:// file. Use this for targeted changes instead of rewriting the whole file with the write tool. old_string must match the file's current content exactly, including indentation and newlines; use the read tool first to see it. The edit fails and the file is left unchanged if old_string is not found, or if it matches more than once and replace_all is false (pass more surrounding context to make it unique, or set replace_all=true to replace every occurrence). Pass new_string="" to delete old_string.
 
     Editing a memory file preserves its metadata; after an edit, search indexes refresh in the background (pass wait=true to block until search reflects the change).
 
@@ -2109,11 +2109,11 @@ async def add_resource(
     ``projects/<name>/`` for a multi-category project, or another plural domain noun for entity
     collections (``items/``, ``people/``).
 
-    Where it goes: ``viking://resources/`` is shared with the whole account and is the
+    Where it goes: ``vibe://resources/`` is shared with the whole account and is the
     default when ``to`` and ``parent`` are empty (unless a default add target is
-    configured). ``viking://~/resources/`` is the caller's own resources, visible only to
+    configured). ``vibe://~/resources/`` is the caller's own resources, visible only to
     them. If visibility cannot be inferred, prefer the current identity's
-    ``parent="viking://~/resources/inbox"`` and report that choice; never silently put
+    ``parent="vibe://~/resources/inbox"`` and report that choice; never silently put
     identity-private material in the shared root.
 
     Remote URL: pass ``path`` as an http(s)://, git@, ssh://, or git:// URL. A sitemap /
@@ -2140,12 +2140,12 @@ async def add_resource(
         processing_mode: "semantic_and_vectors" for normal semantic processing, or
             "vectors_only" to skip semantic understanding and only build vector indexes.
         to: Exact final URI including the leaf name (e.g.
-            "viking://resources/example-org/example-repo", or
-            "viking://~/resources/VibeKing" for an identity-private copy). Written verbatim; an existing
+            "vibe://resources/example-org/example-repo", or
+            "vibe://~/resources/VibeKing" for an identity-private copy). Written verbatim; an existing
             target is synced to match the new source, so visible entries it does not
             contain are deleted. Required when ``add_type`` is set.
         parent: Directory to store the resource under, for remote or
-            local-file imports (e.g. "viking://~/resources" or "viking://resources");
+            local-file imports (e.g. "vibe://~/resources" or "vibe://resources");
             missing directories are created automatically. The leaf name comes from the source.
             Never overwrites
             — a collision reserves the next free name ("name_1", "name_2", ...) and
@@ -2465,7 +2465,7 @@ async def add_skill(
         path: Git URL, or a local path to a SKILL.md, a skill directory, or a .zip.
         skills: Names of the skill directories to install from a multi-skill source.
         target_uri: Skill root to install under. Empty installs into the caller's own
-            skills; "viking://agent/skills" shares the skill with the whole account.
+            skills; "vibe://agent/skills" shares the skill with the whole account.
         list_only: Describe the skills in a Git or local source without installing them.
     """
     ctx = _get_ctx()
@@ -2480,7 +2480,7 @@ async def add_skill(
         return _mcp_failure(
             f"Error: 'data' looks like a file path. Pass it as add_skill(path=\"{data.strip()}\")."
         )
-    if path.startswith("viking://"):
+    if path.startswith("vibe://"):
         return _mcp_failure(
             "Error: 'path' must be a Git URL or a local path. To copy a skill already in "
             "VibeKing, read its SKILL.md and pass the text as 'data'."
@@ -2630,7 +2630,7 @@ async def list_watches() -> str:
 @_mcp_error_results()
 @mcp.tool(annotations=_RETRY_SAFE_DESTRUCTIVE_TOOL_ANNOTATIONS)
 async def cancel_watch(to_uri: str) -> str:
-    """Cancel a watch task by its target URI (e.g. "viking://resources/example-org/example-repo")."""
+    """Cancel a watch task by its target URI (e.g. "vibe://resources/example-org/example-repo")."""
     from vibeking.resource import watch_manager as _wm_mod
 
     service = get_service()
@@ -2685,7 +2685,7 @@ async def grep(
     ] = False,
     strict: bool = False,
 ) -> str:
-    """Search content in viking:// files using regex patterns (like grep).
+    """Search content in vibe:// files using regex patterns (like grep).
 
     Multiple patterns are searched concurrently, each with its own node_limit.
     If a pattern reaches the limit, more matches may exist. Increase node_limit
@@ -2893,8 +2893,8 @@ async def session_history(
 
 @_mcp_error_results()
 @mcp.tool(annotations=_READ_ONLY_TOOL_ANNOTATIONS)
-async def glob(pattern: str, uri: str = "viking://", node_limit: int = 100) -> str:
-    """Find viking:// files matching a glob pattern (e.g. **/*.md, *.py). Use this for filename matching; use the search tool for content-based retrieval."""
+async def glob(pattern: str, uri: str = "vibe://", node_limit: int = 100) -> str:
+    """Find vibe:// files matching a glob pattern (e.g. **/*.md, *.py). Use this for filename matching; use the search tool for content-based retrieval."""
     service = get_service()
     ctx = _get_ctx()
     resolved_uri = _resolve_mcp_workspace_uri(uri, ctx)
@@ -2923,7 +2923,7 @@ async def glob(pattern: str, uri: str = "viking://", node_limit: int = 100) -> s
 @_mcp_error_results()
 @mcp.tool(annotations=_RETRY_SAFE_DESTRUCTIVE_TOOL_ANNOTATIONS)
 async def forget(uri: str, recursive: bool = False) -> str:
-    """Permanently delete a viking:// URI from VibeKing. Irreversible — confirm with user before calling.
+    """Permanently delete a vibe:// URI from VibeKing. Irreversible — confirm with user before calling.
 
     Deleting a skill directory this way leaves the skill's stored privacy values behind:
     remove a skill with ``ov skills remove <name>`` or ``DELETE /api/v1/skills/{name}``."""
@@ -2942,7 +2942,7 @@ async def health() -> str:
     """Check whether the VibeKing server is healthy."""
     try:
         service = get_service()
-        return f"VibeKing is healthy (service initialized, storage: {type(service.viking_fs).__name__})"
+        return f"VibeKing is healthy (service initialized, storage: {type(service.vibe_fs).__name__})"
     except Exception as e:
         return f"VibeKing is unhealthy: {e}"
 
@@ -3029,7 +3029,7 @@ def _portable_schema(schema: Any, defs: Optional[Dict[str, Any]] = None) -> Any:
 
 # Collapsing to the most general branch would advertise `read`'s `uri` as an
 # array, and clients that validate against the schema would then reject
-# read(uri="viking://..."). Pin it to the single-file shape it is meant for.
+# read(uri="vibe://..."). Pin it to the single-file shape it is meant for.
 _PORTABLE_PROPERTY_OVERRIDES = {
     "read": {"uri": {"type": "string"}},
 }

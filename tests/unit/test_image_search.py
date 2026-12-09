@@ -30,13 +30,13 @@ class MultimodalEmbedder(TextOnlyEmbedder):
 def test_text_only_embedder_drops_image_parts():
     parts = build_multimodal_embedding_input(
         "cat photo",
-        ["data:image/png;base64,YQ==", "viking://resources/photos/cat.png"],
+        ["data:image/png;base64,YQ==", "vibe://resources/photos/cat.png"],
     )
 
     assert parts == [
         {"type": "text", "text": "cat photo"},
         {"type": "image_url", "image_url": {"url": "data:image/png;base64,YQ=="}},
-        {"type": "image_url", "image_url": {"url": "viking://resources/photos/cat.png"}},
+        {"type": "image_url", "image_url": {"url": "vibe://resources/photos/cat.png"}},
     ]
     assert TextOnlyEmbedder("test").prepare_embedding_input(parts) == "cat photo"
     assert MultimodalEmbedder("test").prepare_embedding_input(parts) == parts

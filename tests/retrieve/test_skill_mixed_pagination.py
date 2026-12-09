@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from vibeking.retrieve.hierarchical_retriever import HierarchicalRetriever, RetrieverMode
-from vibeking.storage.viking_fs._semantic import _SemanticMixin
+from vibeking.storage.vibe_fs._semantic import _SemanticMixin
 from vibeking_cli.retrieve.types import TypedQuery
 from tests.retrieve.test_skill_package_results import SKILLS, PagedStore, ctx, row
 
@@ -16,7 +16,7 @@ from tests.retrieve.test_skill_package_results import SKILLS, PagedStore, ctx, r
 @pytest.mark.parametrize("route", ["quick", "filter"])
 async def test_general_search_preserves_multiple_hits_from_one_skill(route):
     records = [row(f"{SKILLS}/a/{i}.md", 0.99 - i / 1000) for i in range(12)]
-    records.append(row("viking://resources/doc.md", 0.8, kind="resource"))
+    records.append(row("vibe://resources/doc.md", 0.8, kind="resource"))
     store = PagedStore(records)
     if route == "filter":
         fs = SimpleNamespace(_get_vector_store=lambda: store, _ensure_retrieval_scope=AsyncMock())

@@ -28,13 +28,13 @@ async def reserve_watch(store, task_id, *, target_uri, manual=False, run_id=None
     return run
 
 
-def local_viking_fs(root: Path):
-    from vibeking.storage.viking_fs import VikingFS
+def local_vibe_fs(root: Path):
+    from vibeking.storage.vibe_fs import VibeFS
     from vibeking.utils.agfs_utils import RagfsBindingConfig, create_agfs_client
     from vibeking_cli.utils.config.agfs_config import AGFSConfig
 
     agfs = create_agfs_client(RagfsBindingConfig(agfs=AGFSConfig(path=str(root), backend="local")))
-    return VikingFS(agfs=agfs)
+    return VibeFS(agfs=agfs)
 
 
 async def shape_watch(store: WatchStore, task_id: str, **values: Any) -> None:
@@ -52,7 +52,7 @@ async def shape_watch(store: WatchStore, task_id: str, **values: Any) -> None:
 
 @pytest_asyncio.fixture
 async def watch_vfs(tmp_path: Path):
-    return local_viking_fs(tmp_path / "agfs")
+    return local_vibe_fs(tmp_path / "agfs")
 
 
 @pytest_asyncio.fixture

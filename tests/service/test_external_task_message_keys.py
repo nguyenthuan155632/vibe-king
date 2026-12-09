@@ -45,7 +45,7 @@ async def test_connector_monitors_for_same_target_can_be_dequeued_independently(
             EncryptionConfig(local={"root_key": "42" * 32})
         )
     )
-    provider = ConnectorDelegate(viking_fs=None)
+    provider = ConnectorDelegate(vibe_fs=None)
     service.register(provider)
     config = ConnectorConfig(
         enable=True,
@@ -63,7 +63,7 @@ async def test_connector_monitors_for_same_target_can_be_dequeued_independently(
         user=UserIdentifier("acme", "alice"), role=Role.USER, api_key="test-api-key"
     )
     try:
-        target = "viking://resources/target"
+        target = "vibe://resources/target"
         first_task = await provider.create(
             "tos://doc-bucket/first.md", ctx, target, create_parent=True
         )
@@ -93,9 +93,9 @@ def test_explicit_provider_key_preserves_account_and_task_type_scope():
         task_type="compile",
         account_id="租户",
         user_id="alice",
-        meta={"request": {"to": "viking://resources/目标"}},
+        meta={"request": {"to": "vibe://resources/目标"}},
     )
-    expected = '["租户","compile","target","viking://resources/目标"]'
+    expected = '["租户","compile","target","vibe://resources/目标"]'
     assert service.queue_serial_key(task) == expected
     task.user_id = "bob"
     task.task_id = "B"

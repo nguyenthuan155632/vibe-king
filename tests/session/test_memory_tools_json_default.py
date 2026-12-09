@@ -13,10 +13,10 @@ from vibeking.session.memory.utils.memory_file_utils import MemoryFileUtils
 def test_datetime_metadata_is_serialized_as_iso_string():
     """A read result with created_at/updated_at must not break the eager-prefetch message."""
     raw = 'Example\n\n<!-- MEMORY_FIELDS\n{"created_at":"2026-11-03T12:34:56+08:00"}\n-->'
-    result = MemoryFileUtils.read(raw, uri="viking://test.md").to_metadata()
+    result = MemoryFileUtils.read(raw, uri="vibe://test.md").to_metadata()
 
     messages = []
-    add_tool_call_pair_to_messages(messages, 1, "read", {"uri": "viking://test.md"}, result)
+    add_tool_call_pair_to_messages(messages, 1, "read", {"uri": "vibe://test.md"}, result)
 
     payload = json.loads(messages[0]["content"])
     assert payload["result"]["created_at"] == "2026-11-03T12:34:56+08:00"

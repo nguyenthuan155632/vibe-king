@@ -58,8 +58,8 @@ async def test_context_mode_quotas_use_category_ownership_roots(
     )
 
     assert response.status_code == 200
-    assert set(targets) == {"viking://user/default/memories/events"}
-    assert skill_targets == [["viking://user/default/skills", "viking://agent/skills"]]
+    assert set(targets) == {"vibe://user/default/memories/events"}
+    assert skill_targets == [["vibe://user/default/skills", "vibe://agent/skills"]]
     assert response.json()["result"]["stats"]["quotas"] == {"events": 2, "skills": 1}
 
 
@@ -144,9 +144,9 @@ async def test_coding_purpose_searches_all_domains_and_actor_resource(
     assert any(target.endswith("/memories/entities") for target in targets)
     assert any(target.endswith("/memories/preferences") for target in targets)
     assert any(target.endswith("/memories/experiences") for target in targets)
-    assert "viking://resources" in targets
+    assert "vibe://resources" in targets
     assert any(target.endswith("/peers/current/resources") for target in targets)
-    assert skill_targets == [["viking://user/default/skills", "viking://agent/skills"]]
+    assert skill_targets == [["vibe://user/default/skills", "vibe://agent/skills"]]
     assert response.json()["result"]["stats"]["quotas"] == {
         "events": 1,
         "entities": 2,
@@ -164,7 +164,7 @@ async def test_context_and_list_default_limit_is_ten(
     monkeypatch,
 ):
     hits = [
-        _memory(f"viking://user/test_user/memories/events/{i}.md", 0.9 - i * 0.01, f"Entry {i}")
+        _memory(f"vibe://user/test_user/memories/events/{i}.md", 0.9 - i * 0.01, f"Entry {i}")
         for i in range(12)
     ]
 
@@ -204,7 +204,7 @@ async def test_context_and_list_parameter_domains_do_not_overlap(client: httpx.A
         json={
             "query": "hello",
             "mode": "context",
-            "target_uri": "viking://user/test_user",
+            "target_uri": "vibe://user/test_user",
         },
     )
 
@@ -229,8 +229,8 @@ async def test_context_mode_degrades_a_retrieval_failure(
     monkeypatch,
 ):
     ctx = RequestContext(user=service.user, role=Role.ROOT)
-    entity = "viking://user/default/memories/entities/release.md"
-    await service.viking_fs.write_file(entity, "Release details are still available.", ctx=ctx)
+    entity = "vibe://user/default/memories/entities/release.md"
+    await service.vibe_fs.write_file(entity, "Release details are still available.", ctx=ctx)
 
     async def retrieve(*, target_uri, **_kwargs):
         if target_uri.endswith("/events"):
@@ -262,10 +262,10 @@ async def test_context_mode_reads_real_agfs_content_and_sidecars(
     monkeypatch,
 ):
     ctx = RequestContext(user=UserIdentifier.the_default_user("default"), role=Role.ROOT)
-    root = "viking://user/default/memories"
+    root = "vibe://user/default/memories"
     file_uri = f"{root}/events/launch.md"
     directory_uri = f"{root}/entities"
-    await service.viking_fs.write_file(
+    await service.vibe_fs.write_file(
         uri=file_uri,
         content=(
             "# Summary\nShipped the stdio MCP proxy.\n\n"
@@ -275,7 +275,7 @@ async def test_context_mode_reads_real_agfs_content_and_sidecars(
         ),
         ctx=ctx,
     )
-    await service.viking_fs.write_file(
+    await service.vibe_fs.write_file(
         uri=f"{directory_uri}/.overview.md",
         content="Entities directory: projects, people and software.",
         ctx=ctx,
@@ -313,9 +313,9 @@ async def test_context_mode_dedup_ledger_round_trips_through_agfs(
     service,
     monkeypatch,
 ):
-    file_uri = "viking://user/default/memories/events/repeat.md"
+    file_uri = "vibe://user/default/memories/events/repeat.md"
     ctx = RequestContext(user=UserIdentifier.the_default_user("default"), role=Role.ROOT)
-    await service.viking_fs.write_file(uri=file_uri, content="# Summary\nrepeated fact", ctx=ctx)
+    await service.vibe_fs.write_file(uri=file_uri, content="# Summary\nrepeated fact", ctx=ctx)
 
     async def fake_find(**kwargs):
         del kwargs
@@ -335,8 +335,8 @@ async def test_context_mode_dedup_ledger_round_trips_through_agfs(
     first = await client.post("/api/v1/search/search", json=payload)
     assert [entry["uri"] for entry in first.json()["result"]["entries"]] == [file_uri]
 
-    ledger_uri = f"viking://user/default/sessions/{session_id}/.recall_log.json"
-    ledger = json.loads(await service.viking_fs.read_file(ledger_uri, ctx=ctx))
+    ledger_uri = f"vibe://user/default/sessions/{session_id}/.recall_log.json"
+    ledger = json.loads(await service.vibe_fs.read_file(ledger_uri, ctx=ctx))
     assert file_uri in ledger["entries"]
 
     second = await client.post("/api/v1/search/search", json=payload)
@@ -349,9 +349,9 @@ async def test_context_mode_first_recall_materializes_session_and_records_ledger
     service,
     monkeypatch,
 ):
-    file_uri = "viking://user/default/memories/events/unknown-session.md"
+    file_uri = "vibe://user/default/memories/events/unknown-session.md"
     ctx = RequestContext(user=UserIdentifier.the_default_user("default"), role=Role.ROOT)
-    await service.viking_fs.write_file(uri=file_uri, content="# Summary\nrecalled fact", ctx=ctx)
+    await service.vibe_fs.write_file(uri=file_uri, content="# Summary\nrecalled fact", ctx=ctx)
 
     async def fake_find(**kwargs):
         del kwargs
@@ -375,11 +375,11 @@ async def test_context_mode_first_recall_materializes_session_and_records_ledger
     assert [entry["uri"] for entry in first.json()["result"]["entries"]] == [file_uri]
     assert first.json()["result"]["stats"]["dedup"]["status"] == "new"
 
-    session_uri = f"viking://user/default/sessions/{session_id}"
+    session_uri = f"vibe://user/default/sessions/{session_id}"
     ledger_uri = f"{session_uri}/.recall_log.json"
-    assert await service.viking_fs.exists(f"{session_uri}/messages.jsonl", ctx=ctx)
-    assert await service.viking_fs.exists(f"{session_uri}/.meta.json", ctx=ctx)
-    ledger = json.loads(await service.viking_fs.read_file(ledger_uri, ctx=ctx))
+    assert await service.vibe_fs.exists(f"{session_uri}/messages.jsonl", ctx=ctx)
+    assert await service.vibe_fs.exists(f"{session_uri}/.meta.json", ctx=ctx)
+    ledger = json.loads(await service.vibe_fs.read_file(ledger_uri, ctx=ctx))
     assert file_uri in ledger["entries"]
 
     added = await client.post(
@@ -387,9 +387,9 @@ async def test_context_mode_first_recall_materializes_session_and_records_ledger
         json={"role": "user", "content": "first captured message"},
     )
     assert added.status_code == 200
-    messages = await service.viking_fs.read_file(f"{session_uri}/messages.jsonl", ctx=ctx)
+    messages = await service.vibe_fs.read_file(f"{session_uri}/messages.jsonl", ctx=ctx)
     assert "first captured message" in messages
-    persisted_ledger = json.loads(await service.viking_fs.read_file(ledger_uri, ctx=ctx))
+    persisted_ledger = json.loads(await service.vibe_fs.read_file(ledger_uri, ctx=ctx))
     assert file_uri in persisted_ledger["entries"]
 
     second = await client.post("/api/v1/search/search", json=payload)
@@ -403,11 +403,11 @@ async def test_context_mode_session_materialization_failure_stays_stateless(
     service,
     monkeypatch,
 ):
-    file_uri = "viking://user/default/memories/events/fail-open.md"
+    file_uri = "vibe://user/default/memories/events/fail-open.md"
     session_id = "context-materialization-failure"
     ctx = RequestContext(user=UserIdentifier.the_default_user("default"), role=Role.ROOT)
-    session_uri = f"viking://user/default/sessions/{session_id}"
-    original_write_file = service.viking_fs.write_file
+    session_uri = f"vibe://user/default/sessions/{session_id}"
+    original_write_file = service.vibe_fs.write_file
     failed_once = False
 
     async def fail_first_message_file(uri, content, **kwargs):
@@ -421,7 +421,7 @@ async def test_context_mode_session_materialization_failure_stays_stateless(
         del kwargs
         return _FakeFindResult([_memory(file_uri, 0.7, "fail-open abstract")])
 
-    monkeypatch.setattr(service.viking_fs, "write_file", fail_first_message_file)
+    monkeypatch.setattr(service.vibe_fs, "write_file", fail_first_message_file)
     monkeypatch.setattr(service.search, "find", fake_find)
     response = await client.post(
         "/api/v1/search/search",
@@ -437,18 +437,18 @@ async def test_context_mode_session_materialization_failure_stays_stateless(
     assert response.status_code == 200
     assert [entry["uri"] for entry in response.json()["result"]["entries"]] == [file_uri]
     assert response.json()["result"]["stats"]["dedup"]["status"] == "off"
-    assert await service.viking_fs.exists(session_uri, ctx=ctx)
-    assert not await service.viking_fs.exists(f"{session_uri}/messages.jsonl", ctx=ctx)
-    assert not await service.viking_fs.exists(f"{session_uri}/.recall_log.json", ctx=ctx)
+    assert await service.vibe_fs.exists(session_uri, ctx=ctx)
+    assert not await service.vibe_fs.exists(f"{session_uri}/messages.jsonl", ctx=ctx)
+    assert not await service.vibe_fs.exists(f"{session_uri}/.recall_log.json", ctx=ctx)
 
     added = await client.post(
         f"/api/v1/sessions/{session_id}/messages",
         json={"role": "user", "content": "capture repairs the partial session"},
     )
     assert added.status_code == 200
-    messages = await service.viking_fs.read_file(f"{session_uri}/messages.jsonl", ctx=ctx)
+    messages = await service.vibe_fs.read_file(f"{session_uri}/messages.jsonl", ctx=ctx)
     assert "capture repairs the partial session" in messages
-    assert not await service.viking_fs.exists(f"{session_uri}/.recall_log.json", ctx=ctx)
+    assert not await service.vibe_fs.exists(f"{session_uri}/.recall_log.json", ctx=ctx)
 
 
 @pytest.mark.parametrize("query_expansion", ["off", "auto"])
@@ -479,7 +479,7 @@ async def test_context_mode_without_dedup_does_not_materialize_a_missing_session
 
     assert response.status_code == 200
     assert response.json()["result"]["stats"]["dedup"]["status"] == "off"
-    assert not await service.viking_fs.exists(
-        f"viking://user/default/sessions/{session_id}",
+    assert not await service.vibe_fs.exists(
+        f"vibe://user/default/sessions/{session_id}",
         ctx=ctx,
     )

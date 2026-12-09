@@ -24,7 +24,7 @@ def frozen_file_uri(user_id: str, path: str) -> str:
             raise InvalidArgumentError("Frozen files cannot target storage-internal paths")
     except GlobalPolicyError as exc:
         raise InvalidArgumentError(str(exc)) from exc
-    return f"viking://user/{user_id}/{path}"
+    return f"vibe://user/{user_id}/{path}"
 
 
 def validate_frozen_files(value: object, user_id: str) -> tuple[str, ...]:
@@ -32,9 +32,9 @@ def validate_frozen_files(value: object, user_id: str) -> tuple[str, ...]:
     if not isinstance(value, (list, tuple)) or len(value) > MAX_FROZEN_FILES:
         raise InvalidArgumentError(f"Each user may freeze at most {MAX_FROZEN_FILES} files")
     for uri in value:
-        if not isinstance(uri, str) or not uri.startswith("viking://user/"):
+        if not isinstance(uri, str) or not uri.startswith("vibe://user/"):
             raise InvalidArgumentError("Frozen files require canonical user file URIs")
-        owner_id, separator, path = uri[len("viking://user/") :].partition("/")
+        owner_id, separator, path = uri[len("vibe://user/") :].partition("/")
         if owner_id != user_id or not separator or frozen_file_uri(user_id, path) != uri:
             raise InvalidArgumentError("Frozen files must belong to the target user")
     return tuple(sorted(set(value)))

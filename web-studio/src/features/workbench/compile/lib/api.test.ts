@@ -29,7 +29,7 @@ const taskWithoutSources = {
   status: 'failed',
   meta: {
     request: {
-      to: 'viking://user/default/memories/events',
+      to: 'vibe://user/default/memories/events',
       skill: 'memory',
     },
   },
@@ -44,9 +44,9 @@ describe('Compile scheduling APIs', () => {
     clientMocks.post.mockResolvedValueOnce({ compile_name: 'daily_wiki' })
     const body = {
       compile_name: 'daily_wiki',
-      from: ['viking://resources/source'],
-      to: 'viking://resources/wiki',
-      skill: 'viking://agent/skills/wiki',
+      from: ['vibe://resources/source'],
+      to: 'vibe://resources/wiki',
+      skill: 'vibe://agent/skills/wiki',
       args: {
         auto_update: true,
         update_schedule: { frequency: 'daily' as const, hour: 9, minute: 0 },
@@ -77,9 +77,9 @@ describe('Compile scheduling APIs', () => {
     })
     const body = {
       compile_name: 'team-wiki',
-      from: ['viking://resources/source'],
-      to: 'viking://resources/wiki',
-      skill: 'viking://agent/skills/wiki',
+      from: ['vibe://resources/source'],
+      to: 'vibe://resources/wiki',
+      skill: 'vibe://agent/skills/wiki',
       args: { mode_hint: 'summary' },
       auto_update: false,
       update_schedule: null,

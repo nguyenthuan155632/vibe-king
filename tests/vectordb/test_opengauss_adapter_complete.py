@@ -823,7 +823,7 @@ def test_sparse_and_hybrid_queries_rank_scoped_candidates_before_pagination():
     assert page == [
         {
             "id": "old",
-            "uri": "viking://resources/old",
+            "uri": "vibe://resources/old",
             "_score": pytest.approx(0.175),
             "_origin_score": pytest.approx(0.7),
             "_time_score": pytest.approx(0.25),
@@ -1080,7 +1080,7 @@ def test_update_data_rejects_missing_records_and_requires_primary_key():
     collection._distributed = False
     collection._distance = "cosine"
     with pytest.raises(ValueError, match="primary key 'id'"):
-        collection.update_data([{"uri": "viking://resources/new"}])
+        collection.update_data([{"uri": "vibe://resources/new"}])
 
     collection._name = "context"
     collection._dim = 2
@@ -1094,7 +1094,7 @@ def test_update_data_rejects_missing_records_and_requires_primary_key():
     cursor.rowcount = 0
     collection._conn.cursor.return_value = cursor
     with pytest.raises(ValueError, match="record not found"):
-        collection.update_data([{"id": "missing", "uri": "viking://resources/new"}])
+        collection.update_data([{"id": "missing", "uri": "vibe://resources/new"}])
     collection._conn.rollback.assert_called_once_with()
 
 
@@ -1132,8 +1132,8 @@ def test_adapter_update_normalizes_all_uri_fields_before_write():
     adapter._collection.update_data.return_value = ["doc-1"]
     record = {
         "id": "doc-1",
-        "uri": "viking://resources/demo",
-        "parent_uri": "viking://resources",
+        "uri": "vibe://resources/demo",
+        "parent_uri": "vibe://resources",
     }
 
     assert adapter.update_data([record]) == ["doc-1"]
@@ -1147,7 +1147,7 @@ def test_adapter_update_normalizes_all_uri_fields_before_write():
             }
         ]
     )
-    assert record["uri"] == "viking://resources/demo"
+    assert record["uri"] == "vibe://resources/demo"
 
 
 def test_runtime_index_creation_reuses_config_validation():

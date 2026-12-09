@@ -51,11 +51,11 @@ def _empty_history(root_uri: str) -> Dict[str, Any]:
 
 
 async def read_skill_history(
-    viking_fs, ctx: RequestContext, root_uri: str
+    vibe_fs, ctx: RequestContext, root_uri: str
 ) -> Optional[Dict[str, Any]]:
     """Read history without inventing ownership for pre-existing installations."""
     try:
-        raw = await viking_fs.read(_history_uri(root_uri), ctx=ctx)
+        raw = await vibe_fs.read(_history_uri(root_uri), ctx=ctx)
     except NotFoundError:
         return None
     try:
@@ -80,9 +80,9 @@ def skill_history_summary(record: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     }
 
 
-async def skill_package_hash(viking_fs, ctx: RequestContext, root_uri: str) -> str:
+async def skill_package_hash(vibe_fs, ctx: RequestContext, root_uri: str) -> str:
     """Hash package paths and bytes, excluding derived semantic summaries."""
-    page = await viking_fs.tree(
+    page = await vibe_fs.tree(
         root_uri,
         ctx=ctx,
         output="original",
@@ -98,7 +98,7 @@ async def skill_package_hash(viking_fs, ctx: RequestContext, root_uri: str) -> s
             continue
         prefix = root_uri.rstrip("/") + "/"
         path = uri[len(prefix) :] if uri.startswith(prefix) else uri.rsplit("/", 1)[-1]
-        data = await viking_fs.read_file_bytes(uri, ctx=ctx)
+        data = await vibe_fs.read_file_bytes(uri, ctx=ctx)
         manifest.append({"path": path, "sha256": hashlib.sha256(data).hexdigest()})
     manifest.sort(key=lambda item: item["path"])
     payload = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -106,7 +106,7 @@ async def skill_package_hash(viking_fs, ctx: RequestContext, root_uri: str) -> s
 
 
 async def record_skill_change(
-    viking_fs,
+    vibe_fs,
     ctx: RequestContext,
     root_uri: str,
     *,
@@ -119,7 +119,7 @@ async def record_skill_change(
     """Append one event while preserving the original creator and owner."""
     if operation not in {"create", "update", "delete"}:
         raise ValueError(f"Unsupported Skill history operation: {operation}")
-    record = await read_skill_history(viking_fs, ctx, root_uri) or _empty_history(root_uri)
+    record = await read_skill_history(vibe_fs, ctx, root_uri) or _empty_history(root_uri)
     occurred_at = _now()
     actor = ctx.user.user_id
     if record.get("created_by") is None and operation == "create":
@@ -143,7 +143,7 @@ async def record_skill_change(
     )
     # History is outside the package lease but inside a caller's skills-root lease.
     storage = (
-        viking_fs if hasattr(viking_fs, "write_file") else viking_fs._ensure_initialized()  # noqa: SLF001
+        vibe_fs if hasattr(vibe_fs, "write_file") else vibe_fs._ensure_initialized()  # noqa: SLF001
     )
     await storage.write_file(
         _history_uri(root_uri),
@@ -159,9 +159,9 @@ def reject_generic_skill_mutation(uri: Optional[str], operation: str) -> None:
     if not uri:
         return
     normalized = uri.rstrip("/")
-    parts = normalized.removeprefix("viking://").split("/")
-    is_skill = normalized == "viking://agent/skills" or normalized.startswith(
-        "viking://agent/skills/"
+    parts = normalized.removeprefix("vibe://").split("/")
+    is_skill = normalized == "vibe://agent/skills" or normalized.startswith(
+        "vibe://agent/skills/"
     )
     if len(parts) >= 3 and parts[0] == "user":
         is_skill = is_skill or parts[2] == "skills"

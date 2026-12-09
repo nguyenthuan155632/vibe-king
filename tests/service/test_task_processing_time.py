@@ -71,7 +71,7 @@ async def test_saturated_dag_scheduler_counts_claimed_handler_time(monkeypatch):
         "vibeking.storage.queuefs.semantic_executor.get_semantic_tree_scheduler",
         lambda _: scheduler,
     )
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: None)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: None)
     entered = {name: asyncio.Event() for name in ["a", "b"]}
     release = {name: asyncio.Event() for name in ["a", "b"]}
     queued = asyncio.Event()
@@ -98,7 +98,7 @@ async def test_saturated_dag_scheduler_counts_claimed_handler_time(monkeypatch):
 
     async def coordinate(name):
         try:
-            await executors[name].run("viking://resources/" + name)
+            await executors[name].run("vibe://resources/" + name)
         finally:
             await tracker.mark_work_done(name, "worker", **OWNER)
 
@@ -170,9 +170,9 @@ async def test_semantic_retry_cooldown_counts_full_worker_occupied_time(monkeypa
     tracker = TaskTracker(PersistentTaskStore(_FakeAgfs()))
     await _create_work(tracker, "task")
     message = SemanticMsg(
-        uri="viking://agent/skills/retry-test"
+        uri="vibe://agent/skills/retry-test"
         if context_type == "skill"
-        else "viking://resources/retry-test",
+        else "vibe://resources/retry-test",
         context_type=context_type,
         **OWNER,
     )

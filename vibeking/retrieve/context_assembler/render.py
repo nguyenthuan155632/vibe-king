@@ -28,7 +28,7 @@ def _attr(value: str) -> str:
 
 def _body(text: str) -> str:
     # Protect the envelope without escaping the body wholesale: agents read this
-    # text as markdown, and escaping would also mangle the viking:// citations.
+    # text as markdown, and escaping would also mangle the vibe:// citations.
     return _ENVELOPE_TAG.sub(r"<\\\1memory", text)
 
 

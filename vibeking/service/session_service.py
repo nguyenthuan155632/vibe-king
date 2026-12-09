@@ -35,8 +35,8 @@ from vibeking.session.archive_store import is_storage_not_found
 from vibeking.session.auto_commit_policy import AutoCommitPolicy
 from vibeking.session.memory.memory_type_registry import get_default_registry
 from vibeking.session.memory_policy import MemoryPolicy
-from vibeking.storage.viking_fs import VikingFS
-from vibeking.storage.vikingdb_manager import VikingDBManager
+from vibeking.storage.vibe_fs import VibeFS
+from vibeking.storage.vectordb_manager import VectorDBManager
 from vibeking.utils.tags import normalize_search_tags
 from vibeking.utils.time_utils import parse_iso_datetime
 from vibeking_cli.exceptions import (
@@ -71,12 +71,12 @@ class SessionService:
 
     def __init__(
         self,
-        vikingdb: Optional[VikingDBManager] = None,
-        viking_fs: Optional[VikingFS] = None,
+        vectordb: Optional[VectorDBManager] = None,
+        vibe_fs: Optional[VibeFS] = None,
         session_compressor: Optional["SessionCompressorV3"] = None,
     ):
-        self._vikingdb = vikingdb
-        self._viking_fs = viking_fs
+        self._vectordb = vectordb
+        self._vibe_fs = vibe_fs
         self._session_compressor = session_compressor
         self._tool_output_externalization_config = ToolOutputExternalizationConfig()
         self._agent_evolution_default_enabled = AgentEvolutionConfig().enabled
@@ -116,16 +116,16 @@ class SessionService:
 
     def set_dependencies(
         self,
-        vikingdb: VikingDBManager,
-        viking_fs: VikingFS,
+        vectordb: VectorDBManager,
+        vibe_fs: VibeFS,
         session_compressor: "SessionCompressorV3",
         vlm_resolver: Optional["VLMResolver"] = None,
         privacy_config_service: Optional[UserPrivacyConfigService] = None,
         privacy_sanitizer: Optional[PrivacySanitizer] = None,
     ) -> None:
         """Set dependencies (for deferred initialization)."""
-        self._vikingdb = vikingdb
-        self._viking_fs = viking_fs
+        self._vectordb = vectordb
+        self._vibe_fs = vibe_fs
         self._session_compressor = session_compressor
         self._vlm_resolver = vlm_resolver
         self._privacy_config_service = privacy_config_service
@@ -186,14 +186,14 @@ class SessionService:
 
     def _ensure_initialized(self) -> None:
         """Ensure all dependencies are initialized."""
-        if not self._viking_fs:
-            raise NotInitializedError("VikingFS")
+        if not self._vibe_fs:
+            raise NotInitializedError("VibeFS")
 
     @property
-    def viking_fs(self) -> VikingFS:
-        """Expose VikingFS for the idle auto-commit scheduler's AGFS scan."""
+    def vibe_fs(self) -> VibeFS:
+        """Expose VibeFS for the idle auto-commit scheduler's AGFS scan."""
         self._ensure_initialized()
-        return self._viking_fs
+        return self._vibe_fs
 
     @staticmethod
     def _record_lifecycle_metric(action: str, status: str) -> None:
@@ -242,8 +242,8 @@ class SessionService:
         self._ensure_initialized()
         ctx = replace(ctx, actor_peer_id=None)
         return Session(
-            viking_fs=self._viking_fs,
-            vikingdb_manager=self._vikingdb,
+            vibe_fs=self._vibe_fs,
+            vectordb_manager=self._vectordb,
             session_compressor=self._session_compressor,
             user=ctx.user,
             ctx=ctx,
@@ -264,7 +264,7 @@ class SessionService:
 
     async def _get_user_memory_policy(self, ctx: RequestContext) -> Optional[Dict[str, Any]]:
         """Resolve the latest User policy with the configured server fallback."""
-        memory_policy = await read_user_memory_policy(self._viking_fs, ctx)
+        memory_policy = await read_user_memory_policy(self._vibe_fs, ctx)
         if memory_policy is not None:
             return memory_policy
         return self._default_user_memory_policy
@@ -368,7 +368,7 @@ class SessionService:
         sessions_by_id: Dict[str, Dict[str, Any]] = {}
 
         try:
-            entries = await self._viking_fs.ls(
+            entries = await self._vibe_fs.ls(
                 session_base_uri,
                 sort_by="mtime",
                 sort_order="desc",
@@ -406,7 +406,7 @@ class SessionService:
             self._record_lifecycle_metric("delete", "error")
             raise NotFoundError(session_id, "session")
 
-        await self._viking_fs.rm(session_uri, recursive=True, ctx=ctx, no_vector=True)
+        await self._vibe_fs.rm(session_uri, recursive=True, ctx=ctx, no_vector=True)
         if self._session_expiry_adapter is not None:
             from vibeking.scheduling.expiry import SESSION_ITEM_TYPE, ItemIdentity
 

@@ -10,7 +10,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 const fetchSkills = vi.hoisted(() => vi.fn())
 vi.mock('#/features/workbench/compile/lib/api', () => ({
-  BUILTIN_SKILLS_ROOT: 'viking://system/compile/example-skills',
+  BUILTIN_SKILLS_ROOT: 'vibe://system/compile/example-skills',
   fetchCompileSkills: fetchSkills,
 }))
 vi.mock('#/features/connection/hooks/use-app-connection', () => ({
@@ -27,8 +27,8 @@ afterEach(() => {
 })
 it('keeps built-ins usable without personal skills and when shared discovery fails', async () => {
   fetchSkills.mockImplementation(async (_signal: AbortSignal, root: string) => {
-    if (root === 'viking://agent/skills') throw new Error('Shared unavailable')
-    if (root === 'viking://user/alice/skills') return []
+    if (root === 'vibe://agent/skills') throw new Error('Shared unavailable')
+    if (root === 'vibe://user/alice/skills') return []
     return [
       {
         uri: `${root}/future-skill`,

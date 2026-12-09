@@ -96,8 +96,8 @@ class ArchiveState:
 class ArchiveStore:
     """Read-only view over a session's ``history/archive_NNN`` directories."""
 
-    def __init__(self, viking_fs: Any, ctx: Any, session_uri: str):
-        self._viking_fs = viking_fs
+    def __init__(self, vibe_fs: Any, ctx: Any, session_uri: str):
+        self._vibe_fs = vibe_fs
         self._ctx = ctx
         self._session_uri = session_uri
 
@@ -195,17 +195,17 @@ class ArchiveStore:
 
     async def file_exists(self, archive_uri: str, file_name: str) -> bool:
         try:
-            return await self._viking_fs.exists(f"{archive_uri}/{file_name}", ctx=self._ctx)
+            return await self._vibe_fs.exists(f"{archive_uri}/{file_name}", ctx=self._ctx)
         except Exception:
             return False
 
     async def terminal_state(self, archive_uri: str) -> str:
         """Return ``completed``, ``failed``, or ``pending`` for one archive."""
-        if not self._viking_fs:
+        if not self._vibe_fs:
             return "pending"
         for marker, state in ((".done", "completed"), (".failed.json", "failed")):
             try:
-                if await self._viking_fs.exists(f"{archive_uri}/{marker}", ctx=self._ctx):
+                if await self._vibe_fs.exists(f"{archive_uri}/{marker}", ctx=self._ctx):
                     return state
             except Exception as exc:
                 if is_storage_not_found(exc):
@@ -215,14 +215,14 @@ class ArchiveStore:
 
     async def list_refs(self) -> List[Dict[str, Any]]:
         """List archive refs sorted by archive index descending."""
-        if not self._viking_fs:
+        if not self._vibe_fs:
             return []
 
         names: set[str] = set()
         offset = 0
         while True:
             try:
-                page = await self._viking_fs.ls(
+                page = await self._vibe_fs.ls(
                     f"{self._session_uri}/history",
                     node_limit=_LIST_PAGE,
                     offset=offset,
@@ -265,13 +265,13 @@ class ArchiveStore:
         for archive in refs:
             done_uri = f"{archive['archive_uri']}/.done"
             try:
-                done_exists = await self._viking_fs.exists(done_uri, ctx=self._ctx)
+                done_exists = await self._vibe_fs.exists(done_uri, ctx=self._ctx)
             except Exception:
                 done_exists = False
             done: Dict[str, Any] = {}
             if done_exists:
                 try:
-                    raw_done = await self._viking_fs.read_file(done_uri, ctx=self._ctx)
+                    raw_done = await self._vibe_fs.read_file(done_uri, ctx=self._ctx)
                     parsed_done = json.loads(raw_done or "{}")
                     if isinstance(parsed_done, dict):
                         done = self.normalize_done(parsed_done)
@@ -336,13 +336,13 @@ class ArchiveStore:
             failed: Dict[str, Any] = {}
             failed_uri = f"{archive['archive_uri']}/.failed.json"
             try:
-                failed_exists = await self._viking_fs.exists(failed_uri, ctx=self._ctx)
+                failed_exists = await self._vibe_fs.exists(failed_uri, ctx=self._ctx)
             except Exception:
                 failed_exists = False
             if failed_exists:
                 try:
                     parsed_failed = json.loads(
-                        await self._viking_fs.read_file(failed_uri, ctx=self._ctx) or "{}"
+                        await self._vibe_fs.read_file(failed_uri, ctx=self._ctx) or "{}"
                     )
                     if isinstance(parsed_failed, dict):
                         failed = parsed_failed
@@ -404,7 +404,7 @@ class ArchiveStore:
         """Read completion metadata without changing the terminal boundary."""
         try:
             done = json.loads(
-                await self._viking_fs.read_file(f"{archive_uri}/.done", ctx=self._ctx)
+                await self._vibe_fs.read_file(f"{archive_uri}/.done", ctx=self._ctx)
             )
         except Exception:
             return {}
@@ -421,7 +421,7 @@ class ArchiveStore:
     async def read_overview(self, archive_uri: str) -> str:
         """Read archive overview text."""
         try:
-            overview = await self._viking_fs.read_file(f"{archive_uri}/.overview.md", ctx=self._ctx)
+            overview = await self._vibe_fs.read_file(f"{archive_uri}/.overview.md", ctx=self._ctx)
         except Exception:
             return ""
         return body_for_preview(overview or "")
@@ -429,7 +429,7 @@ class ArchiveStore:
     async def read_abstract(self, archive_uri: str, overview: str = "") -> str:
         """Read archive abstract text, falling back to summary extraction."""
         try:
-            abstract = await self._viking_fs.read_file(f"{archive_uri}/.abstract.md", ctx=self._ctx)
+            abstract = await self._vibe_fs.read_file(f"{archive_uri}/.abstract.md", ctx=self._ctx)
         except Exception:
             abstract = ""
 
@@ -444,7 +444,7 @@ class ArchiveStore:
         """Read overview token estimate from archive metadata."""
         overview_tokens = estimate_text_tokens(overview)
         try:
-            meta_content = await self._viking_fs.read_file(
+            meta_content = await self._vibe_fs.read_file(
                 f"{archive_uri}/.meta.json", ctx=self._ctx
             )
             meta_tokens = int(json.loads(meta_content).get("overview_tokens", overview_tokens))
@@ -455,7 +455,7 @@ class ArchiveStore:
 
     async def read_messages(self, archive_uri: str) -> List[Message]:
         """Read archived messages from one archive."""
-        content = await self._viking_fs.read_file(f"{archive_uri}/messages.jsonl", ctx=self._ctx)
+        content = await self._vibe_fs.read_file(f"{archive_uri}/messages.jsonl", ctx=self._ctx)
 
         messages: List[Message] = []
         for line in content.strip().split("\n"):
@@ -478,12 +478,12 @@ class ArchiveStore:
         persisted = phase1.get("messages_sha256") if isinstance(phase1, dict) else None
         if isinstance(persisted, str) and persisted:
             return persisted
-        raw = await self._viking_fs.read_file(f"{archive_uri}/messages.jsonl", ctx=self._ctx)
+        raw = await self._vibe_fs.read_file(f"{archive_uri}/messages.jsonl", ctx=self._ctx)
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     async def read_meta(self, archive_uri: str) -> Dict[str, Any]:
         try:
-            content = await self._viking_fs.read_file(f"{archive_uri}/.meta.json", ctx=self._ctx)
+            content = await self._vibe_fs.read_file(f"{archive_uri}/.meta.json", ctx=self._ctx)
             parsed = json.loads(content)
             return parsed if isinstance(parsed, dict) else {}
         except Exception:

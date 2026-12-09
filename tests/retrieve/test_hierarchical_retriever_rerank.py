@@ -115,22 +115,22 @@ async def test_retrieve_reranks_global_candidates_once(monkeypatch):
     )
     storage = DummyStorage(
         [
-            _result("viking://resources/root", 0.95, level=0, abstract="root abstract"),
-            _result("viking://resources/dir", 0.85, level=1, abstract="dir overview"),
-            _result("viking://resources/file-c", 0.2, abstract="file C"),
+            _result("vibe://resources/root", 0.95, level=0, abstract="root abstract"),
+            _result("vibe://resources/dir", 0.85, level=1, abstract="dir overview"),
+            _result("vibe://resources/file-c", 0.2, abstract="file C"),
             _result(
-                "viking://resources/file-d",
+                "vibe://resources/file-d",
                 0.05,
                 abstract="file D",
                 _origin_score=0.5,
                 _time_score=0.1,
             ),
-            _result("viking://resources/outside-pool", 0.01, abstract="outside pool"),
+            _result("vibe://resources/outside-pool", 0.01, abstract="outside pool"),
         ]
     )
     retriever = HierarchicalRetriever(storage, DummyEmbedder(), rerank_config=_config())
     query = _query()
-    query.target_directories = ["viking://resources"]
+    query.target_directories = ["vibe://resources"]
     scope = {"op": "must", "field": "category", "conds": ["doc"]}
 
     result = await retriever.retrieve(
@@ -143,8 +143,8 @@ async def test_retrieve_reranks_global_candidates_once(monkeypatch):
     )
 
     assert [ctx.uri for ctx in result.matched_contexts] == [
-        "viking://resources/file-d",
-        "viking://resources/file-c",
+        "vibe://resources/file-d",
+        "vibe://resources/file-c",
     ]
     assert [ctx.score for ctx in result.matched_contexts] == [0.99, 0.95]
     # Thresholding and final ranking use model scores, without repeating recall decay.
@@ -154,7 +154,7 @@ async def test_retrieve_reranks_global_candidates_once(monkeypatch):
     assert len(storage.search_calls) == 1
     assert storage.search_calls[0]["limit"] == 4
     assert storage.search_calls[0]["level"] is None
-    assert storage.search_calls[0]["target_directories"] == ["viking://resources"]
+    assert storage.search_calls[0]["target_directories"] == ["vibe://resources"]
     assert storage.search_calls[0]["extra_filter"] == scope
     assert storage.search_calls[0]["ctx"] == _ctx()
     assert storage.search_calls[0]["query_vector"] == [1.0]
@@ -179,7 +179,7 @@ async def test_retrieve_rerank_bounds_oversized_documents_and_preserves_tail(
     )
 
     storage = DummyStorage(
-        [_result("viking://resources/runbook.md", 0.2, abstract=oversized_document)]
+        [_result("vibe://resources/runbook.md", 0.2, abstract=oversized_document)]
     )
     cfg = RerankConfig(api_key="key")
     default = await HierarchicalRetriever(storage, DummyEmbedder(), cfg).retrieve(
@@ -220,14 +220,14 @@ async def test_retrieve_falls_back_to_vector_scores_when_rerank_fails(monkeypatc
     storage = DummyStorage(
         [
             _result(
-                "viking://resources/a/deep-a.md",
+                "vibe://resources/a/deep-a.md",
                 0.2,
                 abstract="deep A",
                 _origin_score=0.8,
                 _time_score=0.25,
             ),
-            _result("viking://resources/b/deep-b.md", 0.8, abstract="deep B"),
-            _result("viking://resources/b/deep-c.md", 0.05, abstract="deep C"),
+            _result("vibe://resources/b/deep-b.md", 0.8, abstract="deep B"),
+            _result("vibe://resources/b/deep-c.md", 0.05, abstract="deep C"),
         ]
     )
     retriever = HierarchicalRetriever(storage, DummyEmbedder(), rerank_config=_config())
@@ -237,9 +237,9 @@ async def test_retrieve_falls_back_to_vector_scores_when_rerank_fails(monkeypatc
     )
 
     assert [(hit.uri, hit.score) for hit in result.matched_contexts] == [
-        ("viking://resources/b/deep-b.md", 0.8),
-        ("viking://resources/a/deep-a.md", 0.2),
-        ("viking://resources/b/deep-c.md", 0.05),
+        ("vibe://resources/b/deep-b.md", 0.8),
+        ("vibe://resources/a/deep-a.md", 0.2),
+        ("vibe://resources/b/deep-c.md", 0.05),
     ]
     assert result.matched_contexts[1].origin_score == 0.8
     assert result.matched_contexts[1].time_score == 0.25
@@ -249,7 +249,7 @@ async def test_retrieve_falls_back_to_vector_scores_when_rerank_fails(monkeypatc
     # An explicit threshold also applies to vector scores when the model fails.
     explicit = await retriever.retrieve(_query(), ctx=_ctx(), limit=3, score_threshold=0.5)
     assert [(hit.uri, hit.score) for hit in explicit.matched_contexts] == [
-        ("viking://resources/b/deep-b.md", 0.8),
+        ("vibe://resources/b/deep-b.md", 0.8),
     ]
 
 
@@ -262,11 +262,11 @@ async def test_rerank_threshold_filters_only_model_scores(monkeypatch):
     )
     storage = DummyStorage(
         [
-            _result("viking://resources/demoted", 0.9, abstract="demoted"),
-            _result("viking://resources/relevant", 0.8, abstract="relevant"),
-            _result("viking://resources/no-abstract", 0.05, abstract=""),
-            _result("viking://resources/blank-abstract", 0.03, abstract="   "),
-            _result("viking://resources/promoted", 0.01, abstract="promoted"),
+            _result("vibe://resources/demoted", 0.9, abstract="demoted"),
+            _result("vibe://resources/relevant", 0.8, abstract="relevant"),
+            _result("vibe://resources/no-abstract", 0.05, abstract=""),
+            _result("vibe://resources/blank-abstract", 0.03, abstract="   "),
+            _result("vibe://resources/promoted", 0.01, abstract="promoted"),
         ]
     )
     retriever = HierarchicalRetriever(storage, DummyEmbedder(), rerank_config=_config())
@@ -276,10 +276,10 @@ async def test_rerank_threshold_filters_only_model_scores(monkeypatch):
     assert fake_client.calls == [("hello", ["demoted", "relevant", "promoted"])]
     # Empty and whitespace-only abstracts keep their vector scores.
     assert [(ctx.uri, ctx.score) for ctx in result.matched_contexts] == [
-        ("viking://resources/promoted", 0.95),
-        ("viking://resources/relevant", 0.9),
-        ("viking://resources/no-abstract", 0.05),
-        ("viking://resources/blank-abstract", 0.03),
+        ("vibe://resources/promoted", 0.95),
+        ("vibe://resources/relevant", 0.9),
+        ("vibe://resources/no-abstract", 0.05),
+        ("vibe://resources/blank-abstract", 0.03),
     ]
 
 
@@ -309,10 +309,10 @@ async def test_retrieve_without_rerank_uses_only_vector_scores(monkeypatch, rera
     )
     storage = DummyStorage(
         [
-            _result("viking://resources/root", 0.95, level=0, abstract="root abstract"),
-            _result("viking://resources/file", 0.9, abstract="file abstract"),
-            _result("viking://resources/dir", 0.05, level=1, abstract="dir overview"),
-            _result("viking://resources/extra", 0.01, abstract="extra"),
+            _result("vibe://resources/root", 0.95, level=0, abstract="root abstract"),
+            _result("vibe://resources/file", 0.9, abstract="file abstract"),
+            _result("vibe://resources/dir", 0.05, level=1, abstract="dir overview"),
+            _result("vibe://resources/extra", 0.01, abstract="extra"),
         ]
     )
     retriever = HierarchicalRetriever(storage, DummyEmbedder(), rerank_config=rerank_config)
@@ -320,9 +320,9 @@ async def test_retrieve_without_rerank_uses_only_vector_scores(monkeypatch, rera
     result = await retriever.retrieve(_query(), ctx=_ctx(), limit=3, mode=mode)
 
     assert [ctx.uri for ctx in result.matched_contexts] == [
-        "viking://resources/root/.abstract.md",
-        "viking://resources/file",
-        "viking://resources/dir/.overview.md",
+        "vibe://resources/root/.abstract.md",
+        "vibe://resources/file",
+        "vibe://resources/dir/.overview.md",
     ]
     assert fake_client.calls == []
     assert [ctx.level for ctx in result.matched_contexts] == [0, 2, 1]
@@ -336,10 +336,10 @@ async def test_retrieve_without_rerank_uses_only_vector_scores(monkeypatch, rera
 async def test_retrieve_pushes_explicit_level_filter_to_vector_search():
     storage = DummyStorage(
         [
-            _result("viking://resources/root", 0.99, level=0, abstract="root abstract"),
-            _result("viking://resources/dir", 0.98, level=1, abstract="dir overview"),
-            _result("viking://resources/file-a", 0.5, abstract="file A"),
-            _result("viking://resources/file-b", 0.7, abstract="file B"),
+            _result("vibe://resources/root", 0.99, level=0, abstract="root abstract"),
+            _result("vibe://resources/dir", 0.98, level=1, abstract="dir overview"),
+            _result("vibe://resources/file-a", 0.5, abstract="file A"),
+            _result("vibe://resources/file-b", 0.7, abstract="file B"),
         ]
     )
     retriever = HierarchicalRetriever(
@@ -357,8 +357,8 @@ async def test_retrieve_pushes_explicit_level_filter_to_vector_search():
     )
 
     assert [ctx.uri for ctx in result.matched_contexts] == [
-        "viking://resources/file-b",
-        "viking://resources/file-a",
+        "vibe://resources/file-b",
+        "vibe://resources/file-a",
     ]
     assert len(storage.search_calls) == 1
     assert storage.search_calls[0]["limit"] == 3
@@ -374,9 +374,9 @@ async def test_retrieve_pushes_explicit_level_filter_to_vector_search():
 async def test_retrieve_without_rerank_filters_by_vector_score():
     storage = DummyStorage(
         [
-            _result("viking://resources/high", 0.91, abstract="high"),
+            _result("vibe://resources/high", 0.91, abstract="high"),
             _result(
-                "viking://resources/exact",
+                "vibe://resources/exact",
                 0.9,
                 abstract="exact",
                 _origin_score=1.0,
@@ -406,16 +406,16 @@ async def test_retrieve_without_rerank_filters_by_vector_score():
         events_time_decay_protection="0",
     )
 
-    assert [ctx.uri for ctx in strict_result.matched_contexts] == ["viking://resources/high"]
+    assert [ctx.uri for ctx in strict_result.matched_contexts] == ["vibe://resources/high"]
     assert [ctx.uri for ctx in inclusive_result.matched_contexts] == [
-        "viking://resources/high",
-        "viking://resources/exact",
+        "vibe://resources/high",
+        "vibe://resources/exact",
     ]
 
 
 @pytest.mark.asyncio
 async def test_retrieve_exposes_body_previews_and_valid_tags():
-    uri = "viking://resources/demo"
+    uri = "vibe://resources/demo"
     metadata = {
         "source": {"kind": "http", "uri": "https://example.com/private.pdf"},
         "generated_by": {"component": "SemanticProcessor", "trigger": "ingest"},
@@ -443,7 +443,7 @@ async def test_retrieve_exposes_body_previews_and_valid_tags():
                 f"{uri}/demo.md",
                 0.8,
                 abstract=markdown,
-                search_tags=["default", "team=infra", "bad=", "project=viking"],
+                search_tags=["default", "team=infra", "bad=", "project=vibe"],
             ),
             _result(
                 f"{uri}/malformed",
@@ -465,6 +465,6 @@ async def test_retrieve_exposes_body_previews_and_valid_tags():
     assert [hit.search_tags for hit in result.matched_contexts] == [
         [],
         [],
-        ["team=infra", "project=viking"],
+        ["team=infra", "project=vibe"],
         [],
     ]

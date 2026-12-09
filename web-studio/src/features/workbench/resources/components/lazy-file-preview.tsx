@@ -1,7 +1,7 @@
 import { Loader2 } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 
 const FilePreview = lazy(() =>
   import('#/features/workbench/resources/components/file-preview').then(
@@ -22,7 +22,7 @@ export function LazyFilePreview({
 }: {
   readOnly?: boolean
   defaultReadLimit?: number
-  file: VikingFsEntry | null
+  file: VibeFsEntry | null
   hideDirectoryHeader?: boolean
   onClose: () => void
   onNavigate?: (uri: string) => void

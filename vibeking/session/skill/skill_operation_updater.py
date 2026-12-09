@@ -16,7 +16,7 @@ from vibeking.session.memory.dataclass import ResolvedOperation, ResolvedOperati
 from vibeking.session.memory.memory_type_registry import MemoryTypeRegistry
 from vibeking.session.memory.merge_op import MergeOpFactory
 from vibeking.storage.abstract_overview import body_for_preview
-from vibeking.storage.viking_fs import VikingFS, get_viking_fs
+from vibeking.storage.vibe_fs import VibeFS, get_vibe_fs
 from vibeking.utils.skill_processor import SkillProcessor
 from vibeking_cli.exceptions import NotFoundError
 from vibeking_cli.utils import get_logger
@@ -51,11 +51,11 @@ class SkillOperationUpdater:
         self,
         registry: MemoryTypeRegistry,
         skill_processor: SkillProcessor,
-        viking_fs: Optional[VikingFS] = None,
+        vibe_fs: Optional[VibeFS] = None,
     ):
         self._registry = registry
         self._skill_processor = skill_processor
-        self._viking_fs = viking_fs or get_viking_fs()
+        self._vibe_fs = vibe_fs or get_vibe_fs()
 
     async def apply_operations(
         self,
@@ -65,8 +65,8 @@ class SkillOperationUpdater:
         transaction_handle: Any = None,
     ) -> SkillOperationUpdateResult:
         result = SkillOperationUpdateResult()
-        if not self._viking_fs:
-            raise RuntimeError("VikingFS is required for session skill updates")
+        if not self._vibe_fs:
+            raise RuntimeError("VibeFS is required for session skill updates")
 
         if operations.has_errors():
             for error in operations.errors:
@@ -112,7 +112,7 @@ class SkillOperationUpdater:
 
         processor_result = await self._skill_processor.process_skill(
             data=merged_skill,
-            viking_fs=self._viking_fs,
+            vibe_fs=self._vibe_fs,
             ctx=ctx,
             allow_local_path_resolution=False,
             # The skills root the package sits in, so the skill stays in its own scope.
@@ -175,7 +175,7 @@ class SkillOperationUpdater:
         ctx: RequestContext,
     ) -> Optional[Dict[str, Any]]:
         try:
-            raw_content = await self._viking_fs.read_file(skill_md_uri, ctx=ctx)
+            raw_content = await self._vibe_fs.read_file(skill_md_uri, ctx=ctx)
         except (FileNotFoundError, NotFoundError):
             return None
 
@@ -204,7 +204,7 @@ class SkillOperationUpdater:
         ctx: RequestContext,
     ) -> Optional[Dict[str, Any]]:
         try:
-            abstract = await self._viking_fs.read_file(
+            abstract = await self._vibe_fs.read_file(
                 f"{root_uri.rstrip('/')}/.abstract.md", ctx=ctx
             )
         except (FileNotFoundError, NotFoundError):

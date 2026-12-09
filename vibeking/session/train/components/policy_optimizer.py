@@ -47,7 +47,7 @@ class PatchMergePolicyOptimizerContext:
 class PatchMergePolicyOptimizer:
     """Merge patch gradients with ExtractLoop before producing update plan items."""
 
-    viking_fs: Any = None
+    vibe_fs: Any = None
     vlm: Any = None
     memory_type: str = "experiences"
     memory_registry: MemoryTypeRegistry | None = None
@@ -142,9 +142,9 @@ class PatchMergePolicyOptimizer:
             vlm = vlm_config
         else:
             vlm = self.vlm
-        viking_fs = self.viking_fs or policy_set.viking_fs
-        if viking_fs is None:
-            raise RuntimeError("VikingFS is required for patch-merge policy optimization")
+        vibe_fs = self.vibe_fs or policy_set.vibe_fs
+        if vibe_fs is None:
+            raise RuntimeError("VibeFS is required for patch-merge policy optimization")
 
         extract_context = ExtractContext(list(context.messages or []))
         from vibeking.config.generation import get_output_language_override
@@ -161,7 +161,7 @@ class PatchMergePolicyOptimizer:
             vlm_config=vlm_config,
         )
         provider._ctx = context.request_context
-        provider._viking_fs = viking_fs
+        provider._vibe_fs = vibe_fs
         provider._extract_context = extract_context
 
         isolation_handler = MemoryIsolationHandler(
@@ -185,7 +185,7 @@ class PatchMergePolicyOptimizer:
 
         orchestrator = ExtractLoop(
             vlm=vlm,
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             ctx=context.request_context,
             context_provider=provider,
             isolation_handler=isolation_handler,

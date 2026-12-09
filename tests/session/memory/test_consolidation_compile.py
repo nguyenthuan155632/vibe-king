@@ -54,7 +54,7 @@ def _ctx(user_id: str = "u1") -> RequestContext:
 
 
 def test_compile_request_memory_mode_needs_no_from():
-    request = CompileRequest(**{"to": "viking://user/u1/memories/entities", "skill": "memory"})
+    request = CompileRequest(**{"to": "vibe://user/u1/memories/entities", "skill": "memory"})
     assert request.is_memory_mode is True
     assert request.skill == MEMORY_COMPILE_SKILL
     assert request.from_ == []
@@ -64,55 +64,55 @@ def test_compile_request_memory_mode_rejects_from():
     with pytest.raises(ValueError):
         CompileRequest(
             **{
-                "to": "viking://user/u1/memories/entities",
+                "to": "vibe://user/u1/memories/entities",
                 "skill": "memory",
-                "from": ["viking://resources/x"],
+                "from": ["vibe://resources/x"],
             }
         )
 
 
 def test_compile_request_normal_mode_requires_from():
     with pytest.raises(ValueError):
-        CompileRequest(**{"to": "viking://resources/wiki", "skill": "viking://agent/skills/wiki"})
+        CompileRequest(**{"to": "vibe://resources/wiki", "skill": "vibe://agent/skills/wiki"})
 
     request = CompileRequest(
         **{
-            "to": "viking://resources/wiki",
-            "skill": "viking://agent/skills/wiki",
-            "from": ["viking://resources/y"],
+            "to": "vibe://resources/wiki",
+            "skill": "vibe://agent/skills/wiki",
+            "from": ["vibe://resources/y"],
         }
     )
     assert request.is_memory_mode is False
-    assert request.from_ == ["viking://resources/y"]
+    assert request.from_ == ["vibe://resources/y"]
 
 
 # ── Target parsing helpers ──
 
 
 def test_memory_type_from_target_reads_type_segment():
-    assert _memory_type_from_target("viking://user/u1/memories/entities") == "entities"
+    assert _memory_type_from_target("vibe://user/u1/memories/entities") == "entities"
     assert (
-        _memory_type_from_target("viking://user/u1/peers/agent_x/memories/experiences")
+        _memory_type_from_target("vibe://user/u1/peers/agent_x/memories/experiences")
         == "experiences"
     )
 
 
 def test_memory_type_from_target_accepts_memory_roots():
-    assert _memory_type_from_target("viking://user/u1/memories") is None
-    assert _memory_type_from_target("viking://user/u1/peers/agent_x/memories") is None
+    assert _memory_type_from_target("vibe://user/u1/memories") is None
+    assert _memory_type_from_target("vibe://user/u1/peers/agent_x/memories") is None
 
 
 def test_memory_type_from_target_rejects_non_memory_and_user_roots():
     with pytest.raises(InvalidArgumentError):
-        _memory_type_from_target("viking://resources/wiki")
+        _memory_type_from_target("vibe://resources/wiki")
     with pytest.raises(InvalidArgumentError):
-        _memory_type_from_target("viking://user/u1")
+        _memory_type_from_target("vibe://user/u1")
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("peer_id", [None, "agent_x"])
 async def test_discover_root_types_uses_schema_paths_and_existing_files(peer_id):
-    root = f"viking://user/u1/{'peers/' + peer_id + '/' if peer_id else ''}memories"
+    root = f"vibe://user/u1/{'peers/' + peer_id + '/' if peer_id else ''}memories"
     registry = MemoryTypeRegistry(load_schemas=False)
     defaults = get_default_registry()
     for name in ("entities", "events", "preferences", "profile", "cases"):
@@ -121,7 +121,7 @@ async def test_discover_root_types_uses_schema_paths_and_existing_files(peer_id)
         update={"memory_type": "disabled", "enabled": False}
     )
     outside = defaults.get("entities").model_copy(
-        update={"memory_type": "outside", "directory": "viking://user/u2/memories/entities"}
+        update={"memory_type": "outside", "directory": "vibe://user/u2/memories/entities"}
     )
     registry.register(disabled)
     registry.register(outside)
@@ -156,13 +156,13 @@ async def test_discover_root_types_propagates_storage_errors():
     fs = SimpleNamespace(stat=AsyncMock(side_effect=RuntimeError("storage unavailable")))
     with pytest.raises(RuntimeError, match="storage unavailable"):
         await _discover_memory_types(
-            "viking://user/u1/memories", get_default_registry(), fs, _ctx()
+            "vibe://user/u1/memories", get_default_registry(), fs, _ctx()
         )
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "target", ["viking://user/u1/memories", "viking://user/u1/peers/agent_x/memories"]
+    "target", ["vibe://user/u1/memories", "vibe://user/u1/peers/agent_x/memories"]
 )
 async def test_root_compile_creates_one_task_and_one_loop(monkeypatch, language_config, target):
     language_config.output_language_override = "en"
@@ -249,7 +249,7 @@ async def test_root_compile_with_no_registered_memories_is_noop(monkeypatch, lan
     monkeypatch.setattr("vibeking.service.memory_compile.ExtractLoop.run", loop)
     runner = MemoryCompileRunner(SimpleNamespace(_ensure_initialized=lambda: fs))
     result = await runner._consolidate(
-        target="viking://user/u1/memories",
+        target="vibe://user/u1/memories",
         memory_type=None,
         peer_id=None,
         instruction=None,
@@ -267,13 +267,13 @@ async def test_root_compile_with_no_registered_memories_is_noop(monkeypatch, lan
 async def test_root_compile_updates_two_types_through_real_loop_and_updater(
     monkeypatch, language_config, peer_id
 ):
-    root = f"viking://user/u1/{'peers/' + peer_id + '/' if peer_id else ''}memories"
+    root = f"vibe://user/u1/{'peers/' + peer_id + '/' if peer_id else ''}memories"
     registry = MemoryTypeRegistry(load_schemas=False)
     for name in ("entities", "preferences"):
         registry.register(
             MemoryTypeSchema(
                 memory_type=name,
-                directory=f"viking://user/{{{{ user_space }}}}/memories/{name}",
+                directory=f"vibe://user/{{{{ user_space }}}}/memories/{name}",
                 filename_template="{{ name }}.md",
                 content_template="{{ content }}",
                 fields=[
@@ -344,7 +344,7 @@ async def test_root_compile_updates_two_types_through_real_loop_and_updater(
         ),
     )
     language_config.vlm = SimpleNamespace(get_vlm_instance=lambda: vlm)
-    monkeypatch.setattr("vibeking.session.memory.memory_updater.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.session.memory.memory_updater.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.session.memory.memory_updater.MemoryUpdater._submit_directory_changes",
         AsyncMock(),
@@ -375,8 +375,8 @@ async def test_root_compile_updates_two_types_through_real_loop_and_updater(
 
 
 def test_peer_id_from_memory_uri():
-    assert _peer_id_from_memory_uri("viking://user/u1/memories/entities") is None
-    assert _peer_id_from_memory_uri("viking://user/u1/peers/agent_x/memories/entities") == "agent_x"
+    assert _peer_id_from_memory_uri("vibe://user/u1/memories/entities") is None
+    assert _peer_id_from_memory_uri("vibe://user/u1/peers/agent_x/memories/entities") == "agent_x"
 
 
 # ── Isolation handler scope ──
@@ -418,7 +418,7 @@ def test_provider_unknown_type_raises():
 @pytest.mark.asyncio
 async def test_prefetch_seeds_recursive_listing_and_lets_model_explore():
     ctx = _ctx()
-    directory = "viking://user/u1/memories/entities"
+    directory = "vibe://user/u1/memories/entities"
     # glob backs the recursive ls: return files across subdirectories.
     glob_result = {
         "matches": [
@@ -429,18 +429,18 @@ async def test_prefetch_seeds_recursive_listing_and_lets_model_explore():
         ],
         "count": 4,
     }
-    viking_fs = SimpleNamespace(glob=AsyncMock(return_value=glob_result))
+    vibe_fs = SimpleNamespace(glob=AsyncMock(return_value=glob_result))
     provider = ConsolidationExtractContextProvider(
         memory_types=["entities"],
         target_directory=directory,
         ctx=ctx,
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
     )
 
     messages = await provider.prefetch()
     tool_context = provider.create_tool_context()
     assert tool_context.request_ctx is ctx
-    assert tool_context.viking_fs is viking_fs
+    assert tool_context.vibe_fs is vibe_fs
 
     # A recursive ls seed is added as a tool-call pair, then a user instruction.
     seeded = "\n".join(str(m.get("content", "")) for m in messages)
@@ -517,10 +517,10 @@ async def test_compile_resolves_language_before_prompt_and_schema(
         model="test-model", get_completion_async=AsyncMock(return_value="sdk.commit()")
     )
     language_config.vlm = SimpleNamespace(get_vlm_instance=lambda: vlm)
-    directory = "viking://user/u1/memories/entities"
+    directory = "vibe://user/u1/memories/entities"
     uri = f"{directory}/person/alice.md"
     content = "# 小丽\n小丽是小美的同事，她们经常一起吃午饭，也会一起讨论活动文案。"
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         glob=AsyncMock(return_value={"matches": [{"uri": uri, "size": 200, "isDir": False}]}),
         read=AsyncMock(return_value=content.encode()),
         read_file=AsyncMock(side_effect=AssertionError("must not prefetch full content")),
@@ -549,7 +549,7 @@ async def test_compile_resolves_language_before_prompt_and_schema(
         {"output_language_override": account_override, "memory": {"extraction_enabled": False}},
     )
     runner = MemoryCompileRunner(
-        SimpleNamespace(_ensure_initialized=lambda: viking_fs),
+        SimpleNamespace(_ensure_initialized=lambda: vibe_fs),
         runtime_config_manager=manager,
     )
 
@@ -571,9 +571,9 @@ async def test_compile_resolves_language_before_prompt_and_schema(
     apply.assert_awaited_once()
     acquire_lease.assert_awaited_once()
     if account_override:
-        viking_fs.read.assert_not_awaited()
+        vibe_fs.read.assert_not_awaited()
     else:
-        viking_fs.read.assert_awaited_once_with(uri, size=4096, ctx=_ctx())
+        vibe_fs.read.assert_awaited_once_with(uri, size=4096, ctx=_ctx())
         assert content not in str(vlm.get_completion_async.call_args.kwargs["messages"])
 
 
@@ -581,7 +581,7 @@ async def test_compile_resolves_language_before_prompt_and_schema(
 async def test_compile_prefers_account_registry(monkeypatch, language_config):
     language_config.output_language_override = "en"
     language_config.vlm = SimpleNamespace(get_vlm_instance=lambda: SimpleNamespace(model="test"))
-    directory = "viking://user/u1/memories/entities"
+    directory = "vibe://user/u1/memories/entities"
     deployment = language_config.registry
     account_registry = MemoryTypeRegistry(load_schemas=False)
     for schema in deployment.list_all(include_disabled=True):
@@ -611,7 +611,7 @@ async def test_compile_prefers_account_registry(monkeypatch, language_config):
         original_updater_init(self, *args, **kwargs)
 
     monkeypatch.setattr("vibeking.service.memory_compile.MemoryUpdater.__init__", capture_updater)
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         glob=AsyncMock(return_value={"matches": []}),
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
     )
@@ -620,7 +620,7 @@ async def test_compile_prefers_account_registry(monkeypatch, language_config):
         AsyncMock(return_value=None),
     )
 
-    runner = MemoryCompileRunner(SimpleNamespace(_ensure_initialized=lambda: viking_fs))
+    runner = MemoryCompileRunner(SimpleNamespace(_ensure_initialized=lambda: vibe_fs))
     await runner._consolidate(
         target=directory,
         memory_type="entities",
@@ -630,7 +630,7 @@ async def test_compile_prefers_account_registry(monkeypatch, language_config):
     )
 
     fs_arg, account_id, base_registry = captured["resolver_called_with"]
-    assert fs_arg is viking_fs
+    assert fs_arg is vibe_fs
     assert account_id == _ctx().account_id
     assert base_registry is language_config.registry
     assert captured["provider_registry"] is account_registry
@@ -644,7 +644,7 @@ async def test_compile_prefers_account_registry(monkeypatch, language_config):
 async def test_compile_reports_uri_migration_as_add_and_delete(monkeypatch, language_config):
     language_config.output_language_override = "en"
     language_config.vlm = SimpleNamespace(get_vlm_instance=lambda: SimpleNamespace(model="test"))
-    directory = "viking://user/u1/memories/entities"
+    directory = "vibe://user/u1/memories/entities"
     source_uri = f"{directory}/person/old.md"
     target_uri = f"{directory}/person/new.md"
     source_file = MemoryFile(
@@ -653,7 +653,7 @@ async def test_compile_reports_uri_migration_as_add_and_delete(monkeypatch, lang
         content="source",
         extra_fields={"category": "person", "name": "old"},
     )
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         glob=AsyncMock(return_value={"matches": []}),
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
     )
@@ -684,7 +684,7 @@ async def test_compile_reports_uri_migration_as_add_and_delete(monkeypatch, lang
         "vibeking.service.memory_compile.acquire_memory_operation_lease",
         AsyncMock(return_value=None),
     )
-    runner = MemoryCompileRunner(SimpleNamespace(_ensure_initialized=lambda: viking_fs))
+    runner = MemoryCompileRunner(SimpleNamespace(_ensure_initialized=lambda: vibe_fs))
 
     result = await runner._consolidate(
         target=directory,
@@ -705,12 +705,12 @@ async def test_compile_reports_uri_migration_as_add_and_delete(monkeypatch, lang
 @pytest.mark.parametrize("peer_id", [None, "agent_x"])
 async def test_provider_binds_isolation_before_prefetch(peer_id):
     ctx = _ctx()
-    viking_fs = SimpleNamespace(glob=AsyncMock(return_value={"matches": [], "count": 0}))
+    vibe_fs = SimpleNamespace(glob=AsyncMock(return_value={"matches": [], "count": 0}))
     provider = ConsolidationExtractContextProvider(
         memory_types=["entities"],
         memory_registry=get_default_registry(),
         ctx=ctx,
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
     )
     extract_context = provider.get_extract_context()
     handler = build_consolidation_isolation_handler(
@@ -722,9 +722,9 @@ async def test_provider_binds_isolation_before_prefetch(peer_id):
     await provider.prefetch()
 
     space = f"peers/{peer_id}/" if peer_id else ""
-    viking_fs.glob.assert_awaited_once()
-    assert viking_fs.glob.await_args.kwargs["uri"] == f"viking://user/u1/{space}memories/entities"
-    assert viking_fs.glob.await_args.kwargs["ctx"] is ctx
+    vibe_fs.glob.assert_awaited_once()
+    assert vibe_fs.glob.await_args.kwargs["uri"] == f"vibe://user/u1/{space}memories/entities"
+    assert vibe_fs.glob.await_args.kwargs["ctx"] is ctx
     assert provider.get_extract_context() is extract_context
     assert provider.create_tool_context().page_id_map is extract_context.page_id_map
 
@@ -769,7 +769,7 @@ async def test_compile_task_apply_outcomes(
     log_module.logger.addHandler(caplog.handler)
     request.addfinalizer(lambda: log_module.logger.removeHandler(caplog.handler))
     caplog.set_level("INFO", logger="vibeking.service.memory_compile")
-    directory = "viking://user/u1/memories/entities"
+    directory = "vibe://user/u1/memories/entities"
     uri = f"{directory}/person/alice.md"
     operations = ResolvedOperations(upsert_operations=[], delete_file_contents=[], errors=[])
     extract = AsyncMock(return_value=(operations if has_operations else None, []))
@@ -784,7 +784,7 @@ async def test_compile_task_apply_outcomes(
             for phase in ("start", "finish")
         ]
     )
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()), commit=commit
     )
     monkeypatch.setattr(
@@ -804,7 +804,7 @@ async def test_compile_task_apply_outcomes(
     calls.attach_mock(extract, "extract")
     runner = MemoryCompileRunner(
         SimpleNamespace(
-            _ensure_initialized=lambda: viking_fs,
+            _ensure_initialized=lambda: vibe_fs,
             finalize_compile_directories=finalize,
         )
     )
@@ -861,10 +861,10 @@ async def test_compile_task_apply_outcomes(
     )
     if has_operations:
         apply.assert_awaited_once()
-        viking_fs._async_agfs.pathlock_release.assert_awaited_once_with(lease)
+        vibe_fs._async_agfs.pathlock_release.assert_awaited_once_with(lease)
     else:
         apply.assert_not_awaited()
-        viking_fs._async_agfs.pathlock_release.assert_not_awaited()
+        vibe_fs._async_agfs.pathlock_release.assert_not_awaited()
     partial = [
         record
         for record in caplog.records
@@ -903,7 +903,7 @@ async def test_cancel_running_compile_interrupts_before_memory_write(monkeypatch
     worker = asyncio.create_task(
         runner._run(
             task_id=task.task_id,
-            target="viking://user/u1/memories" + (f"/{memory_type}" if memory_type else ""),
+            target="vibe://user/u1/memories" + (f"/{memory_type}" if memory_type else ""),
             memory_type=memory_type,
             peer_id=None,
             instruction=None,
@@ -932,7 +932,7 @@ async def test_cancel_running_compile_interrupts_before_memory_write(monkeypatch
 def xiaomei_root_result():
     from tests.integration import test_compile_memory_xiaomei as script
 
-    root = "viking://user/xiaomei/memories"
+    root = "vibe://user/xiaomei/memories"
     entity, preference, target = script._memory_root_seed_files(root, "xiaomei", "test1234")
     profile = MemoryFile(
         uri=f"{root}/profile.md",
@@ -1116,7 +1116,7 @@ async def test_xiaomei_compile_rejects_failed_or_missing_result(task):
         compile=AsyncMock(return_value={"task_id": "task"}), get_task=AsyncMock(return_value=task)
     )
     with pytest.raises(AssertionError):
-        await script._run_memory_compile(client, "viking://user/xiaomei/memories/entities", "整理")
+        await script._run_memory_compile(client, "vibe://user/xiaomei/memories/entities", "整理")
 
 
 @pytest.mark.asyncio
@@ -1125,7 +1125,7 @@ async def test_xiaomei_compile_missing_id_and_noop():
 
     client = SimpleNamespace(compile=AsyncMock(return_value={}), get_task=AsyncMock())
     with pytest.raises(AssertionError, match="task_id"):
-        await script._run_memory_compile(client, "viking://user/xiaomei/memories/entities", "整理")
+        await script._run_memory_compile(client, "vibe://user/xiaomei/memories/entities", "整理")
     client.get_task.assert_not_awaited()
     task = {
         "status": "completed",
@@ -1134,7 +1134,7 @@ async def test_xiaomei_compile_missing_id_and_noop():
     client.compile.return_value = {"task_id": "task"}
     client.get_task.return_value = task
     assert (
-        await script._run_memory_compile(client, "viking://user/xiaomei/memories/entities", "整理")
+        await script._run_memory_compile(client, "vibe://user/xiaomei/memories/entities", "整理")
         == task
     )
 
@@ -1142,11 +1142,11 @@ async def test_xiaomei_compile_missing_id_and_noop():
 def test_xiaomei_case_directory_rejects_wrong_scope():
     from tests.integration import test_compile_memory_xiaomei as script
 
-    args = SimpleNamespace(user="xiaomei", to="viking://user/xiaomei/memories")
+    args = SimpleNamespace(user="xiaomei", to="vibe://user/xiaomei/memories")
     assert script._case_directory(args, script.CASE_MEMORY_ROOT) == args.to
     with pytest.raises(ValueError, match="entities"):
         script._case_directory(args, script.CASE_RENAME)
-    args.to = "viking://user/xiaomei/memories/entities"
+    args.to = "vibe://user/xiaomei/memories/entities"
     with pytest.raises(ValueError, match="根目录"):
         script._case_directory(args, script.CASE_MEMORY_ROOT)
 
@@ -1189,7 +1189,7 @@ async def test_xiaomei_rename_uses_known_chinese_seed_with_english_output(
     from tests.integration import test_compile_memory_xiaomei as script
 
     language_config.output_language_override = "en"
-    directory = "viking://user/xiaomei/memories/entities"
+    directory = "vibe://user/xiaomei/memories/entities"
     chinese_name, english_name = "沈雨诗宁", "photo_teacher_test1234"
     chinese_uri = f"{directory}/人物/{chinese_name}.md"
     english_uri = f"{directory}/person/{english_name}.md"
@@ -1291,7 +1291,7 @@ async def test_xiaomei_rename_seed_collision_preserves_existing_file():
     from vibeking_cli.exceptions import ConflictError
     from tests.integration import test_compile_memory_xiaomei as script
 
-    source = "viking://user/xiaomei/memories/entities/person/沈雨诗宁.md"
+    source = "vibe://user/xiaomei/memories/entities/person/沈雨诗宁.md"
     files = {source: "existing"}
 
     async def write(uri, raw, *, mode, wait):
@@ -1316,8 +1316,8 @@ async def test_xiaomei_snapshot_does_not_hide_errors_or_truncation():
 
     client = SimpleNamespace(ls=AsyncMock(side_effect=RuntimeError("unavailable")))
     with pytest.raises(RuntimeError, match="unavailable"):
-        await script._snapshot_memory_dir(client, "viking://user/xiaomei/memories")
+        await script._snapshot_memory_dir(client, "vibe://user/xiaomei/memories")
     client.ls.side_effect = None
     client.ls.return_value = [{}] * 1000
     with pytest.raises(AssertionError, match="截断"):
-        await script._snapshot_memory_dir(client, "viking://user/xiaomei/memories")
+        await script._snapshot_memory_dir(client, "vibe://user/xiaomei/memories")

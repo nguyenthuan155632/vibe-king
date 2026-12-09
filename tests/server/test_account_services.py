@@ -27,7 +27,7 @@ from vibeking.server.account_stores.mysql_schema import (
 from vibeking.server.api_keys import APIKeyManager, generate_api_key
 from vibeking.server.identity import Role
 from vibeking.server.store_assembly import build_api_key_manager
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking.utils.agfs_utils import RagfsBindingConfig, create_agfs_client
 from vibeking_cli.exceptions import (
     InvalidArgumentError,
@@ -417,24 +417,24 @@ async def test_distributed_authentication_state_is_shared_and_service_scoped(tmp
             required_cache_instances={"Redis MySQL Account Store": "accountstore"},
         )
     )
-    viking_fs = SimpleNamespace(agfs=cache_client)
+    vibe_fs = SimpleNamespace(agfs=cache_client)
     writer = build_api_key_manager(
         "root",
-        viking_fs,
+        vibe_fs,
         service_name=service_name,
         account_store_provider="redis_mysql",
         account_store_params=params,
     )
     reader = build_api_key_manager(
         "root",
-        viking_fs,
+        vibe_fs,
         service_name=service_name,
         account_store_provider="redis_mysql",
         account_store_params=params,
     )
     isolated = build_api_key_manager(
         "root",
-        viking_fs,
+        vibe_fs,
         service_name=isolated_service_name,
         account_store_provider="redis_mysql",
         account_store_params=params,
@@ -662,8 +662,8 @@ async def test_group_deletion_preserves_users_and_persists_membership_removal():
 
 async def test_file_batch_group_removal_is_atomic_and_persists_indexes(monkeypatch):
     fs = SimpleNamespace(agfs=InMemoryAGFS())
-    manager = build_api_key_manager("root", cast(VikingFS, fs))
-    reloaded = build_api_key_manager("root", cast(VikingFS, fs))
+    manager = build_api_key_manager("root", cast(VibeFS, fs))
+    reloaded = build_api_key_manager("root", cast(VibeFS, fs))
     await manager.load()
     try:
         await manager.create_account("acme", "alice")

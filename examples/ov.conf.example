@@ -120,8 +120,8 @@
         "enabled": true,
         "backend": "local",
         "default_branch": "main",
-        "author_name": "viking-bot",
-        "author_email": "bot@viking.local",
+        "author_name": "vibe-bot",
+        "author_email": "bot@vibe.local",
         "local": {
             "base_dir": ""
         },

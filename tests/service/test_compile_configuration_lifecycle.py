@@ -47,9 +47,9 @@ from vibeking_cli.exceptions import (
 from vibeking_cli.utils.config.vibe_king_config import CompileApiConfig
 from tests.test_task_tracker import _FakeAgfs
 
-SOURCE = "viking://resources/source"
-TARGET = "viking://resources/output"
-SKILL = "viking://system/compile/example-skills/llm-wiki"
+SOURCE = "vibe://resources/source"
+TARGET = "vibe://resources/output"
+SKILL = "vibe://system/compile/example-skills/llm-wiki"
 PARAMS = {"from": [SOURCE], "to": TARGET, "skill": SKILL, "instruction": None, "args": {}}
 
 
@@ -188,7 +188,7 @@ class SnapshotFS:
         self._schedule_vector_rebuild = Mock()
 
     def _uri_to_path(self, uri, **kwargs):
-        return "/local/acme/" + uri.removeprefix("viking://")
+        return "/local/acme/" + uri.removeprefix("vibe://")
 
     _uri_to_tree_path = _uri_to_path
 
@@ -934,7 +934,7 @@ async def test_acceptance_times_are_idempotent_and_never_move_backwards(setup, r
 
 @pytest.mark.parametrize(
     "source,skill",
-    [(SOURCE, SKILL), ("viking://agent/skills", "viking://agent/skills/compiler")],
+    [(SOURCE, SKILL), ("vibe://agent/skills", "vibe://agent/skills/compiler")],
 )
 async def test_full_execution_never_touches_compile_storage_or_source_snapshots(
     setup, source, skill
@@ -1148,7 +1148,7 @@ async def test_changes_new_roots_and_updated_configuration_do_not_rewrite_frozen
         "model_name": "",
         "skill_snapshot": {"uri": SKILL, "snapshot_id": None},
     }
-    record["from"] = [SOURCE, "viking://resources/added"]
+    record["from"] = [SOURCE, "vibe://resources/added"]
     compile_name = await setup.store.create("acme", "alice", record, compile_name="wiki")
     task = make_task(setup, compile_name=compile_name, record=record)
     setup.fs.source_changes = [{"uri": SOURCE + "/gone.md", "change_type": "deleted"}]
@@ -1157,7 +1157,7 @@ async def test_changes_new_roots_and_updated_configuration_do_not_rewrite_frozen
         task.meta["request"], "acme", task.task_id, "alice"
     )
     assert plan["diff_dirs"] == [SOURCE]
-    assert plan["full_dirs"] == ["viking://resources/added"]
+    assert plan["full_dirs"] == ["vibe://resources/added"]
     async with setup.store.edit("acme", "alice", compile_name) as current:
         current["instruction"] = "new instruction"
     resumed = CompileLifecycle(setup.store, setup.fs)

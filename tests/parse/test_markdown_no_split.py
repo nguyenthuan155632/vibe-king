@@ -19,13 +19,13 @@ from vibeking_cli.exceptions import InvalidArgumentError
 from vibeking_cli.utils.config.parser_config import ParserConfig, PDFConfig
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(self) -> None:
         self.files: dict[str, str] = {}
         self.directories: set[str] = set()
 
     def create_temp_uri(self) -> str:
-        return "viking://temp/pdf-no-split"
+        return "vibe://temp/pdf-no-split"
 
     async def mkdir(self, uri: str, exist_ok: bool = False) -> None:
         if uri in self.directories and not exist_ok:
@@ -61,9 +61,9 @@ async def test_flattened_no_split_markdown_creates_temp_root_once(
     source = tmp_path / "document.md"
     content = "# Document\n\nBody"
     source.write_text(content, encoding="utf-8")
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     parser = MarkdownParser()
-    monkeypatch.setattr(parser, "_get_viking_fs", lambda: fake_fs)
+    monkeypatch.setattr(parser, "_get_vibe_fs", lambda: fake_fs)
 
     result = await parser.parse(
         source,
@@ -72,8 +72,8 @@ async def test_flattened_no_split_markdown_creates_temp_root_once(
     )
 
     assert result.warnings == []
-    assert fake_fs.directories == {"viking://temp/pdf-no-split"}
-    assert fake_fs.files["viking://temp/pdf-no-split/document.md"] == content
+    assert fake_fs.directories == {"vibe://temp/pdf-no-split"}
+    assert fake_fs.files["vibe://temp/pdf-no-split/document.md"] == content
 
 
 @pytest.mark.asyncio
@@ -86,7 +86,7 @@ async def test_long_markdown_no_split_plans_one_complete_file(
 
     layout = await parser._compute_layout(
         content,
-        "viking://temp/test",
+        "vibe://temp/test",
         source_path="/tmp/社交网络中英文剧本.pdf",
         resource_name="社交网络中英文剧本",
         split_content=False,
@@ -95,7 +95,7 @@ async def test_long_markdown_no_split_plans_one_complete_file(
     writes = [op for op in layout.ops if op.kind == "write"]
     assert [(op.uri, op.content) for op in writes] == [
         (
-            "viking://temp/test/社交网络中英文剧本/社交网络中英文剧本.md",
+            "vibe://temp/test/社交网络中英文剧本/社交网络中英文剧本.md",
             content,
         )
     ]
@@ -138,7 +138,7 @@ async def test_long_markdown_default_mode_still_splits(tmp_path, same_basename, 
             assert f"guide/{name}" in manifest
             seen.add(reference)
         _, count = _rewrite_content(
-            document.read_text(encoding="utf-8"), "viking://resources/guide", filenames, values
+            document.read_text(encoding="utf-8"), "vibe://resources/guide", filenames, values
         )
         assert count == len(values)
     assert seen == set(references)
@@ -156,7 +156,7 @@ async def test_split_preserves_preface_and_body_after_empty_headings() -> None:
     content = f"{preface}\n\n{body}\n\n# Chapter 1\n\n{body}\n\n# Chapter 2\n\n{body}"
     parser = MarkdownParser(config=ParserConfig(max_section_size=512, max_section_chars=2048))
 
-    layout = await parser._compute_layout(content, "viking://temp/test", resource_name="book")
+    layout = await parser._compute_layout(content, "vibe://temp/test", resource_name="book")
 
     writes = [op for op in layout.ops if op.kind == "write"]
     assert len(writes) > 1
@@ -172,10 +172,10 @@ async def test_pdf_no_split_converts_to_one_complete_markdown(
     source = tmp_path / "社交网络中英文剧本.pdf"
     source.write_bytes(b"%PDF-fixture")
     content = _long_markdown(with_headings=True)
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     parser = PDFParser(PDFConfig(strategy="local", max_section_size=32, max_section_chars=128))
     markdown_parser = parser._get_markdown_parser()
-    monkeypatch.setattr(markdown_parser, "_get_viking_fs", lambda: fake_fs)
+    monkeypatch.setattr(markdown_parser, "_get_vibe_fs", lambda: fake_fs)
     monkeypatch.setattr(
         parser,
         "_convert_to_markdown",
@@ -194,7 +194,7 @@ async def test_pdf_no_split_converts_to_one_complete_markdown(
 
     assert result.parser_name == "PDFParser"
     assert (
-        fake_fs.files["viking://temp/pdf-no-split/社交网络中英文剧本/社交网络中英文剧本.md"]
+        fake_fs.files["vibe://temp/pdf-no-split/社交网络中英文剧本/社交网络中英文剧本.md"]
         == content
     )
     assert not any(uri.endswith(".pdf") for uri in fake_fs.files)

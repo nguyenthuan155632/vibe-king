@@ -64,7 +64,7 @@ CONVERSATION = [
 ]
 
 VERIFY_KEYWORDS = ["重复", "预订", "取消", "保留", "订单"]
-CASES_DIR = "viking://user/default/memories/cases"
+CASES_DIR = "vibe://user/default/memories/cases"
 
 
 # ── Helpers ─────────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-import { normalizeReadContent } from '#/shared/lib/viking-fs'
+import { normalizeReadContent } from '#/shared/lib/vibe-fs'
 import { getContentRead } from '#/gen/ov-client/sdk.gen'
 import i18n from '#/i18n/core'
 import {

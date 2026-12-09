@@ -73,7 +73,7 @@ def test_message_dependency_covers_rendered_templates_not_descriptions(field):
 def _entity_schema():
     schema = _preference_schema()
     schema.memory_type = "entities"
-    schema.directory = "viking://user/{{ user_space }}/memories/entities"
+    schema.directory = "vibe://user/{{ user_space }}/memories/entities"
     return schema
 
 
@@ -89,7 +89,7 @@ def _compile_context(names, *, files=(), extra_schemas=()):
 
 def _source(name):
     return MemoryFile(
-        uri=f"viking://user/u1/memories/{name}/source.md",
+        uri=f"vibe://user/u1/memories/{name}/source.md",
         memory_type=name,
         content="Alice is a teacher.",
         extra_fields={"summary": "Alice is a teacher."},
@@ -159,7 +159,7 @@ async def test_compile_resolves_cross_type_new_replacement(output_format, name, 
     provider.bind_isolation_handler(handler)
     loop = ExtractLoop(
         vlm=SimpleNamespace(model="test"),
-        viking_fs=SimpleNamespace(),
+        vibe_fs=SimpleNamespace(),
         ctx=_ctx(),
         context_provider=provider,
         isolation_handler=handler,
@@ -168,7 +168,7 @@ async def test_compile_resolves_cross_type_new_replacement(output_format, name, 
     resolved, _ = await loop.resolve_operations(operations)
     assert resolved.errors == []
     assert resolved.delete_file_contents == [source]
-    target_uri = "viking://user/u1/memories/entities/alice.md"
+    target_uri = "vibe://user/u1/memories/entities/alice.md"
     assert resolved.delete_replacements == {source.uri: target_uri}
 
     store = {source.uri: MemoryFileUtils.write(source)}
@@ -194,7 +194,7 @@ async def test_compile_resolves_cross_type_new_replacement(output_format, name, 
         rm=AsyncMock(side_effect=rm),
     )
     updater = MemoryUpdater(registry=registry)
-    updater._get_viking_fs = Mock(return_value=fs)
+    updater._get_vibe_fs = Mock(return_value=fs)
     updater._sync_resource_refs_for_result = AsyncMock()
     updater._vectorize_memories = AsyncMock()
     updater._submit_directory_changes = AsyncMock()
@@ -285,7 +285,7 @@ async def test_compile_without_instruction_keeps_delete_through_real_loop(
     )
     runner = MemoryCompileRunner(SimpleNamespace(_ensure_initialized=lambda: fs))
     result = await runner._consolidate(
-        target=f"viking://user/u1/memories/{name}",
+        target=f"vibe://user/u1/memories/{name}",
         memory_type=name,
         peer_id=None,
         instruction=None,
@@ -309,7 +309,7 @@ async def test_existing_message_dependent_upsert_updates_but_cannot_create_new_u
     schema.fields[0].merge_op = MergeOp.REPLACE
     schema.content_template = "{{ extract_context.get_event_content(ranges, content) }}"
     source = MemoryFile(
-        uri="viking://user/u1/memories/preferences/editor.md",
+        uri="vibe://user/u1/memories/preferences/editor.md",
         memory_type="preferences",
         content="Vim",
         extra_fields={"topic": "editor", "score": 0},
@@ -340,7 +340,7 @@ async def test_existing_message_dependent_upsert_updates_but_cannot_create_new_u
     provider.bind_isolation_handler(handler)
     loop = ExtractLoop(
         vlm=SimpleNamespace(model="test"),
-        viking_fs=SimpleNamespace(),
+        vibe_fs=SimpleNamespace(),
         ctx=_ctx(),
         context_provider=provider,
         isolation_handler=handler,

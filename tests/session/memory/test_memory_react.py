@@ -47,7 +47,7 @@ from vibeking.session.memory.utils.memory_file_utils import MemoryFileUtils
 from vibeking_cli.exceptions import NotFoundError
 from vibeking_cli.session.user_id import UserIdentifier
 
-_DM_ROOT = "viking://user/u1/memories/entities"
+_DM_ROOT = "vibe://user/u1/memories/entities"
 _DM_SOURCE = f"{_DM_ROOT}/legacy_tools"
 _DM_TARGET = f"{_DM_ROOT}/tools"
 _DM_UNRELATED = f"{_DM_ROOT}/travel"
@@ -207,7 +207,7 @@ def _make_directory_extraction(monkeypatch, output_format="python", memory_types
             )
         ],
         ctx=ctx,
-        viking_fs=fs,
+        vibe_fs=fs,
         memory_registry=registry,
         output_language_override="en",
     )
@@ -228,7 +228,7 @@ def _make_directory_extraction(monkeypatch, output_format="python", memory_types
 
         loop = ExtractLoop(
             vlm=SimpleNamespace(model="test-model", get_completion_async=complete),
-            viking_fs=fs,
+            vibe_fs=fs,
             context_provider=provider,
             ctx=ctx,
             isolation_handler=handler,
@@ -310,7 +310,7 @@ class TestExtractLoopDirectoryMerge:
         template = tmp_path / "project_notes.yaml"
         template.write_text(
             """memory_type: project_notes
-directory: "viking://user/{{ user_space }}/memories/research_cards"
+directory: "vibe://user/{{ user_space }}/memories/research_cards"
 filename_template: "{{ collection|lower }}/{{ key|lower }}.md"
 directory_maintenance:
   field: collection
@@ -323,7 +323,7 @@ fields:
             encoding="utf-8",
         )
         ex.registry.load_from_yaml(str(template))
-        root = "viking://user/u1/memories/research_cards"
+        root = "vibe://user/u1/memories/research_cards"
         source, target = f"{root}/manual", f"{root}/manuals"
         card = f"{source}/probe.md"
         ex.fs.directories.update({root: {"manual": True, "manuals": True}, target: {}})
@@ -375,7 +375,7 @@ fields:
         self, monkeypatch, fmt, operation, destination, allowed
     ):
         ex = _make_directory_extraction(monkeypatch, fmt, ("preferences",))
-        root = "viking://user/u1/memories/preferences"
+        root = "vibe://user/u1/memories/preferences"
         source, target = f"{root}/Alice", f"{root}/{destination}"
         card = f"{source}/food.md"
         ex.fs.directories.update(
@@ -557,7 +557,7 @@ fields:
             json.dumps({**draft, "events": [event]}),
         )
         assert [tools for _, tools in ex.requests] == [[], [], ["ls"], []]
-        assert "viking://user/u1/memories/events/2026/03/01/release_confirmed.md" in _dm_write_uris(
+        assert "vibe://user/u1/memories/events/2026/03/01/release_confirmed.md" in _dm_write_uris(
             ops
         )
         assert [(m.source_uri, m.target_uri) for m in ops.directory_merges] == [
@@ -605,7 +605,7 @@ class TestExtractLoopFinalJsonRetry:
         schema = MemoryTypeSchema(
             memory_type="preferences",
             description="Preferences",
-            directory="viking://user/{{ user_space }}/memories",
+            directory="vibe://user/{{ user_space }}/memories",
             filename_template="preferences.md",
             fields=[],
         )
@@ -637,7 +637,7 @@ class TestExtractLoopFinalJsonRetry:
         schema = MemoryTypeSchema(
             memory_type="events",
             operation_mode="add_only",
-            directory="viking://user/{{ user_space }}/memories/events",
+            directory="vibe://user/{{ user_space }}/memories/events",
             filename_template="{{ event_name }}.md",
             fields=[],
         )
@@ -649,14 +649,14 @@ class TestExtractLoopFinalJsonRetry:
         )
 
         updater = MemoryUpdater(registry=MagicMock())
-        updater._get_viking_fs = MagicMock(return_value=MagicMock())
+        updater._get_vibe_fs = MagicMock(return_value=MagicMock())
         updater._apply_upsert = AsyncMock()
         updater._sync_resource_refs_for_result = AsyncMock()
         updater._vectorize_memories = AsyncMock()
         updater._submit_directory_changes = AsyncMock()
         result = await updater.apply_operations(operations=resolved, ctx=loop.ctx)
 
-        assert result.written_uris == ["viking://user/user_a/memories/events/kickoff.md"]
+        assert result.written_uris == ["vibe://user/user_a/memories/events/kickoff.md"]
         assert result.errors == []
         assert len(result.skipped_operations) == 1
         assert result.skipped_operations[0].reason_code == (
@@ -674,7 +674,7 @@ class TestExtractLoopFinalJsonRetry:
             preferences: list[PreferenceItem]
             delete_ids: list = Field(default_factory=list)
 
-        target_uri = "viking://user/user_a/memories/preferences.md"
+        target_uri = "vibe://user/user_a/memories/preferences.md"
         extract_loop = self._invalid_peer_resolution_loop(target_uri)
 
         resolved, _ = await extract_loop.resolve_operations(
@@ -704,11 +704,11 @@ class TestExtractLoopFinalJsonRetry:
             entities: list[EntityItem]
             delete_ids: list = Field(default_factory=list)
 
-        source_uri = "viking://user/user_a/memories/entities/person/阿珍.md"
-        target_uri = "viking://user/user_a/memories/entities/person/陈静娴.md"
+        source_uri = "vibe://user/user_a/memories/entities/person/阿珍.md"
+        target_uri = "vibe://user/user_a/memories/entities/person/陈静娴.md"
         schema = MemoryTypeSchema(
             memory_type="entities",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ category|lower }}/{{ name|lower }}.md",
             fields=[
                 MemoryField(
@@ -764,10 +764,10 @@ class TestExtractLoopFinalJsonRetry:
             entities: list[EntityItem]
             delete_ids: list = Field(default_factory=list)
 
-        source_uri = "viking://user/user_a/memories/entities/person/阿珍.md"
+        source_uri = "vibe://user/user_a/memories/entities/person/阿珍.md"
         schema = MemoryTypeSchema(
             memory_type="entities",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ category|lower }}/{{ name|lower }}.md",
             fields=[
                 MemoryField(
@@ -829,10 +829,10 @@ class TestExtractLoopFinalJsonRetry:
             preferences: list[PreferenceItem]
             delete_ids: list = Field(default_factory=list)
 
-        source_uri = "viking://user/user_a/memories/preferences/Alice/food.md"
+        source_uri = "vibe://user/user_a/memories/preferences/Alice/food.md"
         schema = MemoryTypeSchema(
             memory_type="preferences",
-            directory="viking://user/{{ user_space }}/memories/preferences",
+            directory="vibe://user/{{ user_space }}/memories/preferences",
             filename_template="{{ user|lower }}/{{ topic|lower }}.md",
             fields=[
                 MemoryField(
@@ -884,8 +884,8 @@ class TestExtractLoopFinalJsonRetry:
 
     @pytest.mark.asyncio
     async def test_rename_conflict_refetches_target_then_requires_explicit_merge(self):
-        source_uri = "viking://user/user_a/memories/entities/person/阿珍.md"
-        target_uri = "viking://user/user_a/memories/entities/person/陈静娴.md"
+        source_uri = "vibe://user/user_a/memories/entities/person/阿珍.md"
+        target_uri = "vibe://user/user_a/memories/entities/person/陈静娴.md"
         source_file = MemoryFile(
             uri=source_uri,
             memory_type="entities",
@@ -900,7 +900,7 @@ class TestExtractLoopFinalJsonRetry:
         )
         schema = MemoryTypeSchema(
             memory_type="entities",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ category|lower }}/{{ name|lower }}.md",
             fields=[
                 MemoryField(
@@ -984,7 +984,7 @@ class TestExtractLoopFinalJsonRetry:
         )
         loop = ExtractLoop(
             vlm=FakeVLM(),
-            viking_fs=MagicMock(),
+            vibe_fs=MagicMock(),
             ctx=ctx,
             context_provider=provider,
             isolation_handler=MemoryIsolationHandler(ctx, extract_context),
@@ -1029,7 +1029,7 @@ class TestExtractLoopFinalJsonRetry:
         )
 
         operation = resolved.upsert_operations[0]
-        assert operation.uris == ["viking://user/user_a/memories/preferences.md"]
+        assert operation.uris == ["vibe://user/user_a/memories/preferences.md"]
         assert operation.resolution_skip is None
         assert operation.memory_fields == {
             "memory_type": "preferences",
@@ -1048,7 +1048,7 @@ class TestExtractLoopFinalJsonRetry:
                     MemoryTypeSchema(
                         memory_type="preferences",
                         description="Preferences",
-                        directory="viking://user/{user_space}/memories/preferences",
+                        directory="vibe://user/{user_space}/memories/preferences",
                         filename_template="{topic}.md",
                         fields=[],
                     )
@@ -1086,7 +1086,7 @@ class TestExtractLoopFinalJsonRetry:
         # )
         extract_loop = ExtractLoop(
             vlm=vlm,
-            viking_fs=MagicMock(),
+            vibe_fs=MagicMock(),
             context_provider=preferences_context,
             max_iterations=1,
         )
@@ -1120,7 +1120,7 @@ class TestExtractLoopFinalJsonRetry:
         schema = MemoryTypeSchema(
             memory_type="trajectories",
             description="Trajectories",
-            directory="viking://agent/{agent_space}/memories/trajectories",
+            directory="vibe://agent/{agent_space}/memories/trajectories",
             filename_template="{task}.md",
             fields=[],
             operation_mode="add_only",
@@ -1172,7 +1172,7 @@ class TestExtractLoopFinalJsonRetry:
 
     @pytest.mark.asyncio
     async def test_patch_validation_uses_plain_and_sequential_content(self):
-        target_uri = "viking://user/default/memories/profile.md"
+        target_uri = "vibe://user/default/memories/profile.md"
         old_file = MemoryFile(
             uri=target_uri,
             content="# A\n- [Shared](./shared.md)\n\n# B\n- Shared",
@@ -1233,7 +1233,7 @@ class TestExtractLoopFinalJsonRetry:
         vlm = FakeVLM()
         extract_loop = ExtractLoop(
             vlm=vlm,
-            viking_fs=MagicMock(),
+            vibe_fs=MagicMock(),
             context_provider=preferences_context,
             max_iterations=1,
         )
@@ -1293,7 +1293,7 @@ class TestExtractLoopFinalJsonRetry:
                     MemoryTypeSchema(
                         memory_type="preferences",
                         description="Preferences",
-                        directory="viking://user/{user_space}/memories/preferences",
+                        directory="vibe://user/{user_space}/memories/preferences",
                         filename_template="{topic}.md",
                         fields=[],
                     )
@@ -1317,7 +1317,7 @@ class TestExtractLoopFinalJsonRetry:
         vlm = FakeVLM()
         extract_loop = ExtractLoop(
             vlm=vlm,
-            viking_fs=MagicMock(),
+            vibe_fs=MagicMock(),
             context_provider=FakeContextProvider(),
             max_iterations=1,
         )
@@ -1379,7 +1379,7 @@ class TestExtractLoopFinalJsonRetry:
                     MemoryTypeSchema(
                         memory_type="profile",
                         description="Profile",
-                        directory="viking://user/{user_space}/memories",
+                        directory="vibe://user/{user_space}/memories",
                         filename_template="profile.md",
                         fields=[],
                     )
@@ -1405,7 +1405,7 @@ class TestExtractLoopFinalJsonRetry:
         )
         extract_loop = ExtractLoop(
             vlm=FakeVLM(),
-            viking_fs=MagicMock(),
+            vibe_fs=MagicMock(),
             context_provider=FakeContextProvider(),
             max_iterations=1,
         )
@@ -1463,7 +1463,7 @@ class TestExtractLoopFinalJsonRetry:
                     MemoryTypeSchema(
                         memory_type="profile",
                         description="Profile",
-                        directory="viking://user/{user_space}/memories",
+                        directory="vibe://user/{user_space}/memories",
                         filename_template="profile.md",
                         fields=[],
                     )
@@ -1490,7 +1490,7 @@ class TestExtractLoopFinalJsonRetry:
         vlm = FakeVLM()
         extract_loop = ExtractLoop(
             vlm=vlm,
-            viking_fs=MagicMock(),
+            vibe_fs=MagicMock(),
             context_provider=FakeContextProvider(),
             max_iterations=2,
         )
@@ -1499,7 +1499,7 @@ class TestExtractLoopFinalJsonRetry:
         )
         extract_loop.resolve_operations = AsyncMock(return_value=(empty_operations, []))
         extract_loop._check_unread_existing_files = AsyncMock(
-            side_effect=[{"viking://user/default/memories/profile.md": {}}, {}]
+            side_effect=[{"vibe://user/default/memories/profile.md": {}}, {}]
         )
         extract_loop._add_refetch_results_to_messages = AsyncMock()
 

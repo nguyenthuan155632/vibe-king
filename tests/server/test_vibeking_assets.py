@@ -42,7 +42,7 @@ catalog:
   - name: alpha
     connector: git
     description: alpha repo
-    to: viking://resources/repos/alpha
+    to: vibe://resources/repos/alpha
     params:
       repo_url: https://github.com/org/alpha
       branch: main
@@ -71,7 +71,7 @@ catalog:
   - name: alpha
     connector: git
     description: alpha repo
-    to: viking://resources/repos/alpha
+    to: vibe://resources/repos/alpha
     params:
       repo_url: https://github.com/org/alpha
       branch: main
@@ -123,7 +123,7 @@ def test_resolver_normalizes_and_resolves_defaults():
     )
 
     assert [asset.name for asset in result.assets] == ["alpha", "beta"]
-    assert result.assets[0].to == "viking://resources/repos/alpha"
+    assert result.assets[0].to == "vibe://resources/repos/alpha"
     assert result.assets[1].to is None
     assert result.assets[0].watch_interval == 30
     assert result.assets[1].watch_interval == 0
@@ -191,8 +191,8 @@ def test_single_file_manifest_selects_subset():
     ("to", "message"),
     [
         ("'   '", "must be a non-empty string"),
-        ("viking://user/skills/repo", "must target resource content"),
-        ("https://example.com/repo", "URI must start with 'viking://'"),
+        ("vibe://user/skills/repo", "must target resource content"),
+        ("https://example.com/repo", "URI must start with 'vibe://'"),
     ],
 )
 def test_resolver_rejects_invalid_asset_target(to: str, message: str):
@@ -216,12 +216,12 @@ protocol: vibeking-assets/1
 catalog:
   - name: alpha
     connector: git
-    to: viking://resources/repos/shared
+    to: vibe://resources/repos/shared
     params:
       repo_url: https://github.com/org/alpha
   - name: beta
     connector: git
-    to: viking://resources/repos/shared/
+    to: vibe://resources/repos/shared/
     params:
       repo_url: https://github.com/org/beta
 """
@@ -570,7 +570,7 @@ protocol: vibeking-assets/1
 catalog:
   - name: private
     connector: git
-    to: viking://~/resources/repos/private
+    to: vibe://~/resources/repos/private
     params:
       repo_url: https://github.com/org/private
 """
@@ -582,7 +582,7 @@ catalog:
 
     assert response.status_code == 200
     assert response.json()["result"]["assets"][0]["to"] == (
-        "viking://user/alice/resources/repos/private"
+        "vibe://user/alice/resources/repos/private"
     )
 
 

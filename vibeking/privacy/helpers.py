@@ -14,7 +14,7 @@ _VERSION_RE = re.compile(r"^version_(\d+)\.json$")
 def config_root_uri(user_space: str, category: str, target_key: str) -> str:
     validate_privacy_identifier(category, "category")
     validate_privacy_identifier(target_key, "target_key")
-    return f"viking://user/{user_space}/privacy/{category}/{target_key}"
+    return f"vibe://user/{user_space}/privacy/{category}/{target_key}"
 
 
 def current_uri(user_space: str, category: str, target_key: str) -> str:

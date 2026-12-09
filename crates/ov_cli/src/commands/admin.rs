@@ -248,11 +248,11 @@ pub async fn frozen_file(
 }
 
 fn frozen_file_relative_path<'a>(user_id: &str, path: &'a str) -> Result<&'a str> {
-    if !path.starts_with("viking://") {
+    if !path.starts_with("vibe://") {
         return Ok(path);
     }
-    let user_path = path.strip_prefix("viking://user/").ok_or_else(|| {
-        Error::InvalidPath("Frozen file URI must use viking://user/<user-id>/<path>".to_string())
+    let user_path = path.strip_prefix("vibe://user/").ok_or_else(|| {
+        Error::InvalidPath("Frozen file URI must use vibe://user/<user-id>/<path>".to_string())
     })?;
     let (uri_user_id, relative_path) = user_path
         .split_once('/')
@@ -538,7 +538,7 @@ mod tests {
             "a/../b",
             "a%2Fb",
         ] {
-            let uri = format!("viking://user/alice/{path}");
+            let uri = format!("vibe://user/alice/{path}");
             assert_eq!(frozen_file_relative_path("alice", &uri).unwrap(), path);
             assert_eq!(frozen_file_relative_path("alice", path).unwrap(), path);
         }
@@ -547,12 +547,12 @@ mod tests {
     #[test]
     fn frozen_file_uri_rejects_wrong_owner_namespace_and_user_root() {
         for uri in [
-            "viking://user/bob/GLOBAL_POLICY.md",
-            "viking://user/alice-other/GLOBAL_POLICY.md",
-            "viking://resources/alice/GLOBAL_POLICY.md",
-            "viking://agent/alice/GLOBAL_POLICY.md",
-            "viking://user/alice",
-            "viking://user/alice/",
+            "vibe://user/bob/GLOBAL_POLICY.md",
+            "vibe://user/alice-other/GLOBAL_POLICY.md",
+            "vibe://resources/alice/GLOBAL_POLICY.md",
+            "vibe://agent/alice/GLOBAL_POLICY.md",
+            "vibe://user/alice",
+            "vibe://user/alice/",
         ] {
             assert!(
                 matches!(

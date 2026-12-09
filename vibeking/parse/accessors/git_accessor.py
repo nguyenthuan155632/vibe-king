@@ -415,7 +415,7 @@ class GitAccessor(DataAccessor):
         """Get repository name with organization for GitHub/GitLab URLs.
 
         Returns repo name in "org/repo" format (e.g. "example-org/example-repo")
-        when possible. This is important for the final root_uri in VikingFS.
+        when possible. This is important for the final root_uri in VibeFS.
 
         Example:
           - Input: "https://git.vibeking.invalid/vibe-king"

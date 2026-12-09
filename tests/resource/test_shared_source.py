@@ -13,7 +13,7 @@ from vibeking_cli.session.user_id import UserIdentifier
 def _valid_payload() -> dict:
     return {
         "temp_file_id": "shared_2026010112abcdef",
-        "content_uri": "viking://upload/2026010112/abcdef/content",
+        "content_uri": "vibe://upload/2026010112/abcdef/content",
         "account_id": "acct-1",
         "original_filename": "repo.zip",
         "file_ext": ".zip",
@@ -25,7 +25,7 @@ class TestSharedSourceValidation:
     def test_roundtrip(self) -> None:
         src = SharedSource.from_dict(_valid_payload())
         assert src.temp_file_id == "shared_2026010112abcdef"
-        assert src.content_uri == "viking://upload/2026010112/abcdef/content"
+        assert src.content_uri == "vibe://upload/2026010112/abcdef/content"
         assert SharedSource.from_dict(src.to_dict()) == src
 
     def test_rejects_non_shared_temp_file_id(self) -> None:
@@ -36,7 +36,7 @@ class TestSharedSourceValidation:
 
     def test_rejects_content_uri_outside_upload_root(self) -> None:
         payload = _valid_payload()
-        payload["content_uri"] = "viking://resources/secret/content"
+        payload["content_uri"] = "vibe://resources/secret/content"
         with pytest.raises(ValueError, match="content_uri"):
             SharedSource.from_dict(payload)
 
@@ -47,7 +47,7 @@ class TestSharedSourceValidation:
             SharedSource.from_dict(payload)
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(
         self,
         content: bytes,
@@ -82,9 +82,9 @@ def _ctx() -> RequestContext:
 class TestMaterializeSharedSource:
     async def test_downloads_content_once_to_local_file(self) -> None:
         src = SharedSource.from_dict(_valid_payload())
-        vfs = _FakeVikingFS(b"PK\x03\x04zip-bytes", src.content_uri, "acct-1")
+        vfs = _FakeVibeFS(b"PK\x03\x04zip-bytes", src.content_uri, "acct-1")
 
-        resource = await materialize_shared_source(src, viking_fs=vfs, ctx=_ctx())
+        resource = await materialize_shared_source(src, vibe_fs=vfs, ctx=_ctx())
         try:
             assert resource.source_type == SourceType.LOCAL
             assert resource.path.exists()
@@ -100,16 +100,16 @@ class TestMaterializeSharedSource:
 
     async def test_missing_content_fails_without_writing_file(self) -> None:
         src = SharedSource.from_dict(_valid_payload())
-        vfs = _FakeVikingFS(b"", "viking://upload/other/leaf/content", "acct-1")
+        vfs = _FakeVibeFS(b"", "vibe://upload/other/leaf/content", "acct-1")
 
         with pytest.raises(ValueError, match="missing"):
-            await materialize_shared_source(src, viking_fs=vfs, ctx=_ctx())
+            await materialize_shared_source(src, vibe_fs=vfs, ctx=_ctx())
 
     async def test_exact_read_succeeds_even_when_exists_is_stale(self) -> None:
         src = SharedSource.from_dict(_valid_payload())
-        vfs = _FakeVikingFS(b"payload", src.content_uri, "acct-1", exists=False)
+        vfs = _FakeVibeFS(b"payload", src.content_uri, "acct-1", exists=False)
 
-        resource = await materialize_shared_source(src, viking_fs=vfs, ctx=_ctx())
+        resource = await materialize_shared_source(src, vibe_fs=vfs, ctx=_ctx())
         try:
             assert resource.path.read_bytes() == b"payload"
         finally:

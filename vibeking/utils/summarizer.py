@@ -13,11 +13,11 @@ from vibeking.core.namespace import context_type_for_uri
 from vibeking.observability.log_safety import safe_uri_for_log
 from vibeking.storage.pathlock_transfer import PathLockGuard
 from vibeking.storage.queuefs import SemanticMsg, get_queue_manager
-from vibeking.storage.viking_fs import LS_ALL_NODES, get_viking_fs
+from vibeking.storage.vibe_fs import LS_ALL_NODES, get_vibe_fs
 from vibeking.telemetry import get_current_telemetry
 from vibeking.utils.ingest_options import IngestOptions
 from vibeking_cli.utils import get_logger
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 if TYPE_CHECKING:
     from vibeking.parse.vlm import VLMProcessor
@@ -71,7 +71,7 @@ class Summarizer:
         generation_trigger: str = "semantic_refresh",
     ) -> Dict[str, Any]:
         """Queue file semantics and any subsequent directory maintenance."""
-        parent = VikingURI(file_uri).parent
+        parent = VibeURI(file_uri).parent
         if parent is None:
             return {"status": "error", "message": f"file has no parent URI: {file_uri}"}
         result = await self.refresh_file_parents(
@@ -106,7 +106,7 @@ class Summarizer:
         """Queue file semantics in one message per direct parent."""
         grouped: dict[str, list[FileRefreshRequest]] = defaultdict(list)
         for change in changes:
-            parent = VikingURI(change.file_uri).parent
+            parent = VibeURI(change.file_uri).parent
             if parent is None:
                 raise ValueError(f"file has no parent URI: {change.file_uri}")
             grouped[parent.uri.rstrip("/")].append(change)
@@ -214,7 +214,7 @@ class Summarizer:
         enqueued_count = 0
 
         telemetry = get_current_telemetry()
-        agfs = get_viking_fs()._async_agfs
+        agfs = get_vibe_fs()._async_agfs
         lock_guard = (
             lock
             if isinstance(lock, PathLockGuard)
@@ -227,11 +227,11 @@ class Summarizer:
             lock_handoff = await lock_guard.to_handoff()
 
         def is_resources_root(uri: str) -> bool:
-            return (uri or "").rstrip("/") == "viking://resources"
+            return (uri or "").rstrip("/") == "vibe://resources"
 
         async def list_top_children(temp_uri: str) -> List[Tuple[str, str]]:
-            viking_fs = get_viking_fs()
-            entries = await viking_fs.ls(
+            vibe_fs = get_vibe_fs()
+            entries = await vibe_fs.ls(
                 temp_uri, show_all_hidden=True, node_limit=LS_ALL_NODES, ctx=ctx
             )
             children: List[Tuple[str, str]] = []
@@ -239,7 +239,7 @@ class Summarizer:
                 name = entry.get("name", "")
                 if not name or name in {".", ".."}:
                     continue
-                child_temp_uri = VikingURI(temp_uri).join(name).uri
+                child_temp_uri = VibeURI(temp_uri).join(name).uri
                 children.append((name, child_temp_uri))
             return children
 
@@ -256,7 +256,7 @@ class Summarizer:
                         "message": f"no top-level import items found under temp uri: {temp_uri}",
                     }
                 for name, child_temp_uri in children:
-                    child_target_uri = VikingURI("viking://resources").join(name).uri
+                    child_target_uri = VibeURI("vibe://resources").join(name).uri
                     enqueue_units.append((child_target_uri, child_temp_uri))
             else:
                 enqueue_units.append((uri, temp_uri))

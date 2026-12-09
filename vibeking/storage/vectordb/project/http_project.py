@@ -7,7 +7,7 @@ from vibeking.storage.vectordb.collection.collection import Collection
 from vibeking.storage.vectordb.collection.http_collection import (
     HttpCollection,
     get_or_create_http_collection,
-    list_vikingdb_collections,
+    list_vectordb_collections,
 )
 from vibeking.storage.vectordb.utils.dict_utils import ThreadSafeDictManager
 from vibeking_cli.utils.logger import get_logger
@@ -22,8 +22,8 @@ def get_or_create_http_project(
     Get or create an HTTP project
 
     Args:
-        host: VikingVectorIndex service host address
-        port: VikingVectorIndex service port
+        host: VibeVectorIndex service host address
+        port: VibeVectorIndex service port
         project_name: Project name
 
     Returns:
@@ -35,9 +35,9 @@ def get_or_create_http_project(
 
 class HttpProject:
     """
-    HTTP project class that connects to remote VikingVectorIndex service via HTTP and manages multiple Collections
+    HTTP project class that connects to remote VibeVectorIndex service via HTTP and manages multiple Collections
 
-    Supports all operations on remote VikingVectorIndex service
+    Supports all operations on remote VibeVectorIndex service
     """
 
     def __init__(self, host: str = "127.0.0.1", port: int = 5000, project_name: str = "default"):
@@ -45,8 +45,8 @@ class HttpProject:
         Initialize HTTP project
 
         Args:
-            host: VikingVectorIndex service host address
-            port: VikingVectorIndex service port
+            host: VibeVectorIndex service host address
+            port: VibeVectorIndex service port
             project_name: Project name
         """
         self.host = host
@@ -63,7 +63,7 @@ class HttpProject:
         """
         try:
             # Get remote collections list
-            collections_data = list_vikingdb_collections(
+            collections_data = list_vectordb_collections(
                 host=self.host, port=self.port, project_name=self.project_name
             )
 

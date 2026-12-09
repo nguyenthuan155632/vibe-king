@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Memory health statistics aggregator.
 
-Queries VikingDB indexes and the hotness_score function to produce
+Queries VectorDB indexes and the hotness_score function to produce
 aggregate memory health metrics without introducing new storage.
 """
 
@@ -34,14 +34,14 @@ HOT_THRESHOLD = 0.6
 
 
 class StatsAggregator:
-    """Aggregates memory health statistics from VikingDB.
+    """Aggregates memory health statistics from VectorDB.
 
     Reads from existing indexes and the hotness_score function.
     No new storage required.
     """
 
-    def __init__(self, vikingdb_manager) -> None:
-        self._vikingdb = vikingdb_manager
+    def __init__(self, vectordb_manager) -> None:
+        self._vectordb = vectordb_manager
 
     async def get_memory_stats(
         self,
@@ -164,7 +164,7 @@ class StatsAggregator:
         offset = 0
         while True:
             try:
-                page = await self._vikingdb.filter(
+                page = await self._vectordb.filter(
                     filter=Eq("context_type", "memory"),
                     limit=page_size,
                     offset=offset,
@@ -188,7 +188,7 @@ class StatsAggregator:
 
 
 def _parse_datetime(value) -> Optional[datetime]:
-    """Parse a datetime value from a VikingDB record."""
+    """Parse a datetime value from a VectorDB record."""
     if value is None:
         return None
     if isinstance(value, datetime):

@@ -15,11 +15,11 @@ async def test_delete_resource_http_removes_real_shared_directory(
     service,
 ):
     ctx = RequestContext(user=service.user, role=Role.ROOT)
-    parent = "viking://resources/project"
+    parent = "vibe://resources/project"
     uri = f"{parent}/delete-me"
     await service.fs.mkdir(parent, ctx=ctx)
     await service.fs.mkdir(uri, ctx=ctx)
-    await service.viking_fs.write_file(f"{uri}/nested.txt", "present before deletion", ctx=ctx)
+    await service.vibe_fs.write_file(f"{uri}/nested.txt", "present before deletion", ctx=ctx)
 
     response = await client.delete(
         "/api/v1/resources",
@@ -33,7 +33,7 @@ async def test_delete_resource_http_removes_real_shared_directory(
     assert result["semantic_status"] == "complete"
     with pytest.raises(NotFoundError):
         await service.fs.stat(f"{uri}/nested.txt", ctx=ctx)
-    assert await service.viking_fs.exists(parent, ctx=ctx)
+    assert await service.vibe_fs.exists(parent, ctx=ctx)
 
 
 @pytest.mark.asyncio
@@ -47,12 +47,12 @@ async def test_delete_resource_http_rejects_private_resource_before_service(
 
     monkeypatch.setattr(service.fs, "rm", unexpected_rm)
 
-    for uri in ("viking://resources/", "viking://user/alice/resources/private.md"):
+    for uri in ("vibe://resources/", "vibe://user/alice/resources/private.md"):
         response = await client.delete("/api/v1/resources", params={"uri": uri, "recursive": True})
         assert response.status_code == 400
         error = response.json()["error"]
         assert error["code"] == "INVALID_ARGUMENT"
         assert (
             error["message"]
-            == "Only children of viking://resources/ are allowed for this operation"
+            == "Only children of vibe://resources/ are allowed for this operation"
         )

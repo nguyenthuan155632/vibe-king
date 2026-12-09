@@ -45,7 +45,7 @@ class SearchResult:
 
 
 def parse_remote_search_result(payload: Dict[str, Any]) -> SearchResult:
-    """Parse the common VikingDB search response, including score details."""
+    """Parse the common VectorDB search response, including score details."""
     result = SearchResult()
     if not isinstance(payload, dict) or "data" not in payload:
         return result

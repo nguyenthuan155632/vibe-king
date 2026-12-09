@@ -1,13 +1,13 @@
 # Filesystem Operations
 
-VibeKing provides Unix-like filesystem operations for the `viking://resources/` namespace.
+VibeKing provides Unix-like filesystem operations for the `vibe://resources/` namespace.
 
 ## Read Operations
 
 ### `ov read` — Read L2 full content
 
 ```bash
-ov read viking://resources/docs/api.md
+ov read vibe://resources/docs/api.md
 ```
 
 Accepts file URIs only. Passing a directory returns `INVALID_ARGUMENT` (400) with structured `details.expected="file"`, `details.actual="directory"` so clients can fall back to `ov ls`.
@@ -17,7 +17,7 @@ Parameters: `uri` (required), `offset` (line number, 0-indexed), `limit` (lines,
 ### `ov abstract` — Read L0 abstract (~100 tokens)
 
 ```bash
-ov abstract viking://resources/docs/
+ov abstract vibe://resources/docs/
 ```
 
 Directories only.
@@ -25,7 +25,7 @@ Directories only.
 ### `ov overview` — Read L1 overview
 
 ```bash
-ov overview viking://resources/docs/
+ov overview vibe://resources/docs/
 ```
 
 Directories only.
@@ -34,13 +34,13 @@ Directories only.
 
 ```bash
 # Basic listing
-ov ls viking://resources/
+ov ls vibe://resources/
 
 # Simple paths only
-ov ls viking://resources/ --simple
+ov ls vibe://resources/ --simple
 
 # Recursive
-ov ls viking://resources/ --recursive
+ov ls vibe://resources/ --recursive
 ```
 
 Parameters: `uri` (required), `--simple`, `--recursive`, `--show-all-hidden`, `--node-limit`.
@@ -50,7 +50,7 @@ Entry fields: `name`, `size`, `mode`, `modTime`, `isDir`, `uri`, `meta`.
 ### `ov tree` — Directory tree structure
 
 ```bash
-ov tree viking://resources/my-project/
+ov tree vibe://resources/my-project/
 ```
 
 Parameters: `uri` (required), `--show-all-hidden`, `--node-limit`, `--level-limit`.
@@ -58,8 +58,8 @@ Parameters: `uri` (required), `--show-all-hidden`, `--node-limit`, `--level-limi
 ### `ov stat` — File/directory status
 
 ```bash
-ov stat viking://resources/docs/api.md
-ov stat viking://resources/docs
+ov stat vibe://resources/docs/api.md
+ov stat vibe://resources/docs
 ```
 
 For directories, returns `count` (estimated item count). `isLocked` reports whether a path lock or ancestor TreeLock is held.
@@ -69,7 +69,7 @@ For directories, returns `count` (estimated item count). `isLocked` reports whet
 ### `ov write` — Update or create a file
 
 ```bash
-ov write viking://resources/docs/api.md \
+ov write vibe://resources/docs/api.md \
   --content "# Updated API\n\nFresh content." \
   --wait
 ```
@@ -86,8 +86,8 @@ Derived semantic files cannot be written directly: `.abstract.md`, `.overview.md
 ### `ov mkdir` — Create a directory
 
 ```bash
-ov mkdir viking://resources/new-project/
-ov mkdir viking://resources/new-project/ --description "API docs directory"
+ov mkdir vibe://resources/new-project/
+ov mkdir vibe://resources/new-project/ --description "API docs directory"
 ```
 
 `--description` writes to `.abstract.md` and queues for L0 vectorization.
@@ -98,10 +98,10 @@ ov mkdir viking://resources/new-project/ --description "API docs directory"
 
 ```bash
 # Remove single file
-ov rm viking://resources/docs/old.md
+ov rm vibe://resources/docs/old.md
 
 # Remove directory recursively
-ov rm viking://resources/old-project/ --recursive
+ov rm vibe://resources/old-project/ --recursive
 ```
 
 `rm` is idempotent: removing a non-existent valid URI succeeds. Invalid URI formats return `INVALID_URI`. Recursive delete returns `estimated_deleted_count`.
@@ -109,7 +109,7 @@ ov rm viking://resources/old-project/ --recursive
 ### `ov mv` — Move file or directory
 
 ```bash
-ov mv viking://resources/old-name/ viking://resources/new-name/
+ov mv vibe://resources/old-name/ vibe://resources/new-name/
 ```
 
 ## Search Operations
@@ -117,7 +117,7 @@ ov mv viking://resources/old-name/ viking://resources/new-name/
 ### `ov grep` — Search by regex pattern
 
 ```bash
-ov grep "authentication" --uri viking://resources/ --ignore-case
+ov grep "authentication" --uri vibe://resources/ --ignore-case
 ```
 
 Parameters: `uri`, `pattern` (required), `--ignore-case`, `--exclude-uri`, `--node-limit`, `--level-limit`.
@@ -127,8 +127,8 @@ Response: `matches` with `uri`, `line`, `content`.
 ### `ov glob` — Match files by glob pattern
 
 ```bash
-ov glob "**/*.md" --uri viking://resources/
-ov glob "**/*.py" --uri viking://resources/
+ov glob "**/*.md" --uri vibe://resources/
+ov glob "**/*.py" --uri vibe://resources/
 ```
 
 Parameters: `pattern` (required), `--uri`, `--node-limit`.

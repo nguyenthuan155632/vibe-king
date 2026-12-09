@@ -51,7 +51,7 @@ Experience = Policy
 class PolicySet:
     """Snapshot of all policies under a policy root directory.
 
-    ``viking_fs`` and ``request_context`` are runtime storage dependencies used
+    ``vibe_fs`` and ``request_context`` are runtime storage dependencies used
     for concurrency-safe policy updates.  They are intentionally excluded from
     equality/repr so the domain snapshot still behaves like policy data in
     tests and diagnostics.
@@ -60,7 +60,7 @@ class PolicySet:
     root_uri: str
     policies: list[Policy]
     metadata: dict[str, Any] = field(default_factory=dict)
-    viking_fs: Any | None = field(default=None, repr=False, compare=False)
+    vibe_fs: Any | None = field(default=None, repr=False, compare=False)
     request_context: Any | None = field(default=None, repr=False, compare=False)
 
     @asynccontextmanager
@@ -72,32 +72,32 @@ class PolicySet:
         ``timeout=None`` means wait indefinitely until the lock is available.
         """
 
-        if self.viking_fs is None:
-            raise RuntimeError("PolicySet.viking_fs is required for policy locking")
+        if self.vibe_fs is None:
+            raise RuntimeError("PolicySet.vibe_fs is required for policy locking")
         if self.request_context is None:
             raise RuntimeError("PolicySet.request_context is required for policy locking")
-        uri_to_path = getattr(self.viking_fs, "_uri_to_path", None)
+        uri_to_path = getattr(self.vibe_fs, "_uri_to_path", None)
         if uri_to_path is None:
-            raise RuntimeError("PolicySet.viking_fs must provide _uri_to_path for locking")
+            raise RuntimeError("PolicySet.vibe_fs must provide _uri_to_path for locking")
 
         path = uri_to_path(self.root_uri, ctx=self.request_context)
-        lease = await self.viking_fs._async_agfs.pathlock_acquire_tree(path, timeout_secs=300.0)
+        lease = await self.vibe_fs._async_agfs.pathlock_acquire_tree(path, timeout_secs=300.0)
         try:
             yield lease
         finally:
-            await self.viking_fs._async_agfs.pathlock_release(lease)
+            await self.vibe_fs._async_agfs.pathlock_release(lease)
 
     async def reload(self) -> "PolicySet":
-        """Reload this policy set from its backing VikingFS under the same ctx."""
+        """Reload this policy set from its backing VibeFS under the same ctx."""
 
-        if self.viking_fs is None:
-            raise RuntimeError("PolicySet.viking_fs is required for policy reload")
+        if self.vibe_fs is None:
+            raise RuntimeError("PolicySet.vibe_fs is required for policy reload")
         if self.request_context is None:
             raise RuntimeError("PolicySet.request_context is required for policy reload")
 
         from vibeking.session.train.components.memory_store import ExperienceSetLoader
 
-        return await ExperienceSetLoader(viking_fs=self.viking_fs).load(
+        return await ExperienceSetLoader(vibe_fs=self.vibe_fs).load(
             self.root_uri,
             ctx=self.request_context,
         )

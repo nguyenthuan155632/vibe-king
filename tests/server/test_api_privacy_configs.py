@@ -37,7 +37,7 @@ async def test_privacy_tree_lists_current_fields_without_values(client: httpx.As
         assert response.status_code == 200, response.text
 
     ctx = RequestContext(user=UserIdentifier(service.user.account_id, owner), role=Role.USER)
-    await service.viking_fs.mkdir(f"viking://user/{owner}/privacy/credential/lock-only", ctx=ctx)
+    await service.vibe_fs.mkdir(f"vibe://user/{owner}/privacy/credential/lock-only", ctx=ctx)
     other_ctx = RequestContext(
         user=UserIdentifier(service.user.account_id, "other-owner"), role=Role.USER
     )
@@ -265,7 +265,7 @@ async def test_privacy_field_reference_is_safe_by_default_and_reveal_is_explicit
         "version": 1,
         "configured": True,
         "reference": (
-            f"{{{{ov_privacy:{owner}:viking://~/privacy/credential/"
+            f"{{{{ov_privacy:{owner}:vibe://~/privacy/credential/"
             "github-prod#/values/api%2Fkey}}"
         ),
     }
@@ -311,7 +311,7 @@ async def test_privacy_field_list_returns_metadata_without_values(
                 "field": "pat",
                 "configured": True,
                 "reference": (
-                    f"{{{{ov_privacy:{owner}:viking://~/privacy/credential/"
+                    f"{{{{ov_privacy:{owner}:vibe://~/privacy/credential/"
                     "github-fields#/values/pat}}"
                 ),
             },
@@ -319,7 +319,7 @@ async def test_privacy_field_list_returns_metadata_without_values(
                 "field": "region",
                 "configured": False,
                 "reference": (
-                    f"{{{{ov_privacy:{owner}:viking://~/privacy/credential/"
+                    f"{{{{ov_privacy:{owner}:vibe://~/privacy/credential/"
                     "github-fields#/values/region}}"
                 ),
             },
@@ -380,13 +380,13 @@ async def test_privacy_scan_is_dry_run_by_default_and_fix_rewrites_content(
     )
     assert created.status_code == 200, created.text
     owner = created.json()["result"]["created_by"]
-    uri = f"viking://user/{owner}/legacy-privacy-content.yaml"
+    uri = f"vibe://user/{owner}/legacy-privacy-content.yaml"
     ctx = RequestContext(
         user=UserIdentifier(service.user.account_id, owner),
         role=Role.USER,
     )
-    raw_path = service.viking_fs._uri_to_path(uri, ctx=ctx)
-    await service.viking_fs._async_agfs.write(
+    raw_path = service.vibe_fs._uri_to_path(uri, ctx=ctx)
+    await service.vibe_fs._async_agfs.write(
         raw_path,
         f"display: &label {secret} # keep comment\nlookup: {{*label: 23}}\nitems: [true, null, 42]\n".encode(
             "utf-8"
@@ -407,7 +407,7 @@ async def test_privacy_scan_is_dry_run_by_default_and_fix_rewrites_content(
     assert report["limits"]["max_concurrent_scans_per_process"] == 1
     assert report["scanned_bytes"] > 0
     assert secret not in str(report)
-    assert secret in await service.viking_fs.read_file(uri, ctx=ctx)
+    assert secret in await service.vibe_fs.read_file(uri, ctx=ctx)
 
     fixed = await client.post(
         "/api/v1/privacy-configs/scan",
@@ -416,7 +416,7 @@ async def test_privacy_scan_is_dry_run_by_default_and_fix_rewrites_content(
     assert fixed.status_code == 200, fixed.text
     fixed_report = fixed.json()["result"]
     assert fixed_report["repaired_files"] == 1
-    stored = await service.viking_fs.read_file(uri, ctx=ctx)
+    stored = await service.vibe_fs.read_file(uri, ctx=ctx)
     reference = build_privacy_field_reference(owner, "credential", "legacy-service", "custom_field")
     assert yaml.safe_load(stored) == {
         "display": reference,
@@ -456,8 +456,8 @@ Use no credentials yet.
         user=UserIdentifier(service.user.account_id, owner),
         role=Role.USER,
     )
-    raw_path = service.viking_fs._uri_to_path(skill_uri, ctx=ctx)
-    await service.viking_fs._async_agfs.write(
+    raw_path = service.vibe_fs._uri_to_path(skill_uri, ctx=ctx)
+    await service.vibe_fs._async_agfs.write(
         raw_path,
         skill_md.replace("Use no credentials yet.", f"credential={secret}").encode("utf-8"),
     )
@@ -470,7 +470,7 @@ Use no credentials yet.
     report = fixed.json()["result"]
     assert report["repaired_files"] == 1
     assert report["reindex"]
-    stored = await service.viking_fs.read_file(skill_uri, ctx=ctx)
+    stored = await service.vibe_fs.read_file(skill_uri, ctx=ctx)
     assert secret not in stored
     assert (
         build_privacy_field_reference(
@@ -489,8 +489,8 @@ async def test_privacy_scan_requires_explicit_uri_and_caps_tree_at_1000_nodes(
     for body in (
         {},
         {"scopes": ["resources"]},
-        {"uri": "viking://~/resources", "node_limit": 1001},
-        {"uri": "viking://~/resources", "wait": True},
+        {"uri": "vibe://~/resources", "node_limit": 1001},
+        {"uri": "vibe://~/resources", "wait": True},
     ):
         response = await client.post("/api/v1/privacy-configs/scan", json=body)
         assert response.status_code == 400, response.text
@@ -511,8 +511,8 @@ async def test_privacy_resolve_accepts_reference_and_field_uri_and_checks_owner(
     for selector in (
         reference,
         reference.replace("{{ov_privacy:", "{{ ov_privacy:").replace("}}", " }}"),
-        "viking://~/privacy/credential/selector-service#/values/api%2Fkey",
-        f"viking://user/{owner}/privacy/credential/selector-service#/values/api%2Fkey",
+        "vibe://~/privacy/credential/selector-service#/values/api%2Fkey",
+        f"vibe://user/{owner}/privacy/credential/selector-service#/values/api%2Fkey",
     ):
         resolved = await client.post(
             "/api/v1/privacy-configs/resolve",
@@ -605,7 +605,7 @@ async def test_privacy_delete_selector_accepts_target_uri(client: httpx.AsyncCli
     deleted = await client.request(
         "DELETE",
         "/api/v1/privacy-configs/selector",
-        json={"selector": "viking://~/privacy/credential/delete-target-uri"},
+        json={"selector": "vibe://~/privacy/credential/delete-target-uri"},
     )
     assert deleted.status_code == 200, deleted.text
     assert deleted.json()["result"]["scope"] == "target"
@@ -760,7 +760,7 @@ async def test_privacy_seal_follows_never_mask_and_custom_rules(client: httpx.As
     before = (await _seal(client, "x")).json()["result"]["revision"]
 
     await patch_user_config(
-        service.viking_fs,
+        service.vibe_fs,
         ctx,
         UserSettingsPatch.model_validate(
             {"privacy": {"never_mask": [public, "registered-public-1"]}}
@@ -775,7 +775,7 @@ async def test_privacy_seal_follows_never_mask_and_custom_rules(client: httpx.As
     assert await _auto_targets(client) == []
 
     await patch_user_config(
-        service.viking_fs,
+        service.vibe_fs,
         ctx,
         UserSettingsPatch.model_validate(
             {"privacy": {"custom_rules": [{"id": "corp", "prefix": "corp_", "min_length": 12}]}}
@@ -966,14 +966,14 @@ async def test_privacy_seal_matches_earlier_versions_of_credentials(
     assert stored.content == f"{old} {reference}"
 
     await patch_user_config(
-        service.viking_fs,
+        service.vibe_fs,
         ctx,
         UserSettingsPatch.model_validate({"privacy": {"never_mask": [old]}}),
     )
     masked = (await _seal(client, f"{old} {new}")).json()["result"]
     assert masked["texts"][0]["text"] == f"{old} {reference}"
     await patch_user_config(
-        service.viking_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"never_mask": []}})
+        service.vibe_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"never_mask": []}})
     )
 
     deleted = await client.delete("/api/v1/privacy-configs/credential/github")
@@ -1011,7 +1011,7 @@ async def test_privacy_auto_reference_resolves_and_is_managed_like_any_target(
     deleted = await client.request(
         "DELETE",
         "/api/v1/privacy-configs/selector",
-        json={"selector": f"viking://~/privacy/auto/{target}"},
+        json={"selector": f"vibe://~/privacy/auto/{target}"},
     )
     assert deleted.status_code == 200, deleted.text
     assert await _auto_targets(client) == []

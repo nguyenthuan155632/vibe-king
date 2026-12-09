@@ -98,7 +98,7 @@ function normalizeSkills(value: unknown): SkillItem[] {
         description:
           typeof skill?.description === 'string' ? skill.description : '',
         name,
-        scope: uri.startsWith('viking://agent/') ? 'agent' : 'user',
+        scope: uri.startsWith('vibe://agent/') ? 'agent' : 'user',
         uri,
       } satisfies SkillItem,
     ]

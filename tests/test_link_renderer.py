@@ -10,84 +10,84 @@ from vibeking.session.memory.utils.memory_file_utils import MemoryFileUtils
     [("a#one.md", "a%23one.md"), ("a%23one.md", "a%2523one.md")],
 )
 def test_hash_filename_links_round_trip_without_aliasing(name, encoded):
-    source = "viking://resources/wiki/index.md"
-    target = f"viking://resources/wiki/{name}"
+    source = "vibe://resources/wiki/index.md"
+    target = f"vibe://resources/wiki/{name}"
     assert (
         LinkRenderer.render_links("Details", source, [{"match_text": "Details", "to_uri": target}])
         == f"[Details](./{encoded})"
     )
-    for prefix in ("./", "viking://resources/wiki/"):
+    for prefix in ("./", "vibe://resources/wiki/"):
         content = f"[Details]({prefix}{encoded}#intro)"
         assert LinkRenderer.can_render_link(content, "Details", source, target)
         for other in {"a#one.md", "a#two.md", "a%23one.md", "a"} - {name}:
             assert not LinkRenderer.can_render_link(
-                content, "Details", source, f"viking://resources/wiki/{other}"
+                content, "Details", source, f"vibe://resources/wiki/{other}"
             )
 
 
 class TestRelativePath:
     def test_same_directory(self):
         result = LinkRenderer.relative_path(
-            "viking://user/Caroline/memories/profile.md",
-            "viking://user/Caroline/memories/identity.md",
+            "vibe://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/identity.md",
         )
         assert result == "./identity.md"
 
     def test_target_in_subdirectory(self):
         result = LinkRenderer.relative_path(
-            "viking://user/Caroline/memories/profile.md",
-            "viking://user/Caroline/memories/events/2023/08/17/pride.md",
+            "vibe://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/events/2023/08/17/pride.md",
         )
         assert result == "events/2023/08/17/pride.md"
 
     def test_source_in_subdirectory(self):
         result = LinkRenderer.relative_path(
-            "viking://user/Caroline/memories/events/2023/08/17/pride.md",
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/events/2023/08/17/pride.md",
+            "vibe://user/Caroline/memories/profile.md",
         )
         assert result == "../../../../profile.md"
 
     def test_cross_subdirectory(self):
         result = LinkRenderer.relative_path(
-            "viking://user/Caroline/memories/events/2023/08/17/pride.md",
-            "viking://user/Caroline/memories/entities/people/alice.md",
+            "vibe://user/Caroline/memories/events/2023/08/17/pride.md",
+            "vibe://user/Caroline/memories/entities/people/alice.md",
         )
         assert result == "../../../../entities/people/alice.md"
 
     def test_cross_scope_returns_none(self):
         result = LinkRenderer.relative_path(
-            "viking://user/Caroline/memories/profile.md",
-            "viking://resources/skills/pdf.md",
+            "vibe://user/Caroline/memories/profile.md",
+            "vibe://resources/skills/pdf.md",
         )
         assert result is None
 
     def test_different_user_returns_none(self):
         result = LinkRenderer.relative_path(
-            "viking://user/Caroline/memories/profile.md",
-            "viking://user/Melanie/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
+            "vibe://user/Melanie/memories/profile.md",
         )
         assert result is None
 
     def test_different_user_same_scope_prefix(self):
         # "user" matches, but "Caroline" != "Melanie" so common < 2
         result = LinkRenderer.relative_path(
-            "viking://user/Caroline/memories/profile.md",
-            "viking://user/Melanie/memories/events/2023/pride.md",
+            "vibe://user/Caroline/memories/profile.md",
+            "vibe://user/Melanie/memories/events/2023/pride.md",
         )
         assert result is None
 
     def test_same_file_returns_empty(self):
         result = LinkRenderer.relative_path(
-            "viking://user/Caroline/memories/profile.md",
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
         )
         # Same file: common = all segments, up=0, down=empty -> empty string
         assert result == ""
 
 
 class TestLinkSatisfaction:
-    source_uri = "viking://resources/wiki/overview.md"
-    target_uri = "viking://resources/wiki/tags.md"
+    source_uri = "vibe://resources/wiki/overview.md"
+    target_uri = "vibe://resources/wiki/tags.md"
 
     @pytest.mark.parametrize(
         "content",
@@ -173,16 +173,16 @@ class TestLinkSatisfaction:
         assert LinkRenderer.can_render_link(
             "See [Version](../meta/foo(1).md).",
             "Version",
-            "viking://resources/wiki/guide/overview.md",
-            "viking://resources/wiki/meta/foo(1).md",
+            "vibe://resources/wiki/guide/overview.md",
+            "vibe://resources/wiki/meta/foo(1).md",
         )
 
     def test_existing_link_with_escaped_parentheses_is_satisfied(self):
         assert LinkRenderer.can_render_link(
             r"See [Version](../meta/foo\(1\).md).",
             "Version",
-            "viking://resources/wiki/guide/overview.md",
-            "viking://resources/wiki/meta/foo(1).md",
+            "vibe://resources/wiki/guide/overview.md",
+            "vibe://resources/wiki/meta/foo(1).md",
         )
 
     def test_literal_space_destination_with_title_remains_supported(self):
@@ -190,15 +190,15 @@ class TestLinkSatisfaction:
             'See [Tag Notes](./tag notes.md "details").',
             "Tag Notes",
             self.source_uri,
-            "viking://resources/wiki/tag notes.md",
+            "vibe://resources/wiki/tag notes.md",
         )
 
     def test_equivalent_encoded_target_with_fragment_is_satisfied(self):
         assert LinkRenderer.can_render_link(
             "See [ByteDance](../concepts/byte%20dance.md#facts).",
             "ByteDance",
-            "viking://resources/wiki/sections/overview.md",
-            "viking://resources/wiki/concepts/byte dance.md",
+            "vibe://resources/wiki/sections/overview.md",
+            "vibe://resources/wiki/concepts/byte dance.md",
         )
 
     def test_existing_link_to_other_target_is_not_satisfied(self):
@@ -219,8 +219,8 @@ class TestLinkSatisfaction:
         assert not LinkRenderer.can_render_link(
             "See [Version](../meta/foo(2).md).",
             "Version",
-            "viking://resources/wiki/guide/overview.md",
-            "viking://resources/wiki/meta/foo(1).md",
+            "vibe://resources/wiki/guide/overview.md",
+            "vibe://resources/wiki/meta/foo(1).md",
         )
 
     def test_link_syntax_in_code_is_not_satisfied(self):
@@ -256,15 +256,15 @@ class TestRenderLinks:
         content = "Caroline attended a support group meeting."
         links = [
             {
-                "from_uri": "viking://user/Caroline/memories/profile.md",
-                "to_uri": "viking://user/Caroline/memories/entities/groups/lgbtq_support_group.md",
+                "from_uri": "vibe://user/Caroline/memories/profile.md",
+                "to_uri": "vibe://user/Caroline/memories/entities/groups/lgbtq_support_group.md",
                 "weight": 1.0,
                 "match_text": "support",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
             links,
         )
         assert (
@@ -276,15 +276,15 @@ class TestRenderLinks:
         content = "Caroline attended a Support group meeting."
         links = [
             {
-                "from_uri": "viking://user/Caroline/memories/profile.md",
-                "to_uri": "viking://user/Caroline/memories/entities/groups/lgbtq_support_group.md",
+                "from_uri": "vibe://user/Caroline/memories/profile.md",
+                "to_uri": "vibe://user/Caroline/memories/entities/groups/lgbtq_support_group.md",
                 "weight": 1.0,
                 "match_text": "support",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
             links,
         )
         assert (
@@ -296,15 +296,15 @@ class TestRenderLinks:
         content = "She is a car enthusiast."
         links = [
             {
-                "from_uri": "viking://user/Caroline/memories/profile.md",
-                "to_uri": "viking://user/Caroline/memories/entities/vehicles/car.md",
+                "from_uri": "vibe://user/Caroline/memories/profile.md",
+                "to_uri": "vibe://user/Caroline/memories/entities/vehicles/car.md",
                 "weight": 1.0,
                 "match_text": "car",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
             links,
         )
         assert result == "She is a [car](entities/vehicles/car.md) enthusiast."
@@ -313,15 +313,15 @@ class TestRenderLinks:
         content = "Caroline went to the store."
         links = [
             {
-                "from_uri": "viking://user/Caroline/memories/profile.md",
-                "to_uri": "viking://user/Caroline/memories/entities/vehicles/car.md",
+                "from_uri": "vibe://user/Caroline/memories/profile.md",
+                "to_uri": "vibe://user/Caroline/memories/entities/vehicles/car.md",
                 "weight": 1.0,
                 "match_text": "car",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
             links,
         )
         assert result == "Caroline went to the store."
@@ -330,15 +330,15 @@ class TestRenderLinks:
         content = "(car), car."
         links = [
             {
-                "from_uri": "viking://user/Caroline/memories/profile.md",
-                "to_uri": "viking://user/Caroline/memories/entities/vehicles/car.md",
+                "from_uri": "vibe://user/Caroline/memories/profile.md",
+                "to_uri": "vibe://user/Caroline/memories/entities/vehicles/car.md",
                 "weight": 1.0,
                 "match_text": "car",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
             links,
         )
         assert result == "([car](entities/vehicles/car.md)), car."
@@ -347,15 +347,15 @@ class TestRenderLinks:
         content = "她喜欢car，也喜欢旅行。"
         links = [
             {
-                "from_uri": "viking://user/Caroline/memories/profile.md",
-                "to_uri": "viking://user/Caroline/memories/entities/vehicles/car.md",
+                "from_uri": "vibe://user/Caroline/memories/profile.md",
+                "to_uri": "vibe://user/Caroline/memories/entities/vehicles/car.md",
                 "weight": 1.0,
                 "match_text": "car",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
             links,
         )
         assert result == "她喜欢[car](entities/vehicles/car.md)，也喜欢旅行。"
@@ -364,15 +364,15 @@ class TestRenderLinks:
         content = "Some content here."
         links = [
             {
-                "from_uri": "viking://user/Caroline/memories/profile.md",
-                "to_uri": "viking://user/Caroline/memories/entities/foo.md",
+                "from_uri": "vibe://user/Caroline/memories/profile.md",
+                "to_uri": "vibe://user/Caroline/memories/entities/foo.md",
                 "weight": 1.0,
                 "match_text": None,
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
             links,
         )
         assert result == "Some content here."
@@ -381,15 +381,15 @@ class TestRenderLinks:
         content = "This is my profile."
         links = [
             {
-                "from_uri": "viking://user/Caroline/memories/profile.md",
-                "to_uri": "viking://user/Caroline/memories/profile.md",
+                "from_uri": "vibe://user/Caroline/memories/profile.md",
+                "to_uri": "vibe://user/Caroline/memories/profile.md",
                 "weight": 1.0,
                 "match_text": "profile",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
             links,
         )
         assert result == "This is my profile."
@@ -399,15 +399,15 @@ class TestRenderLinks:
         content = "The painting features nice colors."
         links = [
             {
-                "from_uri": "viking://user/Melanie/memories/entities/art/lake_sunrise.md",
-                "to_uri": "viking://user/Melanie/memories/preferences/creative.md",
+                "from_uri": "vibe://user/Melanie/memories/entities/art/lake_sunrise.md",
+                "to_uri": "vibe://user/Melanie/memories/preferences/creative.md",
                 "weight": 1.0,
                 "match_text": "painting",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Melanie/memories/preferences/creative.md",
+            "vibe://user/Melanie/memories/preferences/creative.md",
             links,
         )
         # to_uri == source_uri, so this is a self-link, skipped
@@ -417,38 +417,38 @@ class TestRenderLinks:
         content = "The agent has a useful skill."
         links = [
             {
-                "from_uri": "viking://user/Caroline/memories/profile.md",
-                "to_uri": "viking://resources/skills/research.md",
+                "from_uri": "vibe://user/Caroline/memories/profile.md",
+                "to_uri": "vibe://resources/skills/research.md",
                 "weight": 1.0,
                 "match_text": "skill",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
             links,
         )
-        assert "viking://resources/skills/research.md" in result
+        assert "vibe://resources/skills/research.md" in result
 
     def test_weight_priority(self):
         content = "She loves painting and painting is fun."
         links = [
             {
-                "from_uri": "viking://user/Melanie/memories/profile.md",
-                "to_uri": "viking://user/Melanie/memories/preferences/art.md",
+                "from_uri": "vibe://user/Melanie/memories/profile.md",
+                "to_uri": "vibe://user/Melanie/memories/preferences/art.md",
                 "weight": 0.5,
                 "match_text": "painting",
             },
             {
-                "from_uri": "viking://user/Melanie/memories/profile.md",
-                "to_uri": "viking://user/Melanie/memories/entities/art/lake_sunrise.md",
+                "from_uri": "vibe://user/Melanie/memories/profile.md",
+                "to_uri": "vibe://user/Melanie/memories/entities/art/lake_sunrise.md",
                 "weight": 1.0,
                 "match_text": "painting",
             },
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Melanie/memories/profile.md",
+            "vibe://user/Melanie/memories/profile.md",
             links,
         )
         # Higher weight wins, only first occurrence replaced
@@ -458,7 +458,7 @@ class TestRenderLinks:
         content = "Plain text without links."
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
             [],
         )
         assert result == content
@@ -467,15 +467,15 @@ class TestRenderLinks:
         content = "她喜欢角色扮演游戏，也喜欢开放世界游戏。"
         links = [
             {
-                "from_uri": "viking://user/Caroline/memories/profile.md",
-                "to_uri": "viking://user/Caroline/memories/entities/games/rpg.md",
+                "from_uri": "vibe://user/Caroline/memories/profile.md",
+                "to_uri": "vibe://user/Caroline/memories/entities/games/rpg.md",
                 "weight": 1.0,
                 "match_text": "角色扮演游戏",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
             links,
         )
         assert result == "她喜欢[角色扮演游戏](entities/games/rpg.md)，也喜欢开放世界游戏。"
@@ -484,15 +484,15 @@ class TestRenderLinks:
         content = "Worked with [Frank Ocean](../../../../entities/personal/frank.md)."
         links = [
             {
-                "from_uri": "viking://user/Calvin/memories/profile.md",
-                "to_uri": "viking://user/Calvin/memories/entities/personal/frank.md",
+                "from_uri": "vibe://user/Calvin/memories/profile.md",
+                "to_uri": "vibe://user/Calvin/memories/entities/personal/frank.md",
                 "weight": 1.0,
                 "match_text": "Frank",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Calvin/memories/profile.md",
+            "vibe://user/Calvin/memories/profile.md",
             links,
         )
         assert result == content
@@ -504,15 +504,15 @@ class TestRenderLinks:
         content = "Worked with [Frank Ocean](entities/frank ocean.md)."
         links = [
             {
-                "from_uri": "viking://user/Calvin/memories/profile.md",
-                "to_uri": "viking://user/Calvin/memories/entities/personal/frank ocean.md",
+                "from_uri": "vibe://user/Calvin/memories/profile.md",
+                "to_uri": "vibe://user/Calvin/memories/entities/personal/frank ocean.md",
                 "weight": 1.0,
                 "match_text": "Frank",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Calvin/memories/profile.md",
+            "vibe://user/Calvin/memories/profile.md",
             links,
         )
         assert result == content
@@ -521,8 +521,8 @@ class TestRenderLinks:
         content = "See [Version](../meta/foo(1).md)."
         links = [
             {
-                "from_uri": "viking://resources/wiki/guide/overview.md",
-                "to_uri": "viking://resources/wiki/meta/foo(1).md",
+                "from_uri": "vibe://resources/wiki/guide/overview.md",
+                "to_uri": "vibe://resources/wiki/meta/foo(1).md",
                 "weight": 1.0,
                 "match_text": "Version",
             }
@@ -530,7 +530,7 @@ class TestRenderLinks:
 
         result = LinkRenderer.render_links(
             content,
-            "viking://resources/wiki/guide/overview.md",
+            "vibe://resources/wiki/guide/overview.md",
             links,
         )
 
@@ -543,15 +543,15 @@ class TestRenderLinks:
         content = "Saw Frank Ocean last night."
         links = [
             {
-                "from_uri": "viking://user/Calvin/memories/events/2023/08/22/collab.md",
-                "to_uri": "viking://user/Calvin/memories/entities/personal/frank ocean.md",
+                "from_uri": "vibe://user/Calvin/memories/events/2023/08/22/collab.md",
+                "to_uri": "vibe://user/Calvin/memories/entities/personal/frank ocean.md",
                 "weight": 1.0,
                 "match_text": "Frank Ocean",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Calvin/memories/events/2023/08/22/collab.md",
+            "vibe://user/Calvin/memories/events/2023/08/22/collab.md",
             links,
         )
         assert (
@@ -565,15 +565,15 @@ class TestRenderLinks:
         content = "Worked with [Frank Ocean](entities/frank%20ocean.md)."
         links = [
             {
-                "from_uri": "viking://user/Calvin/memories/profile.md",
-                "to_uri": "viking://user/Calvin/memories/entities/personal/frank ocean.md",
+                "from_uri": "vibe://user/Calvin/memories/profile.md",
+                "to_uri": "vibe://user/Calvin/memories/entities/personal/frank ocean.md",
                 "weight": 1.0,
                 "match_text": "Frank",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Calvin/memories/profile.md",
+            "vibe://user/Calvin/memories/profile.md",
             links,
         )
         assert result == content
@@ -582,15 +582,15 @@ class TestRenderLinks:
         content = "[Frank Ocean](../../../../entities/personal/frank.md) performed. Frank stayed."
         links = [
             {
-                "from_uri": "viking://user/Calvin/memories/profile.md",
-                "to_uri": "viking://user/Calvin/memories/entities/personal/frank.md",
+                "from_uri": "vibe://user/Calvin/memories/profile.md",
+                "to_uri": "vibe://user/Calvin/memories/entities/personal/frank.md",
                 "weight": 1.0,
                 "match_text": "Frank",
             }
         ]
         result = LinkRenderer.render_links(
             content,
-            "viking://user/Calvin/memories/profile.md",
+            "vibe://user/Calvin/memories/profile.md",
             links,
         )
         assert (
@@ -635,13 +635,13 @@ class TestStripLinks:
         result = LinkRenderer.strip_links(content)
         assert result == content
 
-    def test_keep_viking_uri_link(self):
-        content = "Check [skill](viking://user/Bot/skills/research.md)."
+    def test_keep_vibe_uri_link(self):
+        content = "Check [skill](vibe://user/Bot/skills/research.md)."
         result = LinkRenderer.strip_links(content)
         assert result == content
 
-    def test_keep_viking_uri_link_when_target_uses_supported_scheme(self):
-        content = "Check [skill](viking://user/Bot/skills/research.md)."
+    def test_keep_vibe_uri_link_when_target_uses_supported_scheme(self):
+        content = "Check [skill](vibe://user/Bot/skills/research.md)."
         result = LinkRenderer.strip_links(content)
         assert result == content
 
@@ -670,14 +670,14 @@ class TestStripLinks:
         result = LinkRenderer.strip_links(content)
         assert result == content
 
-    def test_strip_all_links_removes_viking_uri_targets_for_embedding(self):
-        content = "用户上传了一张[越前龙马](viking://resources/images/yueqian_jpeg)的照片。"
+    def test_strip_all_links_removes_vibe_uri_targets_for_embedding(self):
+        content = "用户上传了一张[越前龙马](vibe://resources/images/yueqian_jpeg)的照片。"
         result = LinkRenderer.strip_all_links(content)
         assert result == "用户上传了一张越前龙马的照片。"
 
     def test_strip_managed_links_preserves_external_and_unrelated_links(self):
-        source = "viking://user/u/memories/events/visit.md"
-        old_target = "viking://user/u/memories/entities/person/阿珍.md"
+        source = "vibe://user/u/memories/events/visit.md"
+        old_target = "vibe://user/u/memories/entities/person/阿珍.md"
         content = (
             "[阿珍](../entities/person/阿珍.md) visited "
             "[GitHub](https://github.com) and [notes](./notes.md)."
@@ -697,15 +697,15 @@ class TestRoundTrip:
         original = "Caroline attended a support group meeting."
         links = [
             {
-                "from_uri": "viking://user/Caroline/memories/profile.md",
-                "to_uri": "viking://user/Caroline/memories/entities/groups/lgbtq_support_group.md",
+                "from_uri": "vibe://user/Caroline/memories/profile.md",
+                "to_uri": "vibe://user/Caroline/memories/entities/groups/lgbtq_support_group.md",
                 "weight": 1.0,
                 "match_text": "support",
             }
         ]
         rendered = LinkRenderer.render_links(
             original,
-            "viking://user/Caroline/memories/profile.md",
+            "vibe://user/Caroline/memories/profile.md",
             links,
         )
         stripped = LinkRenderer.strip_links(rendered)
@@ -715,21 +715,21 @@ class TestRoundTrip:
         original = "She enjoys painting and swimming."
         links = [
             {
-                "from_uri": "viking://user/Melanie/memories/profile.md",
-                "to_uri": "viking://user/Melanie/memories/entities/art/lake_sunrise.md",
+                "from_uri": "vibe://user/Melanie/memories/profile.md",
+                "to_uri": "vibe://user/Melanie/memories/entities/art/lake_sunrise.md",
                 "weight": 1.0,
                 "match_text": "painting",
             },
             {
-                "from_uri": "viking://user/Melanie/memories/profile.md",
-                "to_uri": "viking://user/Melanie/memories/events/2023/08/swimming.md",
+                "from_uri": "vibe://user/Melanie/memories/profile.md",
+                "to_uri": "vibe://user/Melanie/memories/events/2023/08/swimming.md",
                 "weight": 0.8,
                 "match_text": "swimming",
             },
         ]
         rendered = LinkRenderer.render_links(
             original,
-            "viking://user/Melanie/memories/profile.md",
+            "vibe://user/Melanie/memories/profile.md",
             links,
         )
         stripped = LinkRenderer.strip_links(rendered)
@@ -741,15 +741,15 @@ class TestRoundTrip:
         original = "Saw Frank Ocean last night."
         links = [
             {
-                "from_uri": "viking://user/Calvin/memories/events/2023/08/22/collab.md",
-                "to_uri": "viking://user/Calvin/memories/entities/personal/frank ocean.md",
+                "from_uri": "vibe://user/Calvin/memories/events/2023/08/22/collab.md",
+                "to_uri": "vibe://user/Calvin/memories/entities/personal/frank ocean.md",
                 "weight": 1.0,
                 "match_text": "Frank Ocean",
             }
         ]
         rendered = LinkRenderer.render_links(
             original,
-            "viking://user/Calvin/memories/events/2023/08/22/collab.md",
+            "vibe://user/Calvin/memories/events/2023/08/22/collab.md",
             links,
         )
         stripped = LinkRenderer.strip_links(rendered)
@@ -762,20 +762,20 @@ class TestRoundTrip:
         original = "Worked with [Frank Ocean](entities/frank ocean.md)."
         links = [
             {
-                "from_uri": "viking://user/Calvin/memories/profile.md",
-                "to_uri": "viking://user/Calvin/memories/entities/personal/frank ocean.md",
+                "from_uri": "vibe://user/Calvin/memories/profile.md",
+                "to_uri": "vibe://user/Calvin/memories/entities/personal/frank ocean.md",
                 "weight": 1.0,
                 "match_text": "Frank",
             }
         ]
         first = LinkRenderer.render_links(
             original,
-            "viking://user/Calvin/memories/profile.md",
+            "vibe://user/Calvin/memories/profile.md",
             links,
         )
         second = LinkRenderer.render_links(
             first,
-            "viking://user/Calvin/memories/profile.md",
+            "vibe://user/Calvin/memories/profile.md",
             links,
         )
         assert first == original
@@ -783,7 +783,7 @@ class TestRoundTrip:
 
     def test_memory_file_plain_content_strips_markdown_links(self):
         memory_file = MemoryFile(
-            uri="viking://user/Calvin/memories/events/2023/08/22/collab_with_frank_ocean.md",
+            uri="vibe://user/Calvin/memories/events/2023/08/22/collab_with_frank_ocean.md",
             content="Worked with [Frank Ocean](../../../../entities/personal/calvin.md).",
         )
 
@@ -791,12 +791,12 @@ class TestRoundTrip:
 
     def test_memory_file_utils_write_renders_links_and_preserves_links_metadata(self):
         memory_file = MemoryFile(
-            uri="viking://user/Caroline/memories/profile.md",
+            uri="vibe://user/Caroline/memories/profile.md",
             content="她喜欢角色扮演游戏，也喜欢开放世界游戏。",
             links=[
                 {
-                    "from_uri": "viking://user/Caroline/memories/profile.md",
-                    "to_uri": "viking://user/Caroline/memories/entities/games/rpg.md",
+                    "from_uri": "vibe://user/Caroline/memories/profile.md",
+                    "to_uri": "vibe://user/Caroline/memories/entities/games/rpg.md",
                     "weight": 1.0,
                     "match_text": "角色扮演游戏",
                 }
@@ -811,12 +811,12 @@ class TestRoundTrip:
 
     def test_repeated_memory_file_utils_write_does_not_nest_links(self):
         memory_file = MemoryFile(
-            uri="viking://user/Gina/memories/profile.md",
+            uri="vibe://user/Gina/memories/profile.md",
             content="Gina",
             links=[
                 {
-                    "from_uri": "viking://user/Gina/memories/profile.md",
-                    "to_uri": "viking://user/Gina/memories/events/2023/02/08/Gina与Jon的日常交流.md",
+                    "from_uri": "vibe://user/Gina/memories/profile.md",
+                    "to_uri": "vibe://user/Gina/memories/events/2023/02/08/Gina与Jon的日常交流.md",
                     "weight": 1.0,
                     "match_text": "Gina",
                 }

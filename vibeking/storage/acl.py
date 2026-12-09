@@ -15,7 +15,7 @@ from vibeking.storage.expr import And, Eq, FilterExpr, In, Or, PathScope, RawDSL
 from vibeking_cli.exceptions import InvalidArgumentError
 
 if TYPE_CHECKING:
-    from vibeking.storage.viking_vector_index_backend import VikingVectorIndexBackend
+    from vibeking.storage.vibe_vector_index_backend import VibeVectorIndexBackend
 
 
 class AccountConfigReader(Protocol):
@@ -299,8 +299,8 @@ def acl_ancestors(uri: str) -> list[str]:
     """Return ACL-bearing ancestors from the resource root through *uri*."""
     parts = uri_parts(uri)
     if parts[:1] != ["resources"]:
-        raise InvalidArgumentError("ACL is only supported for viking://resources")
-    return [f"viking://{'/'.join(parts[:depth])}" for depth in range(1, len(parts) + 1)]
+        raise InvalidArgumentError("ACL is only supported for vibe://resources")
+    return [f"vibe://{'/'.join(parts[:depth])}" for depth in range(1, len(parts) + 1)]
 
 
 def has_implicit_manage(ctx: RequestContext, uri: str) -> bool:
@@ -327,7 +327,7 @@ class AclManager:
 
     def __init__(
         self,
-        context_store: "VikingVectorIndexBackend",
+        context_store: "VibeVectorIndexBackend",
         runtime_config: AccountConfigReader | None = None,
     ) -> None:
         self._context_store = context_store
@@ -498,18 +498,18 @@ class AclManager:
             ancestor
             for ancestors in ancestors_by_uri.values()
             for ancestor in ancestors
-            if ancestor != "viking://resources"
+            if ancestor != "vibe://resources"
         }
         records = await self._records_for_uris(lookup_uris, ctx) if lookup_uris else []
         acl_map = {
             uri: self._effective_from_records(items)
             for uri, items in self._group_by_uri(records).items()
         }
-        acl_map["viking://resources"] = _RESOURCES_ROOT_ACL
+        acl_map["vibe://resources"] = _RESOURCES_ROOT_ACL
 
         result: dict[str, EffectiveAcl] = {}
         for uri in unique_uris:
-            if uri == "viking://resources":
+            if uri == "vibe://resources":
                 result[uri] = _RESOURCES_ROOT_ACL
                 continue
             stored = acl_map.get(uri)
@@ -600,7 +600,7 @@ class AclManager:
         effective_by_uri: dict[str, EffectiveAcl] = {}
         root_depth = len(root_ancestors)
         for uri in sorted(grouped, key=lambda value: len(acl_ancestors(value))):
-            if uri == "viking://resources":
+            if uri == "vibe://resources":
                 effective_by_uri[uri] = _RESOURCES_ROOT_ACL
                 continue
             ancestors = acl_ancestors(uri)
@@ -642,7 +642,7 @@ class AclManager:
         acl_mode: AclMode | None = None,
     ) -> EffectiveAcl:
         if uri_parts(uri) == ["resources"]:
-            raise InvalidArgumentError("ACL cannot be set on viking://resources")
+            raise InvalidArgumentError("ACL cannot be set on vibe://resources")
         if entries is None and acl_mode is None:
             raise InvalidArgumentError("entries or acl_mode must be provided")
         proposed_direct = DirectAcl.from_entries(entries) if entries is not None else None

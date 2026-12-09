@@ -26,14 +26,14 @@ from vibeking_cli.utils.config.vibe_king_config import ParserApiConfig
 from tests.parse.test_parser_config_wiring import write_text_pdf
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(self) -> None:
         self._temp_counter = 0
         self.files: dict[str, bytes] = {}
 
     def create_temp_uri(self) -> str:
         self._temp_counter += 1
-        return f"viking://temp/directory_route_{self._temp_counter}"
+        return f"vibe://temp/directory_route_{self._temp_counter}"
 
     async def mkdir(self, _uri: str, exist_ok: bool = False) -> None:
         _ = exist_ok
@@ -101,7 +101,7 @@ def _fake_understanding_parse(calls: list[Path]):
             source_format=source_path.suffix.lstrip("."),
             parser_name="UnderstandingAPI",
         )
-        result.temp_dir_path = f"viking://temp/understanding_{len(calls)}"
+        result.temp_dir_path = f"vibe://temp/understanding_{len(calls)}"
         return result
 
     return parse
@@ -129,7 +129,7 @@ async def test_materialized_html_webpage_routes_to_understanding(monkeypatch, tm
         is_temporary=False,
     )
     calls: list[Path] = []
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     parse_file = _fake_understanding_parse(calls)
 
     async def parse_api(api, source, **kwargs):
@@ -137,7 +137,7 @@ async def test_materialized_html_webpage_routes_to_understanding(monkeypatch, tm
         return await parse_file(api, source, **kwargs)
 
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs),
         patch.object(UnderstandingAPI, "parse", new=parse_api),
         patch.object(DirectoryParser, "_merge_temp", new=AsyncMock(return_value=True)),
     ):
@@ -238,11 +238,11 @@ async def test_html_url_routes_materialized_pages(
             root=ResourceNode(type=NodeType.ROOT, title=path.stem),
             parser_name=type(parser).__name__,
         )
-        result.temp_dir_path = f"viking://temp/{path.stem}"
+        result.temp_dir_path = f"vibe://temp/{path.stem}"
         return result
 
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=_FakeVikingFS()),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=_FakeVibeFS()),
         patch.object(UnderstandingAPI, "parse", new=parse_html),
         patch.object(HTMLParser, "parse", new=parse_html),
         patch.object(DirectoryParser, "_merge_temp", new=AsyncMock(return_value=True)),
@@ -271,7 +271,7 @@ async def test_disabled_understanding_uses_native_directory_parser(monkeypatch, 
     understanding_parse = AsyncMock()
 
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=_FakeVikingFS()),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=_FakeVibeFS()),
         patch.object(DirectoryParser, "_process_single_file", new=native_parse),
         patch.object(ParserRouter, "parse", new=understanding_parse),
     ):
@@ -308,7 +308,7 @@ async def test_directory_limits_require_understanding_routing(
     native_parse = AsyncMock(return_value={"ok": True, "meta": {}, "error": None})
 
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=_FakeVikingFS()),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=_FakeVibeFS()),
         patch.object(DirectoryParser, "_process_single_file", new=native_parse),
     ):
         result = await DirectoryParser().parse(str(tmp_path), strict=True)
@@ -334,11 +334,11 @@ async def test_directory_recursively_routes_understanding_files(
     (nested_dir / "custom.external").write_bytes(b"external-only")
     (nested_dir / "image.png").write_bytes(b"\x89PNG\r\n\x1a\n")
     calls: list[Path] = []
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     direct_upload = AsyncMock(return_value=True)
 
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs),
         patch.object(ParserRouter, "parse", new=_fake_understanding_parse(calls)),
         patch.object(DirectoryParser, "_merge_temp", new=AsyncMock(return_value=True)),
         patch.object(DirectoryParser, "_upload_file_directly", new=direct_upload),
@@ -438,7 +438,7 @@ async def test_native_parser_failures_include_each_file_error(
             raise ValueError(f"parser rejected {Path(source).name}")
 
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=_FakeVikingFS()),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=_FakeVibeFS()),
         patch.object(DirectoryParser, "_assign_parser", return_value=_RejectingParser()),
     ):
         result = await DirectoryParser().parse(str(tmp_path), strict=True)
@@ -486,7 +486,7 @@ async def test_directory_counts_only_parser_results_with_content(
         warnings=["parser warning"],
         meta={"file_id": "file-1", "response_id": "response-1"} if use_understanding else {},
     )
-    temp_uri = "viking://temp/parsed-file"
+    temp_uri = "vibe://temp/parsed-file"
     wrapper_uri = f"{temp_uri}/paper"
     if output != "missing":
         sub_result.temp_dir_path = temp_uri
@@ -500,14 +500,14 @@ async def test_directory_counts_only_parser_results_with_content(
         temp_uri: [] if output == "empty-root" else [{"name": "paper", "isDir": True}],
         wrapper_uri: [{"name": payload_name, "isDir": False}] if payload_name else [],
     }
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     fake_fs.ls = AsyncMock(side_effect=lambda uri, **_kwargs: listings[uri])
     fake_fs.mkdir = AsyncMock()
     fake_fs.move_file = AsyncMock()
     fake_fs.delete_temp = AsyncMock()
     native_parser = SimpleNamespace(parse=AsyncMock(return_value=sub_result))
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs),
         patch.object(ParserRouter, "parse", new=AsyncMock(return_value=sub_result)),
         patch.object(
             DirectoryParser,
@@ -549,7 +549,7 @@ async def test_directory_reports_empty_parser_result_without_warnings(monkeypatc
         parse=AsyncMock(return_value=create_parse_result(root=ResourceNode(type=NodeType.ROOT)))
     )
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=_FakeVikingFS()),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=_FakeVibeFS()),
         patch.object(DirectoryParser, "_assign_parser", return_value=parser),
     ):
         result = await DirectoryParser().parse(str(tmp_path))
@@ -562,9 +562,9 @@ async def test_directory_reports_empty_parser_result_without_warnings(monkeypatc
 async def test_directory_preserves_native_pdf_soft_failure(monkeypatch, tmp_path: Path):
     _configure_understanding(monkeypatch, ["pdf"], enabled=False)
     (tmp_path / "broken.pdf").write_bytes(b"%PDF-1.7")
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs),
         patch.object(
             PDFParser, "_convert_to_markdown", new=AsyncMock(side_effect=ValueError("invalid PDF"))
         ),
@@ -585,13 +585,13 @@ async def test_directory_preserves_native_pdf_soft_failure(monkeypatch, tmp_path
     fake_fs.delete_temp = AsyncMock()
     fake_fs.persist_temp_tree = AsyncMock()
     processor = ResourceProcessor(
-        vikingdb=SimpleNamespace(get_embedder=lambda: None), media_storage=None
+        vectordb=SimpleNamespace(get_embedder=lambda: None), media_storage=None
     )
     processor._get_media_processor = lambda: SimpleNamespace(process=AsyncMock(return_value=result))
     processor.tree_builder.finalize_from_temp = AsyncMock()
     ctx = object()
     with (
-        patch("vibeking.utils.resource_processor.get_viking_fs", return_value=fake_fs),
+        patch("vibeking.utils.resource_processor.get_vibe_fs", return_value=fake_fs),
         patch(
             "vibeking.utils.resource_processor.get_current_telemetry", return_value=MagicMock()
         ),
@@ -615,7 +615,7 @@ async def test_direct_upload_failure_includes_file_error(
     _configure_understanding(monkeypatch, [], enabled=False)
     video = tmp_path / "video.mp4"
     video.write_bytes(b"01234567")
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
 
     async def write_file_bytes(uri, content):
         if uri.endswith("video.mp4"):
@@ -624,7 +624,7 @@ async def test_direct_upload_failure_includes_file_error(
 
     fake_fs.write_file_bytes = AsyncMock(side_effect=write_file_bytes)
 
-    with patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs):
+    with patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs):
         result = await DirectoryParser().parse(str(tmp_path), strict=True)
 
     assert result.meta["file_count"] == 0
@@ -659,12 +659,12 @@ async def test_understanding_directory_jobs_use_bounded_concurrency(monkeypatch,
             source_format="pdf",
             parser_name="UnderstandingAPI",
         )
-        result.temp_dir_path = f"viking://temp/{source_path.stem}"
+        result.temp_dir_path = f"vibe://temp/{source_path.stem}"
         return result
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs),
         patch.object(ParserRouter, "parse", new=parse),
         patch.object(DirectoryParser, "_merge_temp", new=AsyncMock(return_value=True)),
     ):
@@ -713,12 +713,12 @@ async def test_understanding_directory_jobs_share_limit_across_directories(
             source_format="pdf",
             parser_name="UnderstandingAPI",
         )
-        result.temp_dir_path = f"viking://temp/{source_path.parent.name}_{source_path.stem}"
+        result.temp_dir_path = f"vibe://temp/{source_path.parent.name}_{source_path.stem}"
         return result
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs),
         patch.object(ParserRouter, "parse", new=parse),
         patch.object(DirectoryParser, "_merge_temp", new=AsyncMock(return_value=True)),
     ):
@@ -754,7 +754,7 @@ async def test_understanding_results_merge_in_source_order(monkeypatch, tmp_path
             source_format="pdf",
             parser_name="UnderstandingAPI",
         )
-        result.temp_dir_path = f"viking://temp/{source_path.stem}"
+        result.temp_dir_path = f"vibe://temp/{source_path.stem}"
         return result
 
     merge_order: list[str] = []
@@ -762,10 +762,10 @@ async def test_understanding_results_merge_in_source_order(monkeypatch, tmp_path
     async def merge(classified_file, *_args, **_kwargs):
         merge_order.append(classified_file.rel_path)
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     merge_mock = AsyncMock(side_effect=merge)
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs),
         patch.object(ParserRouter, "parse", new=parse),
         patch.object(DirectoryParser, "_merge_parser_result", new=merge_mock),
     ):
@@ -805,11 +805,11 @@ async def test_no_split_directory_falls_back_to_native_parser(
             source_format=extension,
             parser_name=parser_type.__name__,
         )
-        result.temp_dir_path = f"viking://temp/native_{extension}"
+        result.temp_dir_path = f"vibe://temp/native_{extension}"
         return result
 
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=_FakeVikingFS()),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=_FakeVibeFS()),
         patch.object(ParserRouter, "parse", new=understanding_parse),
         patch.object(parser_type, "parse", new=native_parse),
         patch.object(DirectoryParser, "_merge_parser_result", new=AsyncMock()),
@@ -844,7 +844,7 @@ async def test_no_split_directory_records_missing_native_parser_per_file(
     )
 
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=_FakeVikingFS()),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=_FakeVibeFS()),
         patch.object(ParserRouter, "parse", new=understanding_parse),
     ):
         result = await DirectoryParser().parse(
@@ -906,7 +906,7 @@ async def test_nested_zip_leaf_failures_are_promoted_with_remote_ids(
         )
 
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=_FakeVikingFS()),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=_FakeVibeFS()),
         patch.object(UnderstandingAPI, "parse", new=parse),
         patch.object(DirectoryParser, "_merge_parser_result", new=AsyncMock()),
     ):
@@ -934,9 +934,9 @@ async def test_understanding_directory_job_timeout_is_recorded(monkeypatch, tmp_
     async def parse(_self, _source, **_kwargs):
         await asyncio.sleep(1)
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs),
         patch.object(ParserRouter, "parse", new=parse),
         patch.object(DirectoryParser, "_get_parser_api_job_timeout", return_value=0.01),
     ):
@@ -962,7 +962,7 @@ async def test_understanding_directory_failure_preserves_remote_ids(
         )
 
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=_FakeVikingFS()),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=_FakeVibeFS()),
         patch.object(ParserRouter, "parse", new=parse),
     ):
         result = await DirectoryParser().parse(str(tmp_path), strict=True)
@@ -998,9 +998,9 @@ async def test_cancelling_directory_parse_cancels_understanding_workers(
             cancelled += 1
             raise
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     with (
-        patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs),
+        patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs),
         patch.object(ParserRouter, "parse", new=parse),
     ):
         task = asyncio.create_task(DirectoryParser().parse(str(tmp_path), strict=True))

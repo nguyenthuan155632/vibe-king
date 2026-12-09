@@ -1,6 +1,6 @@
-# VikingDB FastAPI Server
+# VectorDB FastAPI Server
 
-The refactored VikingDB Collection Server, using FastAPI in place of Flask.
+The refactored VectorDB Collection Server, using FastAPI in place of Flask.
 
 ## Files
 
@@ -31,13 +31,13 @@ uvicorn server_fastapi:app --host 0.0.0.0 --port 5000 --reload
 ## Configuration
 
 ### Environment Variables
-- `VIKINGDB_PERSIST_PATH`: Data persistence path, defaults to `./vikingdb_data/`
+- `VECTORDB_PERSIST_PATH`: Data persistence path, defaults to `./vectordb_data/`
   - Set to an empty string to use volatile mode (in-memory)
   - Set to a path to use persistent mode
 
 Example:
 ```bash
-export VIKINGDB_PERSIST_PATH="./my_data_path/"
+export VECTORDB_PERSIST_PATH="./my_data_path/"
 python server_fastapi.py
 ```
 
@@ -51,31 +51,31 @@ FastAPI generates interactive API documentation automatically:
 ## API Endpoints
 
 ### Collection APIs
-- `POST /CreateVikingdbCollection` - Create a Collection
-- `POST /UpdateVikingdbCollection` - Update a Collection
-- `GET /GetVikingdbCollection` - Get Collection information
-- `GET /ListVikingdbCollection` - List all Collections
-- `POST /DeleteVikingdbCollection` - Delete a Collection
+- `POST /CreateVectordbCollection` - Create a Collection
+- `POST /UpdateVectordbCollection` - Update a Collection
+- `GET /GetVectordbCollection` - Get Collection information
+- `GET /ListVectordbCollection` - List all Collections
+- `POST /DeleteVectordbCollection` - Delete a Collection
 
 ### Data APIs
-- `POST /api/vikingdb/data/upsert` - Write/update data
-- `GET /api/vikingdb/data/fetch_in_collection` - Fetch data
-- `POST /api/vikingdb/data/delete` - Delete data
+- `POST /api/vectordb/data/upsert` - Write/update data
+- `GET /api/vectordb/data/fetch_in_collection` - Fetch data
+- `POST /api/vectordb/data/delete` - Delete data
 
 ### Index APIs
-- `POST /CreateVikingdbIndex` - Create an index
-- `POST /UpdateVikingdbIndex` - Update an index
-- `GET /GetVikingdbIndex` - Get index information
-- `GET /ListVikingdbIndex` - List all indexes
-- `POST /DeleteVikingdbIndex` - Delete an index
+- `POST /CreateVectordbIndex` - Create an index
+- `POST /UpdateVectordbIndex` - Update an index
+- `GET /GetVectordbIndex` - Get index information
+- `GET /ListVectordbIndex` - List all indexes
+- `POST /DeleteVectordbIndex` - Delete an index
 
 ### Search APIs
-- `POST /api/vikingdb/data/search/vector` - Vector search
-- `POST /api/vikingdb/data/search/id` - Search by ID
-- `POST /api/vikingdb/data/search/multi_modal` - Multimodal search
-- `POST /api/vikingdb/data/search/scalar` - Scalar field search
-- `POST /api/vikingdb/data/search/random` - Random search
-- `POST /api/vikingdb/data/search/keywords` - Keyword search
+- `POST /api/vectordb/data/search/vector` - Vector search
+- `POST /api/vectordb/data/search/id` - Search by ID
+- `POST /api/vectordb/data/search/multi_modal` - Multimodal search
+- `POST /api/vectordb/data/search/scalar` - Scalar field search
+- `POST /api/vectordb/data/search/random` - Random search
+- `POST /api/vectordb/data/search/keywords` - Keyword search
 
 ### Health Checks
 - `GET /` - Root endpoint
@@ -113,7 +113,7 @@ Test with curl:
 
 ```bash
 # Create a Collection
-curl -X POST "http://localhost:5000/CreateVikingdbCollection" \
+curl -X POST "http://localhost:5000/CreateVectordbCollection" \
   -H "Content-Type: application/json" \
   -d '{
     "CollectionName": "test_collection",
@@ -134,7 +134,7 @@ import json
 
 # Create a Collection
 response = requests.post(
-    "http://localhost:5000/CreateVikingdbCollection",
+    "http://localhost:5000/CreateVectordbCollection",
     json={
         "CollectionName": "test_collection",
         "ProjectName": "default",

@@ -13,5 +13,5 @@ def test_normalize_result_score_keeps_finite_numeric_scores():
 
 
 def test_normalize_result_score_ignores_scalar_sort_values():
-    assert _normalize_result_score("viking://user/alice/memories/trajectories/a.md") == 0.0
+    assert _normalize_result_score("vibe://user/alice/memories/trajectories/a.md") == 0.0
     assert _normalize_result_score(datetime.now(timezone.utc)) == 0.0

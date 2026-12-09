@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""Data consistency checks between VikingFS content and vector index records."""
+"""Data consistency checks between VibeFS content and vector index records."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from vibeking.session.memory.agent_file import SOUL_FILENAME
 from vibeking.storage.expr import Eq
 from vibeking.utils.embedding_utils import get_resource_content_type
 from vibeking_cli.utils.logger import get_logger
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 logger = get_logger(__name__)
 
@@ -101,18 +101,18 @@ def is_index_source_uri(uri: str, *, is_directory: bool) -> bool:
     return parts[2:] != ["memories", SOUL_FILENAME] and not is_user_global_policy_uri(uri)
 
 
-async def _read_text_if_exists(viking_fs, uri: str, ctx: RequestContext) -> str:
+async def _read_text_if_exists(vibe_fs, uri: str, ctx: RequestContext) -> str:
     try:
-        if not await viking_fs.exists(uri, ctx=ctx):
+        if not await vibe_fs.exists(uri, ctx=ctx):
             return ""
-        content = await viking_fs.read_file(uri, ctx=ctx)
+        content = await vibe_fs.read_file(uri, ctx=ctx)
         return content.decode("utf-8") if isinstance(content, bytes) else str(content)
     except Exception:
         return ""
 
 
 async def build_index_expectations(
-    viking_fs,
+    vibe_fs,
     root_uri: str,
     entries: list[dict[str, Any]],
     ctx: RequestContext,
@@ -131,7 +131,7 @@ async def build_index_expectations(
         rel_path = str(entry.get("rel_path") or "")
         uri = entry.get("uri")
         if not isinstance(uri, str) or not uri:
-            uri = VikingURI(root_uri).join(rel_path).uri
+            uri = VibeURI(root_uri).join(rel_path).uri
         if not is_index_source_uri(uri, is_directory=is_directory):
             continue
 
@@ -141,7 +141,7 @@ async def build_index_expectations(
             if parts[0] == "user" and parts[2:3] == ["memories"]:
                 continue
             for level, filename in ((0, ".abstract.md"), (1, ".overview.md")):
-                if await _read_text_if_exists(viking_fs, f"{uri}/{filename}", ctx):
+                if await _read_text_if_exists(vibe_fs, f"{uri}/{filename}", ctx):
                     expectations.append(IndexExpectation(uri=uri, rel_path=rel_path, level=level))
             continue
 
@@ -189,7 +189,7 @@ async def _fetch_index_records(vector_store, uri: str, ctx: RequestContext) -> l
 
 
 async def check_index_consistency(
-    viking_fs,
+    vibe_fs,
     vector_store,
     root_uri: str,
     entries: list[dict[str, Any]],
@@ -199,7 +199,7 @@ async def check_index_consistency(
 ) -> IndexConsistencyReport:
     """Check that filesystem content has the expected vector index records."""
     expectations = await build_index_expectations(
-        viking_fs, root_uri, entries, ctx, include_root=include_root
+        vibe_fs, root_uri, entries, ctx, include_root=include_root
     )
     missing_records: list[IndexExpectation] = []
 

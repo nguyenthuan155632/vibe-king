@@ -255,7 +255,7 @@ class PackTasks(DequeueHandlerBase):
                     raise NotInitializedError("OVPack upload storage")
                 vfs = self._pack._ensure_initialized()
                 agfs = vfs._async_agfs
-                lock_path = vfs._uri_to_path("viking://temp/.ovpack-write", ctx=ctx)
+                lock_path = vfs._uri_to_path("vibe://temp/.ovpack-write", ctx=ctx)
                 guard = PathLockGuard(agfs)
                 try:
                     await guard.acquire(lambda: agfs.pathlock_acquire_exact(lock_path))
@@ -318,7 +318,7 @@ class PackTasks(DequeueHandlerBase):
 
     @staticmethod
     def _archive_uri(task_id: str, ctx: RequestContext) -> str:
-        return f"viking://temp/{ctx.user.user_space_name()}/ovpack/{task_id}"
+        return f"vibe://temp/{ctx.user.user_space_name()}/ovpack/{task_id}"
 
     async def _archive(
         self, task_id: str, operation: str, args: dict[str, Any], ctx: RequestContext

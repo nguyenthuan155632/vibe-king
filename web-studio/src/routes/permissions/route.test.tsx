@@ -12,7 +12,7 @@ import {
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const root = 'viking://resources/'
+const root = 'vibe://resources/'
 const mocks = vi.hoisted(() => ({
   accountId: 'acme',
   allowed: true,

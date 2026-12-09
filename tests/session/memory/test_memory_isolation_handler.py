@@ -168,14 +168,14 @@ class TestGetReadScope:
         schema = MemoryTypeSchema(
             memory_type="preferences",
             filename_template="preferences.md",
-            directory="viking://user/{{ user_space }}/memories",
+            directory="vibe://user/{{ user_space }}/memories",
         )
 
         dirs = handler.render_schema_directories(schema)
 
-        assert "viking://user/support_bot/memories" in dirs
-        assert "viking://user/support_bot/peers/__self/memories" not in dirs
-        assert "viking://user/support_bot/peers/web-visitor-alice/memories" in dirs
+        assert "vibe://user/support_bot/memories" in dirs
+        assert "vibe://user/support_bot/peers/__self/memories" not in dirs
+        assert "vibe://user/support_bot/peers/web-visitor-alice/memories" in dirs
 
     def test_render_schema_directories_keep_encoded_peer_isolated(self):
         from vibeking.session.memory.dataclass import MemoryTypeSchema
@@ -193,11 +193,11 @@ class TestGetReadScope:
         schema = MemoryTypeSchema(
             memory_type="preferences",
             filename_template="preferences.md",
-            directory="viking://user/{{ user_space }}/memories",
+            directory="vibe://user/{{ user_space }}/memories",
         )
 
         assert handler.render_schema_directories(schema) == [
-            "viking://user/support_bot/peers/ext-5byg5LiJIEFsaWNl/memories",
+            "vibe://user/support_bot/peers/ext-5byg5LiJIEFsaWNl/memories",
         ]
 
     def test_render_schema_directories_peer_enabled_false_uses_self_only(self):
@@ -215,13 +215,13 @@ class TestGetReadScope:
         schema = MemoryTypeSchema(
             memory_type="cases",
             filename_template="{{ case_name }}.md",
-            directory="viking://user/{{ user_space }}/memories/cases",
+            directory="vibe://user/{{ user_space }}/memories/cases",
             peer_enabled=False,
         )
 
         dirs = handler.render_schema_directories(schema)
 
-        assert dirs == ["viking://user/support_bot/memories/cases"]
+        assert dirs == ["vibe://user/support_bot/memories/cases"]
 
 
 class TestFillIdentityFields:
@@ -398,7 +398,7 @@ class TestCalculateMemoryUris:
     @patch("vibeking.session.memory.memory_isolation_handler.generate_uri")
     def test_calculate_memory_uris_single_user(self, mock_generate_uri):
         """Test calculate_memory_uris with a single user."""
-        mock_generate_uri.return_value = "viking://user/user_a/memories/preferences"
+        mock_generate_uri.return_value = "vibe://user/user_a/memories/preferences"
 
         ctx = create_ctx()
         messages = [create_message("user")]
@@ -410,7 +410,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="preferences",
             filename_template="preferences.md",
-            directory="viking://user/{user_space}/memories",
+            directory="vibe://user/{user_space}/memories",
         )
 
         operation = ResolvedOperation(
@@ -429,7 +429,7 @@ class TestCalculateMemoryUris:
     def test_calculate_memory_uris_ignores_extracted_user_ids(self, mock_generate_uri):
         """LLM-extracted user_ids cannot redirect memory writes."""
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/test"
+            f"vibe://user/{kwargs.get('user_space')}/memories/test"
         )
 
         ctx = create_ctx()
@@ -442,7 +442,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="test",
             filename_template="test.md",
-            directory="viking://user/{user_space}/memories",
+            directory="vibe://user/{user_space}/memories",
         )
 
         operation = ResolvedOperation(
@@ -454,13 +454,13 @@ class TestCalculateMemoryUris:
 
         uris = handler.calculate_memory_uris(schema, operation, extract_ctx)
 
-        assert uris == ["viking://user/user_a/memories/test"]
+        assert uris == ["vibe://user/user_a/memories/test"]
         assert operation.memory_fields["user_id"] == "user_a"
 
     @patch("vibeking.session.memory.memory_isolation_handler.generate_uri")
     def test_calculate_memory_uris_routes_explicit_peer_memory(self, mock_generate_uri):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/preferences"
+            f"vibe://user/{kwargs.get('user_space')}/memories/preferences"
         )
 
         ctx = create_ctx(
@@ -479,7 +479,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="preferences",
             filename_template="preferences.md",
-            directory="viking://user/{user_space}/memories",
+            directory="vibe://user/{user_space}/memories",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -493,14 +493,14 @@ class TestCalculateMemoryUris:
 
         uris = handler.calculate_memory_uris(schema, operation, extract_ctx)
 
-        assert uris == ["viking://user/support_bot/peers/web-visitor-alice/memories/preferences"]
+        assert uris == ["vibe://user/support_bot/peers/web-visitor-alice/memories/preferences"]
         assert operation.memory_fields["user_id"] == "support_bot"
         assert operation.memory_fields["peer_id"] == "web-visitor-alice"
 
     @patch("vibeking.session.memory.memory_isolation_handler.generate_uri")
     def test_calculate_memory_uris_routes_ranges_to_self_and_peer(self, mock_generate_uri):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/events/demo"
+            f"vibe://user/{kwargs.get('user_space')}/memories/events/demo"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -524,7 +524,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="events",
             filename_template="demo.md",
-            directory="viking://user/{user_space}/memories/events",
+            directory="vibe://user/{user_space}/memories/events",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -536,8 +536,8 @@ class TestCalculateMemoryUris:
         uris = handler.calculate_memory_uris(schema, operation, extract_ctx)
 
         assert set(uris) == {
-            "viking://user/support_bot/memories/events/demo",
-            "viking://user/support_bot/peers/web-visitor-alice/memories/events/demo",
+            "vibe://user/support_bot/memories/events/demo",
+            "vibe://user/support_bot/peers/web-visitor-alice/memories/events/demo",
         }
         assert operation.memory_fields["user_id"] == "support_bot"
         assert "peer_id" not in operation.memory_fields
@@ -545,7 +545,7 @@ class TestCalculateMemoryUris:
     @patch("vibeking.session.memory.memory_isolation_handler.generate_uri")
     def test_calculate_memory_uris_ranges_ignore_assistant_peer_ids(self, mock_generate_uri):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/events/demo"
+            f"vibe://user/{kwargs.get('user_space')}/memories/events/demo"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -569,7 +569,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="events",
             filename_template="demo.md",
-            directory="viking://user/{user_space}/memories/events",
+            directory="vibe://user/{user_space}/memories/events",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -580,14 +580,14 @@ class TestCalculateMemoryUris:
 
         uris = handler.calculate_memory_uris(schema, operation, extract_ctx)
 
-        assert uris == ["viking://user/support_bot/peers/web-visitor-alice/memories/events/demo"]
+        assert uris == ["vibe://user/support_bot/peers/web-visitor-alice/memories/events/demo"]
         assert operation.memory_fields["user_id"] == "support_bot"
         assert "peer_id" not in operation.memory_fields
 
     @patch("vibeking.session.memory.memory_isolation_handler.generate_uri")
     def test_ranges_without_user_fall_back_to_unique_user_peer(self, mock_generate_uri):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/events/demo"
+            f"vibe://user/{kwargs.get('user_space')}/memories/events/demo"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -611,7 +611,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="events",
             filename_template="demo.md",
-            directory="viking://user/{user_space}/memories/events",
+            directory="vibe://user/{user_space}/memories/events",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -622,13 +622,13 @@ class TestCalculateMemoryUris:
 
         uris = handler.calculate_memory_uris(schema, operation, extract_ctx)
 
-        assert uris == ["viking://user/support_bot/peers/peer-a/memories/events/demo"]
+        assert uris == ["vibe://user/support_bot/peers/peer-a/memories/events/demo"]
         assert "peer_id" not in operation.memory_fields
 
     @patch("vibeking.session.memory.memory_isolation_handler.generate_uri")
     def test_ranges_without_user_fall_back_to_unique_self(self, mock_generate_uri):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/events/demo"
+            f"vibe://user/{kwargs.get('user_space')}/memories/events/demo"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -652,7 +652,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="events",
             filename_template="demo.md",
-            directory="viking://user/{user_space}/memories/events",
+            directory="vibe://user/{user_space}/memories/events",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -663,13 +663,13 @@ class TestCalculateMemoryUris:
 
         uris = handler.calculate_memory_uris(schema, operation, extract_ctx)
 
-        assert uris == ["viking://user/support_bot/memories/events/demo"]
+        assert uris == ["vibe://user/support_bot/memories/events/demo"]
         assert "peer_id" not in operation.memory_fields
 
     @patch("vibeking.session.memory.memory_isolation_handler.generate_uri")
     def test_ranges_with_unowned_assistant_fall_back_to_unique_user_peer(self, mock_generate_uri):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/events/demo"
+            f"vibe://user/{kwargs.get('user_space')}/memories/events/demo"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -693,7 +693,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="events",
             filename_template="demo.md",
-            directory="viking://user/{user_space}/memories/events",
+            directory="vibe://user/{user_space}/memories/events",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -704,13 +704,13 @@ class TestCalculateMemoryUris:
 
         uris = handler.calculate_memory_uris(schema, operation, extract_ctx)
 
-        assert uris == ["viking://user/support_bot/peers/peer-a/memories/events/demo"]
+        assert uris == ["vibe://user/support_bot/peers/peer-a/memories/events/demo"]
         assert "peer_id" not in operation.memory_fields
 
     @patch("vibeking.session.memory.memory_isolation_handler.generate_uri")
     def test_ranges_without_user_do_not_fallback_to_ambiguous_users(self, mock_generate_uri):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/events/demo"
+            f"vibe://user/{kwargs.get('user_space')}/memories/events/demo"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -735,7 +735,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="events",
             filename_template="demo.md",
-            directory="viking://user/{user_space}/memories/events",
+            directory="vibe://user/{user_space}/memories/events",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -767,7 +767,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="events",
             filename_template="demo.md",
-            directory="viking://user/{user_space}/memories/events",
+            directory="vibe://user/{user_space}/memories/events",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -802,7 +802,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="events",
             filename_template="demo.md",
-            directory="viking://user/{user_space}/memories/events",
+            directory="vibe://user/{user_space}/memories/events",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -832,7 +832,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="events",
             filename_template="demo.md",
-            directory="viking://user/{user_space}/memories/events",
+            directory="vibe://user/{user_space}/memories/events",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -867,7 +867,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="events",
             filename_template="demo.md",
-            directory="viking://user/{user_space}/memories/events",
+            directory="vibe://user/{user_space}/memories/events",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -882,7 +882,7 @@ class TestCalculateMemoryUris:
     @patch("vibeking.session.memory.memory_isolation_handler.generate_uri")
     def test_calculate_memory_uris_unallowed_peer_id_does_not_fallback(self, mock_generate_uri):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/preferences"
+            f"vibe://user/{kwargs.get('user_space')}/memories/preferences"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -902,7 +902,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="preferences",
             filename_template="preferences.md",
-            directory="viking://user/{user_space}/memories",
+            directory="vibe://user/{user_space}/memories",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -944,7 +944,7 @@ class TestCalculateMemoryUris:
             MemoryTypeSchema(
                 memory_type="preferences",
                 filename_template="preferences.md",
-                directory="viking://user/{user_space}/memories",
+                directory="vibe://user/{user_space}/memories",
             ),
             operation,
             extract_ctx,
@@ -973,7 +973,7 @@ class TestCalculateMemoryUris:
             MemoryTypeSchema(
                 memory_type="preferences",
                 filename_template="preferences.md",
-                directory="viking://user/{user_space}/memories",
+                directory="vibe://user/{user_space}/memories",
             ),
             operation,
             extract_ctx,
@@ -989,7 +989,7 @@ class TestCalculateMemoryUris:
         self, mock_generate_uri
     ):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/preferences"
+            f"vibe://user/{kwargs.get('user_space')}/memories/preferences"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -1011,7 +1011,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="preferences",
             filename_template="preferences.md",
-            directory="viking://user/{user_space}/memories",
+            directory="vibe://user/{user_space}/memories",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -1022,7 +1022,7 @@ class TestCalculateMemoryUris:
 
         uris = handler.calculate_memory_uris(schema, operation, extract_ctx)
 
-        assert uris == ["viking://user/support_bot/memories/preferences"]
+        assert uris == ["vibe://user/support_bot/memories/preferences"]
         assert operation.memory_fields["user_id"] == "support_bot"
         assert "peer_id" not in operation.memory_fields
 
@@ -1031,7 +1031,7 @@ class TestCalculateMemoryUris:
         self, mock_generate_uri
     ):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/preferences"
+            f"vibe://user/{kwargs.get('user_space')}/memories/preferences"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -1053,7 +1053,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="preferences",
             filename_template="preferences.md",
-            directory="viking://user/{user_space}/memories",
+            directory="vibe://user/{user_space}/memories",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -1064,7 +1064,7 @@ class TestCalculateMemoryUris:
 
         uris = handler.calculate_memory_uris(schema, operation, extract_ctx)
 
-        assert uris == ["viking://user/support_bot/peers/web-visitor-bob/memories/preferences"]
+        assert uris == ["vibe://user/support_bot/peers/web-visitor-bob/memories/preferences"]
         assert operation.memory_fields["user_id"] == "support_bot"
         assert operation.memory_fields["peer_id"] == "web-visitor-bob"
 
@@ -1073,7 +1073,7 @@ class TestCalculateMemoryUris:
         self, mock_generate_uri
     ):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/preferences"
+            f"vibe://user/{kwargs.get('user_space')}/memories/preferences"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -1093,7 +1093,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="preferences",
             filename_template="preferences.md",
-            directory="viking://user/{user_space}/memories",
+            directory="vibe://user/{user_space}/memories",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -1114,7 +1114,7 @@ class TestCalculateMemoryUris:
         self, mock_generate_uri
     ):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/preferences"
+            f"vibe://user/{kwargs.get('user_space')}/memories/preferences"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -1135,7 +1135,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="preferences",
             filename_template="preferences.md",
-            directory="viking://user/{user_space}/memories",
+            directory="vibe://user/{user_space}/memories",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,
@@ -1154,7 +1154,7 @@ class TestCalculateMemoryUris:
     @patch("vibeking.session.memory.memory_isolation_handler.generate_uri")
     def test_peer_enabled_false_forces_self_scope_and_strips_peer_id(self, mock_generate_uri):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/cases/demo"
+            f"vibe://user/{kwargs.get('user_space')}/memories/cases/demo"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -1172,7 +1172,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="cases",
             filename_template="demo.md",
-            directory="viking://user/{user_space}/memories/cases",
+            directory="vibe://user/{user_space}/memories/cases",
             peer_enabled=False,
         )
         operation = ResolvedOperation(
@@ -1184,14 +1184,14 @@ class TestCalculateMemoryUris:
 
         uris = handler.calculate_memory_uris(schema, operation, extract_ctx)
 
-        assert uris == ["viking://user/support_bot/memories/cases/demo"]
+        assert uris == ["vibe://user/support_bot/memories/cases/demo"]
         assert operation.memory_fields["user_id"] == "support_bot"
         assert "peer_id" not in operation.memory_fields
 
     @patch("vibeking.session.memory.memory_isolation_handler.generate_uri")
     def test_peer_enabled_false_does_not_write_self_when_self_disabled(self, mock_generate_uri):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/cases/demo"
+            f"vibe://user/{kwargs.get('user_space')}/memories/cases/demo"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -1209,7 +1209,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="cases",
             filename_template="demo.md",
-            directory="viking://user/{user_space}/memories/cases",
+            directory="vibe://user/{user_space}/memories/cases",
             peer_enabled=False,
         )
         operation = ResolvedOperation(
@@ -1229,7 +1229,7 @@ class TestCalculateMemoryUris:
     @patch("vibeking.session.memory.memory_isolation_handler.generate_uri")
     def test_peer_enabled_false_ignores_ranges_peer_targets(self, mock_generate_uri):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/cases/demo"
+            f"vibe://user/{kwargs.get('user_space')}/memories/cases/demo"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -1253,7 +1253,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="cases",
             filename_template="demo.md",
-            directory="viking://user/{user_space}/memories/cases",
+            directory="vibe://user/{user_space}/memories/cases",
             peer_enabled=False,
         )
         operation = ResolvedOperation(
@@ -1265,14 +1265,14 @@ class TestCalculateMemoryUris:
 
         uris = handler.calculate_memory_uris(schema, operation, extract_ctx)
 
-        assert uris == ["viking://user/support_bot/memories/cases/demo"]
+        assert uris == ["vibe://user/support_bot/memories/cases/demo"]
         assert operation.memory_fields["user_id"] == "support_bot"
         assert "peer_id" not in operation.memory_fields
 
     @patch("vibeking.session.memory.memory_isolation_handler.generate_uri")
     def test_calculate_memory_uris_invalid_peer_id_does_not_fallback(self, mock_generate_uri):
         mock_generate_uri.side_effect = lambda **kwargs: (
-            f"viking://user/{kwargs.get('user_space')}/memories/preferences"
+            f"vibe://user/{kwargs.get('user_space')}/memories/preferences"
         )
 
         ctx = create_ctx(user_id="support_bot")
@@ -1289,7 +1289,7 @@ class TestCalculateMemoryUris:
         schema = MemoryTypeSchema(
             memory_type="preferences",
             filename_template="preferences.md",
-            directory="viking://user/{user_space}/memories",
+            directory="vibe://user/{user_space}/memories",
         )
         operation = ResolvedOperation(
             old_memory_file_content=None,

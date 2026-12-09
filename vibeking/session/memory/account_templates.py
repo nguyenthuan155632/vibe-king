@@ -36,7 +36,7 @@ from vibeking_cli.session.user_id import validate_account_id
 from vibeking_cli.utils.logger import get_logger
 
 if TYPE_CHECKING:
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
 
 logger = get_logger(__name__)
 _MAX_CONFIG_BYTES = 1024 * 1024
@@ -176,7 +176,7 @@ def account_memory_template_path(account_id: str, memory_type: str) -> str:
     if error:
         raise InvalidArgumentError(error)
     _validate_memory_type(memory_type)
-    relative_root = SYSTEM_MEMORY_CUSTOM_ROOT.removeprefix("viking://")
+    relative_root = SYSTEM_MEMORY_CUSTOM_ROOT.removeprefix("vibe://")
     return f"/local/{account_id}/{relative_root}/{memory_type}.yaml"
 
 
@@ -398,11 +398,11 @@ async def _acquire_template_lock(client: AsyncAGFSClient, paths: list[str], uri:
 
 
 async def read_account_memory_template(
-    viking_fs: VikingFS, account_id: str, memory_type: str
+    vibe_fs: VibeFS, account_id: str, memory_type: str
 ) -> dict | None:
     path = account_memory_template_path(account_id, memory_type)
     legacy_path = legacy_account_memory_template_path(account_id, memory_type)
-    client = AsyncAGFSClient(viking_fs.agfs)
+    client = AsyncAGFSClient(vibe_fs.agfs)
     # Publication switches a fully-written staging file into place. Readers may
     # see either complete version (or no override after DELETE), without a lock.
     raw = await _read_raw(client, path)
@@ -427,7 +427,7 @@ def memory_template_result(
 
 
 async def update_account_memory_template(
-    viking_fs: VikingFS,
+    vibe_fs: VibeFS,
     account_id: str,
     memory_type: str,
     template: dict | None,
@@ -472,7 +472,7 @@ async def update_account_memory_template(
     legacy_path = legacy_account_memory_template_path(account_id, memory_type)
     backup_path = f"{path}.backup"
     staging_path = f"{path}.{uuid.uuid4().hex}.tmp" if complete is not None else None
-    client = AsyncAGFSClient(viking_fs.agfs)
+    client = AsyncAGFSClient(vibe_fs.agfs)
     lock_paths = [path, legacy_path, backup_path]
     if staging_path is not None:
         lock_paths.append(staging_path)
@@ -652,12 +652,12 @@ async def _remove_obsolete_backup(client: AsyncAGFSClient, backup_path: str, fs_
 
 
 async def resolve_account_memory_registry(
-    viking_fs: VikingFS, account_id: str, registry: MemoryTypeRegistry
+    vibe_fs: VibeFS, account_id: str, registry: MemoryTypeRegistry
 ) -> MemoryTypeRegistry:
     """Snapshot account types over server-owned deployment defaults, without mutating them."""
     schemas = registry.list_all(include_disabled=True)
     templates = await asyncio.gather(
-        *(read_account_memory_template(viking_fs, account_id, s.memory_type) for s in schemas)
+        *(read_account_memory_template(vibe_fs, account_id, s.memory_type) for s in schemas)
     )
     resolved = MemoryTypeRegistry(load_schemas=False)
     for schema, template in zip(schemas, templates, strict=True):

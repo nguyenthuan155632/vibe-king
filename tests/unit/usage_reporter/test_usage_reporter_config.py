@@ -52,12 +52,12 @@ class CustomUsageSink:
         account_id="new",
         user_id="test",
         session_id="session-1",
-        archive_uri="viking://user/test/sessions/session-1/history/archive_001",
+        archive_uri="vibe://user/test/sessions/session-1/history/archive_001",
         task_id="task-1",
     )
     event = UsageEvent(
         event_type="memory.injected",
-        resource_uri="viking://user/test/memories/experiences/a.md",
+        resource_uri="vibe://user/test/memories/experiences/a.md",
         resource_type="experience",
         account_id="new",
         user_id="test",
@@ -71,7 +71,7 @@ class CustomUsageSink:
 
     payload = json.loads(output_path.read_text(encoding="utf-8").splitlines()[0])
     assert payload["event_type"] == "memory.injected"
-    assert payload["resource_uri"] == "viking://user/test/memories/experiences/a.md"
+    assert payload["resource_uri"] == "vibe://user/test/memories/experiences/a.md"
     assert payload["resource_type"] == "experience"
     assert "memory_uri" not in payload
     assert "source" not in payload

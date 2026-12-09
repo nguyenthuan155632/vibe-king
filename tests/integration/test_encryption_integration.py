@@ -4,7 +4,7 @@
 """
 Encryption integration tests
 
-Tests encryption functionality integrated with VikingFS and VibeKing service.
+Tests encryption functionality integrated with VibeFS and VibeKing service.
 """
 
 import secrets
@@ -87,13 +87,13 @@ async def configured_service(tmp_path, encryption_config, monkeypatch):
     }
     VibeKingConfigSingleton.reset_instance()
     VibeKingConfigSingleton.initialize(config_dict=config)
-    service = VibeKingService(path=str(tmp_path / "viking"))
+    service = VibeKingService(path=str(tmp_path / "vibe"))
     manager = None
     try:
         await service.initialize()
         await service.recover()
         await service.start_background()
-        manager = build_api_key_manager(root_key=root_key, viking_fs=service.viking_fs)
+        manager = build_api_key_manager(root_key=root_key, vibe_fs=service.vibe_fs)
         await manager.load()
         yield {"service": service, "api_key_manager": manager, "test_data_dir": tmp_path}
     finally:
@@ -104,11 +104,11 @@ async def configured_service(tmp_path, encryption_config, monkeypatch):
 
 
 def _backend_file_bytes(service, ctx, data_dir: Path, uri: str) -> bytes:
-    path = service.viking_fs._uri_to_path(uri, ctx=ctx).removeprefix("/local/")
-    return (data_dir / "viking" / "viking" / path).read_bytes()
+    path = service.vibe_fs._uri_to_path(uri, ctx=ctx).removeprefix("/local/")
+    return (data_dir / "vibe" / "vibe" / path).read_bytes()
 
 
-class TestVikingFSEncryptionWithAccounts:
+class TestVibeFSEncryptionWithAccounts:
     @pytest.mark.parametrize(
         "encryption_provider,marker",
         [
@@ -142,7 +142,7 @@ class TestVikingFSEncryptionWithAccounts:
         ctx = RequestContext(user=UserIdentifier(account_id, "alice"), role=Role.USER)
 
         header = b"OVE1\x01" + marker
-        backend = data["test_data_dir"] / "viking" / "viking"
+        backend = data["test_data_dir"] / "vibe" / "vibe"
         assert (backend / "_system" / "accounts.json").read_bytes().startswith(header)
         for account in (account_id, other_account):
             assert (backend / account / "_system" / "users.json").read_bytes().startswith(header)
@@ -155,23 +155,23 @@ class TestVikingFSEncryptionWithAccounts:
 
         reopened = await bootstrap_encryption(encryption_config)
         assert reopened is not None
-        resource = "viking://resources/encrypted-note.md"
+        resource = "vibe://resources/encrypted-note.md"
         files = {
             resource: "Shared file with an encrypted body.",
-            "viking://resources/empty.md": "",
-            "viking://user/alice/memories/preferences/preference.md": "Use the offline model.",
-            "viking://user/alice/skills/demo/SKILL.md": "# A private skill",
+            "vibe://resources/empty.md": "",
+            "vibe://user/alice/memories/preferences/preference.md": "Use the offline model.",
+            "vibe://user/alice/skills/demo/SKILL.md": "# A private skill",
         }
         for uri, content in files.items():
-            await service.viking_fs.write_file(uri, content, ctx=ctx)
-            assert await service.viking_fs.read_file(uri, ctx=ctx) == content
+            await service.vibe_fs.write_file(uri, content, ctx=ctx)
+            assert await service.vibe_fs.read_file(uri, ctx=ctx) == content
             raw = _backend_file_bytes(service, ctx, data["test_data_dir"], uri)
             assert raw.startswith(header)
             assert raw != content.encode()
             assert await reopened.decrypt(account_id, raw) == content.encode()
 
-        matches = await service.viking_fs.grep(
-            "viking://resources", "Shared file", ctx=ctx, force_fs=True
+        matches = await service.vibe_fs.grep(
+            "vibe://resources", "Shared file", ctx=ctx, force_fs=True
         )
         assert {match["uri"] for match in matches["matches"]} == {resource}
 
@@ -188,16 +188,16 @@ class TestVikingFSEncryptionWithAccounts:
     async def test_encrypted_file_reads_at_line_and_byte_offsets(self, configured_service):
         service = configured_service["service"]
         ctx = RequestContext(user=UserIdentifier("default", "default"), role=Role.ROOT)
-        uri = "viking://resources/multiline.txt"
+        uri = "vibe://resources/multiline.txt"
         lines = ["First line", "Second line", "Third line", "Fourth line", "Fifth line"]
         content = "\n".join(lines)
-        await service.viking_fs.write_file(uri, content, ctx=ctx)
+        await service.vibe_fs.write_file(uri, content, ctx=ctx)
         assert _backend_file_bytes(
             service, ctx, configured_service["test_data_dir"], uri
         ).startswith(b"OVE1")
 
         for offset, limit, expected in ((0, -1, lines), (1, 3, lines[1:4]), (3, -1, lines[3:])):
-            text = await service.viking_fs.read_file(uri, offset=offset, limit=limit, ctx=ctx)
+            text = await service.vibe_fs.read_file(uri, offset=offset, limit=limit, ctx=ctx)
             assert text.rstrip("\n") == "\n".join(expected)
 
         plaintext = content.encode()
@@ -206,7 +206,7 @@ class TestVikingFSEncryptionWithAccounts:
             (5, 10, plaintext[5:15]),
             (10, -1, plaintext[10:]),
         ):
-            data = await service.viking_fs.read(uri, offset=offset, size=size, ctx=ctx)
+            data = await service.vibe_fs.read(uri, offset=offset, size=size, ctx=ctx)
             assert data == expected_bytes
 
 
@@ -232,7 +232,7 @@ class TestAddResourceWithSemanticProcessing:
         (source / "README.md").write_text("# Directory of guides\n")
         body = "# Guide\n\nKeep the encrypted guide readable.\n"
         (source / "topic" / "guide.md").write_text(body)
-        root = "viking://resources/encrypted-guide"
+        root = "vibe://resources/encrypted-guide"
         result = await service.resources.add_resource(
             path=str(source), to=root, ctx=ctx, wait=True, args={"parse_mode": "no_split"}
         )

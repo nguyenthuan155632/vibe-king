@@ -386,8 +386,8 @@ pub(crate) enum Commands {
     /// [Data] List directory contents
     #[command(alias = "list")]
     Ls {
-        /// Viking URI to list (default: viking://)
-        #[arg(default_value = "viking://", value_name = "uri")]
+        /// Vibe URI to list (default: vibe://)
+        #[arg(default_value = "vibe://", value_name = "uri")]
         uri: String,
         /// Simple path output (just paths, no table)
         #[arg(short, long, help_heading = "Common options")]
@@ -497,7 +497,7 @@ pub(crate) enum Commands {
     },
     /// [Data] Get directory tree
     Tree {
-        /// Viking URI to get tree for
+        /// Vibe URI to get tree for
         #[arg(value_name = "uri")]
         uri: String,
         /// Maximum returned abstract length
@@ -630,7 +630,7 @@ pub(crate) enum Commands {
     /// [Data] Remove resource
     #[command(alias = "del", alias = "delete")]
     Rm {
-        /// Viking URI to remove
+        /// Vibe URI to remove
         #[arg(value_name = "uri")]
         uri: String,
         /// Remove recursively
@@ -664,7 +664,7 @@ pub(crate) enum Commands {
     },
     /// [Data] Get resource metadata
     Stat {
-        /// Viking URI to get metadata for
+        /// Vibe URI to get metadata for
         #[arg(value_name = "uri")]
         uri: String,
     },
@@ -680,7 +680,7 @@ pub(crate) enum Commands {
     },
     /// [Data] Read file content (Level 2)
     Read {
-        /// Viking URI
+        /// Vibe URI
         #[arg(value_name = "uri")]
         uri: String,
         /// Starting line offset (0-indexed)
@@ -704,7 +704,7 @@ pub(crate) enum Commands {
     },
     /// [Data] Write text content to an existing file
     Write {
-        /// Viking URI
+        /// Vibe URI
         #[arg(value_name = "uri")]
         uri: String,
         /// Content to write
@@ -763,7 +763,7 @@ pub(crate) enum Commands {
     /// [Data] Update explicit retrieval tags metadata for a file or directory
     #[command(hide = true)]
     SetTags {
-        /// Viking URI
+        /// Vibe URI
         uri: String,
         /// Comma-separated k=v tags, e.g. env=prod,team=search
         #[arg(long = "tags", value_delimiter = ',')]
@@ -777,7 +777,7 @@ pub(crate) enum Commands {
     },
     /// [Data] Download file to local path (supports binaries/images)
     Get {
-        /// Viking URI
+        /// Vibe URI
         #[arg(value_name = "uri")]
         uri: String,
         /// Local path (must not exist yet)
@@ -789,7 +789,7 @@ pub(crate) enum Commands {
         /// Search query
         #[arg(value_name = "query")]
         query: Option<String>,
-        /// Image query: local path, data URI, HTTP URL, or viking:// URI
+        /// Image query: local path, data URI, HTTP URL, or vibe:// URI
         #[arg(
             long = "image",
             value_name = "path|uri",
@@ -871,7 +871,7 @@ pub(crate) enum Commands {
         /// Search query
         #[arg(value_name = "query")]
         query: Option<String>,
-        /// Image query: local path, data URI, HTTP URL, or viking:// URI
+        /// Image query: local path, data URI, HTTP URL, or vibe:// URI
         #[arg(
             long = "image",
             value_name = "path|uri",
@@ -974,7 +974,7 @@ pub(crate) enum Commands {
         #[arg(
             short,
             long,
-            default_value = "viking://",
+            default_value = "vibe://",
             value_name = "uri",
             help_heading = "Common options"
         )]
@@ -1063,7 +1063,7 @@ pub(crate) enum Commands {
         #[arg(
             short,
             long,
-            default_value = "viking://",
+            default_value = "vibe://",
             value_name = "uri",
             help_heading = "Common options"
         )]
@@ -1251,7 +1251,7 @@ pub(crate) enum Commands {
     // --- Interactive Tools ---
     /// [Interactive] Interactive TUI file explorer
     Tui {
-        /// Viking URI to start browsing (default: /)
+        /// Vibe URI to start browsing (default: /)
         #[arg(default_value = "/", value_name = "uri")]
         uri: String,
     },
@@ -1270,7 +1270,7 @@ pub(crate) enum Commands {
         /// Target directory; required unless --skill memory selects the current user's memories root
         #[arg(long, value_name = "uri")]
         to: Option<String>,
-        /// Skill directory or SKILL.md Viking URI; the literal `memory` runs memory consolidation
+        /// Skill directory or SKILL.md Vibe URI; the literal `memory` runs memory consolidation
         #[arg(long, value_name = "uri", required_unless_present = "compile_name")]
         skill: Option<String>,
         /// Additional instructions for this Compile task
@@ -1328,7 +1328,7 @@ pub(crate) enum Commands {
     },
     /// [Admin] Reindex semantic/vector artifacts for a URI
     Reindex {
-        /// Viking URI
+        /// Vibe URI
         #[arg(value_name = "uri")]
         uri: String,
         /// Reindex mode: vectors_only rebuilds vectors; semantic_and_vectors regenerates semantic artifacts, then vectors

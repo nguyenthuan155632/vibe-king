@@ -26,7 +26,7 @@ from vibeking.session.train.domain import (
     PolicySet,
     PolicyUpdatePlan,
 )
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.telemetry import tracer
 from vibeking.utils.skill_processor import SkillProcessor
 from vibeking_cli.utils import get_logger
@@ -45,8 +45,8 @@ class SkillPolicyUpdater:
     """
 
     skill_processor: SkillProcessor | None = None
-    viking_fs: Any = None
-    vikingdb: Any = None
+    vibe_fs: Any = None
+    vectordb: Any = None
     memory_type: str = "skills"
 
     @tracer("train.policy_updater.skill.apply", ignore_result=True, ignore_args=True)
@@ -61,9 +61,9 @@ class SkillPolicyUpdater:
         ctx = _coerce_request_context(context)
         if ctx is None:
             raise ValueError("SkillPolicyUpdater.apply requires a request context")
-        viking_fs = self.viking_fs or get_viking_fs()
-        if viking_fs is None:
-            raise RuntimeError("VikingFS is required to apply skill policy updates")
+        vibe_fs = self.vibe_fs or get_vibe_fs()
+        if vibe_fs is None:
+            raise RuntimeError("VibeFS is required to apply skill policy updates")
 
         updated_policy_set = _apply_items_to_snapshot(plan.items, policy_set)
         operations = _plan_to_resolved_operations(
@@ -85,7 +85,7 @@ class SkillPolicyUpdater:
         updater = SkillOperationUpdater(
             registry=registry,
             skill_processor=processor,
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
         )
         result = await updater.apply_operations(
             operations, ctx, transaction_handle=transaction_handle
@@ -101,7 +101,7 @@ class SkillPolicyUpdater:
                 continue
             try:
                 skill_root = _root_uri_from_skill_md(old_file.uri)
-                await viking_fs.rm(skill_root, ctx=ctx, lease_ref=transaction_handle)
+                await vibe_fs.rm(skill_root, ctx=ctx, lease_ref=transaction_handle)
                 deleted_uris.append(old_file.uri)
             except Exception as exc:
                 delete_errors.append(f"{old_file.uri}: {exc}")
@@ -193,7 +193,7 @@ def _apply_items_to_snapshot(items: list[PolicyPlanItem], policy_set: PolicySet)
         root_uri=policy_set.root_uri,
         policies=result,
         metadata=dict(policy_set.metadata),
-        viking_fs=policy_set.viking_fs,
+        vibe_fs=policy_set.vibe_fs,
         request_context=policy_set.request_context,
     )
 

@@ -21,7 +21,7 @@ agent-hook-plugin/
 │   └── flow/                    the flow every host runs
 ├── scripts/
 │   ├── hook.mjs                 hook entry: hook.mjs <event> <host>
-│   ├── uri-guard.mjs            viking:// guard: uri-guard.mjs <host>
+│   ├── uri-guard.mjs            vibe:// guard: uri-guard.mjs <host>
 │   ├── statusline.mjs           Claude Code statusline
 │   └── ov-memory-doctor.mjs     doctor
 ├── servers/mcp-proxy.mjs        MCP proxy

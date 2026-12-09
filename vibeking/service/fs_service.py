@@ -32,7 +32,7 @@ from vibeking.core.namespace_policy import (
     namespace_policy_for_uri,
 )
 from vibeking.core.path_variables import resolve_path_variables
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.observability.log_safety import safe_uri_for_log
 from vibeking.parse.parsers.constants import IGNORE_EXTENSIONS, TYPESCRIPT_MPEG_TS_EXTENSION
 from vibeking.parse.parsers.media.constants import MEDIA_EXTENSIONS
@@ -95,12 +95,12 @@ from vibeking.storage.queuefs.semantic_msg import build_semantic_coalesce_key
 from vibeking.storage.queuefs.semantic_ops.directory_refresh import enqueue_directory_refresh
 from vibeking.storage.queuefs.semantic_ops.freshness_policy import FreshnessAction
 from vibeking.storage.vector_ids import is_vector_record_id, vector_record_id
-from vibeking.storage.viking_fs import VikingFS
-from vibeking.storage.vikingdb_manager import VikingDBManagerProxy
+from vibeking.storage.vibe_fs import VibeFS
+from vibeking.storage.vectordb_manager import VectorDBManagerProxy
 from vibeking.telemetry import get_current_telemetry
 from vibeking.utils.embedding_utils import vectorize_directory_meta
 from vibeking.utils.ingest_options import IngestOptions
-from vibeking.utils.path_safety import validate_safe_viking_uri_path
+from vibeking.utils.path_safety import validate_safe_vibe_uri_path
 from vibeking.utils.tags import normalize_search_tags
 from vibeking_cli.exceptions import (
     ConflictError,
@@ -113,7 +113,7 @@ from vibeking_cli.exceptions import (
     ProcessingError,
     ResourceExhaustedError,
 )
-from vibeking_cli.utils import VikingURI, get_logger
+from vibeking_cli.utils import VibeURI, get_logger
 
 logger = get_logger(__name__)
 INDEXED_GREP_NOTICE = (
@@ -184,7 +184,7 @@ def _visible_grep_content(content: str, uri: str) -> str:
 
 if TYPE_CHECKING:
     from vibeking.resource.watch_manager import WatchManager
-    from vibeking.storage import VikingDBManager
+    from vibeking.storage import VectorDBManager
     from vibeking.storage.queuefs.semantic_processor import SemanticProcessor
 
 
@@ -193,15 +193,15 @@ class FSService:
 
     def __init__(
         self,
-        viking_fs: Optional[VikingFS] = None,
-        vikingdb: Optional["VikingDBManager"] = None,
+        vibe_fs: Optional[VibeFS] = None,
+        vectordb: Optional["VectorDBManager"] = None,
         privacy_config_service: Optional[UserPrivacyConfigService] = None,
         privacy_sanitizer: Optional[PrivacySanitizer] = None,
         watch_manager: Optional["WatchManager"] = None,
         semantic_processor: Optional["SemanticProcessor"] = None,
     ):
-        self._viking_fs = viking_fs
-        self._vikingdb = vikingdb
+        self._vibe_fs = vibe_fs
+        self._vectordb = vectordb
         self._privacy_config_service = privacy_config_service
         self._privacy_sanitizer = privacy_sanitizer or (
             PrivacySanitizer(privacy_config_service) if privacy_config_service is not None else None
@@ -211,16 +211,16 @@ class FSService:
 
     def set_dependencies(
         self,
-        viking_fs: VikingFS,
-        vikingdb: Optional["VikingDBManager"] = None,
+        vibe_fs: VibeFS,
+        vectordb: Optional["VectorDBManager"] = None,
         privacy_config_service: Optional[UserPrivacyConfigService] = None,
         privacy_sanitizer: Optional[PrivacySanitizer] = None,
         watch_manager: Optional["WatchManager"] = None,
         semantic_processor: Optional["SemanticProcessor"] = None,
     ) -> None:
         """Set service dependencies (for deferred initialization)."""
-        self._viking_fs = viking_fs
-        self._vikingdb = vikingdb
+        self._vibe_fs = vibe_fs
+        self._vectordb = vectordb
         self._privacy_config_service = privacy_config_service
         self._privacy_sanitizer = privacy_sanitizer or (
             PrivacySanitizer(privacy_config_service) if privacy_config_service is not None else None
@@ -228,22 +228,22 @@ class FSService:
         self._watch_manager = watch_manager
         self._semantic_processor = semantic_processor
 
-    def _ensure_initialized(self) -> VikingFS:
-        """Ensure VikingFS is initialized."""
-        if not self._viking_fs:
-            raise NotInitializedError("VikingFS")
-        return self._viking_fs
+    def _ensure_initialized(self) -> VibeFS:
+        """Ensure VibeFS is initialized."""
+        if not self._vibe_fs:
+            raise NotInitializedError("VibeFS")
+        return self._vibe_fs
 
     async def _resolve_uri(self, uri_or_id: str, ctx: RequestContext) -> str:
         """If ``uri_or_id`` is a 32-char hex vector record id, resolve it to the
-        corresponding Viking URI via the vector store. Otherwise return as-is.
+        corresponding Vibe URI via the vector store. Otherwise return as-is.
         Used so that service-layer helpers (classify_uri, get_skill_name_from_uri,
         visible_content) always see a real URI, even when callers pass an id.
         """
         if not is_vector_record_id(uri_or_id):
             return uri_or_id
-        viking_fs = self._ensure_initialized()
-        return await viking_fs.resolve_uri(uri_or_id, ctx=ctx)
+        vibe_fs = self._ensure_initialized()
+        return await vibe_fs.resolve_uri(uri_or_id, ctx=ctx)
 
     def _get_watch_manager(self) -> Optional["WatchManager"]:
         return self._watch_manager
@@ -260,8 +260,8 @@ class FSService:
         Watch runs start occupying their target only under its Tree lock, so a
         clear occupancy check under this lease stays valid until it is released.
         """
-        viking_fs = self._ensure_initialized()
-        agfs = viking_fs._async_agfs
+        vibe_fs = self._ensure_initialized()
+        agfs = vibe_fs._async_agfs
         manager = self._get_watch_manager()
         loop = asyncio.get_running_loop()
         deadline = loop.time() + WATCH_BUSY_WAIT_SECONDS
@@ -305,7 +305,7 @@ class FSService:
         if not entries or (not normalized_tags and not include_tags):
             return entries
         tags_by_uri: Dict[str, List[str]] = {}
-        if self._vikingdb:
+        if self._vectordb:
             uris = list(
                 dict.fromkeys(
                     str(entry["uri"])
@@ -314,7 +314,7 @@ class FSService:
                 )
             )
             if uris:
-                proxy = VikingDBManagerProxy(self._vikingdb, ctx)
+                proxy = VectorDBManagerProxy(self._vectordb, ctx)
                 records: List[Dict[str, Any]] = []
                 for offset in range(0, len(uris), 100):
                     chunk = uris[offset : offset + 100]
@@ -447,10 +447,10 @@ class FSService:
 
         # Object stores can return an empty list for a file target. Probe only
         # empty public results so internal directory operations add no stat.
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         try:
             entry = dict(
-                await viking_fs.stat(uri, ctx=ctx, skip_count=True, include_vector_fields=False)
+                await vibe_fs.stat(uri, ctx=ctx, skip_count=True, include_vector_fields=False)
             )
         except NotFoundError:
             if retry_directory:
@@ -494,7 +494,7 @@ class FSService:
         """List a directory's children or return one file entry.
 
         Args:
-            uri: File or directory Viking URI
+            uri: File or directory Vibe URI
             recursive: List all subdirectories recursively
             simple: Return only relative path list
             output: str = "original" or "agent"
@@ -508,10 +508,10 @@ class FSService:
             sort_order: Sort direction, "asc" or "desc"
             extra_fields: Optional extra fields to include (locked, id, count)
         """
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         extra_fields = extra_fields or []
         if namespace_policy_for_uri(uri).processing_mode is NamespaceProcessingMode.FILE_ONLY:
-            await viking_fs._ensure_access(uri, ctx)
+            await vibe_fs._ensure_access(uri, ctx)
             unsupported_fields = {"id", "count", "abstract", "overview", "tags"}.intersection(
                 extra_fields
             )
@@ -535,7 +535,7 @@ class FSService:
         ) -> List[Dict[str, Any]]:
             """Fetch and return one pre-tag page."""
             if recursive:
-                return await viking_fs.tree(
+                return await vibe_fs.tree(
                     uri,
                     ctx=ctx,
                     output="original",
@@ -551,7 +551,7 @@ class FSService:
                     sort_order=sort_order,
                     extra_fields=None,
                 )
-            return await viking_fs.ls(
+            return await vibe_fs.ls(
                 uri,
                 ctx=ctx,
                 output="original",
@@ -608,7 +608,7 @@ class FSService:
             or include_overview is True
         ):
             return ListingPage(
-                entries=await viking_fs._finalize_listing_entries(
+                entries=await vibe_fs._finalize_listing_entries(
                     page.entries,
                     output,
                     abs_limit,
@@ -647,13 +647,13 @@ class FSService:
     ) -> dict[str, Any] | None:
         """Create directory."""
         validate_item_declaration(as_item, item_attrs)
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         self._reject_storage_internal_target(uri)
         directory_uri, abstract_uri = self._resolve_directory_uris(uri)
         namespace_policy = namespace_policy_for_uri(directory_uri)
         # Authorize both namespace modes before the occupied-target shortcut.
-        # VikingFS.mkdir rechecks permission after the Tree lock is acquired.
-        await viking_fs._ensure_access(directory_uri, ctx, action=AclAction.WRITE)
+        # VibeFS.mkdir rechecks permission after the Tree lock is acquired.
+        await vibe_fs._ensure_access(directory_uri, ctx, action=AclAction.WRITE)
         file_only = namespace_policy.processing_mode is NamespaceProcessingMode.FILE_ONLY
         if file_only:
             if acl is not None and not namespace_policy.supports_acl:
@@ -668,21 +668,21 @@ class FSService:
                 )
 
         if as_item:
-            await viking_fs._get_vector_store().require_item_support(ctx)
+            await vibe_fs._get_vector_store().require_item_support(ctx)
 
         # Ordinary mkdir rejects occupied targets before the Tree lock can scan
         # their subtree. Item replay must validate its declaration under the lock.
-        path = viking_fs._uri_to_path(directory_uri, ctx=ctx)
+        path = vibe_fs._uri_to_path(directory_uri, ctx=ctx)
         if not as_item:
             try:
-                await viking_fs._async_agfs.stat(path, bypass_cache=True)
+                await vibe_fs._async_agfs.stat(path, bypass_cache=True)
             except AGFSNotFoundError:
                 pass
             else:
                 raise AGFSAlreadyExistsError(f"path already exists: {directory_uri}")
 
         async def write_abstract(abstract, lease):
-            await viking_fs.write_file(
+            await vibe_fs.write_file(
                 abstract_uri,
                 render_abstract_overview(
                     ContextLevel.ABSTRACT,
@@ -713,7 +713,7 @@ class FSService:
             existing = None
             if preserve_existing:
                 try:
-                    existing = await viking_fs.read_file(abstract_uri, ctx=ctx)
+                    existing = await vibe_fs.read_file(abstract_uri, ctx=ctx)
                 except Exception as exc:
                     if not is_not_found_error(exc):
                         raise
@@ -742,11 +742,11 @@ class FSService:
                 initialization_error = exc
             try:
                 await wait_for_enqueued_work("Embedding")
-                root = await viking_fs._get_vector_store().catalog_execute(
+                root = await vibe_fs._get_vector_store().catalog_execute(
                     {"op": "declare_item", "uri": directory_uri}, ctx=ctx
                 )
                 if not root["has_root_record"]:
-                    await viking_fs.remove_files(
+                    await vibe_fs.remove_files(
                         directory_uri, recursive=True, ctx=ctx, lease_ref=lease
                     )
             except Exception as exc:
@@ -764,7 +764,7 @@ class FSService:
             item_replay = False
             if as_item:
                 try:
-                    target = await viking_fs._async_agfs.stat(path, bypass_cache=True)
+                    target = await vibe_fs._async_agfs.stat(path, bypass_cache=True)
                 except AGFSNotFoundError:
                     pass
                 else:
@@ -772,12 +772,12 @@ class FSService:
                         raise AGFSAlreadyExistsError(f"path already exists: {directory_uri}")
                     item_replay = True
             acl_update = (
-                await viking_fs.prepare_acl_update(directory_uri, acl, ctx)
+                await vibe_fs.prepare_acl_update(directory_uri, acl, ctx)
                 if acl is not None and not file_only
                 else None
             )
             if not as_item:
-                await viking_fs.mkdir(uri, ctx=ctx, lease_ref=lease)
+                await vibe_fs.mkdir(uri, ctx=ctx, lease_ref=lease)
                 if not file_only:
                     await initialize(IngestOptions(acl_update=acl_update), lease)
                 return None
@@ -785,9 +785,9 @@ class FSService:
             async def create_item():
                 try:
                     if not item_replay:
-                        await viking_fs.mkdir(uri, ctx=ctx, lease_ref=lease)
+                        await vibe_fs.mkdir(uri, ctx=ctx, lease_ref=lease)
                     declaration = await declare_item(
-                        viking_fs,
+                        vibe_fs,
                         directory_uri,
                         ctx,
                         item_attrs=item_attrs,
@@ -797,7 +797,7 @@ class FSService:
                     # A remote mkdir can create the directory before reporting an error.
                     if not item_replay and not isinstance(exc, AGFSAlreadyExistsError):
                         try:
-                            await viking_fs.remove_files(directory_uri, ctx=ctx, lease_ref=lease)
+                            await vibe_fs.remove_files(directory_uri, ctx=ctx, lease_ref=lease)
                         except Exception as cleanup_error:
                             raise exc from cleanup_error
                     raise
@@ -827,8 +827,8 @@ class FSService:
 
     def _tree_lock_request(self, uri: str, ctx: RequestContext) -> Dict[str, str]:
         """Lock the target subtree, including when the target does not exist."""
-        viking_fs = self._ensure_initialized()
-        return {"path": viking_fs._uri_to_path(uri, ctx=ctx), "kind": "tree"}
+        vibe_fs = self._ensure_initialized()
+        return {"path": vibe_fs._uri_to_path(uri, ctx=ctx), "kind": "tree"}
 
     @staticmethod
     def _normalize_directory_description(description: Optional[str]) -> Optional[str]:
@@ -839,8 +839,8 @@ class FSService:
 
     @staticmethod
     def _resolve_directory_uris(uri: str) -> tuple[str, str]:
-        abstract_uri = VikingURI(uri).join(".abstract.md").uri
-        directory_uri = VikingURI(abstract_uri).parent.uri
+        abstract_uri = VibeURI(uri).join(".abstract.md").uri
+        directory_uri = VibeURI(abstract_uri).parent.uri
         return directory_uri, abstract_uri
 
     async def rm(
@@ -874,12 +874,12 @@ class FSService:
         recursive: bool = False,
     ) -> Optional[Dict[str, Any]]:
         """Remove content and refresh derived data without changing Compile metadata."""
-        viking_fs = self._ensure_initialized()
-        await viking_fs._ensure_access(uri, ctx, action=AclAction.MANAGE)
+        vibe_fs = self._ensure_initialized()
+        await vibe_fs._ensure_access(uri, ctx, action=AclAction.MANAGE)
         delete_ctx = replace(ctx, bypass_acl=True)
         namespace_policy = namespace_policy_for_uri(uri)
         if namespace_policy.processing_mode is NamespaceProcessingMode.FILE_ONLY:
-            result = await viking_fs.rm(uri, recursive=recursive, ctx=delete_ctx, no_vector=True)
+            result = await vibe_fs.rm(uri, recursive=recursive, ctx=delete_ctx, no_vector=True)
             if isinstance(result, dict):
                 result["semantic_status"] = "skipped"
                 result["vector_status"] = "skipped"
@@ -887,23 +887,23 @@ class FSService:
 
         context_type = context_type_for_uri(uri)
         refresh_parent_uri = self._semantic_refresh_parent_uri(uri, context_type)
-        parent_uri = VikingURI(uri).parent
-        if parent_uri is not None and await viking_fs.exists(parent_uri.uri, ctx=ctx):
+        parent_uri = VibeURI(uri).parent
+        if parent_uri is not None and await vibe_fs.exists(parent_uri.uri, ctx=ctx):
             async with self._hold_watch_scope(
                 [self._tree_lock_request(uri, ctx)], [uri], ctx
             ) as watch_lease:
-                result = await viking_fs.rm(
+                result = await vibe_fs.rm(
                     uri, recursive=recursive, ctx=delete_ctx, lease_ref=watch_lease
                 )
                 await self._sync_watch_after_rm(
                     uri, account_id=ctx.account_id, context_type=context_type
                 )
         else:
-            result = await viking_fs.rm(uri, recursive=recursive, ctx=delete_ctx)
+            result = await vibe_fs.rm(uri, recursive=recursive, ctx=delete_ctx)
             await self._sync_watch_after_rm(
                 uri, account_id=ctx.account_id, context_type=context_type
             )
-        if refresh_parent_uri and await viking_fs.exists(refresh_parent_uri, ctx=ctx):
+        if refresh_parent_uri and await vibe_fs.exists(refresh_parent_uri, ctx=ctx):
             action, error = await enqueue_directory_refresh(refresh_parent_uri, 1, ctx=ctx)
             if isinstance(result, dict):
                 result["semantic_root_uri"] = refresh_parent_uri
@@ -924,7 +924,7 @@ class FSService:
             return None
         if context_type not in {"resource", "skill", "memory"}:
             return None
-        parent = VikingURI(uri).parent
+        parent = VibeURI(uri).parent
         if context_type == "memory" and (
             parent is None
             or classify_uri(parent.uri).is_memory_root
@@ -1020,8 +1020,8 @@ class FSService:
         ctx: RequestContext,
     ) -> Dict[str, Any]:
         """Copy a resource without exposing a cancellable partial transaction."""
-        from_uri = VikingFS._normalize_transfer_uri(from_uri)
-        to_uri = VikingFS._normalize_transfer_uri(to_uri)
+        from_uri = VibeFS._normalize_transfer_uri(from_uri)
+        to_uri = VibeFS._normalize_transfer_uri(to_uri)
         self._reject_storage_internal_target(to_uri)
         self._reject_file_only_semantic_sidecar_target(to_uri)
         validate_account_memory_template_transfer(to_uri)
@@ -1039,7 +1039,7 @@ class FSService:
         ctx: RequestContext,
     ) -> Dict[str, Any]:
         """Copy and refresh as one cancellation-safe unit."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         source_policy = namespace_policy_for_uri(from_uri)
         target_policy = namespace_policy_for_uri(to_uri)
         source_indexed = source_policy.processing_mode is NamespaceProcessingMode.INDEXED
@@ -1052,7 +1052,7 @@ class FSService:
                     maintain_vectors=False,
                     copy_semantic_sidecars=False,
                 )
-            transfer_result = await viking_fs.cp(
+            transfer_result = await vibe_fs.cp(
                 from_uri, to_uri, recursive=recursive, ctx=ctx, **options
             )
 
@@ -1062,7 +1062,7 @@ class FSService:
         result.setdefault("recursive", recursive)
         context_type = context_type_for_uri(to_uri)
         if not source_indexed and target_indexed:
-            target_stat = await viking_fs.stat(to_uri, ctx=ctx, skip_count=True)
+            target_stat = await vibe_fs.stat(to_uri, ctx=ctx, skip_count=True)
             target_is_dir = bool(target_stat.get("isDir"))
             rebuild_root_uri = (
                 to_uri if target_is_dir else self._semantic_refresh_parent_uri(to_uri, context_type)
@@ -1113,8 +1113,8 @@ class FSService:
 
     async def mv(self, from_uri: str, to_uri: str, ctx: RequestContext) -> None:
         """Move a resource without exposing a cancellable partial transaction."""
-        from_uri = VikingFS._normalize_transfer_uri(from_uri)
-        to_uri = VikingFS._normalize_transfer_uri(to_uri)
+        from_uri = VibeFS._normalize_transfer_uri(from_uri)
+        to_uri = VibeFS._normalize_transfer_uri(to_uri)
         self._reject_storage_internal_target(to_uri)
         self._reject_file_only_semantic_sidecar_target(to_uri)
         validate_account_memory_template_transfer(to_uri)
@@ -1131,9 +1131,9 @@ class FSService:
         ctx: RequestContext,
     ) -> None:
         """Move content and Watch state, migrate exact-target Compile settings, and refresh parents."""
-        viking_fs = self._ensure_initialized()
-        await viking_fs._ensure_access(from_uri, ctx, action=AclAction.MANAGE)
-        await viking_fs._ensure_destination_access(to_uri, ctx)
+        vibe_fs = self._ensure_initialized()
+        await vibe_fs._ensure_access(from_uri, ctx, action=AclAction.MANAGE)
+        await vibe_fs._ensure_destination_access(to_uri, ctx)
         move_ctx = replace(ctx, bypass_acl=True)
         watch_manager = self._get_watch_manager()
         use_watch_transaction = (
@@ -1174,7 +1174,7 @@ class FSService:
                         copy_semantic_sidecars=False,
                     )
                 try:
-                    await viking_fs.mv(
+                    await vibe_fs.mv(
                         from_uri,
                         to_uri,
                         ctx=move_ctx,
@@ -1220,7 +1220,7 @@ class FSService:
                 ctx=ctx,
                 refresh_target=False,
             )
-            target_stat = await viking_fs.stat(to_uri, ctx=ctx, skip_count=True)
+            target_stat = await vibe_fs.stat(to_uri, ctx=ctx, skip_count=True)
             target_is_dir = bool(target_stat.get("isDir"))
             context_type = context_type_for_uri(to_uri)
             rebuild_root_uri = (
@@ -1262,11 +1262,11 @@ class FSService:
         The yielded lease extends the native transfer's own locking and covers
         Compile target migration on move. Service-level guards run before locking.
         """
-        viking_fs = self._ensure_initialized()
-        source_path = viking_fs._uri_to_path(from_uri, ctx=ctx)
-        target_path = viking_fs._uri_to_path(to_uri, ctx=ctx)
-        viking_fs._validate_transfer_paths(source_path, target_path)
-        is_dir = (await viking_fs.stat(from_uri, ctx=ctx, skip_count=True)).get("isDir", False)
+        vibe_fs = self._ensure_initialized()
+        source_path = vibe_fs._uri_to_path(from_uri, ctx=ctx)
+        target_path = vibe_fs._uri_to_path(to_uri, ctx=ctx)
+        vibe_fs._validate_transfer_paths(source_path, target_path)
+        is_dir = (await vibe_fs.stat(from_uri, ctx=ctx, skip_count=True)).get("isDir", False)
         operation = "mv" if move else "cp"
         if is_dir and not recursive:
             raise InvalidArgumentError(f"Cannot copy directory without --recursive: {from_uri}")
@@ -1276,8 +1276,8 @@ class FSService:
             )
         # Validate before acquiring the same source and target scopes as the
         # native transfer, without extending a missing target to its parent.
-        await viking_fs._ensure_transfer_parent_directory(target_path, to_uri, operation=operation)
-        await viking_fs._ensure_transfer_target_type(target_path, to_uri, is_dir=is_dir)
+        await vibe_fs._ensure_transfer_parent_directory(target_path, to_uri, operation=operation)
+        await vibe_fs._ensure_transfer_target_type(target_path, to_uri, is_dir=is_dir)
         if is_dir:
             roots = sorted({source_path, target_path}, key=lambda path: (len(path), path))
             requests = [
@@ -1380,9 +1380,9 @@ class FSService:
         overview_limit: int = 4000,
     ) -> ListingPage:
         """List directory descendants or return a file as a single-node tree."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         if namespace_policy_for_uri(uri).processing_mode is NamespaceProcessingMode.FILE_ONLY:
-            await viking_fs._ensure_access(uri, ctx)
+            await vibe_fs._ensure_access(uri, ctx)
             unsupported_fields = {"id", "count", "abstract", "overview", "tags"}.intersection(
                 extra_fields or []
             )
@@ -1410,7 +1410,7 @@ class FSService:
         }
 
         async def format_file_entries(entries: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-            return await viking_fs._finalize_listing_entries(
+            return await vibe_fs._finalize_listing_entries(
                 entries,
                 recursive=True,
                 ctx=ctx,
@@ -1421,7 +1421,7 @@ class FSService:
             page_offset: int, page_limit: Optional[int]
         ) -> List[Dict[str, Any]]:
             """Fetch and return one pre-tag tree page."""
-            return await viking_fs.tree(
+            return await vibe_fs.tree(
                 uri,
                 ctx=ctx,
                 show_all_hidden=show_all_hidden,
@@ -1460,7 +1460,7 @@ class FSService:
                 or include_overview is True
             ):
                 return ListingPage(
-                    entries=await viking_fs._finalize_listing_entries(
+                    entries=await vibe_fs._finalize_listing_entries(
                         page.entries,
                         output,
                         abs_limit,
@@ -1493,7 +1493,7 @@ class FSService:
         include_lock_status: bool = False,
     ) -> Dict[str, Any]:
         """Get resource status."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         uri = await self._resolve_uri(uri, ctx)
         namespace_policy = namespace_policy_for_uri(uri)
         kwargs = {
@@ -1504,17 +1504,17 @@ class FSService:
         if namespace_policy.processing_mode is NamespaceProcessingMode.FILE_ONLY:
             kwargs["skip_count"] = True
             kwargs["include_vector_fields"] = False
-        return await viking_fs.stat(uri, **kwargs)
+        return await vibe_fs.stat(uri, **kwargs)
 
     async def ensure_write_access(self, uri: str, ctx: RequestContext) -> None:
         """Validate write access without mutating the target."""
-        viking_fs = self._ensure_initialized()
-        await viking_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
+        vibe_fs = self._ensure_initialized()
+        await vibe_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
 
     async def ensure_remove_access(self, uri: str, ctx: RequestContext) -> None:
         """Validate the namespace and ACL checks used when removing a file."""
-        viking_fs = self._ensure_initialized()
-        await viking_fs._ensure_access(uri, ctx, action=AclAction.MANAGE)
+        vibe_fs = self._ensure_initialized()
+        await vibe_fs._ensure_access(uri, ctx, action=AclAction.MANAGE)
 
     async def can_read_many(
         self,
@@ -1522,8 +1522,8 @@ class FSService:
         ctx: RequestContext,
     ) -> Dict[str, bool]:
         """Return caller-specific read visibility for each URI."""
-        viking_fs = self._ensure_initialized()
-        return await viking_fs._can_access_many(uris, ctx, action=AclAction.READ)
+        vibe_fs = self._ensure_initialized()
+        return await vibe_fs._can_access_many(uris, ctx, action=AclAction.READ)
 
     async def get_tags_many(
         self,
@@ -1557,28 +1557,28 @@ class FSService:
         authorized: bool = False,
     ) -> tuple[str, str]:
         """Resolve the URI and read stored content without Privacy restoration."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         resolved_uri = uri if authorized else await self._resolve_uri(uri, ctx)
         if _uri_suffix(resolved_uri) in _KNOWN_BINARY_EXTENSIONS:
             raise binary_file_read_error(resolved_uri)
         reader = (
-            viking_fs.read_file
+            vibe_fs.read_file
             if max_bytes is None
-            else partial(viking_fs.read_file_bytes, max_bytes=max_bytes)
+            else partial(vibe_fs.read_file_bytes, max_bytes=max_bytes)
         )
         try:
             if authorized:
-                raw = await viking_fs._read_bytes(resolved_uri, ctx, max_bytes=max_bytes)
-                return resolved_uri, viking_fs._decode_bytes(raw)
+                raw = await vibe_fs._read_bytes(resolved_uri, ctx, max_bytes=max_bytes)
+                return resolved_uri, vibe_fs._decode_bytes(raw)
             content = await reader(resolved_uri, ctx=ctx)
         except NotFoundError:
             if "%20" not in resolved_uri:
                 raise
-            legacy_uri = validate_safe_viking_uri_path(resolved_uri.replace("%20", " "))
+            legacy_uri = validate_safe_vibe_uri_path(resolved_uri.replace("%20", " "))
             content = await reader(legacy_uri, ctx=ctx)
             resolved_uri = legacy_uri
         if max_bytes is not None:
-            content = viking_fs._decode_bytes(content)
+            content = vibe_fs._decode_bytes(content)
         return resolved_uri, content
 
     async def read(self, uri: str, ctx: RequestContext, offset: int = 0, limit: int = -1) -> str:
@@ -1633,14 +1633,14 @@ class FSService:
         acl_checked: bool = False,
     ) -> str:
         """Read public content, hiding reserved metadata from memory files.
-        Accepts a Viking URI or a 32-char hex vector record id.
+        Accepts a Vibe URI or a 32-char hex vector record id.
         """
         # Resolve id to URI before classify_uri / visible_content which expect
-        # a real viking:// URI.
-        viking_fs = self._ensure_initialized()
+        # a real vibe:// URI.
+        vibe_fs = self._ensure_initialized()
         resolved_uri = await self._resolve_uri(uri, ctx)
-        ctx = viking_fs.authorize_read(ctx, [resolved_uri])
-        if acl_checked and not viking_fs._is_accessible(resolved_uri, ctx):
+        ctx = vibe_fs.authorize_read(ctx, [resolved_uri])
+        if acl_checked and not vibe_fs._is_accessible(resolved_uri, ctx):
             raise PermissionDeniedError(f"Access denied for {resolved_uri}", resource=resolved_uri)
         if _uri_suffix(resolved_uri) in _KNOWN_BINARY_EXTENSIONS:
             raise binary_file_read_error(resolved_uri)
@@ -1755,19 +1755,19 @@ class FSService:
 
     async def abstract(self, uri: str, ctx: RequestContext) -> str:
         """Read L0 abstract (.abstract.md)."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         if namespace_policy_for_uri(uri).processing_mode is NamespaceProcessingMode.FILE_ONLY:
-            await viking_fs._ensure_access(uri, ctx)
+            await vibe_fs._ensure_access(uri, ctx)
             raise InvalidArgumentError(f"abstract is not supported for namespace: {uri}")
-        return await viking_fs.abstract(uri, ctx=ctx)
+        return await vibe_fs.abstract(uri, ctx=ctx)
 
     async def overview(self, uri: str, ctx: RequestContext) -> str:
         """Read L1 overview (.overview.md)."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         if namespace_policy_for_uri(uri).processing_mode is NamespaceProcessingMode.FILE_ONLY:
-            await viking_fs._ensure_access(uri, ctx)
+            await vibe_fs._ensure_access(uri, ctx)
             raise InvalidArgumentError(f"overview is not supported for namespace: {uri}")
-        return await viking_fs.overview(uri, ctx=ctx)
+        return await vibe_fs.overview(uri, ctx=ctx)
 
     async def _search_pattern_scopes(
         self,
@@ -1782,7 +1782,7 @@ class FSService:
         unsupported_fields: set[str] | None = None,
         run_batch: Callable[[list[str], RequestContext], Awaitable[Dict | None]] | None = None,
     ) -> tuple[list[Dict], list[Any], bool]:
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         scopes = list(dict.fromkeys([uri] if isinstance(uri, str) else uri))
         if not scopes:
             raise InvalidArgumentError("uri must contain at least one search scope")
@@ -1808,7 +1808,7 @@ class FSService:
 
         validated_paths: Dict[str, Any] = {}
         if len(scopes) > 1:
-            ctx = viking_fs.authorize_read(ctx, scopes)
+            ctx = vibe_fs.authorize_read(ctx, scopes)
             if all_indexed:
                 ctx, validated = await _call(scopes[0], validate_scope(scopes, ctx))
                 if isinstance(validated, dict):
@@ -1820,7 +1820,7 @@ class FSService:
         remaining_to_validate: list[str] = []
         for scope, file_only in zip(scopes, file_only_flags, strict=True):
             if file_only:
-                await _call(scope, viking_fs._ensure_access(scope, ctx))
+                await _call(scope, vibe_fs._ensure_access(scope, ctx))
                 if uses_tags:
                     raise InvalidArgumentError(f"tags are not supported for namespace: {scope}")
                 if unsupported_fields:
@@ -1866,7 +1866,7 @@ class FSService:
         strict: bool = False,
     ) -> Dict:
         """Content search; strict bypasses full-text candidate retrieval."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         normalized_tags = normalize_search_tags(tags, discard_invalid=True)
         tag_filter = None
         if normalized_tags:
@@ -1891,7 +1891,7 @@ class FSService:
             batch_kwargs = dict(kwargs, ctx=scope_ctx, force_fs=strict)
             if next(iter(memory_flags)):
                 batch_kwargs["content_transform"] = _visible_grep_content
-            return dict(await viking_fs.grep(scopes, pattern, **batch_kwargs))
+            return dict(await vibe_fs.grep(scopes, pattern, **batch_kwargs))
 
         async def grep_scope(
             scope: str, scope_ctx: RequestContext, file_only: bool, _validated: Any = None
@@ -1899,13 +1899,13 @@ class FSService:
             scope_kwargs = dict(kwargs, ctx=scope_ctx, force_fs=strict or file_only)
             if _may_include_memory_content(scope):
                 scope_kwargs["content_transform"] = _visible_grep_content
-            return dict(await viking_fs.grep(scope, pattern, **scope_kwargs))
+            return dict(await vibe_fs.grep(scope, pattern, **scope_kwargs))
 
         results, matches, truncated = await self._search_pattern_scopes(
             uri,
             ctx,
             grep_scope,
-            validate_scope=lambda scope, scope_ctx: viking_fs._validate_grep_scope(
+            validate_scope=lambda scope, scope_ctx: vibe_fs._validate_grep_scope(
                 scope, scope_ctx
             ),
             match_key=lambda match: (match["uri"], match["line"]),
@@ -1942,14 +1942,14 @@ class FSService:
         self,
         pattern: str,
         ctx: RequestContext,
-        uri: str | Sequence[str] = "viking://",
+        uri: str | Sequence[str] = "vibe://",
         node_limit: Optional[int] = None,
         extra_fields: Optional[List[str]] = None,
         tags: Optional[List[str]] = None,
         include_tags: bool = False,
     ) -> Dict:
         """File pattern matching."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         unsupported_fields = {"id", "count", "abstract", "overview", "tags"}.intersection(
             extra_fields or []
         )
@@ -1976,13 +1976,13 @@ class FSService:
             }
             if isinstance(validated_path, str):
                 glob_kwargs["validated_path"] = validated_path
-            return dict(await viking_fs.glob(pattern, **glob_kwargs))
+            return dict(await vibe_fs.glob(pattern, **glob_kwargs))
 
         results, matches, truncated = await self._search_pattern_scopes(
             uri,
             ctx,
             glob_scope,
-            validate_scope=lambda scope, scope_ctx: viking_fs._validate_glob_scope(
+            validate_scope=lambda scope, scope_ctx: vibe_fs._validate_glob_scope(
                 scope, scope_ctx
             ),
             match_key=lambda match: match if isinstance(match, str) else match["uri"],
@@ -2003,8 +2003,8 @@ class FSService:
 
     async def read_file_bytes(self, uri: str, ctx: RequestContext) -> bytes:
         """Read file as raw bytes."""
-        viking_fs = self._ensure_initialized()
-        return await viking_fs.read_file_bytes(uri, ctx=ctx)
+        vibe_fs = self._ensure_initialized()
+        return await vibe_fs.read_file_bytes(uri, ctx=ctx)
 
     async def write(
         self,
@@ -2023,12 +2023,12 @@ class FSService:
         defer_processing: bool = False,
     ) -> Dict[str, Any]:
         """Write content with optional snapshots; restores supply their own commit callback."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         if commit_content is None and use_snapshot:
             commit_content = partial(self._snapshot_write, ctx=ctx)
         coordinator = ContentWriteCoordinator(
-            viking_fs=viking_fs,
-            vikingdb=self._vikingdb,
+            vibe_fs=vibe_fs,
+            vectordb=self._vectordb,
             privacy_sanitizer=self._privacy_sanitizer,
             commit_content=commit_content,
             semantic_processor=self._semantic_processor,
@@ -2062,7 +2062,7 @@ class FSService:
         use_snapshot: bool = False,
     ) -> Dict[str, Any]:
         """Write files, refresh indexes, and optionally snapshot successful writes once."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         snapshot_paths: set[str] = set()
 
         async def collect_snapshot(uris, *, lease_ref, write):
@@ -2074,7 +2074,7 @@ class FSService:
         async def commit_snapshot(*, lease_ref):
             """Commit collected paths before releasing the lease."""
             if snapshot_paths:
-                await viking_fs.commit(
+                await vibe_fs.commit(
                     message="content batch write",
                     paths=sorted(snapshot_paths),
                     ctx=ctx,
@@ -2082,8 +2082,8 @@ class FSService:
                 )
 
         coordinator = ContentWriteCoordinator(
-            viking_fs=viking_fs,
-            vikingdb=self._vikingdb,
+            vibe_fs=vibe_fs,
+            vectordb=self._vectordb,
             privacy_sanitizer=self._privacy_sanitizer,
             commit_batch=commit_snapshot if use_snapshot else None,
             commit_content=collect_snapshot if use_snapshot else None,
@@ -2139,9 +2139,9 @@ class FSService:
         ctx: RequestContext,
     ) -> Dict[str, Any]:
         """Set explicit retrieval tags for a file or directory semantic nodes."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         coordinator = ContentWriteCoordinator(
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             privacy_sanitizer=self._privacy_sanitizer,
         )
         return await coordinator.set_tags(
@@ -2166,8 +2166,8 @@ class FSService:
         targets: dict[str, Exception | None] = {}
         for uri in uris:
             try:
-                uri = validate_safe_viking_uri_path(
-                    validate_request_viking_uri(resolve_path_variables(uri), ctx)
+                uri = validate_safe_vibe_uri_path(
+                    validate_request_vibe_uri(resolve_path_variables(uri), ctx)
                 )
                 targets.setdefault(uri, None)
             except Exception as exc:
@@ -2243,7 +2243,7 @@ class FSService:
         return attrs
 
     async def _tags_attr(self, uri: str, ctx: RequestContext, *, is_dir: bool) -> list[str]:
-        if not self._vikingdb:
+        if not self._vectordb:
             return []
 
         # Tags are written per level (see ContentWriteCoordinator.set_tags): a
@@ -2252,7 +2252,7 @@ class FSService:
         # are read back instead of unrelated records. Eq("uri", ...) compiles to an
         # exact path match (-d=0), avoiding prefix/subtree matches over the path field.
         levels = [0, 1] if is_dir else [2]
-        records = await VikingDBManagerProxy(self._vikingdb, ctx).filter(
+        records = await VectorDBManagerProxy(self._vectordb, ctx).filter(
             filter=And([Eq("uri", uri), In("level", levels)]),
             limit=10,
             output_fields=["level", "search_tags"],
@@ -2329,8 +2329,8 @@ class FSService:
         Complete indexes return without a Task; busy locks or invalid summaries raise.
         ``require_abstract`` ensures Compile's L0 and marks its bookkeeping Task internal.
         """
-        viking_fs = self._ensure_initialized()
-        uri = validate_safe_viking_uri_path(uri)
+        vibe_fs = self._ensure_initialized()
+        uri = validate_safe_vibe_uri_path(uri)
         self._reject_storage_internal_target(uri)
         if (
             namespace_policy_for_uri(uri).processing_mode is NamespaceProcessingMode.FILE_ONLY
@@ -2340,8 +2340,8 @@ class FSService:
             raise InvalidArgumentError(f"directory indexing is not supported for namespace: {uri}")
         if not isinstance(fallback_abstract, str) or not fallback_abstract.strip():
             raise InvalidArgumentError("fallback_abstract must not be empty")
-        await viking_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
-        if not (await viking_fs.stat(uri, ctx=ctx, skip_count=True)).get("isDir"):
+        await vibe_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
+        if not (await vibe_fs.stat(uri, ctx=ctx, skip_count=True)).get("isDir"):
             raise InvalidArgumentError(f"directory index target must be a directory: {uri}")
 
         async def read_summaries() -> Dict[int, str]:
@@ -2350,7 +2350,7 @@ class FSService:
             names = [".abstract.md"] if require_abstract else [".abstract.md", ".overview.md"]
             for level, name in enumerate(names):
                 try:
-                    raw = await viking_fs.read_file(f"{uri}/{name}", ctx=ctx)
+                    raw = await vibe_fs.read_file(f"{uri}/{name}", ctx=ctx)
                 except Exception as exc:
                     if is_not_found_error(exc):
                         continue
@@ -2384,26 +2384,26 @@ class FSService:
             with bind_task_context(
                 context.task_id, context.account_id, context.user_id, enqueued_work=[]
             ):
-                guard = PathLockGuard(viking_fs._async_agfs)
+                guard = PathLockGuard(vibe_fs._async_agfs)
                 try:
                     # Lock the parent to avoid recreating a deleted target.
-                    parent_uri = VikingURI(uri).parent.uri
+                    parent_uri = VibeURI(uri).parent.uri
                     try:
                         lease = await guard.acquire(
-                            lambda: viking_fs._async_agfs.pathlock_acquire_tree(
-                                viking_fs._uri_to_path(parent_uri, ctx=ctx)
+                            lambda: vibe_fs._async_agfs.pathlock_acquire_tree(
+                                vibe_fs._uri_to_path(parent_uri, ctx=ctx)
                             )
                         )
                     except LockAcquisitionError as exc:
                         raise ResourceBusyError(
                             f"Directory is being processed: {uri}", uri=uri
                         ) from exc
-                    stat = await viking_fs.stat(uri, ctx=ctx, skip_count=True)
+                    stat = await vibe_fs.stat(uri, ctx=ctx, skip_count=True)
                     if not stat.get("isDir"):
                         raise InvalidArgumentError(
                             f"directory index target must be a directory: {uri}"
                         )
-                    await viking_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
+                    await vibe_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
                     summaries = await read_summaries()
                     created_abstract = 0 not in summaries if require_abstract else not summaries
                     if created_abstract:
@@ -2418,7 +2418,7 @@ class FSService:
                                 }
                             },
                         )
-                        await viking_fs.write_file(
+                        await vibe_fs.write_file(
                             f"{uri}/.abstract.md", summaries[0], ctx=ctx, lease_ref=lease
                         )
                     records = await self._directory_index_records(uri, ctx)
@@ -2521,7 +2521,7 @@ class FSService:
         boundary = (namespace.content_index or 0) + 1
         parts = list(namespace.parts[:-1])
         while len(parts) >= boundary:
-            parent = "viking://" + "/".join(parts)
+            parent = "vibe://" + "/".join(parts)
             if await self._directory_has_compile_tag(parent, ctx):
                 raise InvalidArgumentError(
                     "Parent directory is already a Compile target. Choose another directory."
@@ -2555,7 +2555,7 @@ class FSService:
         account_root = f"/local/{ctx.account_id}/"
         target = (
             self._ensure_initialized()
-            ._uri_to_path(validate_safe_viking_uri_path(uri), ctx=ctx)
+            ._uri_to_path(validate_safe_vibe_uri_path(uri), ctx=ctx)
             .removeprefix(account_root)
         )
         # Account-root initialization must not overlap the virtual admission lease.
@@ -2571,17 +2571,17 @@ class FSService:
         for the same target. Lock contention waits at most one second; indexing
         belongs to the worker. The admission lease covers no actual output files.
         """
-        viking_fs = self._ensure_initialized()
-        uri = validate_safe_viking_uri_path(uri)
+        vibe_fs = self._ensure_initialized()
+        uri = validate_safe_vibe_uri_path(uri)
         self._reject_storage_internal_target(uri)
-        await viking_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
+        await vibe_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
         requests, owner = self._compile_target_lock_scope(uri, ctx)
-        guard = PathLockGuard(viking_fs._async_agfs)
+        guard = PathLockGuard(vibe_fs._async_agfs)
         try:
             try:
                 # Only this trusted target-derived owner may share this exact virtual scope.
                 await guard.acquire(
-                    lambda: viking_fs._async_agfs.pathlock_reacquire_batch(
+                    lambda: vibe_fs._async_agfs.pathlock_reacquire_batch(
                         requests, owner, timeout_secs=1.0
                     )
                 )
@@ -2601,7 +2601,7 @@ class FSService:
                 ) from exc
             await self._validate_compile_target_nesting(uri, ctx)
             try:
-                stat = await viking_fs.stat(uri, ctx=ctx, skip_count=True)
+                stat = await vibe_fs.stat(uri, ctx=ctx, skip_count=True)
             except Exception as exc:
                 if not is_not_found_error(exc):
                     raise
@@ -2609,11 +2609,11 @@ class FSService:
                     [self._tree_lock_request(uri, ctx)], [uri], ctx
                 ) as lease:
                     try:
-                        stat = await viking_fs.stat(uri, ctx=ctx, skip_count=True)
+                        stat = await vibe_fs.stat(uri, ctx=ctx, skip_count=True)
                     except Exception as exc:
                         if not is_not_found_error(exc):
                             raise
-                        await viking_fs.mkdir(uri, ctx=ctx, lease_ref=lease)
+                        await vibe_fs.mkdir(uri, ctx=ctx, lease_ref=lease)
                         stat = {"isDir": True}
             if not stat.get("isDir"):
                 raise InvalidArgumentError(f"Compile target must be a directory: {uri}")
@@ -2668,26 +2668,26 @@ class FSService:
         Missing summaries use a short lease; embedding and index checks retain no lease.
         Storage/permission errors propagate for retry, without touching Compile state.
         """
-        viking_fs = self._ensure_initialized()
-        uri = validate_safe_viking_uri_path(uri)
+        vibe_fs = self._ensure_initialized()
+        uri = validate_safe_vibe_uri_path(uri)
         self._reject_storage_internal_target(uri)
         try:
-            stat = await viking_fs.stat(uri, ctx=ctx, skip_count=True)
+            stat = await vibe_fs.stat(uri, ctx=ctx, skip_count=True)
         except Exception as exc:
             if is_not_found_error(exc):
                 return True
             raise
         if not stat.get("isDir"):
             return True
-        await viking_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
-        agfs = viking_fs._async_agfs
+        await vibe_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
+        agfs = vibe_fs._async_agfs
         lease = await agfs.pathlock_acquire_tree(
-            viking_fs._uri_to_path(uri, ctx=ctx), timeout_secs=1
+            vibe_fs._uri_to_path(uri, ctx=ctx), timeout_secs=1
         )
         summaries = {}
         try:
             try:
-                stat = await viking_fs.stat(uri, ctx=ctx, skip_count=True)
+                stat = await vibe_fs.stat(uri, ctx=ctx, skip_count=True)
             except Exception as exc:
                 if is_not_found_error(exc):
                     return True
@@ -2696,7 +2696,7 @@ class FSService:
                 return True
             for level, name in enumerate((".abstract.md", ".overview.md")):
                 try:
-                    raw = await viking_fs.read_file(f"{uri}/{name}", ctx=ctx)
+                    raw = await vibe_fs.read_file(f"{uri}/{name}", ctx=ctx)
                 except Exception as exc:
                     if not is_not_found_error(exc):
                         raise
@@ -2705,7 +2705,7 @@ class FSService:
                     raw = render_abstract_overview(
                         ContextLevel.ABSTRACT, uri, "This is the compile generated folder"
                     )
-                    await viking_fs.write_file(f"{uri}/{name}", raw, ctx=ctx, lease_ref=lease)
+                    await vibe_fs.write_file(f"{uri}/{name}", raw, ctx=ctx, lease_ref=lease)
                 if not body_for_preview(raw).strip():
                     raise InvalidArgumentError(f"Directory summary is empty: {uri}/{name}")
                 summaries[level] = raw
@@ -2713,7 +2713,7 @@ class FSService:
             await run_to_completion(lambda: agfs.pathlock_release(lease))
 
         records = await self._directory_index_records(uri, ctx)
-        store = viking_fs._get_vector_store()
+        store = vibe_fs._get_vector_store()
         ids = {vector_record_id(ctx.account_id, uri, level) for level in summaries}
         ids.update(record["id"] for record in records)
         existing = await store.get_strict(list(ids), ctx=ctx)
@@ -2786,9 +2786,9 @@ class FSService:
         author_name: Optional[str] = None,
         author_email: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Forward to VikingFS.commit. See viking_fs.commit for semantics."""
-        viking_fs = self._ensure_initialized()
-        return await viking_fs.commit(
+        """Forward to VibeFS.commit. See vibe_fs.commit for semantics."""
+        vibe_fs = self._ensure_initialized()
+        return await vibe_fs.commit(
             message=message,
             paths=paths,
             branch=branch,
@@ -2816,9 +2816,9 @@ class FSService:
         author_name: Optional[str] = None,
         author_email: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Forward to VikingFS.restore. See viking_fs.restore for semantics."""
-        viking_fs = self._ensure_initialized()
-        return await viking_fs.restore(
+        """Forward to VibeFS.restore. See vibe_fs.restore for semantics."""
+        vibe_fs = self._ensure_initialized()
+        return await vibe_fs.restore(
             project_dir=project_dir,
             source_commit=source_commit,
             branch=branch,
@@ -2833,9 +2833,9 @@ class FSService:
         self, uri: str, ctx: RequestContext, *, limit: int, before: Optional[str] = None
     ) -> Dict[str, Any]:
         """Page native commits changing a file, excluding an optional snapshot cursor."""
-        viking_fs = self._ensure_initialized()
-        await viking_fs._ensure_access(uri, ctx, action=AclAction.READ)
-        history = await viking_fs.log(
+        vibe_fs = self._ensure_initialized()
+        await vibe_fs._ensure_access(uri, ctx, action=AclAction.READ)
+        history = await vibe_fs.log(
             branch=before or "main", paths=[uri], limit=limit + 1 + bool(before), ctx=ctx
         )
         if before:
@@ -2861,27 +2861,27 @@ class FSService:
         dry_run: bool = False,
     ) -> Dict[str, Any]:
         """Restore and snapshot content; a supplied commit also rejects uncommitted edits."""
-        viking_fs = self._ensure_initialized()
-        await viking_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
+        vibe_fs = self._ensure_initialized()
+        await vibe_fs._ensure_access(uri, ctx, action=AclAction.WRITE)
 
         async def check_current_commit():
             if current_commit_id is None:
                 return
-            history = await viking_fs.log(paths=[uri], limit=1, ctx=ctx)
+            history = await vibe_fs.log(paths=[uri], limit=1, ctx=ctx)
             current = history[0]["oid"] if history else None
             if current != current_commit_id:
                 raise ConflictError(
                     f"Current file commit is {current}, not {current_commit_id}",
                     resource="VERSION_CONFLICT",
                 )
-            if await viking_fs.read_file_bytes(uri, ctx=ctx) != await viking_fs.show(
+            if await vibe_fs.read_file_bytes(uri, ctx=ctx) != await vibe_fs.show(
                 current_commit_id, path=uri, ctx=ctx
             ):
                 raise ConflictError("File has uncommitted changes", resource="VERSION_CONFLICT")
 
         await check_current_commit()
         try:
-            content = await viking_fs.show(restore_commit_id, path=uri, ctx=ctx)
+            content = await vibe_fs.show(restore_commit_id, path=uri, ctx=ctx)
         except Exception as exc:
             if is_not_found_error(exc):
                 raise NotFoundError(f"{restore_commit_id}:{uri}", "snapshot file") from exc
@@ -2905,7 +2905,7 @@ class FSService:
         async def commit_restore(uris, *, lease_ref, write):
             await check_current_commit()
             written = await write()
-            snapshot = await viking_fs.commit(
+            snapshot = await vibe_fs.commit(
                 message=f"restore {uri} to {restore_commit_id}",
                 paths=uris,
                 ctx=ctx,
@@ -2937,9 +2937,9 @@ class FSService:
         *,
         path: Optional[str] = None,
     ) -> Any:
-        """Forward to VikingFS.show. Returns dict (metadata) or bytes (blob)."""
-        viking_fs = self._ensure_initialized()
-        return await viking_fs.show(target_ref, path=path, ctx=ctx)
+        """Forward to VibeFS.show. Returns dict (metadata) or bytes (blob)."""
+        vibe_fs = self._ensure_initialized()
+        return await vibe_fs.show(target_ref, path=path, ctx=ctx)
 
     async def show_blob_raw(
         self,
@@ -2949,8 +2949,8 @@ class FSService:
         path: str,
     ) -> Dict[str, Any]:
         """Return an authorized blob with its resolved commit ID and committer Unix seconds."""
-        viking_fs = self._ensure_initialized()
-        return await viking_fs.show_blob_raw(target_ref, path=path, ctx=ctx)
+        vibe_fs = self._ensure_initialized()
+        return await vibe_fs.show_blob_raw(target_ref, path=path, ctx=ctx)
 
     async def diff(
         self,
@@ -2962,8 +2962,8 @@ class FSService:
         ctx: RequestContext,
     ) -> Dict[str, Any]:
         """Return a unified text diff for one path between two snapshots."""
-        viking_fs = self._ensure_initialized()
-        return await viking_fs.diff(
+        vibe_fs = self._ensure_initialized()
+        return await vibe_fs.diff(
             path=path,
             from_ref=from_ref,
             to_ref=to_ref,
@@ -2984,18 +2984,18 @@ class FSService:
         """
         Page changed source URIs between snapshots; a null base means an empty tree.
         """
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         if not paths or not to_ref.strip() or (from_ref is not None and not from_ref.strip()):
             raise InvalidArgumentError("paths and non-empty snapshot refs are required")
         if offset < 0 or not 1 <= limit <= 1000:
             raise InvalidArgumentError("offset must be non-negative and limit must be 1..1000")
-        changes = await viking_fs.diff_paths(
+        changes = await vibe_fs.diff_paths(
             dirs=list(dict.fromkeys(paths)), base=from_ref, head=to_ref, ctx=ctx
         )
         changes_by_uri = {change["uri"]: change for change in changes}
         uris = sorted(changes_by_uri)
-        read_uris = viking_fs._snapshot_read_check_uris(uris, ctx)
-        access = await viking_fs._can_access_many(read_uris, ctx, action=AclAction.READ)
+        read_uris = vibe_fs._snapshot_read_check_uris(uris, ctx)
+        access = await vibe_fs._can_access_many(read_uris, ctx, action=AclAction.READ)
         if any(not access.get(uri, False) for uri in read_uris):
             raise PermissionDeniedError("Snapshot changes include inaccessible paths")
         page = [changes_by_uri[uri] for uri in uris[offset : offset + limit]]
@@ -3019,24 +3019,24 @@ class FSService:
         offset: int = 0,
         paths: Optional[List[str]] = None,
     ) -> List[Dict[str, Any]]:
-        """Forward to VikingFS.log. Walks parents[0] up to limit commits, skipping offset."""
-        viking_fs = self._ensure_initialized()
-        return await viking_fs.log(branch=branch, limit=limit, offset=offset, paths=paths, ctx=ctx)
+        """Forward to VibeFS.log. Walks parents[0] up to limit commits, skipping offset."""
+        vibe_fs = self._ensure_initialized()
+        return await vibe_fs.log(branch=branch, limit=limit, offset=offset, paths=paths, ctx=ctx)
 
     async def get_gitignore(self, *, ctx: RequestContext) -> str:
-        """Forward to VikingFS.get_gitignore. Returns the account .ovgitignore
+        """Forward to VibeFS.get_gitignore. Returns the account .ovgitignore
         content, or an empty string if absent."""
-        viking_fs = self._ensure_initialized()
-        return await viking_fs.get_gitignore(ctx=ctx)
+        vibe_fs = self._ensure_initialized()
+        return await vibe_fs.get_gitignore(ctx=ctx)
 
     async def set_gitignore(self, *, content: str, ctx: RequestContext) -> None:
-        """Forward to VikingFS.set_gitignore. Writes the account .ovgitignore
+        """Forward to VibeFS.set_gitignore. Writes the account .ovgitignore
         control file (validates the size limit)."""
-        viking_fs = self._ensure_initialized()
-        await viking_fs.set_gitignore(content, ctx=ctx)
+        vibe_fs = self._ensure_initialized()
+        await vibe_fs.set_gitignore(content, ctx=ctx)
 
     async def delete_gitignore(self, *, ctx: RequestContext) -> None:
-        """Forward to VikingFS.delete_gitignore. Removes the account
+        """Forward to VibeFS.delete_gitignore. Removes the account
         .ovgitignore; missing is success."""
-        viking_fs = self._ensure_initialized()
-        await viking_fs.delete_gitignore(ctx=ctx)
+        vibe_fs = self._ensure_initialized()
+        await vibe_fs.delete_gitignore(ctx=ctx)

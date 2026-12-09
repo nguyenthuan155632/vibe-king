@@ -4,7 +4,7 @@
 
 Parsers write their intermediate artifacts (the temp tree that TreeBuilder later
 persists into the final resource location) through a small store interface rather
-than reaching for the global VikingFS singleton directly. This decouples "which
+than reaching for the global VibeFS singleton directly. This decouples "which
 backend holds the artifact" from "how a parser lays out its output".
 
 The AGFS implementation preserves the original shared-temp behavior, while the
@@ -15,9 +15,9 @@ Design notes:
   retention) live in the parsers / shared helpers, NOT in the store. A store
   only moves bytes and directory entries for a single artifact.
 - :class:`ParseArtifactRef` is the serializable handle that crosses the queue in
-  place of a bare ``viking://temp/...`` string; runtime store objects never do.
+  place of a bare ``vibe://temp/...`` string; runtime store objects never do.
 - Relative paths inside an artifact are validated with
-  :func:`sanitize_relative_viking_path` so a parser cannot escape its root.
+  :func:`sanitize_relative_vibe_path` so a parser cannot escape its root.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
 
 from vibeking.utils.content_hash import content_md5
-from vibeking.utils.path_safety import safe_join_viking_uri, sanitize_relative_viking_path
+from vibeking.utils.path_safety import safe_join_vibe_uri, sanitize_relative_vibe_path
 
 _BACKENDS = frozenset({"agfs", "local"})
 _ROOT_TYPES = frozenset({"dir", "file"})
@@ -47,7 +47,7 @@ ARTIFACT_MANIFEST_NAME = ".artifact_manifest.json"
 class ParseArtifactRef:
     """Serializable handle to one parse artifact.
 
-    ``root`` is backend-scoped (an AGFS ``viking://temp/<uuid>`` URI, or a local
+    ``root`` is backend-scoped (an AGFS ``vibe://temp/<uuid>`` URI, or a local
     absolute directory). ``resource_rel`` is the artifact-relative path of the
     resource root inside ``root`` (empty when the root is the resource itself).
     """
@@ -154,7 +154,7 @@ def _join_artifact_rel(parent: str, child: str) -> str:
     parent = (parent or "").strip("/")
     child = (child or "").strip("/")
     joined = f"{parent}/{child}" if parent and child else parent or child
-    return sanitize_relative_viking_path(joined) if joined else ""
+    return sanitize_relative_vibe_path(joined) if joined else ""
 
 
 class ParseArtifactWriter:
@@ -223,12 +223,12 @@ class ParseArtifactWriter:
 async def create_parse_artifact_writer(
     store: ParseOutputStore | None = None,
     *,
-    viking_fs: Any = None,
+    vibe_fs: Any = None,
     ctx: Any = None,
     root_type: str = "dir",
 ) -> ParseArtifactWriter:
     """Create one request-scoped writer, defaulting to the AGFS backend."""
-    resolved_store = store or AgfsParseOutputStore(viking_fs=viking_fs, ctx=ctx)
+    resolved_store = store or AgfsParseOutputStore(vibe_fs=vibe_fs, ctx=ctx)
     return await ParseArtifactWriter.create(resolved_store, root_type=root_type)
 
 
@@ -297,32 +297,32 @@ async def copy_artifact_tree(
 
 
 class AgfsParseOutputStore(ParseOutputStore):
-    """Artifact store backed by the global VikingFS ``viking://temp`` space.
+    """Artifact store backed by the global VibeFS ``vibe://temp`` space.
 
-    Every operation forwards to the VikingFS singleton exactly as parsers did
+    Every operation forwards to the VibeFS singleton exactly as parsers did
     before this abstraction existed, so enabling it changes no behaviour.
     """
 
     backend = "agfs"
 
-    def __init__(self, viking_fs: Any = None, ctx: Any = None) -> None:
-        self._viking_fs = viking_fs
+    def __init__(self, vibe_fs: Any = None, ctx: Any = None) -> None:
+        self._vibe_fs = vibe_fs
         self._ctx = ctx
         self._cleaned: set[str] = set()
 
     def _fs(self) -> Any:
-        if self._viking_fs is not None:
-            return self._viking_fs
-        from vibeking.storage.viking_fs import get_viking_fs
+        if self._vibe_fs is not None:
+            return self._vibe_fs
+        from vibeking.storage.vibe_fs import get_vibe_fs
 
-        return get_viking_fs()
+        return get_vibe_fs()
 
     @staticmethod
     def _resolve(ref: ParseArtifactRef, rel_path: str) -> str:
         rel = (rel_path or "").strip("/")
         if not rel:
             return ref.root
-        return safe_join_viking_uri(ref.root, rel)
+        return safe_join_vibe_uri(ref.root, rel)
 
     async def create_artifact(self, *, root_type: str = "dir") -> ParseArtifactRef:
         if root_type not in _ROOT_TYPES:
@@ -354,7 +354,7 @@ class AgfsParseOutputStore(ParseOutputStore):
         return content.encode("utf-8") if isinstance(content, str) else content
 
     async def list(self, ref: ParseArtifactRef, rel_path: str = "") -> List[ArtifactEntry]:
-        from vibeking.storage.viking_fs import LS_ALL_NODES
+        from vibeking.storage.vibe_fs import LS_ALL_NODES
 
         base = self._resolve(ref, rel_path)
         kwargs = {"ctx": self._ctx} if self._ctx is not None else {}
@@ -424,7 +424,7 @@ class LocalParseOutputStore(ParseOutputStore):
         rel = (rel_path or "").strip("/")
         if not rel:
             return artifact_root
-        safe_rel = sanitize_relative_viking_path(rel)
+        safe_rel = sanitize_relative_vibe_path(rel)
         target = artifact_root.joinpath(*Path(safe_rel).parts).resolve()
         if artifact_root != target and artifact_root not in target.parents:
             raise ValueError(f"resolved path escapes the artifact root: {rel_path}")
@@ -524,7 +524,7 @@ async def resolve_artifact_doc_root(
     Parsers lay out both AGFS and local artifacts the same way — exactly one
     document directory under the root — so this structural walk is shared. It
     only reads the artifact via ``store``; resolving the final target URI against
-    the live resource tree is a separate, VikingFS-only concern handled by the
+    the live resource tree is a separate, VibeFS-only concern handled by the
     caller (TreeBuilder.resolve_target_uri).
     """
     top = [
@@ -567,7 +567,7 @@ async def resolve_artifact_doc_root(
 
 def build_parse_output_store(
     *,
-    viking_fs: Any = None,
+    vibe_fs: Any = None,
     backend: Optional[Literal["agfs", "local"]] = None,
     local_root: Optional[str] = None,
 ) -> ParseOutputStore:
@@ -576,7 +576,7 @@ def build_parse_output_store(
     ``backend`` defaults to AGFS. The local backend requires ``local_root``.
     """
     if backend in (None, "agfs"):
-        return AgfsParseOutputStore(viking_fs=viking_fs)
+        return AgfsParseOutputStore(vibe_fs=vibe_fs)
     if backend == "local":
         if not local_root:
             raise ValueError("local parse output backend requires storage.parse_output.local_root")
@@ -587,7 +587,7 @@ def build_parse_output_store(
 def store_for_artifact_ref(
     ref: ParseArtifactRef,
     *,
-    viking_fs: Any = None,
+    vibe_fs: Any = None,
     ctx: Any = None,
 ) -> ParseOutputStore:
     """Return the store that owns ``ref``, resolving the local root from config.
@@ -603,7 +603,7 @@ def store_for_artifact_ref(
         return build_parse_output_store(
             backend="local", local_root=parse_output.resolved_local_root()
         )
-    return AgfsParseOutputStore(viking_fs=viking_fs, ctx=ctx)
+    return AgfsParseOutputStore(vibe_fs=vibe_fs, ctx=ctx)
 
 
 async def read_artifact_manifest(store: ParseOutputStore, ref: ParseArtifactRef) -> Dict[str, str]:
@@ -649,7 +649,7 @@ __all__ = [
     "create_parse_artifact_writer",
     "read_artifact_manifest",
     "resolve_artifact_doc_root",
-    "sanitize_relative_viking_path",
+    "sanitize_relative_vibe_path",
     "store_for_artifact_ref",
     "write_artifact_manifest",
 ]

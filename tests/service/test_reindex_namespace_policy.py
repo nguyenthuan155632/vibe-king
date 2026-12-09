@@ -20,7 +20,7 @@ async def test_file_only_namespace_skips_index_checks_and_rejects_reindex(monkey
     monkeypatch.setattr("vibeking.service.reindex_executor.get_task_tracker", unexpected_tracker)
     ctx = RequestContext(user=UserIdentifier("acme", "alice"), role=Role.ADMIN)
 
-    uri = "viking://system/memory/memory_templates/custom/demo"
+    uri = "vibe://system/memory/memory_templates/custom/demo"
     fs = AsyncMock()
     fs.exists.return_value = True
     fs.read_file.return_value = "description"

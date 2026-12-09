@@ -14,11 +14,11 @@ from vibeking.storage.observers import (
     ModelsObserver,
     QueueObserver,
     RetrievalObserver,
-    VikingDBObserver,
+    VectorDBObserver,
 )
 from vibeking.storage.queuefs import get_queue_manager
-from vibeking.storage.viking_fs import get_viking_fs
-from vibeking.storage.vikingdb_manager import VikingDBManager
+from vibeking.storage.vibe_fs import get_vibe_fs
+from vibeking.storage.vectordb_manager import VectorDBManager
 from vibeking_cli.utils import run_async
 from vibeking_cli.utils.config import VibeKingConfig
 from vibeking_cli.utils.logger import get_logger
@@ -43,7 +43,7 @@ def _queue_not_initialized_status(format: str) -> Any:
     return "Not initialized"
 
 
-def _vikingdb_not_initialized_status(format: str) -> Any:
+def _vectordb_not_initialized_status(format: str) -> Any:
     if format == "json":
         return {
             "collections": [],
@@ -119,13 +119,13 @@ class ObserverService:
 
     def __init__(
         self,
-        vikingdb: Optional[VikingDBManager] = None,
+        vectordb: Optional[VectorDBManager] = None,
         config: Optional[VibeKingConfig] = None,
         agfs_client: Optional[Any] = None,
         embedding_provider: Optional[Any] = None,
         vlm_resolver: Optional[Any] = None,
     ):
-        self._vikingdb = vikingdb
+        self._vectordb = vectordb
         self._config = config
         self._agfs_client = agfs_client
         self._embedding_provider = embedding_provider
@@ -133,14 +133,14 @@ class ObserverService:
 
     def set_dependencies(
         self,
-        vikingdb: VikingDBManager,
+        vectordb: VectorDBManager,
         config: VibeKingConfig,
         agfs_client: Optional[Any] = None,
         embedding_provider: Optional[Any] = None,
         vlm_resolver: Optional[Any] = None,
     ) -> None:
         """Set dependencies after initialization."""
-        self._vikingdb = vikingdb
+        self._vectordb = vectordb
         self._config = config
         if agfs_client is not None:
             self._agfs_client = agfs_client
@@ -149,8 +149,8 @@ class ObserverService:
 
     @property
     def _dependencies_ready(self) -> bool:
-        """Check if both vikingdb and config dependencies are set."""
-        return self._vikingdb is not None and self._config is not None
+        """Check if both vectordb and config dependencies are set."""
+        return self._vectordb is not None and self._config is not None
 
     async def get_queue_status_async(
         self, *, format: str = "table", account_id: str | None = None
@@ -209,20 +209,20 @@ class ObserverService:
         """Get queue status."""
         return self.get_queue_status()
 
-    def get_vikingdb_status(
+    def get_vectordb_status(
         self, ctx: Optional[RequestContext] = None, *, format: str = "table"
     ) -> ComponentStatus:
-        """Get VikingDB status."""
-        if self._vikingdb is None:
+        """Get VectorDB status."""
+        if self._vectordb is None:
             return ComponentStatus(
-                name="vikingdb",
+                name="vectordb",
                 is_healthy=False,
                 has_errors=True,
-                status=_vikingdb_not_initialized_status(format),
+                status=_vectordb_not_initialized_status(format),
             )
-        observer = VikingDBObserver(self._vikingdb)
+        observer = VectorDBObserver(self._vectordb)
         return ComponentStatus(
-            name="vikingdb",
+            name="vectordb",
             is_healthy=observer.is_healthy(),
             has_errors=observer.has_errors(),
             status=observer.get_status_json(ctx=ctx)
@@ -230,11 +230,11 @@ class ObserverService:
             else observer.get_status_table(ctx=ctx),
         )
 
-    def vikingdb(self, ctx: Optional[RequestContext] = None) -> ComponentStatus:
-        """Get VikingDB status."""
+    def vectordb(self, ctx: Optional[RequestContext] = None) -> ComponentStatus:
+        """Get VectorDB status."""
         if ctx is not None:
-            return run_async(self.account_vikingdb(ctx))
-        return self.get_vikingdb_status(ctx=ctx)
+            return run_async(self.account_vectordb(ctx))
+        return self.get_vectordb_status(ctx=ctx)
 
     @property
     def models(self) -> ComponentStatus:
@@ -368,11 +368,11 @@ class ObserverService:
                 ),
             )
 
-    async def account_vikingdb(
+    async def account_vectordb(
         self, ctx: RequestContext, *, format: str = "table"
     ) -> ComponentStatus:
         try:
-            backend = await self._vikingdb.get_account_backend(ctx.account_id)
+            backend = await self._vectordb.get_account_backend(ctx.account_id)
             healthy = await backend.health_check()
             info = await backend.get_collection_info() if healthy else None
             status = (
@@ -396,7 +396,7 @@ class ObserverService:
                 f"{info.get('count', 0) if info else 0}"
             )
             return ComponentStatus(
-                name="vikingdb",
+                name="vectordb",
                 is_healthy=healthy,
                 has_errors=not healthy,
                 status=status,
@@ -411,7 +411,7 @@ class ObserverService:
                 },
             )
             return ComponentStatus(
-                name="vikingdb",
+                name="vectordb",
                 is_healthy=False,
                 has_errors=True,
                 status=(
@@ -434,11 +434,11 @@ class ObserverService:
     async def account_system(
         self, ctx: RequestContext, *, format: str = "table", account_scope: bool = False
     ) -> SystemStatus:
-        queue, vikingdb, models, lock, filesystem = await asyncio.gather(
+        queue, vectordb, models, lock, filesystem = await asyncio.gather(
             self.get_queue_status_async(
                 format=format, **({"account_id": ctx.account_id} if account_scope else {})
             ),
-            self.account_vikingdb(ctx, format=format),
+            self.account_vectordb(ctx, format=format),
             self.account_models(ctx, format=format),
             self.get_lock_status_async(
                 format=format, **({"account_id": ctx.account_id} if account_scope else {})
@@ -447,7 +447,7 @@ class ObserverService:
         )
         components = {
             "queue": queue,
-            "vikingdb": vikingdb,
+            "vectordb": vectordb,
             "models": models,
             "lock": lock,
             "retrieval": self.get_retrieval_status(
@@ -480,11 +480,11 @@ class ObserverService:
     ) -> ComponentStatus:
         """Get lock system status via pathlock_observe snapshot."""
         try:
-            viking_fs = get_viking_fs()
+            vibe_fs = get_vibe_fs()
             snapshot = (
-                await viking_fs._async_agfs.pathlock_observe()
+                await vibe_fs._async_agfs.pathlock_observe()
                 if account_id is None
-                else await viking_fs._async_agfs.pathlock_observe(fs_ctx={"account_id": account_id})
+                else await vibe_fs._async_agfs.pathlock_observe(fs_ctx={"account_id": account_id})
             )
         except Exception:
             return ComponentStatus(
@@ -606,7 +606,7 @@ class ObserverService:
             return run_async(self.account_system(ctx, format=format))
         components = {
             "queue": self.get_queue_status(format=format),
-            "vikingdb": self.get_vikingdb_status(ctx=ctx, format=format),
+            "vectordb": self.get_vectordb_status(ctx=ctx, format=format),
             "models": self.get_models_status(format=format),
             "lock": self.get_lock_status(format=format),
             "retrieval": self.get_retrieval_status(format=format),
@@ -631,14 +631,14 @@ class DebugService:
 
     def __init__(
         self,
-        vikingdb: Optional[VikingDBManager] = None,
+        vectordb: Optional[VectorDBManager] = None,
         config: Optional[VibeKingConfig] = None,
         agfs_client: Optional[Any] = None,
         embedding_provider: Optional[Any] = None,
         vlm_resolver: Optional[Any] = None,
     ):
         self._observer = ObserverService(
-            vikingdb,
+            vectordb,
             config,
             agfs_client,
             embedding_provider,
@@ -647,7 +647,7 @@ class DebugService:
 
     def set_dependencies(
         self,
-        vikingdb: VikingDBManager,
+        vectordb: VectorDBManager,
         config: VibeKingConfig,
         agfs_client: Optional[Any] = None,
         embedding_provider: Optional[Any] = None,
@@ -655,7 +655,7 @@ class DebugService:
     ) -> None:
         """Set dependencies after initialization."""
         self._observer.set_dependencies(
-            vikingdb,
+            vectordb,
             config,
             agfs_client,
             embedding_provider,

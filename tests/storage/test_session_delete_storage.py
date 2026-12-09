@@ -15,15 +15,15 @@ from vibeking.service.fs_service import FSService
 from vibeking.storage.collection_schemas import CollectionSchemas
 from vibeking.storage.errors import LockAcquisitionError, ResourceBusyError
 from vibeking.storage.queuefs.semantic_ops.freshness_policy import FreshnessAction
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.exceptions import InvalidArgumentError, PermissionDeniedError
 from vibeking_cli.session.user_id import UserIdentifier
 from vibeking_cli.utils.config.vectordb_config import VectorDBBackendConfig
 from tests.storage.test_vector_transfer import _RealAclMemoryTransferBackend, _record
 
-SESSION_URI = "viking://user/alice/sessions/session-1"
+SESSION_URI = "vibe://user/alice/sessions/session-1"
 SESSION_PATH = "/local/account/user/alice/sessions/session-1"
-RESOURCE_URI = "viking://resources/project"
+RESOURCE_URI = "vibe://resources/project"
 
 
 @pytest.fixture
@@ -41,7 +41,7 @@ def storage():
     )
     vector = SimpleNamespace(count=AsyncMock(return_value=7), delete_uris=AsyncMock(return_value=7))
     acl = SimpleNamespace(is_enabled=AsyncMock(return_value=False), resolve_many=AsyncMock())
-    fs = VikingFS(agfs=SimpleNamespace(), vector_store=vector, acl_manager=acl)
+    fs = VibeFS(agfs=SimpleNamespace(), vector_store=vector, acl_manager=acl)
     fs._async_agfs = agfs
     ctx = RequestContext(user=UserIdentifier("account", "alice"), role=Role.USER)
     return SimpleNamespace(fs=fs, agfs=agfs, vector=vector, acl=acl, ctx=ctx, lease=lease)
@@ -52,8 +52,8 @@ def storage():
     "request_uri",
     [
         SESSION_URI,
-        "viking://~/sessions/session-1",
-        "viking://temp/alice/raw-upload-1",
+        "vibe://~/sessions/session-1",
+        "vibe://temp/alice/raw-upload-1",
     ],
 )
 async def test_no_vector_rm_skips_subtree_enumeration_and_vector_store(
@@ -114,7 +114,7 @@ async def test_session_directory_rm_still_requires_recursive(storage):
 
 
 @pytest.mark.parametrize("acl_enabled", [False, True])
-@pytest.mark.parametrize("uri", [SESSION_URI, "viking://temp/alice/raw-upload-1"])
+@pytest.mark.parametrize("uri", [SESSION_URI, "vibe://temp/alice/raw-upload-1"])
 async def test_missing_no_vector_rm_does_not_scan_or_clean_vector_records(
     storage, acl_enabled, uri
 ):
@@ -172,7 +172,7 @@ async def test_ttl_recycles_under_native_tree_lease_and_retries_failed_deletion(
         RagfsBindingConfig(agfs=AGFSConfig(path=str(tmp_path), backend="local"))
     )
     vectors = SimpleNamespace(count=AsyncMock(return_value=1), delete_uris=AsyncMock())
-    fs = VikingFS(agfs=agfs, vector_store=vectors)
+    fs = VibeFS(agfs=agfs, vector_store=vectors)
     cache_runtime = FakeredisCacheRuntime()
     engine = DirectoryTTL(
         resource_id="recycle-contract",
@@ -183,8 +183,8 @@ async def test_ttl_recycles_under_native_tree_lease_and_retries_failed_deletion(
     engine.fs = fs
     engine.policies = AsyncMock(return_value=(TTLConfig(sessions=7, user_events=7), None))
     ctx = engine.context("account")
-    session = "viking://user/alice/sessions/fresh"
-    event = "viking://user/alice/memories/events/2020/01/01"
+    session = "vibe://user/alice/sessions/fresh"
+    event = "vibe://user/alice/memories/events/2020/01/01"
     request = TTLRecycleRequest(engine.resource_id, ctx.account_id)
     callback = CallbackRequest(ItemIdentity("ttl", ctx.account_id, "_system", "maintenance"))
     try:
@@ -202,7 +202,7 @@ async def test_ttl_recycles_under_native_tree_lease_and_retries_failed_deletion(
             TTLBackfillRequest(
                 engine.resource_id,
                 ctx.account_id,
-                ("viking://user/alice/sessions", "viking://user/alice/memories/events"),
+                ("vibe://user/alice/sessions", "vibe://user/alice/memories/events"),
             )
         )
         assert (await engine.recycle_due(request)).deleted == 0
@@ -254,7 +254,7 @@ async def test_session_rm_preserves_retryable_busy_error(storage):
 @pytest.mark.parametrize("acl_enabled", [False, True])
 @pytest.mark.parametrize(
     "uri",
-    ["viking://user/bob/sessions/session-1", f"{SESSION_URI}/../another-session"],
+    ["vibe://user/bob/sessions/session-1", f"{SESSION_URI}/../another-session"],
 )
 async def test_session_rm_preserves_namespace_and_path_validation(storage, acl_enabled, uri):
     storage.acl.is_enabled.return_value = acl_enabled
@@ -353,7 +353,7 @@ async def test_resource_rm_authorizes_the_whole_subtree_at_its_root(storage, all
     )
     storage.fs.vector_store = backend
     storage.fs.acl_manager = backend.acl_manager
-    service = FSService(viking_fs=storage.fs)
+    service = FSService(vibe_fs=storage.fs)
     monkeypatch.setattr(
         "vibeking.service.fs_service.enqueue_directory_refresh",
         AsyncMock(return_value=(FreshnessAction.NOOP, None)),

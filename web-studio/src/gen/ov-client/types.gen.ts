@@ -78,7 +78,7 @@ export type AddMessageRequest = {
  * Either path or temp_file_id must be provided.
  * temp_file_id: Temporary upload id returned by /api/v1/resources/temp_upload.
  * Either path or temp_file_id must be provided.
- * to: Target URI for the resource (e.g., "viking://resources/my_resource").
+ * to: Target URI for the resource (e.g., "vibe://resources/my_resource").
  * If not specified, an auto-generated URI will be used.
  * parent: Parent URI under which the resource will be stored.
  * Cannot be used together with 'to'.
@@ -1415,7 +1415,7 @@ export type DeleteResourcesData = {
         /**
          * Uri
          *
-         * URI below viking://resources/
+         * URI below vibe://resources/
          */
         uri: string;
         /**
@@ -1598,7 +1598,7 @@ export type GetFsLsData = {
         /**
          * Uri
          *
-         * Viking URI
+         * Vibe URI
          */
         uri: string;
         /**
@@ -1700,7 +1700,7 @@ export type GetFsTreeData = {
         /**
          * Uri
          *
-         * Viking URI
+         * Vibe URI
          */
         uri: string;
         /**
@@ -1784,7 +1784,7 @@ export type GetFsStatData = {
         /**
          * Uri
          *
-         * Viking URI
+         * Vibe URI
          */
         uri: string;
     };
@@ -1873,7 +1873,7 @@ export type DeleteFsData = {
         /**
          * Uri
          *
-         * Viking URI
+         * Vibe URI
          */
         uri: string;
         /**
@@ -1968,7 +1968,7 @@ export type GetContentReadData = {
         /**
          * Uri
          *
-         * Viking URI
+         * Vibe URI
          */
         uri: string;
         /**
@@ -2028,7 +2028,7 @@ export type GetContentAbstractData = {
         /**
          * Uri
          *
-         * Viking URI
+         * Vibe URI
          */
         uri: string;
     };
@@ -2076,7 +2076,7 @@ export type GetContentOverviewData = {
         /**
          * Uri
          *
-         * Viking URI
+         * Vibe URI
          */
         uri: string;
     };
@@ -2124,7 +2124,7 @@ export type GetContentDownloadData = {
         /**
          * Uri
          *
-         * Viking URI
+         * Vibe URI
          */
         uri: string;
     };
@@ -3835,7 +3835,7 @@ export type GetObserverQueueResponses = {
     200: unknown;
 };
 
-export type GetObserverVikingdbData = {
+export type GetObserverVectordbData = {
     body?: never;
     headers?: {
         /**
@@ -3857,19 +3857,19 @@ export type GetObserverVikingdbData = {
     };
     path?: never;
     query?: never;
-    url: '/api/v1/observer/vikingdb';
+    url: '/api/v1/observer/vectordb';
 };
 
-export type GetObserverVikingdbErrors = {
+export type GetObserverVectordbErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type GetObserverVikingdbError = GetObserverVikingdbErrors[keyof GetObserverVikingdbErrors];
+export type GetObserverVectordbError = GetObserverVectordbErrors[keyof GetObserverVectordbErrors];
 
-export type GetObserverVikingdbResponses = {
+export type GetObserverVectordbResponses = {
     /**
      * Successful Response
      */

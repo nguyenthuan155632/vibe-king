@@ -7,10 +7,10 @@ import {
   resourceEntryAbstractForDisplay,
   retrievalItemsToEntries,
 } from '#/features/workbench/resources/lib/find-search'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 import type { FindResultItem } from '#/shared/api/retrieval'
 
-function entry(uri: string, isDir = false): VikingFsEntry {
+function entry(uri: string, isDir = false): VibeFsEntry {
   return {
     uri,
     name: uri.replace(/\/$/, '').split('/').pop() || uri,
@@ -27,45 +27,45 @@ describe('resource path search', () => {
   it('roots exact file path searches at the containing directory', () => {
     expect(
       getResourceSearchSpec(
-        'viking://resources/project/deep/file.md',
-        'viking://',
+        'vibe://resources/project/deep/file.md',
+        'vibe://',
       ),
     ).toEqual({
       mode: 'path',
-      query: 'viking://resources/project/deep/file.md',
-      rootUri: 'viking://resources/project/deep/',
+      query: 'vibe://resources/project/deep/file.md',
+      rootUri: 'vibe://resources/project/deep/',
     })
   })
 
   it('keeps directory path searches scoped to that subtree', () => {
     expect(
-      getResourceSearchSpec('viking://resources/project/deep/', 'viking://'),
+      getResourceSearchSpec('vibe://resources/project/deep/', 'vibe://'),
     ).toEqual({
       mode: 'path',
-      query: 'viking://resources/project/deep/',
-      rootUri: 'viking://resources/project/deep/',
+      query: 'vibe://resources/project/deep/',
+      rootUri: 'vibe://resources/project/deep/',
     })
   })
 
   it('matches exact files and descendant directory entries', () => {
     const spec = getResourceSearchSpec(
-      'viking://resources/project/deep',
-      'viking://',
+      'vibe://resources/project/deep',
+      'vibe://',
     )
 
     expect(
       filterResourceSearchEntries(
         [
-          entry('viking://resources/project/deep.md'),
-          entry('viking://resources/project/deep/', true),
-          entry('viking://resources/project/deep/child.md'),
-          entry('viking://resources/project/other.md'),
+          entry('vibe://resources/project/deep.md'),
+          entry('vibe://resources/project/deep/', true),
+          entry('vibe://resources/project/deep/child.md'),
+          entry('vibe://resources/project/other.md'),
         ],
         spec,
       ).map((item) => item.uri),
     ).toEqual([
-      'viking://resources/project/deep/',
-      'viking://resources/project/deep/child.md',
+      'vibe://resources/project/deep/',
+      'vibe://resources/project/deep/child.md',
     ])
   })
 })
@@ -85,7 +85,7 @@ describe('normalizeGlobPattern', () => {
 describe('retrievalItemsToEntries', () => {
   function item(overrides: Partial<FindResultItem>): FindResultItem {
     return {
-      uri: 'viking://resources/a.md',
+      uri: 'vibe://resources/a.md',
       context_type: 'resources',
       level: 0,
       score: 0,
@@ -116,7 +116,7 @@ describe('retrievalItemsToEntries', () => {
       memories: [],
       resources: [
         item({ result_kind: 'semantic', score: 0.8421 }),
-        item({ uri: 'viking://resources/b.md', result_kind: 'glob' }),
+        item({ uri: 'vibe://resources/b.md', result_kind: 'glob' }),
       ],
       skills: [],
       total: 2,
@@ -133,15 +133,15 @@ describe('retrievalItemsToEntries', () => {
       resources: [
         item({
           level: 0,
-          uri: 'viking://resources/vibeking-release/.abstract.md',
+          uri: 'vibe://resources/vibeking-release/.abstract.md',
         }),
         item({
           level: 1,
-          uri: 'viking://resources/vibeking-release/.overview.md',
+          uri: 'vibe://resources/vibeking-release/.overview.md',
         }),
         item({
           level: 2,
-          uri: 'viking://resources/vibeking-release/README.md',
+          uri: 'vibe://resources/vibeking-release/README.md',
         }),
       ],
       skills: [],
@@ -165,12 +165,12 @@ describe('resourceEntryAbstractForDisplay', () => {
     expect(
       resourceEntryAbstractForDisplay({
         ...entry(
-          'viking://resources/vibeking-contribute/pr-review-axiom/',
+          'vibe://resources/vibeking-contribute/pr-review-axiom/',
           true,
         ),
         abstract: [
           '---',
-          'directory: viking://resources/vibeking-contribute/pr-review-axiom/',
+          'directory: vibe://resources/vibeking-contribute/pr-review-axiom/',
           'generated_by:',
           '  component: SemanticProcessor',
           '  trigger: parent_refresh',
@@ -186,11 +186,11 @@ describe('resourceEntryAbstractForDisplay', () => {
     expect(
       resourceEntryAbstractForDisplay({
         ...entry(
-          'viking://resources/vibeking-contribute/pr-review-axiom/',
+          'vibe://resources/vibeking-contribute/pr-review-axiom/',
           true,
         ),
         abstract:
-          '---\ndirectory: viking://resources/vibeking-contribute/pr-review-axiom/\ngenerated_by: ...',
+          '---\ndirectory: vibe://resources/vibeking-contribute/pr-review-axiom/\ngenerated_by: ...',
       }),
     ).toBe('')
   })
@@ -198,28 +198,28 @@ describe('resourceEntryAbstractForDisplay', () => {
   it('keeps legacy directory summaries and file abstracts unchanged', () => {
     expect(
       resourceEntryAbstractForDisplay({
-        ...entry('viking://resources/legacy/', true),
+        ...entry('vibe://resources/legacy/', true),
         abstract: 'Legacy summary',
       }),
     ).toBe('Legacy summary')
     expect(
       resourceEntryAbstractForDisplay({
-        ...entry('viking://resources/user.md'),
+        ...entry('vibe://resources/user.md'),
         abstract: '---\ntitle: user content\n---',
       }),
     ).toBe('---\ntitle: user content\n---')
     expect(
       resourceEntryAbstractForDisplay({
-        ...entry('viking://resources/legacy/', true),
+        ...entry('vibe://resources/legacy/', true),
         abstract: '---\n\nLegacy summary',
       }),
     ).toBe('---\n\nLegacy summary')
     expect(
       resourceEntryAbstractForDisplay({
-        ...entry('viking://resources/manual/', true),
+        ...entry('vibe://resources/manual/', true),
         abstract:
-          '---\ndirectory: viking://resources/manual/\n---\nManual summary',
+          '---\ndirectory: vibe://resources/manual/\n---\nManual summary',
       }),
-    ).toBe('---\ndirectory: viking://resources/manual/\n---\nManual summary')
+    ).toBe('---\ndirectory: vibe://resources/manual/\n---\nManual summary')
   })
 })

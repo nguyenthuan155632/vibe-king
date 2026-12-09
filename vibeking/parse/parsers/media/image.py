@@ -27,11 +27,11 @@ from vibeking.parse.parsers.media.large_image_processor import (
 )
 from vibeking.parse.parsers.media.naming import resolve_media_names
 from vibeking.parse.parsers.media.utils import _convert_svg_to_png
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking_cli.exceptions import InvalidArgumentError
 from vibeking_cli.utils.config.parser_config import ImageConfig
 from vibeking_cli.utils.logger import get_logger
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 logger = get_logger(__name__)
 
@@ -150,10 +150,10 @@ class ImageParser(BaseParser):
             original_filename = f"{stem}.png"
             format_str = "png"
 
-        root_dir_name = VikingURI.sanitize_segment(f"{stem}_{ext_no_dot}")
+        root_dir_name = VibeURI.sanitize_segment(f"{stem}_{ext_no_dot}")
         output_store = kwargs.get("parse_output_store")
         writer = await create_parse_artifact_writer(
-            output_store, viking_fs=get_viking_fs() if output_store is None else None
+            output_store, vibe_fs=get_vibe_fs() if output_store is None else None
         )
         try:
             await writer.mkdir(root_dir_name)
@@ -269,8 +269,8 @@ class ImageParser(BaseParser):
         )
 
         # Write to files in temp directory
-        # await viking_fs.write_file(f"{root_dir_uri}/.abstract.md", abstract)
-        # await viking_fs.write_file(f"{root_dir_uri}/.overview.md", overview)
+        # await vibe_fs.write_file(f"{root_dir_uri}/.abstract.md", abstract)
+        # await vibe_fs.write_file(f"{root_dir_uri}/.overview.md", overview)
 
     async def parse_content(
         self, content: str, source_path: Optional[str] = None, instruction: str = "", **kwargs

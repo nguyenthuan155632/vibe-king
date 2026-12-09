@@ -29,8 +29,8 @@ vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({}) }))
 vi.mock('#/features/connection/hooks/use-app-connection', () => ({
   useAppConnection: () => ({ identityScopeKey: m.identity }),
 }))
-vi.mock('#/features/workbench/resources/hooks/viking-fm', () => ({
-  useInvalidateVikingFs: () => ({ invalidateAll: m.refresh }),
+vi.mock('#/features/workbench/resources/hooks/vibe-fm', () => ({
+  useInvalidateVibeFs: () => ({ invalidateAll: m.refresh }),
 }))
 vi.mock('#/shared/api/ov-client/index', async (importOriginal) => ({
   ...(await importOriginal<typeof OvClient>()),
@@ -59,7 +59,7 @@ afterEach(() => {
 function submit(command: string) {
   render(
     <TerminalPanel
-      currentUri="viking://resources"
+      currentUri="vibe://resources"
       entries={[]}
       openingUri={null}
       onOpenResource={vi.fn()}
@@ -73,18 +73,18 @@ function submit(command: string) {
 }
 it('deletes the explicit subtree only after confirmation, then refreshes the tree', async () => {
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
-  submit('/rm viking://resources/old --recursive')
+  submit('/rm vibe://resources/old --recursive')
   await waitFor(() => expect(m.refresh).toHaveBeenCalledTimes(1))
   expect(confirm).toHaveBeenCalledWith(
-    'terminal.rmConfirmRecursive: viking://resources/old',
+    'terminal.rmConfirmRecursive: vibe://resources/old',
   )
   expect(m.remove).toHaveBeenCalledExactlyOnceWith({
-    query: { uri: 'viking://resources/old', recursive: true },
+    query: { uri: 'vibe://resources/old', recursive: true },
   })
 })
 it('does not send a deletion request when confirmation is cancelled', async () => {
   vi.spyOn(window, 'confirm').mockReturnValue(false)
-  submit('/rm viking://resources/old')
+  submit('/rm vibe://resources/old')
   await screen.findByText('terminal.rmCancelled')
   expect(m.remove).not.toHaveBeenCalled()
   expect(m.refresh).not.toHaveBeenCalled()
@@ -96,11 +96,11 @@ it.each([
   'old\\notes.md',
   'old$notes;archive.md',
 ])('preserves the selected deletion URI when completing %s', async (name) => {
-  const uri = `viking://resources/${name}`
+  const uri = `vibe://resources/${name}`
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
   render(
     <TerminalPanel
-      currentUri="viking://resources"
+      currentUri="vibe://resources"
       entries={[
         {
           uri,
@@ -121,7 +121,7 @@ it.each([
   )
   const input = screen.getByRole('textbox')
   fireEvent.focus(input)
-  fireEvent.change(input, { target: { value: '/rm viking://resources/old' } })
+  fireEvent.change(input, { target: { value: '/rm vibe://resources/old' } })
   fireEvent.keyDown(input, { key: 'Tab' })
   fireEvent.submit(input.closest('form')!)
   await waitFor(() => expect(m.refresh).toHaveBeenCalledTimes(1))
@@ -132,9 +132,9 @@ it.each([
 })
 it.each([
   '/rm --recursive',
-  '/rm viking:// -r',
-  '/rm viking:/// -r',
-  '/rm viking://// --recursive',
+  '/rm vibe:// -r',
+  '/rm vibe:/// -r',
+  '/rm vibe://// --recursive',
 ])(
   'rejects missing or root deletion targets before confirmation: %s',
   async (command) => {
@@ -149,53 +149,53 @@ it.each([
 it('shows a failed deletion without reporting success or refreshing', async () => {
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   m.remove.mockRejectedValue(new Error('permission denied'))
-  submit('/rm viking://resources/old')
+  submit('/rm vibe://resources/old')
   await screen.findByText('permission denied')
   expect(m.refresh).not.toHaveBeenCalled()
   expect(
-    screen.queryByText('terminal.rmDeleted: viking://resources/old'),
+    screen.queryByText('terminal.rmDeleted: vibe://resources/old'),
   ).toBeNull()
 })
 
 it('creates a directory with its description and refreshes the tree', async () => {
-  submit('/mkdir "viking://resources/new docs" --description "Project notes"')
+  submit('/mkdir "vibe://resources/new docs" --description "Project notes"')
   await waitFor(() => expect(m.refresh).toHaveBeenCalledTimes(1))
   expect(m.mkdir).toHaveBeenCalledExactlyOnceWith({
-    body: { uri: 'viking://resources/new docs', description: 'Project notes' },
+    body: { uri: 'vibe://resources/new docs', description: 'Project notes' },
   })
 })
 it('moves to the explicit destination and refreshes the tree', async () => {
-  submit('/mv viking://resources/old.md viking://resources/new.md')
+  submit('/mv vibe://resources/old.md vibe://resources/new.md')
   await waitFor(() => expect(m.refresh).toHaveBeenCalledTimes(1))
   expect(m.move).toHaveBeenCalledExactlyOnceWith({
     body: {
-      from_uri: 'viking://resources/old.md',
-      to_uri: 'viking://resources/new.md',
+      from_uri: 'vibe://resources/old.md',
+      to_uri: 'vibe://resources/new.md',
     },
   })
 })
 it('copies a directory through the authenticated API client with recursion', async () => {
-  submit('/cp viking://resources/docs viking://resources/docs-copy -r')
+  submit('/cp vibe://resources/docs vibe://resources/docs-copy -r')
   await waitFor(() => expect(m.refresh).toHaveBeenCalledTimes(1))
   expect(m.copy).toHaveBeenCalledExactlyOnceWith({
     url: '/api/v1/fs/cp',
     body: {
-      from_uri: 'viking://resources/docs',
-      to_uri: 'viking://resources/docs-copy',
+      from_uri: 'vibe://resources/docs',
+      to_uri: 'vibe://resources/docs-copy',
       recursive: true,
     },
     headers: { 'Content-Type': 'application/json' },
   })
 })
 it('does not infer a missing move destination from the current directory', async () => {
-  submit('/mv viking://resources/old.md')
+  submit('/mv vibe://resources/old.md')
   await screen.findByText('terminal.mvUsage')
   expect(m.move).not.toHaveBeenCalled()
   expect(m.refresh).not.toHaveBeenCalled()
 })
 it('surfaces a copy conflict without reporting success or refreshing', async () => {
   m.copy.mockRejectedValue(new Error('destination exists'))
-  submit('/cp viking://resources/docs viking://resources/docs-copy')
+  submit('/cp vibe://resources/docs vibe://resources/docs-copy')
   await screen.findByText('destination exists')
   expect(m.refresh).not.toHaveBeenCalled()
   expect(screen.queryByText('terminal.cpCompleted')).toBeNull()

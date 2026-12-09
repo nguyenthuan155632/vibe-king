@@ -86,7 +86,7 @@ description: |
     summary: The rollout of the sync feature was completed later that week.
   Why good:
   - A start, a blocker, a resumption, and a completion are four separate status changes and should be stored as four atomic events.
-directory: "viking://user/{{ user_space }}/memories/events"
+directory: "vibe://user/{{ user_space }}/memories/events"
 filename_template: "{{ extract_context.get_year(ranges) }}/{{ extract_context.get_month(ranges) }}/{{ extract_context.get_day(ranges) }}/{{ event_name }}.md"
 abstract_template: >-
   Remembered events, decisions, and milestones{% if subdirectory %} for {{ subdirectory }}{% endif %}.

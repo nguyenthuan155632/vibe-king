@@ -40,23 +40,23 @@ class TestFinalizeFromTemp:
         from vibeking_cli.session.user_id import UserIdentifier
 
         entries = {
-            "viking://temp/import": [{"name": "tt_b", "isDir": True}],
+            "vibe://temp/import": [{"name": "tt_b", "isDir": True}],
         }
-        fs = self._make_fs(entries, {"viking://resources"})
+        fs = self._make_fs(entries, {"vibe://resources"})
         builder = TreeBuilder()
         ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
 
-        with patch("vibeking.parse.tree_builder.get_viking_fs", return_value=fs):
+        with patch("vibeking.parse.tree_builder.get_vibe_fs", return_value=fs):
             tree = await builder.finalize_from_temp(
-                temp_dir_path="viking://temp/import",
+                temp_dir_path="vibe://temp/import",
                 ctx=ctx,
                 scope="resources",
-                to_uri="viking://resources",
+                to_uri="vibe://resources",
             )
 
-        assert tree.root.uri == "viking://resources/tt_b"
-        assert tree.root.temp_uri == "viking://temp/import/tt_b"
-        assert tree._candidate_uri == "viking://resources/tt_b"
+        assert tree.root.uri == "vibe://resources/tt_b"
+        assert tree.root.temp_uri == "vibe://temp/import/tt_b"
+        assert tree._candidate_uri == "vibe://resources/tt_b"
 
     @pytest.mark.asyncio
     async def test_resources_root_to_with_trailing_slash_uses_child_incremental_target(self):
@@ -65,23 +65,23 @@ class TestFinalizeFromTemp:
         from vibeking_cli.session.user_id import UserIdentifier
 
         entries = {
-            "viking://temp/import": [{"name": "tt_b", "isDir": True}],
+            "vibe://temp/import": [{"name": "tt_b", "isDir": True}],
         }
-        fs = self._make_fs(entries, {"viking://resources", "viking://resources/tt_b"})
+        fs = self._make_fs(entries, {"vibe://resources", "vibe://resources/tt_b"})
         builder = TreeBuilder()
         ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
 
-        with patch("vibeking.parse.tree_builder.get_viking_fs", return_value=fs):
+        with patch("vibeking.parse.tree_builder.get_vibe_fs", return_value=fs):
             tree = await builder.finalize_from_temp(
-                temp_dir_path="viking://temp/import",
+                temp_dir_path="vibe://temp/import",
                 ctx=ctx,
                 scope="resources",
-                to_uri="viking://resources/",
+                to_uri="vibe://resources/",
             )
 
-        assert tree.root.uri == "viking://resources/tt_b"
-        assert tree.root.temp_uri == "viking://temp/import/tt_b"
-        assert tree._candidate_uri == "viking://resources/tt_b"
+        assert tree.root.uri == "vibe://resources/tt_b"
+        assert tree.root.temp_uri == "vibe://temp/import/tt_b"
+        assert tree._candidate_uri == "vibe://resources/tt_b"
 
     @pytest.mark.asyncio
     async def test_resources_root_to_flattens_single_no_split_file(self):
@@ -90,25 +90,25 @@ class TestFinalizeFromTemp:
         from vibeking_cli.session.user_id import UserIdentifier
 
         entries = {
-            "viking://temp/import": [{"name": "aa", "isDir": True}],
-            "viking://temp/import/aa": [{"name": "aa.md", "isDir": False}],
+            "vibe://temp/import": [{"name": "aa", "isDir": True}],
+            "vibe://temp/import/aa": [{"name": "aa.md", "isDir": False}],
         }
-        fs = self._make_fs(entries, {"viking://resources"})
+        fs = self._make_fs(entries, {"vibe://resources"})
         builder = TreeBuilder()
         ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
 
-        with patch("vibeking.parse.tree_builder.get_viking_fs", return_value=fs):
+        with patch("vibeking.parse.tree_builder.get_vibe_fs", return_value=fs):
             tree = await builder.finalize_from_temp(
-                temp_dir_path="viking://temp/import",
+                temp_dir_path="vibe://temp/import",
                 ctx=ctx,
                 scope="resources",
-                to_uri="viking://resources",
+                to_uri="vibe://resources",
                 flatten_single_file=True,
             )
 
-        assert tree.root.uri == "viking://resources/aa.md"
-        assert tree.root.temp_uri == "viking://temp/import/aa/aa.md"
-        assert tree._candidate_uri == "viking://resources/aa.md"
+        assert tree.root.uri == "vibe://resources/aa.md"
+        assert tree.root.temp_uri == "vibe://temp/import/aa/aa.md"
+        assert tree._candidate_uri == "vibe://resources/aa.md"
         assert tree._root_is_file is True
 
     @pytest.mark.asyncio
@@ -118,22 +118,22 @@ class TestFinalizeFromTemp:
         from vibeking_cli.session.user_id import UserIdentifier
 
         entries = {
-            "viking://temp/import": [{"name": "aa", "isDir": True}],
-            "viking://temp/import/aa": [{"name": "aa.md", "isDir": False}],
+            "vibe://temp/import": [{"name": "aa", "isDir": True}],
+            "vibe://temp/import/aa": [{"name": "aa.md", "isDir": False}],
         }
-        fs = self._make_fs(entries, {"viking://resources"})
+        fs = self._make_fs(entries, {"vibe://resources"})
         ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
 
-        with patch("vibeking.parse.tree_builder.get_viking_fs", return_value=fs):
+        with patch("vibeking.parse.tree_builder.get_vibe_fs", return_value=fs):
             tree = await TreeBuilder().finalize_from_temp(
-                temp_dir_path="viking://temp/import",
+                temp_dir_path="vibe://temp/import",
                 ctx=ctx,
-                to_uri="viking://resources/reports 2026/final draft",
+                to_uri="vibe://resources/reports 2026/final draft",
                 flatten_single_file=True,
             )
 
-        assert tree.root.uri == "viking://resources/reports_2026/final_draft"
-        assert tree.root.temp_uri == "viking://temp/import/aa/aa.md"
+        assert tree.root.uri == "vibe://resources/reports_2026/final_draft"
+        assert tree.root.temp_uri == "vibe://temp/import/aa/aa.md"
         assert tree._root_is_file is True
 
     @pytest.mark.asyncio
@@ -143,21 +143,21 @@ class TestFinalizeFromTemp:
         from vibeking_cli.session.user_id import UserIdentifier
 
         entries = {
-            "viking://temp/import": [{"name": "aa", "isDir": True}],
+            "vibe://temp/import": [{"name": "aa", "isDir": True}],
         }
-        fs = self._make_fs(entries, {"viking://resources"})
+        fs = self._make_fs(entries, {"vibe://resources"})
         ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
 
-        with patch("vibeking.parse.tree_builder.get_viking_fs", return_value=fs):
+        with patch("vibeking.parse.tree_builder.get_vibe_fs", return_value=fs):
             tree = await TreeBuilder().finalize_from_temp(
-                temp_dir_path="viking://temp/import",
+                temp_dir_path="vibe://temp/import",
                 ctx=ctx,
-                to_uri="viking://resources/custom-dir",
+                to_uri="vibe://resources/custom-dir",
                 flatten_single_file=False,
             )
 
-        assert tree.root.uri == "viking://resources/custom-dir"
-        assert tree.root.temp_uri == "viking://temp/import/aa"
+        assert tree.root.uri == "vibe://resources/custom-dir"
+        assert tree.root.temp_uri == "vibe://temp/import/aa"
         assert tree._root_is_file is False
 
     @pytest.mark.asyncio
@@ -167,23 +167,23 @@ class TestFinalizeFromTemp:
         from vibeking_cli.session.user_id import UserIdentifier
 
         entries = {
-            "viking://temp/import": [{"name": "aa", "isDir": True}],
-            "viking://temp/import/aa": [
+            "vibe://temp/import": [{"name": "aa", "isDir": True}],
+            "vibe://temp/import/aa": [
                 {"name": "aa.md", "isDir": False},
                 {"name": "cover.png", "isDir": False},
             ],
         }
-        fs = self._make_fs(entries, {"viking://resources"})
+        fs = self._make_fs(entries, {"vibe://resources"})
         ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
 
-        with patch("vibeking.parse.tree_builder.get_viking_fs", return_value=fs):
+        with patch("vibeking.parse.tree_builder.get_vibe_fs", return_value=fs):
             tree = await TreeBuilder().finalize_from_temp(
-                temp_dir_path="viking://temp/import",
+                temp_dir_path="vibe://temp/import",
                 ctx=ctx,
-                to_uri="viking://resources",
+                to_uri="vibe://resources",
                 flatten_single_file=True,
             )
 
-        assert tree.root.uri == "viking://resources/aa"
-        assert tree.root.temp_uri == "viking://temp/import/aa"
+        assert tree.root.uri == "vibe://resources/aa"
+        assert tree.root.temp_uri == "vibe://temp/import/aa"
         assert tree._root_is_file is False

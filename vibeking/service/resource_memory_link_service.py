@@ -34,8 +34,8 @@ from vibeking.session.memory.utils.resource_refs import (
     unlink_resource_references_from_memory,
 )
 from vibeking.storage.abstract_overview import body_for_preview
-from vibeking.storage.viking_fs import VikingFS, get_viking_fs
-from vibeking.storage.vikingdb_manager import VikingDBManager
+from vibeking.storage.vibe_fs import VibeFS, get_vibe_fs
+from vibeking.storage.vectordb_manager import VectorDBManager
 from vibeking_cli.exceptions import NotFoundError
 from vibeking_cli.utils import get_logger
 
@@ -121,12 +121,12 @@ class ResourceMemoryLinkService:
     def __init__(
         self,
         *,
-        vikingdb: Optional[VikingDBManager] = None,
-        viking_fs: Optional[VikingFS] = None,
+        vectordb: Optional[VectorDBManager] = None,
+        vibe_fs: Optional[VibeFS] = None,
         session_service: Optional["SessionService"] = None,
     ):
-        self._vikingdb = vikingdb
-        self._viking_fs = viking_fs
+        self._vectordb = vectordb
+        self._vibe_fs = vibe_fs
         self._session_service = session_service
         # Additions run on queue loops; deletions can run on the HTTP loop.
         self._reason_session_lock = AsyncSemaphore()
@@ -134,17 +134,17 @@ class ResourceMemoryLinkService:
     def set_dependencies(
         self,
         *,
-        vikingdb: Optional[VikingDBManager],
-        viking_fs: VikingFS,
+        vectordb: Optional[VectorDBManager],
+        vibe_fs: VibeFS,
         session_service: Optional["SessionService"] = None,
     ) -> None:
-        self._vikingdb = vikingdb
-        self._viking_fs = viking_fs
+        self._vectordb = vectordb
+        self._vibe_fs = vibe_fs
         if session_service is not None:
             self._session_service = session_service
 
-    def _get_viking_fs(self) -> VikingFS:
-        return self._viking_fs or get_viking_fs()
+    def _get_vibe_fs(self) -> VibeFS:
+        return self._vibe_fs or get_vibe_fs()
 
     async def on_resource_added(
         self,
@@ -437,10 +437,10 @@ class ResourceMemoryLinkService:
         resource_uri: str,
         recursive: bool = False,
     ) -> MemoryUpdateResult:
-        viking_fs = self._get_viking_fs()
+        vibe_fs = self._get_vibe_fs()
         current = memory_file
         try:
-            raw = await viking_fs.read_file(memory_uri, ctx=ctx)
+            raw = await vibe_fs.read_file(memory_uri, ctx=ctx)
             current = MemoryFileUtils.read(raw, uri=memory_uri)
         except (NotFoundError, FileNotFoundError):
             result = MemoryUpdateResult()
@@ -456,7 +456,7 @@ class ResourceMemoryLinkService:
         if not changed:
             return result
 
-        await viking_fs.write_file(memory_uri, MemoryFileUtils.write(current), ctx=ctx)
+        await vibe_fs.write_file(memory_uri, MemoryFileUtils.write(current), ctx=ctx)
         result.add_edited(memory_uri)
         return result
 
@@ -492,8 +492,8 @@ class ResourceMemoryLinkService:
         resource_uri: str,
     ) -> Optional[List[str]]:
         """Use backend grep to avoid reading every memory file when supported."""
-        viking_fs = self._get_viking_fs()
-        if not hasattr(viking_fs, "grep"):
+        vibe_fs = self._get_vibe_fs()
+        if not hasattr(vibe_fs, "grep"):
             return None
 
         search_needle = self._resource_uri_search_needle(resource_uri)
@@ -503,7 +503,7 @@ class ResourceMemoryLinkService:
         candidate_uris: List[str] = []
         for memory_root in _memory_roots_for_resource_refs(ctx, resource_uri):
             try:
-                result = await viking_fs.grep(
+                result = await vibe_fs.grep(
                     memory_root,
                     pattern=re.escape(search_needle),
                     ctx=ctx,
@@ -536,12 +536,12 @@ class ResourceMemoryLinkService:
         resource_uri: str,
         recursive: bool,
     ) -> List[_MemoryRefMatch]:
-        viking_fs = self._get_viking_fs()
+        vibe_fs = self._get_vibe_fs()
         matches: List[_MemoryRefMatch] = []
         search_needle = self._resource_uri_search_needle(resource_uri)
         for uri in candidate_uris:
             try:
-                raw = await viking_fs.read_file(uri, ctx=ctx)
+                raw = await vibe_fs.read_file(uri, ctx=ctx)
                 raw_text = raw if isinstance(raw, str) else str(raw or "")
             except Exception:
                 continue
@@ -605,10 +605,10 @@ class ResourceMemoryLinkService:
         ctx: RequestContext,
     ) -> str:
         """Best-effort directory abstract lookup for resource-addition readability."""
-        viking_fs = self._get_viking_fs()
+        vibe_fs = self._get_vibe_fs()
         for abstract_uri in self._resource_abstract_uri_candidates(resource_uri):
             try:
-                abstract = await viking_fs.read_file(abstract_uri, ctx=ctx)
+                abstract = await vibe_fs.read_file(abstract_uri, ctx=ctx)
             except Exception:
                 continue
             abstract = self._clean_resource_abstract(abstract)
@@ -656,7 +656,7 @@ class ResourceMemoryLinkService:
         recursive: bool = True,
     ) -> None:
         try:
-            raw = await self._get_viking_fs().read_file(memory_uri, ctx=ctx)
+            raw = await self._get_vibe_fs().read_file(memory_uri, ctx=ctx)
         except (NotFoundError, FileNotFoundError) as exc:
             raise NotFoundError(memory_uri, "memory") from exc
         mf = MemoryFileUtils.read(raw, uri=memory_uri)

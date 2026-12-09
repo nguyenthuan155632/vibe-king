@@ -18,7 +18,7 @@ from vibeking.usage_reporter.models import UsageEvent
 def recall_event():
     return UsageEvent(
         event_type="memory.recalled",
-        resource_uri="viking://user/default/memories/experiences/请假=delivered.md",
+        resource_uri="vibe://user/default/memories/experiences/请假=delivered.md",
         resource_type="experience",
         account_id="default",
         user_id="default",
@@ -156,7 +156,7 @@ async def test_account_resource_id_source_attributes_each_event_to_its_account(
     monkeypatch.delenv("OV_RESOURCE_ID")
     log_path = tmp_path / "usage.log"
     sink = FileLogUsageSink(path=log_path, resource_id_source="account")
-    uri = "viking://user/default/memories/experiences/report.md"
+    uri = "vibe://user/default/memories/experiences/report.md"
 
     try:
         await sink.write(

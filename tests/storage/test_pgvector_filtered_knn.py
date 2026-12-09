@@ -111,11 +111,11 @@ def collection(**kwargs):
 
 def rows():
     paths = [
-        "viking://resources",
-        "viking://resources/a",
-        "viking://resources/sub/b",
-        "viking://resources2/wrong",
-        "viking://resources/a%_/quoted'中文",
+        "vibe://resources",
+        "vibe://resources/a",
+        "vibe://resources/sub/b",
+        "vibe://resources2/wrong",
+        "vibe://resources/a%_/quoted'中文",
     ]
     return [
         {
@@ -138,23 +138,23 @@ FILTERS = [
     None,
     And([]),
     Or([]),
-    PathScope("uri", "viking://resources", -1),
-    PathScope("uri", "viking://resources", 0),
-    PathScope("uri", "viking://resources", 1),
-    PathScope("uri", "viking://resources/a%_", -1),
-    And([Eq("account_id", "allowed"), PathScope("uri", "viking://resources", -1)]),
+    PathScope("uri", "vibe://resources", -1),
+    PathScope("uri", "vibe://resources", 0),
+    PathScope("uri", "vibe://resources", 1),
+    PathScope("uri", "vibe://resources/a%_", -1),
+    And([Eq("account_id", "allowed"), PathScope("uri", "vibe://resources", -1)]),
     Eq("search_tags", "even"),
     And(
         [
             Eq("account_id", "allowed"),
-            PathScope("uri", "viking://resources", -1),
+            PathScope("uri", "vibe://resources", -1),
             Eq("level", 0),
             Eq("acl", "reader"),
         ]
     ),
     Contains("content", "payload 1"),
     Range("updated_at", gte="2026-11-10T00:00:00Z"),
-    RawDSL({"op": "must_not", "field": "uri", "conds": ["viking://resources"], "para": "-d=1"}),
+    RawDSL({"op": "must_not", "field": "uri", "conds": ["vibe://resources"], "para": "-d=1"}),
 ]
 
 

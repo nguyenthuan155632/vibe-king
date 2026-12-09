@@ -11,7 +11,7 @@ import { fetchAdminGroups, fetchAdminUsersPage } from '#/shared/api/admin'
 import { isOvClientError } from '#/shared/api/ov-client/index'
 import { useDebouncedValue } from '#/shared/hooks/use-debounced-value'
 import { getErrorMessage } from '#/shared/lib/error'
-import { normalizeFileUri, parentUri } from '#/shared/lib/viking-uri'
+import { normalizeFileUri, parentUri } from '#/shared/lib/vibe-uri'
 import { Alert, AlertDescription, AlertTitle } from '#/shared/ui/alert'
 import {
   AlertDialog,
@@ -446,9 +446,9 @@ function principalLabel(principal: string, everyone: string) {
 function aclParentUris(uri: string): string[] {
   const parents: string[] = []
   let current = normalizeFileUri(parentUri(uri))
-  while (current.startsWith('viking://resources')) {
+  while (current.startsWith('vibe://resources')) {
     parents.push(current)
-    if (current === 'viking://resources') break
+    if (current === 'vibe://resources') break
     current = normalizeFileUri(parentUri(current))
   }
   return parents
@@ -466,7 +466,7 @@ function findGrantSource(
           grant.principal === entry.principal && grant.level === entry.level,
       )
     ) {
-      return uri.replace('viking://resources', 'resources')
+      return uri.replace('vibe://resources', 'resources')
     }
     if (report.acl_mode === 'restricted') break
   }

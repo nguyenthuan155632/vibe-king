@@ -8,11 +8,11 @@ from typing import Any, Callable
 from vibeking.metrics.core.base import ReadEnvelope
 from vibeking.metrics.core.runtime import empty_executor_metrics, get_executor_monitor
 from vibeking.storage.queuefs import get_queue_manager
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking_cli.utils import run_async
 
 from .base import ProbeMetricDataSource
-from .vikingdb import VikingDBEventDataSource
+from .vectordb import VectorDBEventDataSource
 
 
 class ServiceProbeDataSource(ProbeMetricDataSource):
@@ -58,19 +58,19 @@ class StorageProbeDataSource(ProbeMetricDataSource):
 
     def read_probe_state(self) -> ReadEnvelope[dict[str, bool]]:
         """
-        Check whether the AGFS-backed VikingFS storage dependency can be resolved.
+        Check whether the AGFS-backed VibeFS storage dependency can be resolved.
 
         Failure to resolve the storage dependency is exported as a best-effort false value rather
         than propagating an exception into metrics collection.
         """
-        return self.safe_bool_probe("agfs", lambda: bool(get_viking_fs().agfs))
+        return self.safe_bool_probe("agfs", lambda: bool(get_vibe_fs().agfs))
 
 
 class RetrievalBackendProbeDataSource(ProbeMetricDataSource):
     """
     Read readiness state for the retrieval backend currently used by the service.
 
-    The probe currently assumes VikingDB is the active backend and normalizes its health check
+    The probe currently assumes VectorDB is the active backend and normalizes its health check
     result into a single named readiness metric.
     """
 
@@ -80,23 +80,23 @@ class RetrievalBackendProbeDataSource(ProbeMetricDataSource):
 
     def read_probe_state(self) -> ReadEnvelope[dict[str, bool]]:
         """
-        Check whether the active VikingDB retrieval backend passes its health check.
+        Check whether the active VectorDB retrieval backend passes its health check.
 
         Missing service wiring is treated as a negative readiness result instead of an exception.
         """
 
         def _check() -> bool:
-            vikingdb = None
+            vectordb = None
             if self._service is not None:
-                vikingdb = getattr(self._service, "_vikingdb_manager", None) or getattr(
-                    self._service, "vikingdb", None
+                vectordb = getattr(self._service, "_vectordb_manager", None) or getattr(
+                    self._service, "vectordb", None
                 )
-            if vikingdb is None:
+            if vectordb is None:
                 return False
-            with VikingDBEventDataSource.suppress_operations():
-                return bool(run_async(vikingdb.health_check()))
+            with VectorDBEventDataSource.suppress_operations():
+                return bool(run_async(vectordb.health_check()))
 
-        return self.safe_bool_probe("vikingdb", _check)
+        return self.safe_bool_probe("vectordb", _check)
 
 
 class ModelProviderProbeDataSource(ProbeMetricDataSource):

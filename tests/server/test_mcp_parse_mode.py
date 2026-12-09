@@ -60,7 +60,7 @@ async def test_mcp_remote_add_forwards_no_split(client, service, tmp_path, monke
     downloaded = tmp_path / "manual.md"
     content = "# Install\n\nFirst step.\n\n# Configure\n\nSecond step.\n"
     downloaded.write_text(content)
-    uri = "viking://resources/manual.md"
+    uri = "vibe://resources/manual.md"
 
     async def download(self, path, **kwargs):
         assert path == source
@@ -76,7 +76,7 @@ async def test_mcp_remote_add_forwards_no_split(client, service, tmp_path, monke
     monkeypatch.setattr(mcp_endpoint, "_maybe_sitemap_hint", AsyncMock(return_value=""))
 
     response = await mcp_endpoint.add_resource(
-        path=source, parent="viking://resources", args={"parse_mode": "no_split"}
+        path=source, parent="vibe://resources", args={"parse_mode": "no_split"}
     )
     assert "processing in background" in response, response
     await _assert_imported_file(client, uri, content)
@@ -90,11 +90,11 @@ async def test_mcp_temp_file_id_forwards_no_split(client, service, upload_temp_d
     )
     assert uploaded.status_code == 200, uploaded.text
     temp_file_id = uploaded.json()["result"]["temp_file_id"]
-    uri = "viking://resources/manual.md"
+    uri = "vibe://resources/manual.md"
     monkeypatch.setattr(mcp_endpoint, "get_service", lambda: service)
 
     response = await mcp_endpoint.add_resource(
-        temp_file_id=temp_file_id, parent="viking://resources", args={"parse_mode": "no_split"}
+        temp_file_id=temp_file_id, parent="vibe://resources", args={"parse_mode": "no_split"}
     )
     assert "processing in background" in response, response
     await _assert_imported_file(client, uri, content)
@@ -104,8 +104,8 @@ async def test_mcp_temp_file_id_forwards_no_split(client, service, upload_temp_d
 async def test_mcp_rejects_to_and_parent_together(mcp_context):
     result = await mcp_endpoint.add_resource(
         path="/tmp/manual.pdf",
-        to="viking://resources/exact-target",
-        parent="viking://~/resources/team",
+        to="vibe://resources/exact-target",
+        parent="vibe://~/resources/team",
     )
 
     assert result == "Error: Cannot specify both 'to' and 'parent' at the same time."

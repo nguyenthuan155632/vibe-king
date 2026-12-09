@@ -92,7 +92,7 @@ async def test_skill_shutdown_releases_lock_after_embedding_worker_exits(
     from tests.test_task_tracker import _FakeAgfs
 
     msg = SemanticMsg(
-        uri="viking://agent/skills/demo",
+        uri="vibe://agent/skills/demo",
         context_type="skill",
         task_id="skill-task",
         _task_work_id="semantic",
@@ -193,7 +193,7 @@ async def test_skill_shutdown_releases_lock_after_embedding_worker_exits(
         SemanticProcessor, "_resolve_skill_semantic_lock", AsyncMock(return_value=Lease())
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
+        "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
         lambda: SimpleNamespace(exists=AsyncMock(return_value=True)),
     )
     monkeypatch.setattr(

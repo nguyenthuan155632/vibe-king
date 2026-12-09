@@ -205,7 +205,7 @@ fn cli_parses_privacy_reference_resolve_and_delete() {
             OsString::from("privacy"),
             OsString::from("scan"),
             OsString::from("--uri"),
-            OsString::from("viking://~/resources/project-a"),
+            OsString::from("vibe://~/resources/project-a"),
             OsString::from("--fix"),
         ]));
         match scan.command {
@@ -215,7 +215,7 @@ fn cli_parses_privacy_reference_resolve_and_delete() {
                     fix,
                     node_limit,
                 } => {
-                    assert_eq!(uri, "viking://~/resources/project-a");
+                    assert_eq!(uri, "vibe://~/resources/project-a");
                     assert!(fix);
                     assert_eq!(node_limit, 1000);
                 }
@@ -231,7 +231,7 @@ fn cli_parses_privacy_reference_resolve_and_delete() {
                 "privacy",
                 "scan",
                 "--uri",
-                "viking://~/resources/project-a",
+                "vibe://~/resources/project-a",
                 "--node-limit",
                 "1001",
             ],
@@ -240,7 +240,7 @@ fn cli_parses_privacy_reference_resolve_and_delete() {
         }
 
         let reference =
-            "{{ov_privacy:alice:viking://~/privacy/credential/github-prod#/values/api_key}}";
+            "{{ov_privacy:alice:vibe://~/privacy/credential/github-prod#/values/api_key}}";
         let resolved = Cli::parse_from(preprocess_privacy_args(vec![
             OsString::from("ov"),
             OsString::from("privacy"),

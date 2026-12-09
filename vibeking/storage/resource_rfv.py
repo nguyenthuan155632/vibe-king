@@ -82,8 +82,8 @@ def _is_control_file(relative_path: str) -> bool:
 
 async def build_rfv_snapshot(
     *,
-    viking_fs: Any,
-    vikingdb: Any,
+    vibe_fs: Any,
+    vectordb: Any,
     target_uri: str,
     ctx: Any,
     request_intent: RequestIntent,
@@ -102,14 +102,14 @@ async def build_rfv_snapshot(
     """
     root = target_uri.rstrip("/")
     projection = request_intent.required_vector_fields() | {"abstract"}
-    if target_uri.rstrip("/").startswith(("viking://user/", "viking://agent/skills/")):
+    if target_uri.rstrip("/").startswith(("vibe://user/", "vibe://agent/skills/")):
         projection = projection | {"name", "description", "tags"}
 
     resolved_root_is_dir = root_is_dir
     if formal_inventory is not None:
         resolved_root_is_dir = bool(formal_inventory[0])
     if resolved_root_is_dir is None and not recursive:
-        stat = await viking_fs.stat(root, ctx=ctx, skip_count=True)
+        stat = await vibe_fs.stat(root, ctx=ctx, skip_count=True)
         resolved_root_is_dir = bool(stat.get("isDir", stat.get("is_dir")))
     include_direct_children = bool(resolved_root_is_dir) and not recursive
 
@@ -118,19 +118,19 @@ async def build_rfv_snapshot(
             return formal_inventory
         is_dir = resolved_root_is_dir
         if is_dir is None:
-            stat = await viking_fs.stat(root, ctx=ctx, skip_count=True)
+            stat = await vibe_fs.stat(root, ctx=ctx, skip_count=True)
             is_dir = bool(stat.get("isDir", stat.get("is_dir")))
         if not is_dir:
             return is_dir, [], True
         if not recursive:
-            entries = await viking_fs.ls(
+            entries = await vibe_fs.ls(
                 root,
                 node_limit=None,
                 show_all_hidden=True,
                 ctx=ctx,
             )
             return is_dir, list(entries), True
-        raw_entries = await viking_fs.tree(
+        raw_entries = await vibe_fs.tree(
             root,
             output="original",
             show_all_hidden=True,
@@ -144,7 +144,7 @@ async def build_rfv_snapshot(
     async def read_vector_inventory() -> Mapping[str, Mapping[str, Any]]:
         if vector_inventory is not None:
             return vector_inventory
-        return await vikingdb.get_incremental_inventory_under_uri(
+        return await vectordb.get_incremental_inventory_under_uri(
             root,
             ctx=ctx,
             output_fields=sorted(projection),
@@ -228,7 +228,7 @@ async def build_rfv_snapshot(
     async def read_source(job: tuple[str, str, int, bool]) -> None:
         path, source_uri, level, is_sidecar = job
         try:
-            raw = await viking_fs.read_file_bytes(source_uri, ctx=ctx)
+            raw = await vibe_fs.read_file_bytes(source_uri, ctx=ctx)
         except Exception as exc:
             if is_sidecar and (
                 isinstance(exc, (FileNotFoundError, KeyError, NotFoundError))
@@ -275,7 +275,7 @@ async def build_rfv_snapshot(
     source_metadata = None
     if source_metadata_uri is not None:
         try:
-            raw_metadata = await viking_fs.read_file_bytes(source_metadata_uri, ctx=ctx)
+            raw_metadata = await vibe_fs.read_file_bytes(source_metadata_uri, ctx=ctx)
             parsed_metadata = json.loads(raw_metadata)
         except (UnicodeDecodeError, json.JSONDecodeError):
             parsed_metadata = None

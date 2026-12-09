@@ -56,7 +56,7 @@ async def test_failed_update_rejects_competing_privacy_save(
     _, _, old_history = await _privacy_snapshot(client, endpoint)
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
     await patch_user_config(
-        service.viking_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}})
+        service.vibe_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}})
     )
     privacy = service.privacy_configs
     root = privacy.get_config_root(ctx, "skill", name)
@@ -84,7 +84,7 @@ async def test_failed_update_rejects_competing_privacy_save(
     )
     try:
         await asyncio.wait_for(paused.wait(), 5)
-        await _assert_locked(service.viking_fs, root)
+        await _assert_locked(service.vibe_fs, root)
         rejected = await asyncio.wait_for(
             client.post(endpoint, json={"values": {"api_key": "concurrent-value"}}), 2
         )
@@ -119,7 +119,7 @@ async def test_update_cancellation_keeps_privacy_and_releases_both_locks(
     assert seeded.status_code == 200, seeded.text
     _, _, old_history = await _privacy_snapshot(client, endpoint)
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    fs = service.viking_fs
+    fs = service.vibe_fs
     await patch_user_config(
         fs, ctx, UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}})
     )

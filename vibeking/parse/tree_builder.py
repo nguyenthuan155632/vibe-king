@@ -7,9 +7,9 @@ Converts parsed document trees into VibeKing context objects with proper
 L0/L1/L2 content and URI structure.
 
 v5.0 Architecture:
-1. Parser: parse + create directory structure in temp VikingFS
+1. Parser: parse + create directory structure in temp VibeFS
 2. TreeBuilder: build final URI metadata and keep temp references
-3. ResourceProcessor: source commit from temp to final VikingFS path
+3. ResourceProcessor: source commit from temp to final VibeFS path
 4. SemanticProcessor: async generate L0/L1 + vectorize
 
 IMPORTANT (v5.0 Architecture):
@@ -29,11 +29,11 @@ from vibeking.core.namespace import is_content_root_uri
 from vibeking.observability.log_safety import safe_path_for_log, safe_uri_for_log
 from vibeking.parse.parsers.media.utils import get_media_base_uri, get_media_type
 from vibeking.server.identity import RequestContext
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.utils import parse_code_hosting_url
 from vibeking.utils.path_safety import normalize_storage_target_uri
 from vibeking_cli.utils import get_logger
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 logger = get_logger(__name__)
 
@@ -43,13 +43,13 @@ class TreeBuilder:
     Builds VibeKing context tree from parsed documents (v5.0).
 
     New v5.0 Architecture:
-    - Parser creates directory structure in temp VikingFS (no LLM calls)
+    - Parser creates directory structure in temp VibeFS (no LLM calls)
     - TreeBuilder builds final URI metadata while preserving temp URIs
     - ResourceProcessor commits temp content to the final source path
     - SemanticProcessor handles semantic generation asynchronously
 
     Process flow:
-    1. Parser creates directory structure with files in temp VikingFS
+    1. Parser creates directory structure with files in temp VibeFS
     2. TreeBuilder.finalize_from_temp() returns final URI and temp URI metadata
     3. ResourceProcessor performs source commit with short path locks
     4. SemanticProcessor generates .abstract.md and .overview.md asynchronously
@@ -74,7 +74,7 @@ class TreeBuilder:
             media_type = get_media_type(source_path, source_format)
             if media_type:
                 return get_media_base_uri(media_type)
-            return "viking://resources"
+            return "vibe://resources"
         raise ValueError(f"unsupported tree scope: {scope}")
 
     # ============================================================================
@@ -100,7 +100,7 @@ class TreeBuilder:
         if parent_uri:
             parent_uri = normalize_storage_target_uri(parent_uri)
 
-        final_doc_name = VikingURI.sanitize_segment(doc_name)
+        final_doc_name = VibeURI.sanitize_segment(doc_name)
         if source_path and source_format == "repository":
             parsed_org_repo = parse_code_hosting_url(source_path)
             if parsed_org_repo:
@@ -116,29 +116,29 @@ class TreeBuilder:
         if effective_parent_uri:
             effective_parent_uri = effective_parent_uri.rstrip("/")
         if effective_parent_uri:
-            viking_fs = get_viking_fs()
+            vibe_fs = get_vibe_fs()
             parent_is_content_root = is_content_root_uri(
                 effective_parent_uri,
                 kind="resource",
             )
-            parent_exists = await viking_fs.exists(effective_parent_uri, ctx=ctx)
+            parent_exists = await vibe_fs.exists(effective_parent_uri, ctx=ctx)
             if not parent_exists:
                 if create_parent or parent_is_content_root:
                     logger.debug(
                         "Parent missing; creating target=%s", safe_uri_for_log(effective_parent_uri)
                     )
-                    await viking_fs.mkdir(effective_parent_uri, exist_ok=True, ctx=ctx)
+                    await vibe_fs.mkdir(effective_parent_uri, exist_ok=True, ctx=ctx)
                 else:
                     raise FileNotFoundError(
                         f"Parent URI does not exist: {effective_parent_uri}. "
                         f"Use --parent-auto-create/-p to automatically create it."
                     )
-            stat_result = await viking_fs.stat(effective_parent_uri, ctx=ctx, skip_count=True)
+            stat_result = await vibe_fs.stat(effective_parent_uri, ctx=ctx, skip_count=True)
             if not stat_result.get("isDir"):
                 raise ValueError(f"Parent URI is not a directory: {effective_parent_uri}")
             base_uri = effective_parent_uri
 
-        planned_uri = VikingURI(base_uri).join(final_doc_name).uri
+        planned_uri = VibeURI(base_uri).join(final_doc_name).uri
         return planned_uri, planned_uri
 
     async def finalize_from_temp(
@@ -166,10 +166,10 @@ class TreeBuilder:
                 read through the backend-agnostic store (supporting local
                 artifacts); otherwise the legacy AGFS ``ls(temp_uri)`` path is
                 used. Either way the resulting ``temp_doc_uri`` keeps the AGFS URI
-                shape and target-URI resolution stays on VikingFS.
+                shape and target-URI resolution stays on VibeFS.
         """
 
-        viking_fs = get_viking_fs()
+        vibe_fs = get_vibe_fs()
         temp_uri = temp_dir_path
 
         # 1. Find the single document root. The structural walk is identical for
@@ -183,11 +183,11 @@ class TreeBuilder:
                 output_store, artifact_ref, flatten_single_file=flatten_single_file
             )
             original_name = resolved.doc_name
-            doc_name = VikingURI.sanitize_segment(original_name)
+            doc_name = VibeURI.sanitize_segment(original_name)
             temp_doc_uri = f"{temp_uri.rstrip('/')}/{resolved.doc_rel}"
             root_is_file = resolved.root_is_file
         else:
-            entries = await viking_fs.ls(temp_uri, ctx=ctx)
+            entries = await vibe_fs.ls(temp_uri, ctx=ctx)
             doc_dirs = [e for e in entries if e.get("isDir") and e["name"] not in [".", ".."]]
 
             if len(doc_dirs) != 1:
@@ -201,18 +201,18 @@ class TreeBuilder:
                 )
 
             original_name = doc_dirs[0]["name"]
-            doc_name = VikingURI.sanitize_segment(original_name)
+            doc_name = VibeURI.sanitize_segment(original_name)
             temp_doc_uri = f"{temp_uri}/{original_name}"  # use original name to find temp dir
             root_is_file = False
             if flatten_single_file:
                 doc_entries = [
                     entry
-                    for entry in await viking_fs.ls(temp_doc_uri, ctx=ctx)
+                    for entry in await vibe_fs.ls(temp_doc_uri, ctx=ctx)
                     if entry.get("name") not in [".", ".."]
                 ]
                 if len(doc_entries) == 1 and not doc_entries[0].get("isDir"):
                     original_name = doc_entries[0]["name"]
-                    doc_name = VikingURI.sanitize_segment(original_name)
+                    doc_name = VibeURI.sanitize_segment(original_name)
                     temp_doc_uri = f"{temp_doc_uri}/{original_name}"
                     root_is_file = True
         if original_name != doc_name:

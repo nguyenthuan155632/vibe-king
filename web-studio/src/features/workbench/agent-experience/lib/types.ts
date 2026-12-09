@@ -1,7 +1,7 @@
 export type ExperienceFileItem = {
   /** File name, e.g. `exchange.md`. */
   name: string
-  /** Full Viking URI, e.g. `viking://user/default/memories/experiences/exchange.md`. */
+  /** Full Vibe URI, e.g. `vibe://user/default/memories/experiences/exchange.md`. */
   uri: string
   /** Last modification time reported by `GET /api/v1/fs/ls` (`modTime`). */
   modTime?: string

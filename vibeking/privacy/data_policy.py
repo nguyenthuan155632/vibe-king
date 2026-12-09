@@ -29,14 +29,14 @@ from vibeking_cli.session.user_id import UserIdentifier
 
 if TYPE_CHECKING:
     from vibeking.server.account_stores.base import AccountStore
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
 
 LOGGER = logging.getLogger(__name__)
 
 POLICY_CACHE_TTL_SECONDS = 600
 POLICY_CACHE_MAX_ENTRIES = 10_000
 _POLICY_FILENAME = "GLOBAL_POLICY.md"
-_POLICY_URI = f"viking://user/{{owner_user_id}}/{_POLICY_FILENAME}"
+_POLICY_URI = f"vibe://user/{{owner_user_id}}/{_POLICY_FILENAME}"
 
 
 def is_user_global_policy_uri(uri: str) -> bool:
@@ -46,31 +46,31 @@ def is_user_global_policy_uri(uri: str) -> bool:
 
 
 async def ensure_global_policy_file(
-    viking_fs: "VikingFS", ctx: RequestContext, *, lease_ref: Any = None
+    vibe_fs: "VibeFS", ctx: RequestContext, *, lease_ref: Any = None
 ) -> None:
     """Seed a user's GLOBAL policy from the packaged template, preserving existing content."""
     uri = _POLICY_URI.format(owner_user_id=ctx.user.user_id)
     try:
-        await viking_fs.read_file(uri, ctx=ctx)
+        await vibe_fs.read_file(uri, ctx=ctx)
     except (FileNotFoundError, NotFoundError):
         pass
     else:
         return
 
     if lease_ref is None:
-        guard = PathLockGuard(viking_fs._async_agfs)
+        guard = PathLockGuard(vibe_fs._async_agfs)
         try:
-            path = viking_fs._uri_to_path(uri, ctx=ctx)
+            path = vibe_fs._uri_to_path(uri, ctx=ctx)
             lease = await guard.acquire(
-                lambda: viking_fs._async_agfs.pathlock_acquire_exact(path, timeout_secs=10.0)
+                lambda: vibe_fs._async_agfs.pathlock_acquire_exact(path, timeout_secs=10.0)
             )
-            await ensure_global_policy_file(viking_fs, ctx, lease_ref=lease)
+            await ensure_global_policy_file(vibe_fs, ctx, lease_ref=lease)
         finally:
             await guard.close()
         return
 
     content = (SYSTEM_ASSETS_DIR / "user" / "GLOBAL_POLICY.md").read_text(encoding="utf-8")
-    await viking_fs.write_file(uri, content, ctx=ctx, lease_ref=lease_ref)
+    await vibe_fs.write_file(uri, content, ctx=ctx, lease_ref=lease_ref)
 
 
 @dataclass(frozen=True)
@@ -86,8 +86,8 @@ class UserDataPolicyService:
     propagate; unreadable GLOBAL policies deny delegated reads and are retried.
     """
 
-    def __init__(self, viking_fs: "VikingFS"):
-        self._viking_fs = viking_fs
+    def __init__(self, vibe_fs: "VibeFS"):
+        self._vibe_fs = vibe_fs
         self._policies: OrderedDict[tuple[str, str, str], _CacheEntry] = OrderedDict()
         self._lock = threading.Lock()
         self._revision = 0
@@ -137,7 +137,7 @@ class UserDataPolicyService:
         owner = owner_fields_for_uri(uri).get("owner_user_id")
         if not owner:
             return False
-        relative = relative_uri_path(f"viking://user/{owner}", uri)
+        relative = relative_uri_path(f"vibe://user/{owner}", uri)
         if relative:
             return self.allows(ctx, relative, owner_user_id=owner)
         policy = self.for_owner(ctx, owner)
@@ -262,7 +262,7 @@ class UserDataPolicyService:
     async def _frozen_in_scope(
         self, ctx: RequestContext, uri: str, *, recursive: bool
     ) -> tuple[str, ...]:
-        parts = self._viking_fs._safe_uri_parts(uri)
+        parts = self._vibe_fs._safe_uri_parts(uri)
         if len(parts) >= 2 and parts[0] == "user":
             if self._deletion_scope.get() == (ctx.account_id, parts[1]):
                 return ()
@@ -275,12 +275,12 @@ class UserDataPolicyService:
             return ()
         if not paths:
             return ()
-        scope = PolicyPathScope(self._viking_fs._uri_to_path(uri, ctx=ctx), recursive)
+        scope = PolicyPathScope(self._vibe_fs._uri_to_path(uri, ctx=ctx), recursive)
         return tuple(
             path
             for path in paths
             if scope.intersection(
-                PolicyPathScope(f"/local/{ctx.account_id}/{path[len('viking://') :]}", False)
+                PolicyPathScope(f"/local/{ctx.account_id}/{path[len('vibe://') :]}", False)
             )
             is not None
         )
@@ -331,12 +331,12 @@ class UserDataPolicyService:
             role=Role.USER,
         )
         uri = _POLICY_URI.format(owner_user_id=owner_user_id)
-        agfs_path = self._viking_fs._uri_to_path(uri, ctx=owner_ctx)
+        agfs_path = self._vibe_fs._uri_to_path(uri, ctx=owner_ctx)
         try:
             # Encrypted backends need the account context to decrypt the policy
             # source. The account is already encoded in ``agfs_path``; pass it
             # explicitly so the read does not fail with a missing FsContext.
-            raw = self._viking_fs.agfs.read(
+            raw = self._vibe_fs.agfs.read(
                 agfs_path,
                 ctx={"account_id": account_id},
             )

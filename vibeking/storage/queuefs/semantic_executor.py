@@ -40,13 +40,13 @@ from vibeking.storage.context_update_plan import FileVectorSource, SemanticActio
 from vibeking.storage.errors import LockAcquisitionError
 from vibeking.storage.index_action import FieldPatch
 from vibeking.storage.vector_ids import vector_record_id
-from vibeking.storage.viking_fs import LS_ALL_NODES, get_viking_fs
+from vibeking.storage.vibe_fs import LS_ALL_NODES, get_vibe_fs
 from vibeking.telemetry import bind_ingestion_source_type, bind_telemetry, get_current_telemetry
 from vibeking.utils.content_hash import content_md5
 from vibeking.utils.ingest_options import IngestOptions
 from vibeking.utils.log_correlation import log_correlation
 from vibeking_cli.exceptions import VibeKingError
-from vibeking_cli.utils import VikingURI
+from vibeking_cli.utils import VibeURI
 from vibeking_cli.utils.config import get_vibeking_config
 from vibeking_cli.utils.logger import get_logger
 
@@ -301,7 +301,7 @@ class SemanticTreeExecutor:
             self._initialize_semantic_plan(semantic_plan)
         self._node_concurrency = max(1, max_concurrent_llm)
         self._llm_sem = asyncio.Semaphore(max_concurrent_llm)
-        self._viking_fs = get_viking_fs()
+        self._vibe_fs = get_vibe_fs()
         self._nodes: Dict[str, DirNode] = {}
         self._parent: Dict[str, Optional[str]] = {}
         self._root_uri: Optional[str] = None
@@ -729,7 +729,7 @@ class SemanticTreeExecutor:
             if self._aggregate_directory:
                 try:
                     pending_snapshot = await read_abstract_overview_pending_snapshot(
-                        viking_fs=self._viking_fs,
+                        vibe_fs=self._vibe_fs,
                         dir_uri=dir_uri,
                         ctx=self._ctx,
                         lock=self._lock,
@@ -939,7 +939,7 @@ class SemanticTreeExecutor:
         child_uris = [uri for kind, uri in candidates if kind == "directory"]
         if child_uris:
             results = await asyncio.gather(
-                *[self._viking_fs.abstract(uri, ctx=self._ctx) for uri in child_uris],
+                *[self._vibe_fs.abstract(uri, ctx=self._ctx) for uri in child_uris],
                 return_exceptions=True,
             )
             for child_uri, result in zip(child_uris, results, strict=True):
@@ -982,7 +982,7 @@ class SemanticTreeExecutor:
             else None
         )
         pending_snapshot = await read_abstract_overview_pending_snapshot(
-            viking_fs=self._viking_fs,
+            vibe_fs=self._vibe_fs,
             dir_uri=dir_uri,
             ctx=self._ctx,
             lock=self._lock,
@@ -1010,7 +1010,7 @@ class SemanticTreeExecutor:
         if self._artifact_files and self._root_uri:
             return self._list_artifact_dir(uri)
         try:
-            entries = await self._viking_fs.ls(uri, node_limit=LS_ALL_NODES, ctx=self._ctx)
+            entries = await self._vibe_fs.ls(uri, node_limit=LS_ALL_NODES, ctx=self._ctx)
         except Exception as e:
             logger.debug(
                 "Failed to list directory %s: %s from %s",
@@ -1028,7 +1028,7 @@ class SemanticTreeExecutor:
             if not name or name.startswith(".") or name in [".", ".."] or name in _SKIP_FILENAMES:
                 continue
 
-            item_uri = VikingURI(uri).join(name).uri
+            item_uri = VibeURI(uri).join(name).uri
             if entry.get("isDir", False):
                 children_dirs.append(item_uri)
             else:
@@ -1057,7 +1057,7 @@ class SemanticTreeExecutor:
             head, separator, _ = remainder.partition("/")
             if not head or head.startswith(".") or head in _SKIP_FILENAMES:
                 continue
-            child_uri = VikingURI(current).join(head).uri
+            child_uri = VibeURI(current).join(head).uri
             if separator:
                 child_dirs.add(child_uri)
             else:
@@ -1129,14 +1129,14 @@ class SemanticTreeExecutor:
         if not target_path:
             return True
         try:
-            current_stat = await self._viking_fs.stat(file_path, ctx=self._ctx, skip_count=True)
-            target_stat = await self._viking_fs.stat(target_path, ctx=self._ctx, skip_count=True)
+            current_stat = await self._vibe_fs.stat(file_path, ctx=self._ctx, skip_count=True)
+            target_stat = await self._vibe_fs.stat(target_path, ctx=self._ctx, skip_count=True)
             current_size = current_stat.get("size") if isinstance(current_stat, dict) else None
             target_size = target_stat.get("size") if isinstance(target_stat, dict) else None
             if current_size is not None and target_size is not None and current_size != target_size:
                 return True
-            current_content = await self._viking_fs.read_file(file_path, ctx=self._ctx)
-            target_content = await self._viking_fs.read_file(target_path, ctx=self._ctx)
+            current_content = await self._vibe_fs.read_file(file_path, ctx=self._ctx)
+            target_content = await self._vibe_fs.read_file(target_path, ctx=self._ctx)
             return current_content != target_content
         except Exception:
             return True
@@ -1241,8 +1241,8 @@ class SemanticTreeExecutor:
         if not target_path:
             return None, None
         try:
-            overview = await self._viking_fs.read_file(f"{target_path}/.overview.md", ctx=self._ctx)
-            abstract = await self._viking_fs.read_file(f"{target_path}/.abstract.md", ctx=self._ctx)
+            overview = await self._vibe_fs.read_file(f"{target_path}/.overview.md", ctx=self._ctx)
+            abstract = await self._vibe_fs.read_file(f"{target_path}/.abstract.md", ctx=self._ctx)
             return body_for_preview(overview), body_for_preview(abstract)
         except Exception:
             return None, None
@@ -1274,8 +1274,8 @@ class SemanticTreeExecutor:
                 file_content = self._source_contents.get((file_path.rstrip("/"), 2))
                 if file_content is not None and not isinstance(file_content, bytes):
                     raise ValueError(f"file vector source must be bytes: {file_path}")
-                if file_content is None and hasattr(self._viking_fs, "read_file_bytes"):
-                    file_content = await self._viking_fs.read_file_bytes(file_path, ctx=self._ctx)
+                if file_content is None and hasattr(self._vibe_fs, "read_file_bytes"):
+                    file_content = await self._vibe_fs.read_file_bytes(file_path, ctx=self._ctx)
                 summary_kwargs: Dict[str, Any] = {
                     "llm_sem": self._llm_sem,
                     "ctx": self._ctx,
@@ -1447,7 +1447,7 @@ class SemanticTreeExecutor:
             item = node.children_abstracts[idx]
             if item is None:
                 try:
-                    abstract = await self._viking_fs.abstract(child_uri, ctx=self._ctx)
+                    abstract = await self._vibe_fs.abstract(child_uri, ctx=self._ctx)
                 except Exception:
                     abstract = ""
                 results.append({"name": child_uri.split("/")[-1], "abstract": abstract})
@@ -1461,7 +1461,7 @@ class SemanticTreeExecutor:
         from vibeking.storage.queuefs.semantic_queue import is_semantic_coalesce_stale
 
         return await is_semantic_coalesce_stale(
-            self._coalesce_key, self._coalesce_version, agfs=self._viking_fs._async_agfs
+            self._coalesce_key, self._coalesce_version, agfs=self._vibe_fs._async_agfs
         )
 
     async def _write_directory_semantics(
@@ -1476,7 +1476,7 @@ class SemanticTreeExecutor:
         preset_abstract: bool = False,
         existing_raw: Mapping[int, str | bytes] | None = None,
     ) -> AbstractOverviewWriteResult:
-        if self._generation_trigger == "directory_refresh" and not await self._viking_fs.exists(
+        if self._generation_trigger == "directory_refresh" and not await self._vibe_fs.exists(
             dir_uri, ctx=self._ctx
         ):
             self._stale = True
@@ -1505,7 +1505,7 @@ class SemanticTreeExecutor:
             }
         wrote = await run_to_completion(
             lambda: write_abstract_overview(
-                viking_fs=self._viking_fs,
+                vibe_fs=self._vibe_fs,
                 dir_uri=dir_uri,
                 overview=overview,
                 abstract=abstract,
@@ -1664,7 +1664,7 @@ class SemanticTreeExecutor:
                     include_abstract = abstract is not None
                     include_overview = overview is not None
                     if not include_overview:
-                        vector_store = self._viking_fs._get_vector_store()
+                        vector_store = self._vibe_fs._get_vector_store()
                         if vector_store is not None:
                             record_id = vector_record_id(
                                 self._ctx.account_id, dir_uri, ContextLevel.OVERVIEW

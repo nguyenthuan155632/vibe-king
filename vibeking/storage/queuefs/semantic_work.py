@@ -14,7 +14,7 @@ from vibeking.storage.queuefs.process_result import ProcessResult
 from vibeking.storage.queuefs.semantic_executor import SemanticTreeStats
 from vibeking.storage.queuefs.semantic_lock import SemanticLockScope
 from vibeking.storage.queuefs.semantic_msg import SemanticMsg
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.telemetry import (
     OperationTelemetry,
     register_telemetry,
@@ -55,7 +55,7 @@ class SemanticMessageWork:
                 self.msg.lock_handoff,
                 caller_lock=self.caller_lock,
                 ctx=ctx,
-                fallback_path_factory=lambda: get_viking_fs()._uri_to_path(self.msg.uri, ctx=ctx),
+                fallback_path_factory=lambda: get_vibe_fs()._uri_to_path(self.msg.uri, ctx=ctx),
             )
 
         await run_to_completion(acquire)

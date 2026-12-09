@@ -226,7 +226,7 @@ async def auth_app(service):
     app = create_app(config=config, service=service)
     set_service(service)
 
-    manager = build_api_key_manager(ROOT_KEY, service.viking_fs)
+    manager = build_api_key_manager(ROOT_KEY, service.vibe_fs)
     await manager.load()
     app.state.api_key_manager = manager
 
@@ -243,7 +243,7 @@ async def auth_app(service):
 
 
 async def _stored_users(service, account_id):
-    manager = build_api_key_manager(ROOT_KEY, service.viking_fs)
+    manager = build_api_key_manager(ROOT_KEY, service.vibe_fs)
     await manager.load()
     try:
         if await manager.get_account(account_id) is None:
@@ -293,7 +293,7 @@ async def test_dev_mode_no_auth(client: httpx.AsyncClient):
     status = await client.get("/api/v1/system/status")
     assert status.status_code == 200
     assert status.json()["result"]["user"] == "default"
-    listing = await client.get("/api/v1/fs/ls", params={"uri": "viking://"})
+    listing = await client.get("/api/v1/fs/ls", params={"uri": "vibe://"})
     assert listing.status_code == 200 and isinstance(listing.json()["result"], list)
 
 
@@ -308,7 +308,7 @@ async def test_auth_on_multiple_endpoints(
         ("GET", "/api/v1/observer/system"),
         ("GET", "/api/v1/debug/health"),
     ]
-    for method, url in [*allowed, ("GET", "/api/v1/fs/ls?uri=viking://")]:
+    for method, url in [*allowed, ("GET", "/api/v1/fs/ls?uri=vibe://")]:
         response = await auth_client.request(method, url)
         assert response.status_code == 401, f"{method} {url}: {response.text}"
         assert response.json()["error"]["code"] == "UNAUTHENTICATED"
@@ -331,7 +331,7 @@ async def test_auth_on_multiple_endpoints(
         "X-VibeKing-User": "alice",
     }
     for method, url, body, headers in (
-        ("GET", "/api/v1/fs/ls?uri=viking://", None, root),
+        ("GET", "/api/v1/fs/ls?uri=vibe://", None, root),
         ("POST", "/api/v1/resources", {"path": "https://example.com/file.md"}, root),
         (
             "POST",
@@ -339,7 +339,7 @@ async def test_auth_on_multiple_endpoints(
             {"path": "https://example.com/file.md"},
             {**root, **tenant_headers},
         ),
-        ("POST", "/api/v1/content/reindex", {"uri": "viking://resources"}, root),
+        ("POST", "/api/v1/content/reindex", {"uri": "vibe://resources"}, root),
         ("GET", "/api/v1/debug/vector/scroll", None, root),
     ):
         response = await auth_client.request(method, url, json=body, headers=headers)
@@ -349,13 +349,13 @@ async def test_auth_on_multiple_endpoints(
         assert "ROOT API keys cannot access tenant-scoped data APIs" in error["message"]
 
     user_headers = {"X-API-Key": user_key}
-    resource = "viking://resources/auth-check"
+    resource = "vibe://resources/auth-check"
     created = await auth_client.post(
         "/api/v1/fs/mkdir", json={"uri": resource}, headers=user_headers
     )
     assert created.status_code == 200, created.text
     listed = await auth_client.get(
-        "/api/v1/fs/ls", params={"uri": "viking://resources"}, headers=user_headers
+        "/api/v1/fs/ls", params={"uri": "vibe://resources"}, headers=user_headers
     )
     assert listed.status_code == 200, listed.text
     assert resource in {entry["uri"] for entry in listed.json()["result"]}

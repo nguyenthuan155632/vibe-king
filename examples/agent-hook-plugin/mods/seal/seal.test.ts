@@ -5,7 +5,7 @@ import { SESSION_TEXT, sealNote } from "../../hosts/claude-code/prompt-seal.mjs"
 // The wiring only: what reaches the session for each helper answer. The
 // decisions themselves are tested with node --test in hosts/claude-code/prompt-seal.test.mjs.
 const TOKEN = "ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-const REF = "{{ov_privacy:alice:viking://~/privacy/auto/github-k3j2m8#/values/token}}";
+const REF = "{{ov_privacy:alice:vibe://~/privacy/auto/github-k3j2m8#/values/token}}";
 const TEXT = `use ${TOKEN}`;
 // Typed at the prompt, as the engine raises it.
 const TYPED = { text: TEXT, wait: false, origin: { kind: "composer" } } as const;
@@ -215,7 +215,7 @@ describe("prompt sealing", () => {
 // ── tool calls and attachments ──────────────────────────────────────────
 
 const VALUE = "ghp_REGISTEREDsecretVALUE1234567890abcd";
-const SAVED = "{{ov_privacy:alice:viking://~/privacy/credential/github#/values/token}}";
+const SAVED = "{{ov_privacy:alice:vibe://~/privacy/credential/github#/values/token}}";
 
 // The server: VALUE is registered as SAVED.
 function sealBody(body: { texts: { text: string; enroll?: boolean }[] }): Answer {

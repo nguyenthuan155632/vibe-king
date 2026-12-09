@@ -28,9 +28,9 @@ class FakeFSService:
     async def stat(self, uri, *, ctx):
         self.calls.append((uri, ctx))
         return {
-            "viking://resources": {"count": 2},
-            "viking://user/user-1/skills": {"count": 3},
-            "viking://user/user-1/memories": {"count": 5},
+            "vibe://resources": {"count": 2},
+            "vibe://user/user-1/skills": {"count": 3},
+            "vibe://user/user-1/memories": {"count": 5},
         }[uri]
 
 
@@ -58,9 +58,9 @@ async def test_context_inventory_counts_from_stat():
     assert counts == {"files": 2, "skills": 3, "memories": 5, "total": 10}
     assert len(fs.calls) == 3
     assert {uri for uri, call_ctx in fs.calls if call_ctx is ctx} == {
-        "viking://resources",
-        "viking://user/user-1/skills",
-        "viking://user/user-1/memories",
+        "vibe://resources",
+        "vibe://user/user-1/skills",
+        "vibe://user/user-1/memories",
     }
 
 

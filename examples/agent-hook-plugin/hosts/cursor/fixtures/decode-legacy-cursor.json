@@ -23,7 +23,7 @@
           "name": "mcp__vibeking__read",
           "state": {
             "input": {
-              "uris": "viking://~/memories/x.md"
+              "uris": "vibe://~/memories/x.md"
             },
             "output": {
               "content": [

@@ -221,7 +221,7 @@ async def set_agent_evolution_status(
     account_id = _agent_evolution_account_id(ctx)
     await _check_account_exists(request, account_id)
     service = get_service()
-    if service.viking_fs is None:
+    if service.vibe_fs is None:
         raise FailedPreconditionError("VibeKing service is not initialized.")
     runtime_config = _get_runtime_config_manager()
     try:
@@ -360,7 +360,7 @@ async def _write_initial_user_config(
     if not _has_initial_user_config(user_config):
         return
     await write_user_config(
-        service.viking_fs,
+        service.vibe_fs,
         user_ctx,
         user_config,
         lease_ref=lease_ref,
@@ -411,8 +411,8 @@ async def _rollback_account_creation(
                 extra={"account_id": account_id, "error_type": type(exc).__name__},
             )
 
-    viking_fs = getattr(service, "viking_fs", None)
-    agfs = getattr(viking_fs, "_async_agfs", None)
+    vibe_fs = getattr(service, "vibe_fs", None)
+    agfs = getattr(vibe_fs, "_async_agfs", None)
     if agfs is not None:
         try:
             await agfs.rm(f"/local/{account_id}", recursive=True)
@@ -669,7 +669,7 @@ async def patch_account_settings(
     _check_account_access(ctx, account_id)
     await _check_account_exists(request, account_id)
     service = get_service()
-    if service.viking_fs is None:
+    if service.vibe_fs is None:
         raise FailedPreconditionError("VibeKing service is not initialized.")
     runtime_config = _get_runtime_config_manager()
     patch = body.model_dump(exclude_none=True)
@@ -716,7 +716,7 @@ async def get_account_configuration(
         await _reject_non_root_global_target(request, ctx, account_id, user_id)
         await _check_user_exists(request, account_id, user_id, manager)
         user_ctx = RequestContext(user=UserIdentifier(account_id, user_id), role=Role.USER)
-        config = await read_user_config(get_service().viking_fs, user_ctx)
+        config = await read_user_config(get_service().vibe_fs, user_ctx)
         policy = await _get_runtime_config_manager().resolve_account(
             account_id,
             lambda v: resolve_effective_ttl(v.cluster.ttl, v.account.ttl, path, config.ttl),
@@ -739,7 +739,7 @@ async def _memory_template_service(request: Request, ctx: RequestContext, accoun
     _check_account_access(ctx, account_id)
     await _check_account_exists(request, account_id)
     service = get_service()
-    if service.viking_fs is None:
+    if service.vibe_fs is None:
         raise FailedPreconditionError("VibeKing service is not initialized.")
     return service
 
@@ -756,7 +756,7 @@ async def list_memory_templates(
     registry = get_default_registry()
     names = list(EDITABLE_MEMORY_TEMPLATE_FIELDS)
     templates = await asyncio.gather(
-        *(read_account_memory_template(service.viking_fs, account_id, name) for name in names)
+        *(read_account_memory_template(service.vibe_fs, account_id, name) for name in names)
     )
     return Response(
         status="ok",
@@ -782,7 +782,7 @@ async def get_memory_template(
     service = await _memory_template_service(request, ctx, account_id)
     registry = get_default_registry()
     default_memory_template(registry, memory_type)
-    config = await read_account_memory_template(service.viking_fs, account_id, memory_type)
+    config = await read_account_memory_template(service.vibe_fs, account_id, memory_type)
     return Response(
         status="ok",
         result={
@@ -805,7 +805,7 @@ async def put_memory_template(
     service = await _memory_template_service(request, ctx, account_id)
     registry = get_default_registry()
     config = await update_account_memory_template(
-        service.viking_fs, account_id, memory_type, body, registry
+        service.vibe_fs, account_id, memory_type, body, registry
     )
     return Response(
         status="ok",
@@ -828,7 +828,7 @@ async def reset_memory_template(
     service = await _memory_template_service(request, ctx, account_id)
     registry = get_default_registry()
     config = await update_account_memory_template(
-        service.viking_fs, account_id, memory_type, None, registry
+        service.vibe_fs, account_id, memory_type, None, registry
     )
     return Response(
         status="ok",
@@ -1169,13 +1169,13 @@ async def get_user_settings(
     manager = await _check_account_exists(request, account_id)
     await _check_user_exists(request, account_id, user_id, manager)
     service = get_service()
-    if service.viking_fs is None:
+    if service.vibe_fs is None:
         raise FailedPreconditionError("VibeKing service is not initialized.")
     user_ctx = RequestContext(
         user=UserIdentifier(account_id, user_id),
         role=Role.USER,
     )
-    user_config = await read_user_config(service.viking_fs, user_ctx)
+    user_config = await read_user_config(service.vibe_fs, user_ctx)
     return Response(
         status="ok",
         result=_user_settings_result(
@@ -1203,7 +1203,7 @@ async def patch_user_settings(
     manager = await _check_account_exists(request, account_id)
     await _check_user_exists(request, account_id, user_id, manager)
     service = get_service()
-    if service.viking_fs is None:
+    if service.vibe_fs is None:
         raise FailedPreconditionError("VibeKing service is not initialized.")
     user_ctx = RequestContext(
         user=UserIdentifier(account_id, user_id),
@@ -1212,7 +1212,7 @@ async def patch_user_settings(
     from vibeking.server.user_config import patch_user_config
 
     validate_config_input(body)
-    user_config = await patch_user_config(service.viking_fs, user_ctx, body)
+    user_config = await patch_user_config(service.vibe_fs, user_ctx, body)
     return Response(
         status="ok",
         result=_user_settings_result(

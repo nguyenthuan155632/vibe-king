@@ -17,12 +17,12 @@ from vibeking.models.rerank import RerankClient
 from vibeking.retrieve.rerank_scoring import Reranker
 from vibeking.server.identity import RequestContext
 from vibeking.storage.acl import AclAction
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking.utils.image_search import (
     image_bytes_to_data_uri,
     is_data_image_uri,
     is_http_url,
-    is_viking_uri,
+    is_vibe_uri,
 )
 from vibeking.utils.model_retry import model_retry_scope
 from vibeking.utils.tags import item_tag_terms
@@ -70,29 +70,29 @@ def _validate_query(
 class SearchService:
     """Search service."""
 
-    def __init__(self, viking_fs: Optional[VikingFS] = None):
-        self._viking_fs = viking_fs
+    def __init__(self, vibe_fs: Optional[VibeFS] = None):
+        self._vibe_fs = vibe_fs
 
-    def set_viking_fs(self, viking_fs: VikingFS) -> None:
-        """Set VikingFS instance (for deferred initialization)."""
-        self._viking_fs = viking_fs
+    def set_vibe_fs(self, vibe_fs: VibeFS) -> None:
+        """Set VibeFS instance (for deferred initialization)."""
+        self._vibe_fs = vibe_fs
 
-    def _ensure_initialized(self) -> VikingFS:
-        """Ensure VikingFS is initialized."""
-        if not self._viking_fs:
-            raise NotInitializedError("VikingFS")
-        return self._viking_fs
+    def _ensure_initialized(self) -> VibeFS:
+        """Ensure VibeFS is initialized."""
+        if not self._vibe_fs:
+            raise NotInitializedError("VibeFS")
+        return self._vibe_fs
 
     def is_intent_enabled(self) -> bool:
         """Whether search uses session context for LLM intent analysis.
 
         When false, callers should skip session.load / get_context_for_search:
-        VikingFS.search ignores session_info and searches with the raw query.
+        VibeFS.search ignores session_info and searches with the raw query.
         Default is True (matches RetrievalConfig) when config is unset.
         """
-        if not self._viking_fs or self._viking_fs.retrieval_config is None:
+        if not self._vibe_fs or self._vibe_fs.retrieval_config is None:
             return True
-        return bool(self._viking_fs.retrieval_config.enable_intent)
+        return bool(self._vibe_fs.retrieval_config.enable_intent)
 
     def context_reranker(self) -> Optional[Reranker]:
         """The reranker context assembly applies to its merged candidates, if any.
@@ -101,11 +101,11 @@ class SearchService:
         a usable provider config. Off by default, so context mode keeps vector
         scores, as find() does.
         """
-        if not self._viking_fs or self._viking_fs.retrieval_config is None:
+        if not self._vibe_fs or self._vibe_fs.retrieval_config is None:
             return None
-        if not self._viking_fs.retrieval_config.apply_rerank_to_context:
+        if not self._vibe_fs.retrieval_config.apply_rerank_to_context:
             return None
-        rerank_config = self._viking_fs.rerank_config
+        rerank_config = self._vibe_fs.rerank_config
         if not rerank_config or not rerank_config.is_available():
             return None
         client = RerankClient.from_config(rerank_config)
@@ -119,9 +119,9 @@ class SearchService:
 
     async def ensure_keywords_search_supported(self, ctx: RequestContext) -> None:
         """Validate keyword-search support at the top-level request boundary."""
-        viking_fs = self._ensure_initialized()
-        vector_store = viking_fs._get_vector_store()
-        if not vector_store or not await viking_fs._collection_has_fulltext(
+        vibe_fs = self._ensure_initialized()
+        vector_store = vibe_fs._get_vector_store()
+        if not vector_store or not await vibe_fs._collection_has_fulltext(
             vector_store,
             ctx,
             supported_modes=("opengauss",),
@@ -141,31 +141,31 @@ class SearchService:
         if not image_url:
             return [] if is_list else None
         urls = image_url if is_list else [image_url]
-        viking_uris: List[str] = []
+        vibe_uris: List[str] = []
         for url in urls:
             if not url or is_data_image_uri(url) or is_http_url(url):
                 continue
-            if is_viking_uri(url):
-                viking_uris.append(url)
+            if is_vibe_uri(url):
+                vibe_uris.append(url)
             else:
                 raise InvalidArgumentError(
-                    "image_url must be a data:image base64 URI, http(s) URL, or viking:// URI."
+                    "image_url must be a data:image base64 URI, http(s) URL, or vibe:// URI."
                 )
         resolved_bytes: Dict[str, bytes] = {}
-        if viking_uris:
-            viking_fs = self._ensure_initialized()
-            unique_uris = list(dict.fromkeys(viking_uris))
-            read_ctx = viking_fs.authorize_read(ctx, unique_uris)
-            await viking_fs._ensure_access_many(unique_uris, read_ctx, action=AclAction.READ)
+        if vibe_uris:
+            vibe_fs = self._ensure_initialized()
+            unique_uris = list(dict.fromkeys(vibe_uris))
+            read_ctx = vibe_fs.authorize_read(ctx, unique_uris)
+            await vibe_fs._ensure_access_many(unique_uris, read_ctx, action=AclAction.READ)
             raw_list = await asyncio.gather(
-                *(viking_fs._read_bytes(uri, read_ctx) for uri in unique_uris)
+                *(vibe_fs._read_bytes(uri, read_ctx) for uri in unique_uris)
             )
             resolved_bytes = dict(zip(unique_uris, raw_list, strict=True))
         resolved = [
             None
             if not url
             else image_bytes_to_data_uri(resolved_bytes[url], url)
-            if is_viking_uri(url)
+            if is_vibe_uri(url)
             else url
             for url in urls
         ]
@@ -226,7 +226,7 @@ class SearchService:
         _reject_system_targets(target_uri)
         if search_type == "keywords" and not search_as_item:
             await self.ensure_keywords_search_supported(ctx)
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
 
         session_info = None
         if (
@@ -237,7 +237,7 @@ class SearchService:
         ):
             session_info = await session.get_context_for_search(query)
 
-        result = await viking_fs.search(
+        result = await vibe_fs.search(
             query=query,
             ctx=ctx,
             target_uri=target_uri,
@@ -301,8 +301,8 @@ class SearchService:
         resolved_image_url = await self._resolve_image_url(image_url, ctx)
         _validate_query(query, resolved_image_url, filter, item_tags)
         _reject_system_targets(target_uri)
-        viking_fs = self._ensure_initialized()
-        result = await viking_fs.find(
+        vibe_fs = self._ensure_initialized()
+        result = await vibe_fs.find(
             query=query,
             ctx=ctx,
             target_uri=target_uri,

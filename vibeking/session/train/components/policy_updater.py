@@ -24,7 +24,7 @@ from vibeking.session.train.domain import (
     PolicyUpdatePlan,
 )
 from vibeking.session.train.utils import experience_target_uri
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.telemetry import tracer
 
 
@@ -69,7 +69,7 @@ class DryRunPolicyUpdater:
 
 @dataclass(slots=True)
 class MemoryFilePolicyUpdater:
-    """PolicyUpdater that writes policy files via VikingFS.
+    """PolicyUpdater that writes policy files via VibeFS.
 
     It consumes executable ``upsert`` and ``delete`` plan items. The updater
     performs a lightweight base-content guard when ``before_content`` is
@@ -77,8 +77,8 @@ class MemoryFilePolicyUpdater:
     snapshot.
     """
 
-    viking_fs: Any = None
-    vikingdb: Any = None
+    vibe_fs: Any = None
+    vectordb: Any = None
 
     @tracer("train.policy_updater.memory_file.apply", ignore_result=True, ignore_args=True)
     async def apply(
@@ -89,9 +89,9 @@ class MemoryFilePolicyUpdater:
         *,
         transaction_handle: Any = None,
     ) -> PolicyApplyResult:
-        viking_fs = self.viking_fs or get_viking_fs()
-        if viking_fs is None:
-            raise RuntimeError("VikingFS is required to apply policy update plans")
+        vibe_fs = self.vibe_fs or get_vibe_fs()
+        if vibe_fs is None:
+            raise RuntimeError("VibeFS is required to apply policy update plans")
 
         updated_policy_set = _apply_items_to_snapshot(plan.items, policy_set)
         operations, preflight_errors = _plan_to_resolved_operations(
@@ -114,9 +114,9 @@ class MemoryFilePolicyUpdater:
         operation_lease = transaction_handle
         combined_lease = None
         if related_uris:
-            uri_to_path = getattr(viking_fs, "_uri_to_path", None)
+            uri_to_path = getattr(vibe_fs, "_uri_to_path", None)
             if not callable(uri_to_path):
-                raise RuntimeError("VikingFS must provide _uri_to_path for policy link locking")
+                raise RuntimeError("VibeFS must provide _uri_to_path for policy link locking")
             root_path = uri_to_path(policy_set.root_uri, ctx=context).rstrip("/")
             exact_paths = {uri_to_path(uri, ctx=context) for uri in related_uris if uri}
             exact_paths = {
@@ -125,7 +125,7 @@ class MemoryFilePolicyUpdater:
                 if path != root_path and not path.startswith(root_path + "/")
             }
             if exact_paths:
-                combined_lease = await viking_fs._async_agfs.pathlock_acquire_exact_tree_batch(
+                combined_lease = await vibe_fs._async_agfs.pathlock_acquire_exact_tree_batch(
                     sorted(exact_paths),
                     [root_path],
                     timeout_secs=300.0,
@@ -136,10 +136,10 @@ class MemoryFilePolicyUpdater:
         try:
             updater = MemoryUpdater(
                 registry=get_default_registry(),
-                vikingdb=self.vikingdb,
+                vectordb=self.vectordb,
                 transaction_handle=operation_lease,
             )
-            updater._viking_fs = viking_fs
+            updater._vibe_fs = vibe_fs
 
             apply_result = await updater.apply_operations(
                 operations,
@@ -149,7 +149,7 @@ class MemoryFilePolicyUpdater:
             )
         finally:
             if combined_lease is not None:
-                await viking_fs._async_agfs.pathlock_release(combined_lease)
+                await vibe_fs._async_agfs.pathlock_release(combined_lease)
         errors_by_uri: dict[str, list[str]] = {}
         for uri, error in [
             *preflight_errors,
@@ -186,7 +186,7 @@ def _apply_items_to_snapshot(items: list[PolicyPlanItem], policy_set: PolicySet)
                     policy_set.root_uri,
                     result,
                     metadata=dict(policy_set.metadata),
-                    viking_fs=policy_set.viking_fs,
+                    vibe_fs=policy_set.vibe_fs,
                     request_context=policy_set.request_context,
                 ),
                 uri=None,
@@ -209,7 +209,7 @@ def _apply_items_to_snapshot(items: list[PolicyPlanItem], policy_set: PolicySet)
                 policy_set.root_uri,
                 result,
                 metadata=dict(policy_set.metadata),
-                viking_fs=policy_set.viking_fs,
+                vibe_fs=policy_set.vibe_fs,
                 request_context=policy_set.request_context,
             ),
             uri=None,
@@ -248,7 +248,7 @@ def _apply_items_to_snapshot(items: list[PolicyPlanItem], policy_set: PolicySet)
         root_uri=policy_set.root_uri,
         policies=result,
         metadata=dict(policy_set.metadata),
-        viking_fs=policy_set.viking_fs,
+        vibe_fs=policy_set.vibe_fs,
         request_context=policy_set.request_context,
     )
 

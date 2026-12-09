@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, model_validator
 class ParseOutputConfig(BaseModel):
     """Where parsers write intermediate artifacts.
 
-    ``agfs`` (default) writes to the shared AGFS ``viking://temp`` space. ``local``
+    ``agfs`` (default) writes to the shared AGFS ``vibe://temp`` space. ``local``
     keeps parser intermediates on the current worker; add-resources commits the
     required bytes to the formal AGFS tree before enqueueing downstream work.
     """

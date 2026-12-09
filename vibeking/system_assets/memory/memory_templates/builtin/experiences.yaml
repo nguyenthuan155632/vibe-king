@@ -3,7 +3,7 @@ description: |
   Reusable guidance distilled from execution evidence: key decisions, applicability, checks, and pitfalls.
   Do not retell an execution.
 
-directory: "viking://user/{{ user_space }}/memories/experiences"
+directory: "vibe://user/{{ user_space }}/memories/experiences"
 filename_template: "{{ experience_name|lower }}.md"
 abstract_template: "Reusable lessons learned from earlier tasks and interactions."
 enabled: true

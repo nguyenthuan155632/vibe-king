@@ -33,7 +33,7 @@ export const MIN_LENGTH = 6;
 
 // The full canonical reference, in `credential` or `auto`.
 const REFERENCE_SOURCE =
-  "\\{\\{ov_privacy:([^\\s:{}]+):viking:\\/\\/~\\/privacy\\/(?:credential|auto)\\/[^#\\s/{}]+#\\/values\\/[^{}\\s]+\\}\\}";
+  "\\{\\{ov_privacy:([^\\s:{}]+):vibe:\\/\\/~\\/privacy\\/(?:credential|auto)\\/[^#\\s/{}]+#\\/values\\/[^{}\\s]+\\}\\}";
 const CANONICAL_REFERENCE = new RegExp(`^${REFERENCE_SOURCE}$`);
 // A tool argument holding this command hands references to the VibeKing CLI as they are.
 const OV_PRIVACY = /(?<![\w-])ov\s+privacy\b/;

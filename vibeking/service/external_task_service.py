@@ -323,7 +323,7 @@ class ExternalTaskService:
         on_task_created: Callable[[TaskRecord], Awaitable[None]] | None = None,
         retry_enqueue: bool = False,
     ) -> TaskRecord:
-        # QueueFS imports parsers/VikingFS; providers must be importable without them.
+        # QueueFS imports parsers/VibeFS; providers must be importable without them.
         from vibeking.storage.queuefs import QueueManager, get_queue_manager
 
         provider = self._provider(task_type)

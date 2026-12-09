@@ -31,7 +31,7 @@ def _source_record(
 
 
 async def write_skill_source_metadata(
-    viking_fs,
+    vibe_fs,
     ctx: RequestContext,
     result: Dict[str, Any],
     source: Optional[Dict[str, Any]],
@@ -42,7 +42,7 @@ async def write_skill_source_metadata(
     record = _source_record(result, source)
     if record is not None:
         uri, content = record
-        await viking_fs.write_file(uri, content, ctx=ctx, lease_ref=lease_ref)
+        await vibe_fs.write_file(uri, content, ctx=ctx, lease_ref=lease_ref)
 
 
 async def read_skill_source_metadata(

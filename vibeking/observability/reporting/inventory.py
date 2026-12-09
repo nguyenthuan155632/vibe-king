@@ -57,10 +57,10 @@ async def inventory_lines(service, manager, *, account_id=None, page_size=500, p
                 if page * page_size >= users["total"]:
                     break
                 page += 1
-            fs = service.viking_fs
+            fs = service.vibe_fs
             if fs is None:
                 raise RuntimeError("Filesystem unavailable")
-            queue = deque(["viking://"])
+            queue = deque(["vibe://"])
             while queue:
                 parent = queue.popleft()
                 offset = 0

@@ -14,7 +14,7 @@ from vibeking.observability.log_safety import safe_log_fields, safe_path_for_log
 from vibeking.parse.parsers.constants import TYPESCRIPT_MPEG_TS_EXTENSION
 from vibeking.parse.temp import get_parser_download_temp_dir
 from vibeking.prompts import render_prompt
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.utils.image_search import prepare_image_bytes_for_model
 from vibeking.utils.media_limits import MAX_MEDIA_FILE_BYTES
 from vibeking_cli.utils.config import get_vibeking_config
@@ -240,14 +240,14 @@ def get_media_base_uri(media_type: str) -> str:
         media_type: Media type ("image", "audio", "video")
 
     Returns:
-        Base URI like "viking://resources/images/2025/02/19"
+        Base URI like "vibe://resources/images/2025/02/19"
     """
     # Map singular media types to plural directory names
     media_dir_map = {"image": "images", "audio": "audio", "video": "video"}
     media_dir = media_dir_map.get(media_type, media_type)
     # Use CalendarVariableProvider to get today's date in YYYY/MM/DD format
     date_str = CalendarVariableProvider().get_variables()["today"]
-    return f"viking://resources/{media_dir}/{date_str}"
+    return f"vibe://resources/{media_dir}/{date_str}"
 
 
 async def generate_image_summary(
@@ -262,7 +262,7 @@ async def generate_image_summary(
     Generate summary for an image file using VLM.
 
     Args:
-        image_uri: URI to the image file in VikingFS
+        image_uri: URI to the image file in VibeFS
         original_filename: Original filename of the image
         llm_sem: Semaphore to limit concurrent LLM calls
         ctx: Optional request context for tenant-aware file access
@@ -272,13 +272,13 @@ async def generate_image_summary(
     """
     if vlm is None:
         raise ValueError("Image summary requires an explicitly resolved VLM")
-    viking_fs = get_viking_fs()
+    vibe_fs = get_vibe_fs()
     config = get_vibeking_config()
     file_name = original_filename
 
     try:
         # Read image bytes
-        image_bytes = await viking_fs.read_file_bytes(image_uri, ctx=ctx)
+        image_bytes = await vibe_fs.read_file_bytes(image_uri, ctx=ctx)
         if not isinstance(image_bytes, bytes):
             raise ValueError(f"Expected bytes for image file, got {type(image_bytes)}")
 
@@ -343,7 +343,7 @@ async def generate_audio_summary(
     """Generate a normalized semantic summary for an audio file.
 
     Args:
-        audio_uri: URI to the audio file in VikingFS
+        audio_uri: URI to the audio file in VibeFS
         original_filename: Original filename of the audio
         llm_sem: Semaphore to limit concurrent LLM calls
         ctx: Optional request context for tenant-aware file access
@@ -374,7 +374,7 @@ async def generate_video_summary(
     """Generate a normalized semantic summary for a video file.
 
     Args:
-        video_uri: URI to the video file in VikingFS
+        video_uri: URI to the video file in VibeFS
         original_filename: Original filename of the video
         llm_sem: Semaphore to limit concurrent LLM calls
         ctx: Optional request context for tenant-aware file access
@@ -396,14 +396,14 @@ async def generate_video_summary(
 async def _write_media_to_path(
     path: Path,
     media_uri: str,
-    viking_fs: Any,
+    vibe_fs: Any,
     ctx: Optional["RequestContext"],
     expected_size: int,
 ) -> None:
     offset = 0
     with path.open("wb") as output:
         while True:
-            chunk = await viking_fs.read(
+            chunk = await vibe_fs.read(
                 media_uri,
                 offset=offset,
                 size=_MEDIA_READ_CHUNK_BYTES,
@@ -438,8 +438,8 @@ async def _generate_media_summary(
     config = get_vibeking_config()
     result = {"name": original_filename, "summary": ""}
 
-    viking_fs = get_viking_fs()
-    stat = await viking_fs.stat(media_uri, ctx=ctx, skip_count=True)
+    vibe_fs = get_vibe_fs()
+    stat = await vibe_fs.stat(media_uri, ctx=ctx, skip_count=True)
     size_bytes = int((stat or {}).get("size", 0))
     supports_media = vlm.supports_media(
         media_type=media_type,
@@ -482,7 +482,7 @@ async def _generate_media_summary(
             await _write_media_to_path(
                 temporary_path,
                 media_uri,
-                viking_fs,
+                vibe_fs,
                 ctx,
                 expected_size=size_bytes,
             )

@@ -7,7 +7,7 @@ description: |
   similarity. Merge only explicit aliases of the same object. Distinct people, pets,
   works, artworks, products, possessions, places, events, and activities remain separate
   even when they share a theme, owner, participants, appearance, or use.
-directory: "viking://user/{{ user_space }}/memories/entities"
+directory: "vibe://user/{{ user_space }}/memories/entities"
 filename_template: "{{ category|lower }}/{{ name|lower }}.md"
 directory_maintenance:
   field: category

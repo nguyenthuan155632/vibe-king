@@ -111,7 +111,7 @@ def test_memory_policy_rejects_invalid_memory_types():
 
 
 async def test_initialize_memory_files_respects_memory_type_filter(monkeypatch):
-    class FakeVikingFS:
+    class FakeVibeFS:
         def __init__(self):
             self.written_uris = []
 
@@ -125,7 +125,7 @@ async def test_initialize_memory_files_respects_memory_type_filter(monkeypatch):
     def schema(memory_type: str, filename: str) -> MemoryTypeSchema:
         return MemoryTypeSchema(
             memory_type=memory_type,
-            directory="viking://user/{{ user_space }}/memories",
+            directory="vibe://user/{{ user_space }}/memories",
             filename_template=filename,
             content_template="{{ content }}",
             fields=[
@@ -137,8 +137,8 @@ async def test_initialize_memory_files_respects_memory_type_filter(monkeypatch):
             ],
         )
 
-    fake_fs = FakeVikingFS()
-    monkeypatch.setattr("vibeking.storage.viking_fs.get_viking_fs", lambda: fake_fs)
+    fake_fs = FakeVibeFS()
+    monkeypatch.setattr("vibeking.storage.vibe_fs.get_vibe_fs", lambda: fake_fs)
 
     registry = MemoryTypeRegistry(load_schemas=False)
     registry.register(schema("identity", "identity.md"))
@@ -147,7 +147,7 @@ async def test_initialize_memory_files_respects_memory_type_filter(monkeypatch):
     ctx = type("Ctx", (), {"user": type("User", (), {"user_id": "alice"})()})()
     await registry.initialize_memory_files(ctx, allowed_memory_types={"profile"})
 
-    assert fake_fs.written_uris == ["viking://user/alice/memories/profile.md"]
+    assert fake_fs.written_uris == ["vibe://user/alice/memories/profile.md"]
 
 
 async def test_initialize_memory_files_renders_fields_without_init_value_as_empty(monkeypatch):
@@ -158,7 +158,7 @@ async def test_initialize_memory_files_renders_fields_without_init_value_as_empt
     declare an ``init_value``. See issue #4207.
     """
 
-    class FakeVikingFS:
+    class FakeVibeFS:
         def __init__(self):
             self.written = {}
 
@@ -172,7 +172,7 @@ async def test_initialize_memory_files_renders_fields_without_init_value_as_empt
     def schema(memory_type: str, filename: str) -> MemoryTypeSchema:
         return MemoryTypeSchema(
             memory_type=memory_type,
-            directory="viking://user/{{ user_space }}/memories",
+            directory="vibe://user/{{ user_space }}/memories",
             filename_template=filename,
             content_template=(
                 "- **HasInit:** {{ has_init }}\n"
@@ -190,8 +190,8 @@ async def test_initialize_memory_files_renders_fields_without_init_value_as_empt
             ],
         )
 
-    fake_fs = FakeVikingFS()
-    monkeypatch.setattr("vibeking.storage.viking_fs.get_viking_fs", lambda: fake_fs)
+    fake_fs = FakeVibeFS()
+    monkeypatch.setattr("vibeking.storage.vibe_fs.get_vibe_fs", lambda: fake_fs)
 
     registry = MemoryTypeRegistry(load_schemas=False)
     registry.register(schema("identity", "identity.md"))
@@ -199,7 +199,7 @@ async def test_initialize_memory_files_renders_fields_without_init_value_as_empt
     ctx = type("Ctx", (), {"user": type("User", (), {"user_id": "bob"})()})()
     await registry.initialize_memory_files(ctx)
 
-    content = fake_fs.written["viking://user/bob/memories/identity.md"]
+    content = fake_fs.written["vibe://user/bob/memories/identity.md"]
     assert "{{" not in content, f"unrendered placeholder leaked: {content!r}"
     assert "{{ no_init }}" not in content
     assert "{{ also_no_init }}" not in content

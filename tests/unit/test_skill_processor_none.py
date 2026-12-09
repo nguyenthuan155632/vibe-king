@@ -24,12 +24,12 @@ class TestParseSkillNoneData:
 
     def test_parse_skill_none_raises_value_error(self):
         """None data should raise ValueError with explicit message."""
-        processor = SkillProcessor(vikingdb=None)
+        processor = SkillProcessor(vectordb=None)
         with pytest.raises(ValueError, match="Skill data cannot be None"):
             processor._parse_skill(None)
 
     def test_parse_skill_normalizes_hyphenated_allowed_tools(self):
-        processor = SkillProcessor(vikingdb=None)
+        processor = SkillProcessor(vectordb=None)
         skill_dict, _, _, _ = processor._parse_skill(
             {
                 "name": "test-skill",
@@ -44,7 +44,7 @@ class TestParseSkillNoneData:
         assert skill_dict["tags"] == ["test"]
 
     def test_parse_skill_zip_returns_cleanup_path(self, tmp_path):
-        processor = SkillProcessor(vikingdb=None)
+        processor = SkillProcessor(vectordb=None)
         archive = tmp_path / "skill.zip"
         with zipfile.ZipFile(archive, "w") as zipf:
             zipf.writestr(
@@ -64,7 +64,7 @@ class TestParseSkillNoneData:
         shutil.rmtree(cleanup_path, ignore_errors=True)
 
     def test_parse_skill_accepts_single_file_with_non_standard_name(self, tmp_path):
-        processor = SkillProcessor(vikingdb=None)
+        processor = SkillProcessor(vectordb=None)
         skill_file = tmp_path / "custom-name.md"
         skill_file.write_text(
             "---\nname: custom-name\ndescription: Custom filename skill\n---\n\n# Skill\n",
@@ -80,7 +80,7 @@ class TestParseSkillNoneData:
         assert cleanup_path is None
 
     def test_parse_skill_prefers_source_path_hint_for_single_file(self, tmp_path):
-        processor = SkillProcessor(vikingdb=None)
+        processor = SkillProcessor(vectordb=None)
         uploaded_path = tmp_path / "upload_123.md"
         uploaded_path.write_text(
             "---\nname: hinted-skill\ndescription: Hint source path\n---\n\n# Skill\n",
@@ -97,46 +97,46 @@ class TestParseSkillNoneData:
     @pytest.mark.parametrize("skill_dict", [{}, {"description": "missing name"}])
     def test_validate_skill_dict_requires_name_field(self, skill_dict):
         """Dict skill data should fail fast when required metadata is missing."""
-        processor = SkillProcessor(vikingdb=None)
+        processor = SkillProcessor(vectordb=None)
         with pytest.raises(InvalidArgumentError, match="Skill must have 'name' field"):
             processor._validate_skill_dict(skill_dict)
 
     @pytest.mark.parametrize("skill_dict", [{"name": ""}, {"name": "   "}, {"name": 123}])
     def test_validate_skill_dict_requires_non_empty_name_string(self, skill_dict):
         """Dict skill data should reject empty or non-string skill names."""
-        processor = SkillProcessor(vikingdb=None)
+        processor = SkillProcessor(vectordb=None)
         with pytest.raises(InvalidArgumentError, match="Skill 'name' must be a non-empty string"):
             processor._validate_skill_dict(skill_dict)
 
     def test_parse_skill_unsupported_type_still_raises(self):
         """Non-None unsupported types should still raise with type info."""
-        processor = SkillProcessor(vikingdb=None)
+        processor = SkillProcessor(vectordb=None)
         with pytest.raises(ValueError, match="Unsupported data type"):
             processor._parse_skill(12345)
 
 
 @pytest.mark.asyncio
 async def test_process_skill_preserves_hyphenated_allowed_tools_in_meta():
-    vikingdb = MagicMock()
-    vikingdb.enqueue_embedding_msg = AsyncMock(return_value=False)
-    viking_fs = MagicMock()
-    viking_fs.write_context = AsyncMock()
-    viking_fs.exists = AsyncMock(return_value=False)
-    viking_fs.read = AsyncMock(side_effect=NotFoundError("history", "file"))
-    viking_fs.tree = AsyncMock(return_value=[])
-    viking_fs.write_file = AsyncMock()
-    viking_fs._ensure_access = AsyncMock()
-    viking_fs._get_vector_store.return_value.catalog_execute = AsyncMock(
+    vectordb = MagicMock()
+    vectordb.enqueue_embedding_msg = AsyncMock(return_value=False)
+    vibe_fs = MagicMock()
+    vibe_fs.write_context = AsyncMock()
+    vibe_fs.exists = AsyncMock(return_value=False)
+    vibe_fs.read = AsyncMock(side_effect=NotFoundError("history", "file"))
+    vibe_fs.tree = AsyncMock(return_value=[])
+    vibe_fs.write_file = AsyncMock()
+    vibe_fs._ensure_access = AsyncMock()
+    vibe_fs._get_vector_store.return_value.catalog_execute = AsyncMock(
         return_value={
             "item_uuid": "uuid-skill",
-            "uri": "viking://agent/skills/dict-skill",
+            "uri": "vibe://agent/skills/dict-skill",
             "item_attrs": [],
         }
     )
-    viking_fs._async_agfs.pathlock_acquire_tree = AsyncMock(return_value={"lease_ref": "test"})
-    viking_fs._async_agfs.pathlock_release = AsyncMock()
+    vibe_fs._async_agfs.pathlock_acquire_tree = AsyncMock(return_value={"lease_ref": "test"})
+    vibe_fs._async_agfs.pathlock_release = AsyncMock()
 
-    processor = SkillProcessor(vikingdb=vikingdb)
+    processor = SkillProcessor(vectordb=vectordb)
     processor._write_skill_content = AsyncMock()
     processor._enqueue_skill_package = AsyncMock()
     result = await processor.process_skill(
@@ -147,7 +147,7 @@ async def test_process_skill_preserves_hyphenated_allowed_tools_in_meta():
             "allowed-tools": ["Read"],
             "tags": ["dict"],
         },
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
         ctx=RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT),
         allow_local_path_resolution=False,
     )
@@ -162,4 +162,4 @@ async def test_process_skill_preserves_hyphenated_allowed_tools_in_meta():
     assert written["skill_dict"]["allowed_tools"] == ["Read"]
     assert written["skill_dict"]["tags"] == ["dict"]
     processor._enqueue_skill_package.assert_awaited_once()
-    viking_fs._async_agfs.pathlock_release.assert_not_awaited()
+    vibe_fs._async_agfs.pathlock_release.assert_not_awaited()

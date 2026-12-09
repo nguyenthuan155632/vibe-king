@@ -28,8 +28,8 @@ from vibeking.storage.queuefs.embedding_msg_converter import EmbeddingMsgConvert
 from vibeking.storage.vector_ids import vector_record_id
 
 if TYPE_CHECKING:
-    from vibeking.storage import VikingDBManager
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage import VectorDBManager
+    from vibeking.storage.vibe_fs import VibeFS
     from vibeking.system_assets.sync import SystemAssetSynchronizer
 
 from vibeking_cli.exceptions import InvalidArgumentError, NotFoundError
@@ -134,7 +134,7 @@ PRESET_DIRECTORIES: Dict[str, DirectoryDefinition] = {
                 abstract="User-private tool configuration for agent capabilities.",
                 overview="Stores tool integration definitions owned by the current User, "
                 "such as MCP server tool catalogs. Shared tools remain under "
-                "viking://agent/tools.",
+                "vibe://agent/tools.",
             ),
             DirectoryDefinition(
                 path="sessions",
@@ -159,7 +159,7 @@ PRESET_DIRECTORIES: Dict[str, DirectoryDefinition] = {
                 abstract="Shared skill registry. Stores callable skill definitions available across the account.",
                 overview="Use this directory for skills shared by users in the same account. "
                 "Each skill is stored in its own directory using the SKILL.md format. "
-                "User-private skills remain under viking://user/{user_id}/skills.",
+                "User-private skills remain under vibe://user/{user_id}/skills.",
             ),
             DirectoryDefinition(
                 path="tools",
@@ -177,24 +177,24 @@ class DirectoryInitializer:
 
     def __init__(
         self,
-        vikingdb: "VikingDBManager",
-        viking_fs: Optional["VikingFS"] = None,
+        vectordb: "VectorDBManager",
+        vibe_fs: Optional["VibeFS"] = None,
         system_asset_synchronizer: Optional["SystemAssetSynchronizer"] = None,
         user_config_defaults: Optional[UserConfigDefaults] = None,
     ):
-        self.vikingdb = vikingdb
-        self._viking_fs = viking_fs
+        self.vectordb = vectordb
+        self._vibe_fs = vibe_fs
         self._system_asset_synchronizer = system_asset_synchronizer
         self.user_config_defaults = (
             user_config_defaults if user_config_defaults is not None else UserConfigDefaults()
         )
 
-    def _get_viking_fs(self) -> "VikingFS":
-        if self._viking_fs is not None:
-            return self._viking_fs
-        from vibeking.storage.viking_fs import get_viking_fs
+    def _get_vibe_fs(self) -> "VibeFS":
+        if self._vibe_fs is not None:
+            return self._vibe_fs
+        from vibeking.storage.vibe_fs import get_vibe_fs
 
-        return get_viking_fs()
+        return get_vibe_fs()
 
     async def initialize_account_workspace(
         self,
@@ -220,8 +220,8 @@ class DirectoryInitializer:
     async def initialize_account_directories(self, ctx: RequestContext) -> int:
         """Initialize account-shared roots and their preset first-level directories.
 
-        ``viking://user`` is the container of user spaces, not a space itself.
-        Its concrete metadata belongs to ``viking://user/{user_id}`` and is
+        ``vibe://user`` is the container of user spaces, not a space itself.
+        Its concrete metadata belongs to ``vibe://user/{user_id}`` and is
         created by ``initialize_user_directories``.
         """
         if self._system_asset_synchronizer is not None:
@@ -246,13 +246,13 @@ class DirectoryInitializer:
         self, user_root: _DirectoryTarget, *, lease_ref: Any = None
     ) -> int:
         ctx = user_root.ctx
-        viking_fs = self._get_viking_fs()
+        vibe_fs = self._get_vibe_fs()
 
         async def create_directory(uri: str) -> bool:
             try:
-                existing = await viking_fs.stat(uri, ctx=ctx, skip_count=True)
+                existing = await vibe_fs.stat(uri, ctx=ctx, skip_count=True)
             except (FileNotFoundError, NotFoundError):
-                await viking_fs.mkdir(uri, exist_ok=True, ctx=ctx, lease_ref=lease_ref)
+                await vibe_fs.mkdir(uri, exist_ok=True, ctx=ctx, lease_ref=lease_ref)
                 return True
             if not existing["isDir"]:
                 raise InvalidArgumentError(f"Expected a preset directory at {uri}")
@@ -273,9 +273,9 @@ class DirectoryInitializer:
                 raise result
             created += result
 
-        await ensure_agent_file(viking_fs, ctx, lease_ref=lease_ref)
+        await ensure_agent_file(vibe_fs, ctx, lease_ref=lease_ref)
         if self.user_config_defaults.preset_global_policy:
-            await ensure_global_policy_file(viking_fs, ctx, lease_ref=lease_ref)
+            await ensure_global_policy_file(vibe_fs, ctx, lease_ref=lease_ref)
         return created
 
     async def _initialize_directory_trees(
@@ -310,7 +310,7 @@ class DirectoryInitializer:
         roots = []
         children = []
         for scope in ("resources", "agent"):
-            uri = f"viking://{scope}"
+            uri = f"vibe://{scope}"
             tree = PRESET_DIRECTORIES[scope]
             roots.append(
                 _DirectoryTarget(
@@ -347,7 +347,7 @@ class DirectoryInitializer:
         user_root_uri = canonical_user_root(initialization_ctx)
         root = _DirectoryTarget(
             uri=user_root_uri,
-            parent_uri="viking://user",
+            parent_uri="vibe://user",
             definition=user_tree,
             scope="user",
             ctx=initialization_ctx,
@@ -388,7 +388,7 @@ class DirectoryInitializer:
         from vibeking_cli.utils.logger import get_logger
 
         logger = get_logger(__name__)
-        viking_fs = self._get_viking_fs()
+        vibe_fs = self._get_vibe_fs()
         contents = {}
         missing = {}
         defaults = (
@@ -397,7 +397,7 @@ class DirectoryInitializer:
         )
         results = await asyncio.gather(
             *(
-                viking_fs.read_file(f"{target.uri}/.{name}.md", ctx=target.ctx)
+                vibe_fs.read_file(f"{target.uri}/.{name}.md", ctx=target.ctx)
                 for name, _ in defaults
             ),
             return_exceptions=True,
@@ -432,7 +432,7 @@ class DirectoryInitializer:
             safe_uri_for_log(target.uri),
             target.scope,
         )
-        await viking_fs.write_context(
+        await vibe_fs.write_context(
             uri=target.uri,
             **missing,
             is_leaf=False,
@@ -459,7 +459,7 @@ class DirectoryInitializer:
             vector_record_id(target.ctx.account_id, target.uri, level)
             for target, level, _vector_text in vector_targets
         ]
-        existing = await self.vikingdb.get(record_ids, ctx=vector_targets[0][0].ctx)
+        existing = await self.vectordb.get(record_ids, ctx=vector_targets[0][0].ctx)
         existing_ids = {record.get("id") for record in existing if record.get("id")}
 
         messages = []
@@ -482,7 +482,7 @@ class DirectoryInitializer:
             if emb_msg:
                 messages.append(emb_msg)
         await asyncio.gather(
-            *(self.vikingdb.enqueue_embedding_msg(message) for message in messages)
+            *(self.vectordb.enqueue_embedding_msg(message) for message in messages)
         )
 
     @staticmethod

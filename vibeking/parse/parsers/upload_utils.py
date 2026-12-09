@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""Shared upload utilities for directory and file uploading to VikingFS."""
+"""Shared upload utilities for directory and file uploading to VibeFS."""
 
 import asyncio
 import os
@@ -23,7 +23,7 @@ from vibeking.parse.parsers.constants import (
 )
 from vibeking.parse.parsers.text_encoding import normalize_text_bytes
 from vibeking.utils.content_hash import content_md5
-from vibeking.utils.path_safety import sanitize_relative_viking_path
+from vibeking.utils.path_safety import sanitize_relative_vibe_path
 from vibeking_cli.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -221,7 +221,7 @@ async def upload_directory(
             # to a local/agfs location.
             target = f"{base}/{rel_path_str}" if base else rel_path_str
             try:
-                target = sanitize_relative_viking_path(target)
+                target = sanitize_relative_vibe_path(target)
             except ValueError as exc:
                 logger.debug(
                     "Unsafe artifact path rejected path=%s error_type=%s",

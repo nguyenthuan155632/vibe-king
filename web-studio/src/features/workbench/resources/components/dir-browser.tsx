@@ -7,12 +7,12 @@ import { cn } from '#/shared/lib/utils'
 
 import { ItemColumn } from '#/features/workbench/resources/components/item-column'
 import { LazyFilePreview } from '#/features/workbench/resources/components/lazy-file-preview'
-import { useVikingFsList } from '#/features/workbench/resources/hooks/viking-fm'
-import { fileNameFromUri, normalizeDirUri } from '#/shared/lib/viking-fs'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import { useVibeFsList } from '#/features/workbench/resources/hooks/vibe-fm'
+import { fileNameFromUri, normalizeDirUri } from '#/shared/lib/vibe-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 import { useDebouncedValue } from '#/shared/hooks/use-debounced-value'
 
-const VIKING_ROOT_URI = 'viking://'
+const VIBE_ROOT_URI = 'vibe://'
 
 // Pure controlled view. The browsed directory (currentUri), the item list and
 // the cursor (activeIndex) are all owned by FindPalette; this component only
@@ -20,7 +20,7 @@ const VIKING_ROOT_URI = 'viking://'
 // document keyboard listener, no two-way sync ref.
 interface DirBrowserProps {
   currentUri: string
-  items: VikingFsEntry[]
+  items: VibeFsEntry[]
   activeIndex: number
   loading?: boolean
   errored?: boolean
@@ -33,10 +33,10 @@ interface DirBrowserProps {
 // What the right (detail) pane shows, computed once as an explicit value so the
 // render is a flat switch instead of a 6-deep ternary chain.
 type DetailView =
-  | { kind: 'preview'; file: VikingFsEntry }
+  | { kind: 'preview'; file: VibeFsEntry }
   | { kind: 'loading' }
   | { kind: 'error' }
-  | { kind: 'subdir'; items: VikingFsEntry[]; label: string }
+  | { kind: 'subdir'; items: VibeFsEntry[]; label: string }
   | { kind: 'empty' }
   | { kind: 'idle' }
 
@@ -62,8 +62,8 @@ export function DirBrowser({
   // arrow-scanning a long directory doesn't fire a request per row.
   const subdirUri = cursorItem?.isDir ? normalizeDirUri(cursorItem.uri) : null
   const debouncedSubdirUri = useDebouncedValue(subdirUri, 150)
-  const subdirQuery = useVikingFsList(
-    debouncedSubdirUri || VIKING_ROOT_URI,
+  const subdirQuery = useVibeFsList(
+    debouncedSubdirUri || VIBE_ROOT_URI,
     { output: 'agent', showAllHidden: true, nodeLimit: 200 },
     Boolean(debouncedSubdirUri),
   )
@@ -76,7 +76,7 @@ export function DirBrowser({
   }, [debouncedSubdirUri, subdirQuery.data])
   const peekPending = Boolean(subdirUri) && subdirUri !== debouncedSubdirUri
 
-  const canGoBack = currentUri !== VIKING_ROOT_URI
+  const canGoBack = currentUri !== VIBE_ROOT_URI
 
   const detail = useMemo<DetailView>(() => {
     if (!cursorItem) return { kind: 'idle' }

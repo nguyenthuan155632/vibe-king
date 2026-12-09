@@ -198,7 +198,7 @@ async def service(temp_dir: Path, monkeypatch):
     await svc.initialize()
     await svc.recover()
     await svc.start_background()
-    svc.viking_fs.query_embedder = svc._config.embedding.get_embedder()
+    svc.vibe_fs.query_embedder = svc._config.embedding.get_embedder()
     _install_session_commit_queue_fallback(svc, monkeypatch)
     yield svc
     await svc.close()
@@ -269,7 +269,7 @@ async def running_server(temp_dir: Path, monkeypatch):
         path=str(temp_dir / "sdk_data"), user=UserIdentifier.the_default_user("sdk_test_user")
     )
     await svc.initialize()
-    svc.viking_fs.query_embedder = svc._config.embedding.get_embedder()
+    svc.vibe_fs.query_embedder = svc._config.embedding.get_embedder()
     _install_session_commit_queue_fallback(svc, monkeypatch)
 
     config = ServerConfig(root_api_key=SDK_ROOT_API_KEY)

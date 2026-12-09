@@ -13,7 +13,7 @@ from vibeking.parse.parsers.upload_utils import (
     should_skip_file,
     upload_directory,
 )
-from vibeking.utils.path_safety import sanitize_relative_viking_path
+from vibeking.utils.path_safety import sanitize_relative_vibe_path
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -360,36 +360,36 @@ class TestShouldSkipFileEdgeCases:
 
 
 # ---------------------------------------------------------------------------
-# sanitize_relative_viking_path (path traversal protection)
+# sanitize_relative_vibe_path (path traversal protection)
 # ---------------------------------------------------------------------------
 
 
 class TestSanitizeRelPath:
     def test_normal_path(self) -> None:
-        assert sanitize_relative_viking_path("src/main.py") == "src/main.py"
+        assert sanitize_relative_vibe_path("src/main.py") == "src/main.py"
 
     def test_rejects_parent_traversal(self) -> None:
         with pytest.raises(ValueError, match="Unsafe"):
-            sanitize_relative_viking_path("../etc/passwd")
+            sanitize_relative_vibe_path("../etc/passwd")
 
     def test_rejects_absolute_path(self) -> None:
         with pytest.raises(ValueError, match="Unsafe"):
-            sanitize_relative_viking_path("/etc/passwd")
+            sanitize_relative_vibe_path("/etc/passwd")
 
     def test_rejects_windows_drive_absolute(self) -> None:
         with pytest.raises(ValueError, match="Unsafe"):
-            sanitize_relative_viking_path("C:\\Windows\\System32")
+            sanitize_relative_vibe_path("C:\\Windows\\System32")
 
     def test_rejects_windows_drive_relative(self) -> None:
         with pytest.raises(ValueError, match="Unsafe"):
-            sanitize_relative_viking_path("C:Windows\\System32")
+            sanitize_relative_vibe_path("C:Windows\\System32")
 
     def test_rejects_nested_traversal(self) -> None:
         with pytest.raises(ValueError, match="Unsafe"):
-            sanitize_relative_viking_path("foo/../../bar")
+            sanitize_relative_vibe_path("foo/../../bar")
 
     def test_normalizes_backslashes(self) -> None:
-        result = sanitize_relative_viking_path("src\\main.py")
+        result = sanitize_relative_vibe_path("src\\main.py")
         assert result == "src/main.py"
 
 
@@ -466,15 +466,15 @@ class TestUploadDirectoryEdgeCases:
 
 
 # ---------------------------------------------------------------------------
-# sanitize_relative_viking_path (additional edge cases)
+# sanitize_relative_vibe_path (additional edge cases)
 # ---------------------------------------------------------------------------
 
 
 class TestSanitizeRelPathEdgeCases:
     def test_rejects_empty_path(self) -> None:
         with pytest.raises(ValueError, match="Unsafe"):
-            sanitize_relative_viking_path("")
+            sanitize_relative_vibe_path("")
 
     def test_rejects_backslash_absolute(self) -> None:
         with pytest.raises(ValueError, match="Unsafe"):
-            sanitize_relative_viking_path("\\Windows\\System32")
+            sanitize_relative_vibe_path("\\Windows\\System32")

@@ -17,7 +17,7 @@ def _ctx() -> RequestContext:
 
 @pytest.mark.asyncio
 async def test_experience_trajectory_queries_reject_other_user_uri():
-    service = AgentEvolutionService(viking_fs=Mock(), vikingdb=Mock())
+    service = AgentEvolutionService(vibe_fs=Mock(), vectordb=Mock())
 
     for query in (
         service.list_trajectories_by_experience,
@@ -25,18 +25,18 @@ async def test_experience_trajectory_queries_reject_other_user_uri():
     ):
         with pytest.raises(InvalidArgumentError, match="owned by the current user"):
             await query(
-                experience_uri="viking://user/bob/memories/experiences/exchange.md",
+                experience_uri="vibe://user/bob/memories/experiences/exchange.md",
                 ctx=_ctx(),
             )
 
 
 @pytest.mark.asyncio
 async def test_list_trajectories_by_experience_rejects_invalid_date_range():
-    service = AgentEvolutionService(viking_fs=Mock(), vikingdb=Mock())
+    service = AgentEvolutionService(vibe_fs=Mock(), vectordb=Mock())
 
     with pytest.raises(InvalidArgumentError, match="start_date must be earlier"):
         await service.list_trajectories_by_experience(
-            experience_uri="viking://user/alice/memories/experiences/exchange.md",
+            experience_uri="vibe://user/alice/memories/experiences/exchange.md",
             ctx=_ctx(),
             start_date="2026-08-11",
             end_date="2026-08-10",
@@ -45,11 +45,11 @@ async def test_list_trajectories_by_experience_rejects_invalid_date_range():
 
 @pytest.mark.asyncio
 async def test_list_trajectories_by_experience_rejects_limit_above_1000():
-    service = AgentEvolutionService(viking_fs=Mock(), vikingdb=Mock())
+    service = AgentEvolutionService(vibe_fs=Mock(), vectordb=Mock())
 
     with pytest.raises(InvalidArgumentError):
         await service.list_trajectories_by_experience(
-            experience_uri="viking://user/alice/memories/experiences/exchange.md",
+            experience_uri="vibe://user/alice/memories/experiences/exchange.md",
             ctx=_ctx(),
             limit=1001,
         )
@@ -57,21 +57,21 @@ async def test_list_trajectories_by_experience_rejects_limit_above_1000():
 
 @pytest.mark.asyncio
 async def test_list_trajectories_by_experience_accepts_1000_and_paginates_all_results():
-    experience_uri = "viking://user/alice/memories/experiences/exchange.md"
-    viking_fs = Mock()
-    viking_fs.stat = AsyncMock(return_value={"isDir": False})
-    vikingdb = Mock()
-    vikingdb.filter = AsyncMock(
+    experience_uri = "vibe://user/alice/memories/experiences/exchange.md"
+    vibe_fs = Mock()
+    vibe_fs.stat = AsyncMock(return_value={"isDir": False})
+    vectordb = Mock()
+    vectordb.filter = AsyncMock(
         side_effect=[
             [
-                {"uri": f"viking://user/alice/memories/trajectories/{index}.md"}
+                {"uri": f"vibe://user/alice/memories/trajectories/{index}.md"}
                 for index in range(1000)
             ],
-            [{"uri": "viking://user/alice/memories/trajectories/1000.md"}],
+            [{"uri": "vibe://user/alice/memories/trajectories/1000.md"}],
         ]
     )
-    vikingdb.count = AsyncMock(side_effect=[1001, 1001])
-    service = AgentEvolutionService(viking_fs=viking_fs, vikingdb=vikingdb)
+    vectordb.count = AsyncMock(side_effect=[1001, 1001])
+    service = AgentEvolutionService(vibe_fs=vibe_fs, vectordb=vectordb)
 
     first_page = await service.list_trajectories_by_experience(
         experience_uri=experience_uri,
@@ -87,6 +87,6 @@ async def test_list_trajectories_by_experience_accepts_1000_and_paginates_all_re
 
     assert len(first_page["items"]) == 1000
     assert first_page["has_more"] is True
-    assert second_page["items"] == [{"uri": "viking://user/alice/memories/trajectories/1000.md"}]
+    assert second_page["items"] == [{"uri": "vibe://user/alice/memories/trajectories/1000.md"}]
     assert second_page["has_more"] is False
-    assert [call.kwargs["offset"] for call in vikingdb.filter.await_args_list] == [0, 1000]
+    assert [call.kwargs["offset"] for call in vectordb.filter.await_args_list] == [0, 1000]

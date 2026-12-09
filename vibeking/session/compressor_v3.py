@@ -93,7 +93,7 @@ from vibeking.session.train import (
     make_streaming_policy_trainer_key,
 )
 from vibeking.session.train.components.trajectory_analyzer import _evaluation_feedback_message
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.telemetry import get_current_telemetry, tracer
 from vibeking_cli.utils import get_logger
 from vibeking_cli.utils.config import get_vibeking_config
@@ -207,14 +207,14 @@ def _report_extraction_telemetry(result: Any, operations: ResolvedOperations) ->
 
 
 async def _commit_experience_snapshot(
-    viking_fs: Any,
+    vibe_fs: Any,
     *,
     ctx: RequestContext,
     experience_uris: list[str],
     archive_uri: str = "",
     experience_trajectory_map: Optional[dict[str, list[str]]] = None,
 ) -> None:
-    commit = getattr(viking_fs, "commit", None)
+    commit = getattr(vibe_fs, "commit", None)
     if not callable(commit):
         return
     paths = [
@@ -264,7 +264,7 @@ class SessionCompressorV3:
 
     def __init__(
         self,
-        vikingdb,
+        vectordb,
         skill_processor: Optional[Any] = None,
         *,
         rollout_analyzer: TrajectoryRolloutAnalyzer | Any | None = None,
@@ -273,13 +273,13 @@ class SessionCompressorV3:
         vlm_resolver: VLMResolver | None = None,
         runtime_config_manager: Any = None,
     ):
-        self.vikingdb = vikingdb
+        self.vectordb = vectordb
         self.skill_processor = skill_processor
         self.vlm_resolver = vlm_resolver
         self.runtime_config_manager = runtime_config_manager
         self.rollout_analyzer = rollout_analyzer or TrajectoryRolloutAnalyzer(
-            viking_fs=get_viking_fs(),
-            vikingdb=vikingdb,
+            vibe_fs=get_vibe_fs(),
+            vectordb=vectordb,
             vlm_resolver=vlm_resolver,
         )
         self.streaming_trainer_config = streaming_trainer_config or StreamingPolicyTrainerConfig()
@@ -301,21 +301,21 @@ class SessionCompressorV3:
         if vlm_config is None:
             raise RuntimeError("SessionCompressorV3 requires an explicitly resolved VLM config")
         vlm = vlm_config
-        viking_fs = get_viking_fs()
+        vibe_fs = get_vibe_fs()
         if context_provider is None:
             context_provider = SessionExtractContextProvider(
                 messages=messages,
                 latest_archive_overview=latest_archive_overview,
                 isolation_handler=isolation_handler,
                 ctx=ctx,
-                viking_fs=viking_fs,
+                vibe_fs=vibe_fs,
                 transaction_handle=transaction_handle,
                 vlm_config=vlm_config,
                 output_language_override=output_language_override,
             )
         return ExtractLoop(
             vlm=vlm,
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             ctx=ctx,
             context_provider=context_provider,
             isolation_handler=isolation_handler,
@@ -324,14 +324,14 @@ class SessionCompressorV3:
     def _get_or_create_updater(self, registry, transaction_handle=None) -> MemoryUpdater:
         return MemoryUpdater(
             registry=registry,
-            vikingdb=self.vikingdb,
+            vectordb=self.vectordb,
         )
 
     async def _build_memory_diff(
         self,
         result: Any,
         operations: ResolvedOperations,
-        viking_fs: Any,
+        vibe_fs: Any,
         ctx: RequestContext,
         archive_uri: str = "",
     ) -> dict[str, Any]:
@@ -396,7 +396,7 @@ class SessionCompressorV3:
         # changes, so filter no-op updates after the final content is known.
         for item in adds:
             try:
-                content = await viking_fs.read_file(uri=item["uri"], ctx=ctx)
+                content = await vibe_fs.read_file(uri=item["uri"], ctx=ctx)
                 item["after"] = MemoryFileUtils.read(content).content
             except Exception:
                 pass
@@ -407,7 +407,7 @@ class SessionCompressorV3:
             old_file = op.old_memory_file_content if op else None
             new_file: Optional[MemoryFile] = None
             try:
-                content = await viking_fs.read_file(uri=item["uri"], ctx=ctx)
+                content = await vibe_fs.read_file(uri=item["uri"], ctx=ctx)
                 new_file = MemoryFileUtils.read(content, uri=item["uri"])
                 item["after"] = new_file.content
             except Exception:
@@ -656,7 +656,7 @@ class SessionCompressorV3:
         ctx: RequestContext,
         archive_uri: str,
     ) -> Any:
-        viking_fs = get_viking_fs()
+        vibe_fs = get_vibe_fs()
         registry = get_default_registry()
         schema = registry.get(_CASES_MEMORY_TYPE)
         if schema is None or not schema.enabled:
@@ -672,7 +672,7 @@ class SessionCompressorV3:
         )
         old_file = None
         try:
-            raw = await viking_fs.read_file(uri, ctx=ctx)
+            raw = await vibe_fs.read_file(uri, ctx=ctx)
             if raw:
                 old_file = MemoryFileUtils.read(raw, uri=uri)
         except Exception:
@@ -712,7 +712,7 @@ class SessionCompressorV3:
             memory_diff = await self._build_memory_diff(
                 result=result,
                 operations=operations,
-                viking_fs=viking_fs,
+                vibe_fs=vibe_fs,
                 ctx=ctx,
                 archive_uri=archive_uri,
             )
@@ -748,20 +748,20 @@ class SessionCompressorV3:
         _initialize_extraction_telemetry()
 
         try:
-            viking_fs = get_viking_fs()
+            vibe_fs = get_vibe_fs()
         except Exception:
             logger.info(
-                "vikingFS unavailable, skipping v3 memory extraction", extra={"degraded": True}
+                "vibeFS unavailable, skipping v3 memory extraction", extra={"degraded": True}
             )
             return _V3ExtractionResult()
 
         from vibeking.session.memory.account_templates import resolve_account_memory_registry
 
         registry = await resolve_account_memory_registry(
-            viking_fs, ctx.account_id, get_default_registry()
+            vibe_fs, ctx.account_id, get_default_registry()
         )
         if allow_self_memory:
-            await ensure_agent_file(viking_fs, ctx)
+            await ensure_agent_file(vibe_fs, ctx)
             await registry.initialize_memory_files(
                 ctx,
                 allowed_memory_types=allowed_memory_types,
@@ -778,7 +778,7 @@ class SessionCompressorV3:
             latest_archive_overview=latest_archive_overview,
             isolation_handler=None,
             ctx=ctx,
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             transaction_handle=None,
             memory_registry=registry,
             vlm_config=vlm_config,
@@ -822,7 +822,7 @@ class SessionCompressorV3:
         updater = await get_streaming_memory_updater(
             key=make_streaming_memory_updater_key(request_context=ctx),
             registry=registry,
-            vikingdb=self.vikingdb,
+            vectordb=self.vectordb,
             config=self.streaming_memory_updater_config,
             vlm_resolver=self.vlm_resolver,
             runtime_config_manager=self.runtime_config_manager,
@@ -860,11 +860,11 @@ class SessionCompressorV3:
             raise MemoryUpdateError(result)
 
         memory_diff = None
-        if archive_uri and viking_fs and result is not None:
+        if archive_uri and vibe_fs and result is not None:
             memory_diff = await self._build_memory_diff(
                 result=result,
                 operations=patch_operations,
-                viking_fs=viking_fs,
+                vibe_fs=vibe_fs,
                 ctx=ctx,
                 archive_uri=archive_uri,
             )
@@ -875,7 +875,7 @@ class SessionCompressorV3:
         canonical_cases = await _canonical_cases_from_update_result(
             operations=patch_operations,
             result=result,
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             ctx=ctx,
         )
         return _V3ExtractionResult(
@@ -938,9 +938,9 @@ class SessionCompressorV3:
                     "skill_uris": [],
                 }
 
-            viking_fs = get_viking_fs()
+            vibe_fs = get_vibe_fs()
             skill_trainer = await self._get_session_skill_trainer(
-                viking_fs=viking_fs,
+                vibe_fs=vibe_fs,
                 ctx=ctx,
                 messages=messages,
                 strict_extract_errors=strict_extract_errors,
@@ -970,14 +970,14 @@ class SessionCompressorV3:
     async def _get_session_skill_trainer(
         self,
         *,
-        viking_fs: Any,
+        vibe_fs: Any,
         ctx: RequestContext,
         messages: list[Message],
         strict_extract_errors: bool,
         archive_uri: str,
     ) -> Any:
         skill_root_uri = _skill_root_uri(ctx)
-        skill_policy_set = await SkillSetLoader(viking_fs=viking_fs).load(
+        skill_policy_set = await SkillSetLoader(vibe_fs=vibe_fs).load(
             skill_root_uri,
             ctx=ctx,
         )
@@ -993,7 +993,7 @@ class SessionCompressorV3:
             rollout_analyzer=self.rollout_analyzer,
             gradient_estimator=_NoopGradientEstimator(),
             policy_optimizer=PatchMergePolicyOptimizer(
-                viking_fs=viking_fs,
+                vibe_fs=vibe_fs,
                 memory_type=SESSION_SKILL_MEMORY_TYPE,
                 memory_registry=load_skill_extract_registry(),
                 vlm_resolver=self.vlm_resolver,
@@ -1001,8 +1001,8 @@ class SessionCompressorV3:
             ),
             policy_updater=SkillPolicyUpdater(
                 skill_processor=self.skill_processor,
-                viking_fs=viking_fs,
-                vikingdb=self.vikingdb,
+                vibe_fs=vibe_fs,
+                vectordb=self.vectordb,
                 memory_type="skills",
             ),
             context=PipelineContext(
@@ -1052,11 +1052,11 @@ class SessionCompressorV3:
         skill_enabled = self._session_skill_extraction_enabled()
 
         try:
-            viking_fs = get_viking_fs()
+            vibe_fs = get_vibe_fs()
 
             # --- Experience streaming trainer ---
             exp_root_uri = _experience_root_uri(ctx)
-            exp_policy_set = await ExperienceSetLoader(viking_fs=viking_fs).load(
+            exp_policy_set = await ExperienceSetLoader(vibe_fs=vibe_fs).load(
                 exp_root_uri,
                 ctx=ctx,
             )
@@ -1080,16 +1080,16 @@ class SessionCompressorV3:
                 policy_set=exp_policy_set,
                 rollout_analyzer=self.rollout_analyzer,
                 gradient_estimator=ExperienceGradientEstimator(
-                    viking_fs=viking_fs,
+                    vibe_fs=vibe_fs,
                     vlm_resolver=self.vlm_resolver,
                 ),
                 policy_optimizer=PatchMergePolicyOptimizer(
-                    viking_fs=viking_fs,
+                    vibe_fs=vibe_fs,
                     memory_type="experiences",
                     vlm_resolver=self.vlm_resolver,
                     runtime_config_manager=self.runtime_config_manager,
                 ),
-                policy_updater=MemoryFilePolicyUpdater(viking_fs=viking_fs, vikingdb=self.vikingdb),
+                policy_updater=MemoryFilePolicyUpdater(vibe_fs=vibe_fs, vectordb=self.vectordb),
                 context=PipelineContext(
                     analysis_context=analysis_context,
                     gradient_context=gradient_context,
@@ -1103,7 +1103,7 @@ class SessionCompressorV3:
             skill_trainer = None
             if skill_enabled:
                 skill_trainer = await self._get_session_skill_trainer(
-                    viking_fs=viking_fs,
+                    vibe_fs=vibe_fs,
                     ctx=ctx,
                     messages=messages,
                     strict_extract_errors=strict_extract_errors,
@@ -1177,7 +1177,7 @@ class SessionCompressorV3:
                                 rollout=rollout,
                                 policy_set=exp_trainer.policy_set,
                             ),
-                            viking_fs=viking_fs,
+                            vibe_fs=vibe_fs,
                             ctx=ctx,
                             archive_uri=archive_uri,
                             reported_trajectory_uris=reported_trajectory_uris,
@@ -1227,7 +1227,7 @@ class SessionCompressorV3:
                         trainer=exp_trainer,
                         gradient_context=gradient_context,
                         experiences_allowed=experiences_allowed,
-                        viking_fs=viking_fs,
+                        vibe_fs=vibe_fs,
                         ctx=ctx,
                         archive_uri=archive_uri,
                     )
@@ -1242,7 +1242,7 @@ class SessionCompressorV3:
                     if collect_memory_diff:
                         memory_diff = await self._build_training_memory_diff(
                             training_result=exp_training_result,
-                            viking_fs=viking_fs,
+                            vibe_fs=vibe_fs,
                             ctx=ctx,
                             archive_uri=archive_uri,
                             reported_trajectory_uris=reported_trajectory_uris,
@@ -1310,14 +1310,14 @@ class SessionCompressorV3:
         trainer: Any,
         gradient_context: ExperienceGradientContext,
         experiences_allowed: bool,
-        viking_fs: Any,
+        vibe_fs: Any,
         ctx: RequestContext,
         archive_uri: str,
     ) -> RolloutTrainingResult:
         gradients = []
         if experiences_allowed:
             gradients = await ExperienceGradientEstimator(
-                viking_fs=viking_fs,
+                vibe_fs=vibe_fs,
                 vlm_resolver=self.vlm_resolver,
             ).estimate(analysis, trainer.policy_set, gradient_context)
         if not gradients:
@@ -1342,7 +1342,7 @@ class SessionCompressorV3:
                 fallback_trajectory_uris={trajectory.uri for trajectory in analysis.trajectories},
             )
             await _commit_experience_snapshot(
-                viking_fs,
+                vibe_fs,
                 ctx=ctx,
                 experience_uris=_visible_experience_snapshot_uris(
                     plan=persisted_result.plan,
@@ -1363,7 +1363,7 @@ class SessionCompressorV3:
         self,
         *,
         training_result: RolloutTrainingResult,
-        viking_fs: Any,
+        vibe_fs: Any,
         ctx: RequestContext,
         archive_uri: str,
         reported_trajectory_uris: set[str] | None = None,
@@ -1424,7 +1424,7 @@ class SessionCompressorV3:
             if item.kind != "upsert" or uri not in applied_uris:
                 continue
             after = await _read_plain_memory_content(
-                viking_fs,
+                vibe_fs,
                 uri=uri,
                 ctx=ctx,
                 fallback=item.after_content or "",
@@ -1475,10 +1475,10 @@ class SessionCompressorV3:
             [diff for diff in memory_diffs if isinstance(diff, dict)],
             archive_uri=archive_uri,
         )
-        viking_fs = get_viking_fs()
-        if viking_fs is None:
+        vibe_fs = get_vibe_fs()
+        if vibe_fs is None:
             return
-        await viking_fs.write_file(
+        await vibe_fs.write_file(
             uri=f"{archive_uri.rstrip('/')}/memory_diff.json",
             content=json.dumps(merged, ensure_ascii=False, indent=4),
             ctx=ctx,
@@ -1695,7 +1695,7 @@ async def _canonical_cases_from_update_result(
     *,
     operations: ResolvedOperations,
     result: Any,
-    viking_fs: Any,
+    vibe_fs: Any,
     ctx: RequestContext,
 ) -> list[Case]:
     """Build training cases from canonical case files after patch merge/apply.
@@ -1722,7 +1722,7 @@ async def _canonical_cases_from_update_result(
     for uri in touched_uris:
         if uri not in case_ops_by_uri:
             continue
-        case = await _case_from_persisted_memory_file(uri=uri, viking_fs=viking_fs, ctx=ctx)
+        case = await _case_from_persisted_memory_file(uri=uri, vibe_fs=vibe_fs, ctx=ctx)
         if case is None:
             case = _operation_to_case(
                 case_ops_by_uri[uri].model_copy(update={"uris": [uri]}, deep=True)
@@ -1752,11 +1752,11 @@ def _uri_is_case_memory_file(uri: str) -> bool:
 async def _case_from_persisted_memory_file(
     *,
     uri: str,
-    viking_fs: Any,
+    vibe_fs: Any,
     ctx: RequestContext,
 ) -> Case | None:
     try:
-        raw = await viking_fs.read_file(uri, ctx=ctx)
+        raw = await vibe_fs.read_file(uri, ctx=ctx)
     except Exception as exc:
         tracer.info(f"Failed to read canonical case memory for training {uri}: {exc}")
         return None
@@ -1899,12 +1899,12 @@ def _user_space_from_ctx(ctx: RequestContext, *, purpose: str) -> str:
 
 def _experience_root_uri(ctx: RequestContext) -> str:
     user_space = _user_space_from_ctx(ctx, purpose="experience memory root URI")
-    return f"viking://user/{user_space}/memories/experiences"
+    return f"vibe://user/{user_space}/memories/experiences"
 
 
 def _skill_root_uri(ctx: RequestContext) -> str:
     user_space = _user_space_from_ctx(ctx, purpose="skill root URI")
-    return f"viking://user/{user_space}/skills"
+    return f"vibe://user/{user_space}/skills"
 
 
 def _skill_trainer_key(ctx: RequestContext) -> tuple[str, str, str]:
@@ -2313,14 +2313,14 @@ def _memory_diff_has_changes(diff: Any) -> bool:
 
 
 async def _read_plain_memory_content(
-    viking_fs: Any,
+    vibe_fs: Any,
     *,
     uri: str,
     ctx: RequestContext,
     fallback: str,
 ) -> str:
     try:
-        raw = await viking_fs.read_file(uri, ctx=ctx)
+        raw = await vibe_fs.read_file(uri, ctx=ctx)
         return MemoryFileUtils.read(raw, uri=uri).content
     except Exception:
         return fallback

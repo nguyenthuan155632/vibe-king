@@ -19,14 +19,14 @@ from vibeking.parse.parsers.markdown import MarkdownParser
 from vibeking.parse.understanding_api import UnderstandingAPI
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(self):
         self.files = {}
         self.dirs = set()
         self.deleted_temps = []
 
     def create_temp_uri(self):
-        return "viking://temp/artifact"
+        return "vibe://temp/artifact"
 
     async def mkdir(self, uri, exist_ok=False):
         self.dirs.add(uri)
@@ -99,7 +99,7 @@ async def test_build_artifact_image_mappings_uses_existing_sibling_images(tmp_pa
     assert not (root / "secret.png").exists()
     rewritten, count = _rewrite_content(
         source.read_text(encoding="utf-8"),
-        "viking://resources/doc",
+        "vibe://resources/doc",
         {png, jpg},
         mappings["正文.md"],
     )
@@ -109,7 +109,7 @@ async def test_build_artifact_image_mappings_uses_existing_sibling_images(tmp_pa
     assert len(images) == 6  # Two rewritten and four unchanged refs; the fenced example is text.
     for image, name in zip(images[:2], (png, jpg), strict=True):
         destination = urlsplit(str(image["src"]))
-        assert destination.scheme == "viking" and destination.netloc == "resources"
+        assert destination.scheme == "vibe" and destination.netloc == "resources"
         assert not destination.query and not destination.fragment
         assert unquote(destination.path) == f"/doc/{name}"
         assert (root / unquote(destination.path).removeprefix("/doc/")).read_bytes() == (
@@ -129,12 +129,12 @@ async def test_unpack_artifact_writes_image_mapping_sidecar(tmp_path: Path):
             '{"untrusted.md":{"bad.png":"bad.png"}}',
         )
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     api = UnderstandingAPI.__new__(UnderstandingAPI)
-    with patch("vibeking.parse.understanding_api.get_viking_fs", return_value=fake_fs):
+    with patch("vibeking.parse.understanding_api.get_vibe_fs", return_value=fake_fs):
         artifact_ref = await api._unpack_zip_to_temp_dir(zip_path, "resource")
 
-    assert artifact_ref.root == "viking://temp/artifact"
+    assert artifact_ref.root == "vibe://temp/artifact"
     assert artifact_ref.resource_rel == "resource"
     sidecar_uri = f"{artifact_ref.root}/resource/{IMAGE_MAPPINGS_FILENAME}"
     assert json.loads(fake_fs.files[sidecar_uri]) == {
@@ -147,16 +147,16 @@ async def test_unpack_artifact_writes_image_mapping_sidecar(tmp_path: Path):
 async def test_unpack_artifact_cleans_temp_on_failure(tmp_path: Path):
     invalid_zip = tmp_path / "invalid.zip"
     invalid_zip.write_bytes(b"not-a-zip")
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     api = UnderstandingAPI.__new__(UnderstandingAPI)
 
     with (
-        patch("vibeking.parse.understanding_api.get_viking_fs", return_value=fake_fs),
+        patch("vibeking.parse.understanding_api.get_vibe_fs", return_value=fake_fs),
         pytest.raises(zipfile.BadZipFile),
     ):
         await api._unpack_zip_to_temp_dir(invalid_zip, "resource")
 
-    assert fake_fs.deleted_temps == ["viking://temp/artifact"]
+    assert fake_fs.deleted_temps == ["vibe://temp/artifact"]
 
 
 @pytest.mark.asyncio
@@ -180,7 +180,7 @@ async def test_unpack_artifact_supports_local_output_store(tmp_path: Path):
 async def test_title_whitespace_uses_one_artifact_root(tmp_path, backend):
     title = "Title \t\n\u00a0\u3000"
 
-    class TrimmingFS(_FakeVikingFS):
+    class TrimmingFS(_FakeVibeFS):
         async def mkdir(self, uri, exist_ok=False):
             self.dirs.add(uri.strip())
 
@@ -195,7 +195,7 @@ async def test_title_whitespace_uses_one_artifact_root(tmp_path, backend):
     options = {}
     if backend == "local":
         options["parse_output_store"] = LocalParseOutputStore(str(tmp_path / "artifacts"))
-    with patch("vibeking.parse.understanding_api.get_viking_fs", return_value=fs):
+    with patch("vibeking.parse.understanding_api.get_vibe_fs", return_value=fs):
         ref = await UnderstandingAPI.__new__(UnderstandingAPI)._unpack_zip_to_temp_dir(
             archive_path, title, **options
         )

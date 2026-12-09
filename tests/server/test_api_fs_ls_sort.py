@@ -11,7 +11,7 @@ from vibeking.core.namespace import canonical_session_uri
 from vibeking.server.identity import RequestContext, Role
 from vibeking.service.fs_service import FSService
 from vibeking.service.session_service import SessionService
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.session.user_id import UserIdentifier
 from tests.utils.mock_agfs import MockLocalAGFS
 
@@ -19,27 +19,27 @@ from tests.utils.mock_agfs import MockLocalAGFS
 @pytest.fixture
 def service(temp_dir):
     mock_agfs = MockLocalAGFS(root_path=temp_dir / "mock_agfs_root")
-    viking_fs = VikingFS(agfs=mock_agfs)
+    vibe_fs = VibeFS(agfs=mock_agfs)
     return SimpleNamespace(
-        fs=FSService(viking_fs=viking_fs),
-        sessions=SessionService(viking_fs=viking_fs),
-        viking_fs=viking_fs,
+        fs=FSService(vibe_fs=vibe_fs),
+        sessions=SessionService(vibe_fs=vibe_fs),
+        vibe_fs=vibe_fs,
     )
 
 
 async def test_ls_sorts_before_applying_offset_and_node_limit(client, service):
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    root_uri = "viking://resources/mtime-before-limit"
-    await service.viking_fs.mkdir(root_uri, exist_ok=True, ctx=ctx)
+    root_uri = "vibe://resources/mtime-before-limit"
+    await service.vibe_fs.mkdir(root_uri, exist_ok=True, ctx=ctx)
 
     for index in range(300):
-        await service.viking_fs.mkdir(f"{root_uri}/a-{index:03d}", ctx=ctx)
+        await service.vibe_fs.mkdir(f"{root_uri}/a-{index:03d}", ctx=ctx)
 
     newest_uri = f"{root_uri}/zz-newest"
-    await service.viking_fs.mkdir(newest_uri, ctx=ctx)
-    await service.viking_fs.mkdir(f"{root_uri}/tasks", ctx=ctx)
-    await service.viking_fs.mkdir(f"{newest_uri}/activity", ctx=ctx)
-    await service.viking_fs.write_file(f"{root_uri}/newer-file.md", "newer", ctx=ctx)
+    await service.vibe_fs.mkdir(newest_uri, ctx=ctx)
+    await service.vibe_fs.mkdir(f"{root_uri}/tasks", ctx=ctx)
+    await service.vibe_fs.mkdir(f"{newest_uri}/activity", ctx=ctx)
+    await service.vibe_fs.write_file(f"{root_uri}/newer-file.md", "newer", ctx=ctx)
 
     mtime_response = await client.get(
         "/api/v1/fs/ls",
@@ -99,14 +99,14 @@ async def test_ls_sorts_before_applying_offset_and_node_limit(client, service):
 async def test_session_list_keeps_newest_directory_past_storage_limit(client, service):
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
     root_uri = canonical_session_uri(ctx)
-    await service.viking_fs.mkdir(root_uri, exist_ok=True, ctx=ctx)
+    await service.vibe_fs.mkdir(root_uri, exist_ok=True, ctx=ctx)
 
     for index in range(1000):
-        await service.viking_fs.mkdir(f"{root_uri}/a-{index:04d}", ctx=ctx)
+        await service.vibe_fs.mkdir(f"{root_uri}/a-{index:04d}", ctx=ctx)
 
     newest_uri = f"{root_uri}/zz-newest"
-    await service.viking_fs.mkdir(newest_uri, ctx=ctx)
-    await service.viking_fs.mkdir(f"{newest_uri}/activity", ctx=ctx)
+    await service.vibe_fs.mkdir(newest_uri, ctx=ctx)
+    await service.vibe_fs.mkdir(f"{newest_uri}/activity", ctx=ctx)
 
     response = await client.get("/api/v1/sessions")
 

@@ -17,17 +17,17 @@ skills/ov-experience-memory/         # retrieve and apply prior task Experience
 skills/vibeking-skills/            # find, use, create, and share VibeKing skills
 skills/vibeking-rule-search/       # check applicable constraints before a planned action
 skills/ov-kanban/                    # kanban board: pick, execute, hand off tasks stored as OV markdown files
-skills/ov-resources/                 # search and read documents stored under viking://resources/
+skills/ov-resources/                 # search and read documents stored under vibe://resources/
 plugin.test.mjs                      # node --test conformance checks
 ```
 
 Use `ov-memory-troubleshoot` to trace backward from a memory file to its archive diff and, when needed, session messages. Diagnosis is read-only.
 
-`ov-experience-memory` has the model search `viking://~/memories/experiences` with `find` or `search` before executable work and `read` the one to three Experience files that apply. In this package it is retrieval-only: without hooks nothing commits the conversation as a session, so its reads are not linked back to the Experience they used and produce no new trajectories. The Experience it retrieves comes from harnesses that do capture sessions, such as Claude Code and Codex.
+`ov-experience-memory` has the model search `vibe://~/memories/experiences` with `find` or `search` before executable work and `read` the one to three Experience files that apply. In this package it is retrieval-only: without hooks nothing commits the conversation as a session, so its reads are not linked back to the Experience they used and produce no new trajectories. The Experience it retrieves comes from harnesses that do capture sessions, such as Claude Code and Codex.
 
 `vibeking-skills` covers the skills stored in VibeKing itself: how to find one with `find(context_type="skill")`, read and follow its `SKILL.md`, create or replace one with the `add_skill` MCP tool, install one from Git or a local folder, share one with the account, and move local skill folders into VibeKing when you ask. This package has no session-start hook, so there is no `<available-skills>` catalog here and the skill has the model search for a skill instead.
 
-Use `ov-kanban` to run long or multi-agent work through a kanban board in VibeKing. A board holds many tasks; each task is one markdown file (`viking://agent/kanban/<board>/<id>.md`, falling back to `viking://resources/kanban` on servers that reject writes under `viking://agent`) whose header and body are the handoff, so any agent with the `ov` CLI can claim, continue, and write it back. Process detail is folded into `archive/<id>.md` instead of being summarized away, and agents read in layers: board view, task, archive. `references/loop.sh` drives unattended ticks; see the skill's [README](skills/ov-kanban/README.md) for the idea, design choices, and roadmap.
+Use `ov-kanban` to run long or multi-agent work through a kanban board in VibeKing. A board holds many tasks; each task is one markdown file (`vibe://agent/kanban/<board>/<id>.md`, falling back to `vibe://resources/kanban` on servers that reject writes under `vibe://agent`) whose header and body are the handoff, so any agent with the `ov` CLI can claim, continue, and write it back. Process detail is folded into `archive/<id>.md` instead of being summarized away, and agents read in layers: board view, task, archive. `references/loop.sh` drives unattended ticks; see the skill's [README](skills/ov-kanban/README.md) for the idea, design choices, and roadmap.
 
 Zero npm dependencies; the proxy and tests run on the Node.js standard library (Node 18+ for global `fetch`).
 

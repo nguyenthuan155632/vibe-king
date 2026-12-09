@@ -35,16 +35,16 @@ from vibeking_cli.utils.config.vectordb_config import DEFAULT_INDEX_NAME
 logger = get_logger(__name__)
 
 # ---------------------------------------------------------------------------
-# VikingDB field byte limits
+# VectorDB field byte limits
 # ---------------------------------------------------------------------------
-# VikingDB string fields use a uint16 byte length, while text fields allow 1 MiB.
+# VectorDB string fields use a uint16 byte length, while text fields allow 1 MiB.
 # Truncation is applied at a valid UTF-8 character boundary so that
 # multi-byte sequences are never split in the middle.
-VIKINGDB_STRING_FIELD_BYTE_LIMIT: int = 64 * 1024
-VIKINGDB_TEXT_FIELD_BYTE_LIMIT: int = 1024 * 1024
+VECTORDB_STRING_FIELD_BYTE_LIMIT: int = 64 * 1024
+VECTORDB_TEXT_FIELD_BYTE_LIMIT: int = 1024 * 1024
 
 
-def _truncate_text_field(text: str, byte_limit: int = VIKINGDB_TEXT_FIELD_BYTE_LIMIT) -> str:
+def _truncate_text_field(text: str, byte_limit: int = VECTORDB_TEXT_FIELD_BYTE_LIMIT) -> str:
     """Truncate *text* so its UTF-8 encoding does not exceed *byte_limit*.
 
     Walks backwards from *byte_limit* to find the nearest valid UTF-8 lead
@@ -322,9 +322,9 @@ class CollectionAdapter(ABC):
         if not isinstance(value, str):
             return value
         stripped = value.strip()
-        if not stripped.startswith("viking://"):
+        if not stripped.startswith("vibe://"):
             return value
-        suffix = stripped[len("viking://") :].strip("/")
+        suffix = stripped[len("vibe://") :].strip("/")
         return f"/{suffix}" if suffix else "/"
 
     @staticmethod
@@ -332,12 +332,12 @@ class CollectionAdapter(ABC):
         if not isinstance(value, str):
             return value
         stripped = value.strip()
-        if stripped.startswith("viking://"):
+        if stripped.startswith("vibe://"):
             return stripped
         if not stripped.startswith("/"):
             return value
         suffix = stripped.strip("/")
-        return f"viking://{suffix}" if suffix else "viking://"
+        return f"vibe://{suffix}" if suffix else "vibe://"
 
     def _normalize_filter_payload_for_write(self, payload: Any) -> Any:
         if isinstance(payload, list):

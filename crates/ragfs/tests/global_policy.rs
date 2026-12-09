@@ -33,7 +33,7 @@ fn policy_paths_reject_ambiguity_instead_of_repairing_it() {
         "resources\\public",
         "C:/resources",
         "C:resources",
-        "viking://user/alice/resources",
+        "vibe://user/alice/resources",
         "~/resources",
         "resources/%2e%2e/privacy",
         "resources/%252e%252e/privacy",

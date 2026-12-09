@@ -20,7 +20,7 @@ it.each(
       basepath,
       history: createMemoryHistory({
         initialEntries: [
-          `${bookmark}?file=viking%3A%2F%2Fresources%2Fguide.md&uri=viking%3A%2F%2Fresources%2F&session=session-123&upload=true#L10`,
+          `${bookmark}?file=vibe%3A%2F%2Fresources%2Fguide.md&uri=vibe%3A%2F%2Fresources%2F&session=session-123&upload=true#L10`,
         ],
       }),
     })
@@ -30,8 +30,8 @@ it.each(
     await expect.poll(() => router.state.location.pathname).toBe('/filesystem')
     expect(router.history.location.pathname).toBe(`${basepath}/filesystem`)
     expect(router.state.location.search).toEqual({
-      file: 'viking://resources/guide.md',
-      uri: 'viking://resources/',
+      file: 'vibe://resources/guide.md',
+      uri: 'vibe://resources/',
       session: 'session-123',
       upload: true,
     })

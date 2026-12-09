@@ -155,7 +155,7 @@ class SessionAutoCommitScheduler:
 
     def _get_agfs_client(self) -> AsyncAGFSClient:
         if self._agfs_client is None:
-            self._agfs_client = AsyncAGFSClient(self._session_service.viking_fs.agfs)
+            self._agfs_client = AsyncAGFSClient(self._session_service.vibe_fs.agfs)
         return self._agfs_client
 
     async def _read_idle_candidate(

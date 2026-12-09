@@ -228,7 +228,7 @@ class StorageConfig(BaseModel):
             store = PersistentTaskStore(agfs)
         return TaskTracker(store=store)
 
-    def build_watch_store(self, *, service_name: str, viking_fs: Any):
+    def build_watch_store(self, *, service_name: str, vibe_fs: Any):
         """Build the configured Watch store."""
         if self.watch_store.provider == "postgres":
             from vibeking.resource.watch_store_postgres import PostgresWatchStore
@@ -247,7 +247,7 @@ class StorageConfig(BaseModel):
             return SQLiteWatchStore(service_name=service_name, params=params)
         from vibeking.resource.watch_store_file import FileWatchStore
 
-        return FileWatchStore(viking_fs)
+        return FileWatchStore(vibe_fs)
 
     def build_compile_store(self, service_name: str):
         """Build the selected relational Compile store; file is wired with AGFS."""

@@ -45,7 +45,7 @@ from vibeking_cli.session.user_id import UserIdentifier
 from vibeking_cli.utils.config.jev_config import JevConfig
 from vibeking_cli.utils.config.rules_config import RulesConfig
 from vibeking_cli.utils.config.vlm_config import VLMConfig
-from tests.utils.watch_fixtures import local_viking_fs
+from tests.utils.watch_fixtures import local_vibe_fs
 
 
 def _ctx() -> RequestContext:
@@ -162,7 +162,7 @@ def test_rule_mutations_are_flat_and_update_and_replace_have_one_target():
 
 @pytest.mark.asyncio
 async def test_load_rule_accepts_missing_applies_when():
-    uri = "viking://user/alice/memories/rules/file-operations/invalid.md"
+    uri = "vibe://user/alice/memories/rules/file-operations/invalid.md"
     metadata = {
         "schema": RULE_SCHEMA,
         "atomic_id": "invalid",
@@ -199,7 +199,7 @@ def _stored_rule(
     archived_at: str | None = None,
 ) -> StoredRule:
     record = _record(atomic_id)
-    uri = f"viking://user/alice/memories/rules/{scenario_id}/{atomic_id}.md"
+    uri = f"vibe://user/alice/memories/rules/{scenario_id}/{atomic_id}.md"
     return StoredRule(
         schema=RULE_SCHEMA,
         atomic_id=atomic_id,
@@ -476,7 +476,7 @@ async def test_search_passes_all_loaded_rules_at_threshold_one_without_jev_judgm
         scenario_id="file-operations",
         name="Files",
         description="File constraints.",
-        uri="viking://user/alice/memories/rules/file-operations/abstract.md",
+        uri="vibe://user/alice/memories/rules/file-operations/abstract.md",
         content="",
     )
     rules = [_stored_rule("first"), _stored_rule("second")]
@@ -518,7 +518,7 @@ async def test_search_exception_veto_survives_zero_threshold(monkeypatch, thresh
         scenario_id="file-operations",
         name="Files",
         description="File constraints.",
-        uri="viking://user/alice/memories/rules/file-operations/abstract.md",
+        uri="vibe://user/alice/memories/rules/file-operations/abstract.md",
         content="",
     )
     rules = [
@@ -586,7 +586,7 @@ async def test_jev_scenario_initialization_passes_every_candidate(monkeypatch, i
             scenario_id="example",
             name="Example",
             description="Example.",
-            uri="viking://user/alice/memories/rules/example/abstract.md",
+            uri="vibe://user/alice/memories/rules/example/abstract.md",
             content="",
         )
     ]
@@ -626,7 +626,7 @@ async def test_jev_scenario_filter_skips_only_high_confidence_completely_unrelat
             scenario_id=scenario_id,
             name=scenario_id,
             description=f"Scenario for {scenario_id}",
-            uri=f"viking://user/alice/memories/rules/{scenario_id}/abstract.md",
+            uri=f"vibe://user/alice/memories/rules/{scenario_id}/abstract.md",
             content=f"# {scenario_id}\n\nScenario for {scenario_id}",
         )
         for scenario_id in ("unrelated", "relevant", "uncertain")
@@ -668,7 +668,7 @@ async def test_jev_scenario_filter_passes_all_scenarios_when_judgment_fails(monk
             scenario_id="uncertain",
             name="Uncertain",
             description="Possibly relevant.",
-            uri="viking://user/alice/memories/rules/uncertain/abstract.md",
+            uri="vibe://user/alice/memories/rules/uncertain/abstract.md",
             content="# Uncertain\n\nPossibly relevant.",
         )
     ]
@@ -700,7 +700,7 @@ async def test_replace_deletes_old_rule_and_creates_new_rule():
         scenario_id=old.scenario_id,
         name="File operations",
         description="Rules for file operations.",
-        uri="viking://user/alice/memories/rules/file-operations/abstract.md",
+        uri="vibe://user/alice/memories/rules/file-operations/abstract.md",
         content="scenario",
     )
     plan = RuleCompilePlan(
@@ -724,7 +724,7 @@ async def test_replace_deletes_old_rule_and_creates_new_rule():
 
     by_uri = result["_writes"]
     old_metadata = yaml.safe_load(by_uri[old.uri].split("---", 2)[1])
-    replacement_uri = "viking://user/alice/memories/rules/file-operations/replacement.md"
+    replacement_uri = "vibe://user/alice/memories/rules/file-operations/replacement.md"
     replacement_metadata = yaml.safe_load(by_uri[replacement_uri].split("---", 2)[1])
     assert old_metadata["status"] == "archived"
     assert old_metadata["archived_at"]
@@ -748,7 +748,7 @@ async def test_update_preserves_paused_rule_status():
         scenario_id=paused.scenario_id,
         name="File operations",
         description="Rules for file operations.",
-        uri="viking://user/alice/memories/rules/file-operations/abstract.md",
+        uri="vibe://user/alice/memories/rules/file-operations/abstract.md",
         content="scenario",
     )
 
@@ -792,7 +792,7 @@ async def test_pause_and_archive_have_distinct_storage_and_restore_semantics(ope
         scenario_id=active.scenario_id,
         name="File operations",
         description="Rules for file operations.",
-        uri="viking://user/alice/memories/rules/file-operations/abstract.md",
+        uri="vibe://user/alice/memories/rules/file-operations/abstract.md",
         content="",
     )
     changed = await service._apply_plan(
@@ -853,7 +853,7 @@ async def test_archive_is_idempotent():
         scenario_id=archived.scenario_id,
         name="File operations",
         description="Rules for file operations.",
-        uri="viking://user/alice/memories/rules/file-operations/abstract.md",
+        uri="vibe://user/alice/memories/rules/file-operations/abstract.md",
         content="scenario",
     )
 
@@ -909,7 +909,7 @@ async def test_cleanup_removes_only_rules_archived_for_full_retention_period():
             metadata["archived_at"] = rule.archived_at
         return _render_markdown(metadata, rule.record.body)
 
-    scenario_uri = "viking://user/alice/memories/rules/file-operations/abstract.md"
+    scenario_uri = "vibe://user/alice/memories/rules/file-operations/abstract.md"
     scenario_content = _render_markdown(
         {
             "schema": SCENARIO_SCHEMA,
@@ -991,14 +991,14 @@ async def test_search_returns_only_rules_above_independent_probability_threshold
         scenario_id="file-operations",
         name="File operations",
         description="Rules for editing files.",
-        uri="viking://user/alice/memories/rules/file-operations/abstract.md",
+        uri="vibe://user/alice/memories/rules/file-operations/abstract.md",
         content="scenario",
     )
     rules = [
         _stored_rule("a").model_copy(
             update={
                 "scenario_id": scenario.scenario_id,
-                "uri": "viking://user/alice/memories/rules/file-operations/a.md",
+                "uri": "vibe://user/alice/memories/rules/file-operations/a.md",
                 "content": "complete rule a",
             }
         ),
@@ -1109,7 +1109,7 @@ async def test_two_stage_search_scores_all_rules_from_recalled_scenarios_without
         scenario_id="all-rules",
         name="All rules",
         description="Every active Rule is validated.",
-        uri="viking://user/alice/memories/rules/all-rules/abstract.md",
+        uri="vibe://user/alice/memories/rules/all-rules/abstract.md",
         content="scenario",
     )
     rules = [
@@ -1141,7 +1141,7 @@ async def test_two_stage_search_scores_all_rules_from_recalled_scenarios_without
 @pytest.mark.asyncio
 async def test_runtime_scenario_recall_searches_all_scenarios_before_thresholding(monkeypatch):
     scenario_uris = [
-        f"viking://user/alice/memories/rules/scenario-{index}/abstract.md" for index in range(7)
+        f"vibe://user/alice/memories/rules/scenario-{index}/abstract.md" for index in range(7)
     ]
     fs = SimpleNamespace(
         stat=AsyncMock(return_value={}),
@@ -1186,7 +1186,7 @@ async def test_runtime_scenario_recall_searches_all_scenarios_before_thresholdin
 
     assert recalled == scenarios
     assert search.find.await_args.kwargs["limit"] == len(scenario_uris)
-    assert search.find.await_args.kwargs["target_uri"] == "viking://user/alice/memories/rules"
+    assert search.find.await_args.kwargs["target_uri"] == "vibe://user/alice/memories/rules"
     assert search.find.await_args.kwargs["filter"] == {
         "op": "or",
         "conds": [
@@ -1198,8 +1198,8 @@ async def test_runtime_scenario_recall_searches_all_scenarios_before_thresholdin
 
 @pytest.mark.asyncio
 async def test_recalled_scenario_rule_loading_fails_closed_on_unreadable_rule(monkeypatch):
-    first_uri = "viking://user/alice/memories/rules/file-operations/first.md"
-    broken_uri = "viking://user/alice/memories/rules/file-operations/broken.md"
+    first_uri = "vibe://user/alice/memories/rules/file-operations/first.md"
+    broken_uri = "vibe://user/alice/memories/rules/file-operations/broken.md"
     service = RuleService()
     service.set_dependencies(
         fs=SimpleNamespace(glob=AsyncMock(return_value={"matches": [first_uri, broken_uri]})),
@@ -1218,7 +1218,7 @@ async def test_recalled_scenario_rule_loading_fails_closed_on_unreadable_rule(mo
         scenario_id="file-operations",
         name="File operations",
         description="Rules for file operations.",
-        uri="viking://user/alice/memories/rules/file-operations/abstract.md",
+        uri="vibe://user/alice/memories/rules/file-operations/abstract.md",
         content="scenario",
     )
 
@@ -1303,7 +1303,7 @@ async def test_compile_uses_search_pipeline_to_select_existing_rules(monkeypatch
         scenario_id="file-operations",
         name="File operations",
         description="Rules for editing files.",
-        uri="viking://user/alice/memories/rules/file-operations/abstract.md",
+        uri="vibe://user/alice/memories/rules/file-operations/abstract.md",
         content="scenario",
     )
     relevant = _stored_rule("relevant")
@@ -1357,7 +1357,7 @@ async def test_compile_uses_search_pipeline_to_select_existing_rules(monkeypatch
 
 @pytest.mark.asyncio
 async def test_collect_sources_uses_shared_add_resource_ingestion(monkeypatch):
-    ingest = AsyncMock(return_value={"root_uri": "viking://user/alice/resources/team-rules"})
+    ingest = AsyncMock(return_value={"root_uri": "vibe://user/alice/resources/team-rules"})
     monkeypatch.setattr(
         "vibeking.service.rule_service.ingest_resource_request",
         ingest,
@@ -1384,7 +1384,7 @@ async def test_collect_sources_uses_shared_add_resource_ingestion(monkeypatch):
     text, uris = await service._collect_sources(request, _ctx())
 
     assert text == "parsed rules"
-    assert uris == ["viking://user/alice/resources/team-rules"]
+    assert uris == ["vibe://user/alice/resources/team-rules"]
     add_request = ingest.await_args.args[0]
     assert isinstance(add_request, AddResourceRequest)
     assert add_request.args == {"header": "value"}
@@ -1399,7 +1399,7 @@ async def test_collect_sources_waits_for_declared_connector(monkeypatch):
         return_value={
             "status": "accepted",
             "task_id": "connector-task",
-            "resource_id": "viking://user/alice/resources/team-rules",
+            "resource_id": "vibe://user/alice/resources/team-rules",
         }
     )
     tracker = SimpleNamespace(
@@ -1408,7 +1408,7 @@ async def test_collect_sources_waits_for_declared_connector(monkeypatch):
                 task_id="connector-task",
                 task_type="connector_import",
                 status=TaskStatus.COMPLETED,
-                resource_id="viking://user/alice/resources/team-rules",
+                resource_id="vibe://user/alice/resources/team-rules",
             )
         )
     )
@@ -1432,7 +1432,7 @@ async def test_collect_sources_waits_for_declared_connector(monkeypatch):
             {
                 "path": "space:home",
                 "add_type": "feishu",
-                "to": "viking://resources/team-rules",
+                "to": "vibe://resources/team-rules",
                 "args": {"feishu_access_token": "token"},
                 "instruction": "Summarize this source",
                 "strict": True,
@@ -1445,12 +1445,12 @@ async def test_collect_sources_waits_for_declared_connector(monkeypatch):
     text, uris = await service._collect_sources(request, _ctx())
 
     assert text == "parsed rules"
-    assert uris == ["viking://user/alice/resources/team-rules"]
+    assert uris == ["vibe://user/alice/resources/team-rules"]
     added = ingest.await_args.args[0]
     assert added.path == "space:home"
     assert added.add_type == "feishu"
     assert added.args == {"feishu_access_token": "token"}
-    assert added.to == "viking://resources/team-rules"
+    assert added.to == "vibe://resources/team-rules"
     assert added.strict is True
     assert added.processing_mode == "vectors_only"
     assert added.tags == ["team=rules"]
@@ -1473,7 +1473,7 @@ async def test_collect_sources_surfaces_declared_connector_failure(monkeypatch):
             return_value={
                 "status": "accepted",
                 "task_id": "connector-task",
-                "resource_id": "viking://user/alice/resources/team-rules",
+                "resource_id": "vibe://user/alice/resources/team-rules",
             }
         ),
     )
@@ -1502,7 +1502,7 @@ async def test_collect_sources_surfaces_declared_connector_failure(monkeypatch):
             {
                 "path": "space:home",
                 "add_type": "feishu",
-                "to": "viking://resources/team-rules",
+                "to": "vibe://resources/team-rules",
             }
         ]
     )
@@ -1553,7 +1553,7 @@ async def test_collect_sources_rejects_obvious_multimodal_inputs_before_ingestio
     ],
 )
 async def test_collect_sources_allows_archive_and_git_inputs(monkeypatch, path):
-    ingest = AsyncMock(return_value={"root_uri": "viking://user/alice/resources/rules"})
+    ingest = AsyncMock(return_value={"root_uri": "vibe://user/alice/resources/rules"})
     monkeypatch.setattr(
         "vibeking.service.rule_service.ingest_resource_request",
         ingest,
@@ -1581,12 +1581,12 @@ async def test_collect_sources_allows_archive_and_git_inputs(monkeypatch, path):
 @pytest.mark.asyncio
 async def test_collect_sources_rejects_empty_resource_reference(tmp_path):
     ctx = _ctx()
-    uri = "viking://resources/empty.md"
-    viking_fs = local_viking_fs(tmp_path / "agfs")
-    await viking_fs.write_file(uri, " \n", ctx=ctx)
+    uri = "vibe://resources/empty.md"
+    vibe_fs = local_vibe_fs(tmp_path / "agfs")
+    await vibe_fs.write_file(uri, " \n", ctx=ctx)
     rules = RuleService()
     rules.set_dependencies(
-        fs=FSService(viking_fs=viking_fs),
+        fs=FSService(vibe_fs=vibe_fs),
         resources=SimpleNamespace(),
         search=SimpleNamespace(),
         vlm_resolver=None,
@@ -1599,14 +1599,14 @@ async def test_collect_sources_rejects_empty_resource_reference(tmp_path):
 @pytest.mark.asyncio
 async def test_collect_sources_validates_sources_after_text_budget_is_exhausted(tmp_path):
     ctx = _ctx()
-    large_uri = "viking://resources/large.md"
-    invalid_uri = "viking://resources/empty.md"
-    viking_fs = local_viking_fs(tmp_path / "agfs")
-    await viking_fs.write_file(large_uri, "x" * MAX_SOURCE_CHARS, ctx=ctx)
-    await viking_fs.write_file(invalid_uri, " \n", ctx=ctx)
+    large_uri = "vibe://resources/large.md"
+    invalid_uri = "vibe://resources/empty.md"
+    vibe_fs = local_vibe_fs(tmp_path / "agfs")
+    await vibe_fs.write_file(large_uri, "x" * MAX_SOURCE_CHARS, ctx=ctx)
+    await vibe_fs.write_file(invalid_uri, " \n", ctx=ctx)
     rules = RuleService()
     rules.set_dependencies(
-        fs=FSService(viking_fs=viking_fs),
+        fs=FSService(vibe_fs=vibe_fs),
         resources=SimpleNamespace(),
         search=SimpleNamespace(),
         vlm_resolver=None,
@@ -1630,14 +1630,14 @@ async def test_collect_sources_validates_sources_after_text_budget_is_exhausted(
 @pytest.mark.asyncio
 async def test_read_source_keeps_text_from_mixed_directory(tmp_path):
     ctx = _ctx()
-    root = "viking://resources/mixed"
+    root = "vibe://resources/mixed"
     text_uri = f"{root}/rules.md"
-    viking_fs = local_viking_fs(tmp_path / "agfs")
-    await viking_fs.write_file(f"{root}/empty.md", " \n", ctx=ctx)
-    await viking_fs.write_file(text_uri, "Always confirm destructive operations.", ctx=ctx)
+    vibe_fs = local_vibe_fs(tmp_path / "agfs")
+    await vibe_fs.write_file(f"{root}/empty.md", " \n", ctx=ctx)
+    await vibe_fs.write_file(text_uri, "Always confirm destructive operations.", ctx=ctx)
     rules = RuleService()
     rules.set_dependencies(
-        fs=FSService(viking_fs=viking_fs),
+        fs=FSService(vibe_fs=vibe_fs),
         resources=SimpleNamespace(),
         search=SimpleNamespace(),
         vlm_resolver=None,
@@ -1962,7 +1962,7 @@ async def test_compile_plan_rejects_oversized_prompt_without_trimming_state():
         scenario_id="file-operations",
         name="File operations",
         description="Rules for editing files.",
-        uri="viking://user/alice/memories/rules/file-operations/abstract.md",
+        uri="vibe://user/alice/memories/rules/file-operations/abstract.md",
         content="scenario",
     )
     rule = _stored_rule("existing-rule")
@@ -2231,7 +2231,7 @@ async def test_compile_does_not_carry_archived_rules_into_later_batches(monkeypa
         scenario_id=paused.scenario_id,
         name="File operations",
         description="Rules for file operations.",
-        uri="viking://user/alice/memories/rules/file-operations/abstract.md",
+        uri="vibe://user/alice/memories/rules/file-operations/abstract.md",
         content="scenario",
     )
     monkeypatch.setattr(
@@ -2392,7 +2392,7 @@ def _stored_markdown(rule):
 @pytest.mark.asyncio
 async def test_scenario_directory_loads_rules_without_reference_lists():
     fs = _FS()
-    scenario_uri = "viking://user/alice/memories/rules/file-operations/abstract.md"
+    scenario_uri = "vibe://user/alice/memories/rules/file-operations/abstract.md"
     fs.documents[scenario_uri] = _render_markdown(_scenario_metadata(), "# File operations")
     rules = [_stored_rule("selected"), _stored_rule("not-selected", status="paused")]
     fs.documents.update({rule.uri: _stored_markdown(rule) for rule in rules})
@@ -2411,7 +2411,7 @@ async def test_scenario_directory_loads_rules_without_reference_lists():
 @pytest.mark.asyncio
 async def test_new_rule_reuses_unrecalled_scenario_without_losing_members():
     fs = _FS()
-    scenario_uri = "viking://user/alice/memories/rules/file-operations/abstract.md"
+    scenario_uri = "vibe://user/alice/memories/rules/file-operations/abstract.md"
     metadata = _scenario_metadata()
     scenario_content = _render_markdown(metadata, "# File operations")
     fs.documents[scenario_uri] = scenario_content
@@ -2492,7 +2492,7 @@ async def test_rule_directory_identity_must_match_metadata():
 
 @pytest.mark.asyncio
 async def test_recall_reports_corrupt_scenario_instead_of_silently_omitting_it():
-    uri = "viking://user/alice/memories/rules/file-operations/abstract.md"
+    uri = "vibe://user/alice/memories/rules/file-operations/abstract.md"
     fs = SimpleNamespace(
         stat=AsyncMock(return_value={}),
         glob=AsyncMock(return_value={"matches": [uri]}),

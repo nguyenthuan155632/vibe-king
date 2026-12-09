@@ -71,7 +71,7 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
-const uri = 'viking://resources/project'
+const uri = 'vibe://resources/project'
 let report: AclReport
 beforeEach(() => {
   vi.resetAllMocks()
@@ -158,7 +158,7 @@ it('shows current access and source of each grant without explanatory panels', a
 })
 it('shows the ancestor directory when an inherited grant can be traced', async () => {
   mocks.get.mockImplementation(async (target: string) =>
-    target === 'viking://resources'
+    target === 'vibe://resources'
       ? {
           uri: target,
           acl_mode: 'inherit',

@@ -10,22 +10,22 @@ from vibeking.storage.internal_names import (
     MULTIWRITE_EXACT_LOCK_FILE_PREFIX,
     MULTIWRITE_INTERNAL_FILE_NAMES,
 )
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 
 
 async def clear_skill_package_contents(
-    viking_fs: VikingFS,
+    vibe_fs: VibeFS,
     root_uri: str,
     *,
     ctx: RequestContext,
     lease_ref: Dict[str, Any],
 ) -> None:
     """Clear old assets and vectors, keeping definition/source files for update retries."""
-    root_path = viking_fs._uri_to_path(root_uri, ctx=ctx)
+    root_path = vibe_fs._uri_to_path(root_uri, ctx=ctx)
     # Storage listing includes user-hidden files that the public Skill listing
     # omits. Runtime control entries must remain owned by the storage layer.
-    entries = await viking_fs._async_agfs.ls(
-        root_path, fs_ctx=viking_fs._pathlock_fs_ctx(ctx, lease_ref)
+    entries = await vibe_fs._async_agfs.ls(
+        root_path, fs_ctx=vibe_fs._pathlock_fs_ctx(ctx, lease_ref)
     )
     for entry in entries:
         name = entry.get("name", "")
@@ -38,12 +38,12 @@ async def clear_skill_package_contents(
             or name.startswith(MULTIWRITE_EXACT_LOCK_FILE_PREFIX)
         ):
             continue
-        await viking_fs.rm(
+        await vibe_fs.rm(
             f"{root_uri}/{name}",
             recursive=bool(entry.get("isDir", False)),
             ctx=ctx,
             lease_ref=lease_ref,
         )
-    await viking_fs._delete_from_vector_store(
+    await vibe_fs._delete_from_vector_store(
         [root_uri, f"{root_uri}/SKILL.md"], ctx=ctx, preserve_item_root=root_uri
     )

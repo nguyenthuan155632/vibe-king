@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, cast
 
 from vibeking.server.account_stores.base import AccountStore
 from vibeking.server.account_stores.file import FileStore
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.exceptions import InvalidArgumentError
 
 if TYPE_CHECKING:
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 def build_api_key_manager(
     root_key: str,
-    viking_fs: VikingFS | None,
+    vibe_fs: VibeFS | None,
     *,
     api_key_hashing_enabled: bool = False,
     service_name: str | None = None,
@@ -34,7 +34,7 @@ def build_api_key_manager(
 
     provider = account_store_provider.strip().lower()
     store = build_account_store(
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
         api_key_hashing_enabled=api_key_hashing_enabled,
         service_name=service_name,
         account_store_provider=provider,
@@ -49,7 +49,7 @@ def build_api_key_manager(
 
 def build_account_store(
     *,
-    viking_fs: VikingFS | None,
+    vibe_fs: VibeFS | None,
     api_key_hashing_enabled: bool,
     service_name: str | None = None,
     account_store_provider: str,
@@ -69,9 +69,9 @@ def build_account_store(
             f"service_name is required for the {provider} account store provider"
         )
     if provider == "file":
-        file_system = cast(VikingFS, viking_fs)
+        file_system = cast(VibeFS, vibe_fs)
         return FileStore(
-            viking_fs=file_system,
+            vibe_fs=file_system,
             params=dict(account_store_params or {}),
             api_key_hashing_enabled=api_key_hashing_enabled,
             watch_enabled=account_store_watch_enabled,
@@ -107,13 +107,13 @@ def build_account_store(
             raise RuntimeError(
                 "Redis MySQL account storage requires vibeking[mysql]"
             ) from None
-        if viking_fs is None:
-            raise InvalidArgumentError("redis_mysql account storage requires VikingFS")
+        if vibe_fs is None:
+            raise InvalidArgumentError("redis_mysql account storage requires VibeFS")
         cache_instance = RedisMySQLAccountStore.cache_instance_from_params(account_store_params)
         return RedisMySQLAccountStore(
             service_name=service_name,
             params=account_store_params,
-            cache_runtime=viking_fs.agfs.cache_runtime(cache_instance),
+            cache_runtime=vibe_fs.agfs.cache_runtime(cache_instance),
             bootstrap_default_account=bootstrap_default_account,
         )
     raise InvalidArgumentError(

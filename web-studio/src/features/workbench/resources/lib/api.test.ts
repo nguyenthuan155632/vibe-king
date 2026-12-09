@@ -66,7 +66,7 @@ describe('fetchDirectorySidecarContent', () => {
     'does not read a %s sidecar for the virtual root',
     async (level) => {
       await expect(
-        fetchDirectorySidecarContent('viking://', level),
+        fetchDirectorySidecarContent('vibe://', level),
       ).resolves.toBe('')
       expect(getContentReadMock).not.toHaveBeenCalled()
     },
@@ -76,18 +76,18 @@ describe('fetchDirectorySidecarContent', () => {
     getContentReadMock.mockResolvedValue({
       data: {
         status: 'ok',
-        result: '---\ndirectory: viking://resources/demo/\n---',
+        result: '---\ndirectory: vibe://resources/demo/\n---',
       },
       headers: {},
       status: 200,
     })
 
     await expect(
-      fetchDirectorySidecarContent('viking://resources/demo/', 'abstract'),
-    ).resolves.toContain('directory: viking://resources/demo/')
+      fetchDirectorySidecarContent('vibe://resources/demo/', 'abstract'),
+    ).resolves.toContain('directory: vibe://resources/demo/')
     expect(getContentReadMock).toHaveBeenCalledWith({
       query: {
-        uri: 'viking://resources/demo/.abstract.md',
+        uri: 'vibe://resources/demo/.abstract.md',
         offset: 0,
         limit: -1,
         raw: true,
@@ -98,16 +98,16 @@ describe('fetchDirectorySidecarContent', () => {
 
 describe('deleteSharedResource', () => {
   it('uses the restricted endpoint and waits for index cleanup', async () => {
-    await deleteSharedResource('viking://resources/project', true)
+    await deleteSharedResource('vibe://resources/project', true)
 
     expect(deleteResourcesMock).toHaveBeenCalledWith({
-      query: { uri: 'viking://resources/project', recursive: true, wait: true },
+      query: { uri: 'vibe://resources/project', recursive: true, wait: true },
     })
   })
 
   it('rejects non-shared URIs before sending a request', async () => {
     await expect(
-      deleteSharedResource('viking://user/alice/resources/private', true),
+      deleteSharedResource('vibe://user/alice/resources/private', true),
     ).rejects.toThrow()
     expect(deleteResourcesMock).not.toHaveBeenCalled()
   })
@@ -118,15 +118,15 @@ describe('transferSharedResource', () => {
     await expect(
       transferSharedResource(
         'copy',
-        'viking://resources/source/',
-        'viking://resources/copy/',
+        'vibe://resources/source/',
+        'vibe://resources/copy/',
         true,
       ),
     ).resolves.toEqual({ semanticStatus: 'queued' })
     expect(postResourcesCpMock).toHaveBeenCalledWith({
       body: {
-        from_uri: 'viking://resources/source',
-        to_uri: 'viking://resources/copy',
+        from_uri: 'vibe://resources/source',
+        to_uri: 'vibe://resources/copy',
         recursive: true,
       },
     })
@@ -135,14 +135,14 @@ describe('transferSharedResource', () => {
   it('moves through the restricted endpoint', async () => {
     await transferSharedResource(
       'move',
-      'viking://resources/old.md',
-      'viking://resources/new.md',
+      'vibe://resources/old.md',
+      'vibe://resources/new.md',
       false,
     )
     expect(postResourcesMvMock).toHaveBeenCalledWith({
       body: {
-        from_uri: 'viking://resources/old.md',
-        to_uri: 'viking://resources/new.md',
+        from_uri: 'vibe://resources/old.md',
+        to_uri: 'vibe://resources/new.md',
       },
     })
   })
@@ -151,8 +151,8 @@ describe('transferSharedResource', () => {
     await expect(
       transferSharedResource(
         'copy',
-        'viking://resources/source',
-        'viking://user/alice/resources/copy',
+        'vibe://resources/source',
+        'vibe://user/alice/resources/copy',
         true,
       ),
     ).rejects.toThrow()
@@ -162,7 +162,7 @@ describe('transferSharedResource', () => {
 
 describe('fetchFsList', () => {
   it('requests newest entries before the server applies node_limit', async () => {
-    await fetchFsList('viking://~/sessions', { nodeLimit: 200 })
+    await fetchFsList('vibe://~/sessions', { nodeLimit: 200 })
 
     expect(getFsLsMock).toHaveBeenCalledWith({
       query: expect.objectContaining({

@@ -17,10 +17,10 @@ from vibeking.utils.time_utils import get_current_timestamp
 from vibeking_cli.utils.async_utils import run_async
 from vibeking_cli.utils.llm import StructuredLLM, parse_json_from_response, parse_json_to_model
 from vibeking_cli.utils.logger import default_logger, get_logger
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 __all__ = [
-    "VikingURI",
+    "VibeURI",
     "get_logger",
     "default_logger",
     "get_current_timestamp",

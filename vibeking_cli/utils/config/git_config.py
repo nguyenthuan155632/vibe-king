@@ -128,7 +128,7 @@ class GitConfig(BaseModel):
 
     enabled: bool = Field(
         default=True,
-        description="Enable git-based multi-version management for VikingFS content.",
+        description="Enable git-based multi-version management for VibeFS content.",
     )
     backend: Literal["local", "s3"] = Field(
         default="local",
@@ -142,11 +142,11 @@ class GitConfig(BaseModel):
         description="Default branch name for commits when not specified.",
     )
     author_name: str = Field(
-        default="viking-bot",
+        default="vibe-bot",
         description="Default author name used when callers omit author_name.",
     )
     author_email: str = Field(
-        default="bot@viking.local",
+        default="bot@vibe.local",
         description="Default author email used when callers omit author_email.",
     )
     local: GitLocalConfig = Field(

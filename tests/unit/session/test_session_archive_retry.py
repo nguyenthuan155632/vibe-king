@@ -16,7 +16,7 @@ from vibeking.session.session import Session
 from vibeking.storage.queuefs.session_commit_msg import SessionCommitMsg
 from vibeking_cli.exceptions import FailedPreconditionError, NotFoundError
 
-SESSION_URI = "viking://user/alice/sessions/session"
+SESSION_URI = "vibe://user/alice/sessions/session"
 ARCHIVE_URI = f"{SESSION_URI}/history/archive_001"
 
 
@@ -72,7 +72,7 @@ class _Env:
         self.fs.files[f"{ARCHIVE_URI}/.meta.json"] = json.dumps(self.phase1_meta)
 
         session = object.__new__(Session)
-        session._viking_fs = self.fs
+        session._vibe_fs = self.fs
         session._archive_meta_merge_lock = asyncio.Lock()
         session._session_uri = SESSION_URI
         session.session_id = "session"

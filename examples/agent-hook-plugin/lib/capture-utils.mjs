@@ -656,7 +656,7 @@ function stripInjectedDigestBlocks(text) {
         continue;
       }
       if (
-        /^(?:[-*]\s+|#{1,6}\s+|More detail:|Use VibeKing MCP|Latest committed archive|Resume continuity|viking:\/\/)/i.test(trimmed) ||
+        /^(?:[-*]\s+|#{1,6}\s+|More detail:|Use VibeKing MCP|Latest committed archive|Resume continuity|vibe:\/\/)/i.test(trimmed) ||
         /^\s{2,}\S/.test(line)
       ) {
         continue;

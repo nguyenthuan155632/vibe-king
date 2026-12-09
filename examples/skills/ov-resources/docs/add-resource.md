@@ -1,6 +1,6 @@
 # Resource Ingestion (`ov add-resource`)
 
-The `ov add-resource` command imports external resources into VibeKing's context database. By default it writes shared account resources under `viking://resources/`, and it can also target current-user or peer-scoped resource roots.
+The `ov add-resource` command imports external resources into VibeKing's context database. By default it writes shared account resources under `vibe://resources/`, and it can also target current-user or peer-scoped resource roots.
 
 ## Supported Sources
 
@@ -10,7 +10,7 @@ The `ov add-resource` command imports external resources into VibeKing's context
 | Local directory | `/User/volcengine/Photo/Travels/2026/` |
 | ZIP archive | `./docs-of-project.zip` (unzipped on server) |
 | URL | `https://example.com/guide.md`, `https://arxiv.org/pdf/2602.09540` |
-| Git repo | `https://git.vibeking.invalid/vibe-king`, `git@code.xxxx.org:viking/viking.git` |
+| Git repo | `https://git.vibeking.invalid/vibe-king`, `git@code.xxxx.org:vibe/vibe.git` |
 
 ## Basic Usage
 
@@ -33,27 +33,27 @@ ov add-resource ./docs-of-project.zip
 
 ## Target Location
 
-By default resources go under shared `viking://resources/`. Use `--to` or `--parent` to override:
+By default resources go under shared `vibe://resources/`. Use `--to` or `--parent` to override:
 
 ```bash
 # Exact target (must not exist)
-ov add-resource ./docs --to "viking://resources/2026/2026-01-01/"
+ov add-resource ./docs --to "vibe://resources/2026/2026-01-01/"
 
 # Place under existing parent directory
-ov add-resource ./docs --parent "viking://resources/docs/"
+ov add-resource ./docs --parent "vibe://resources/docs/"
 
 # Place under the current user's private resource root
-ov add-resource ./docs --parent "viking://~/resources/docs/"
+ov add-resource ./docs --parent "vibe://~/resources/docs/"
 
 # Place under a specific peer's private resource root
-ov add-resource ./docs --parent "viking://user/alice/peers/web-visitor-alice/resources/docs/"
+ov add-resource ./docs --parent "vibe://user/alice/peers/web-visitor-alice/resources/docs/"
 
 # Auto-create parent if missing
-ov add-resource ./docs --parent-auto-create "viking://resources/docs/2026/05/07"
-ov add-resource ./docs -p "viking://resources/docs/{calendar:today}"
+ov add-resource ./docs --parent-auto-create "vibe://resources/docs/2026/05/07"
+ov add-resource ./docs -p "vibe://resources/docs/{calendar:today}"
 ```
 
-`viking://~/resources/...` is the home alias and expands to `viking://user/{user_id}/resources/...` for the authenticated caller. The uid-less spelling `viking://user/resources/...` is no longer accepted and returns an error pointing at the `viking://~/...` form. `peer_id` path segments must be safe single-segment identifiers such as `web-visitor-alice`; values with `:`, `+`, `.`, `..`, or path separators are rejected.
+`vibe://~/resources/...` is the home alias and expands to `vibe://user/{user_id}/resources/...` for the authenticated caller. The uid-less spelling `vibe://user/resources/...` is no longer accepted and returns an error pointing at the `vibe://~/...` form. `peer_id` path segments must be safe single-segment identifiers such as `web-visitor-alice`; values with `:`, `+`, `.`, `..`, or path separators are rejected.
 
 ## Async Processing Control
 
@@ -76,7 +76,7 @@ Create a watch task to re-import periodically:
 ```bash
 # Refresh every 60 minutes, bound to a fixed URI
 ov add-resource https://git.vibeking.invalid/vibe-king \
-  --to "viking://resources/repos/VibeKing" \
+  --to "vibe://resources/repos/VibeKing" \
   --watch-interval 60
 
 # Refresh every 30 minutes, bound to imported root_uri
@@ -84,7 +84,7 @@ ov add-resource https://example.com/spec.md --watch-interval 30
 
 # Cancel watch for the same target
 ov add-resource https://git.vibeking.invalid/vibe-king \
-  --to "viking://resources/repos/VibeKing" \
+  --to "vibe://resources/repos/VibeKing" \
   --watch-interval 0
 ```
 
@@ -116,7 +116,7 @@ Default table format:
 Note: Resource is being processed in the background.
 Use 'ov wait' to wait for completion, or 'ov observer queue' to check status.
 status       success
-root_uri     viking://resources/01-overview
+root_uri     vibe://resources/01-overview
 task_id      uuid-xxx
 ```
 
@@ -125,7 +125,7 @@ JSON format (`-o json`):
 ```json
 {
   "status": "success",
-  "root_uri": "viking://resources/01-overview",
+  "root_uri": "vibe://resources/01-overview",
   "task_id": "uuid-xxx"
 }
 ```

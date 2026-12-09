@@ -3,14 +3,14 @@ from unittest.mock import AsyncMock
 import pytest
 
 from vibeking.server.identity import RequestContext, Role
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.session.user_id import UserIdentifier
 
 
 @pytest.mark.asyncio
 async def test_mv_preserves_canonical_user_uris_for_vector_update(monkeypatch):
     ctx = RequestContext(user=UserIdentifier("acc", "default"), role=Role.ROOT)
-    fs = VikingFS.__new__(VikingFS)
+    fs = VibeFS.__new__(VibeFS)
     fs.acl_manager = None
     fs._async_agfs = AsyncMock()
 
@@ -33,14 +33,14 @@ async def test_mv_preserves_canonical_user_uris_for_vector_update(monkeypatch):
     fs._update_vector_store_uris = AsyncMock()
 
     await fs.mv(
-        "viking://user/default/peers/vaka/memories/profile.md",
-        "viking://user/default/memories/profile.md",
+        "vibe://user/default/peers/vaka/memories/profile.md",
+        "vibe://user/default/memories/profile.md",
         ctx=ctx,
     )
 
     fs._prepare_vector_store_uris.assert_awaited_once_with(
-        "viking://user/default/peers/vaka/memories/profile.md",
-        "viking://user/default/memories/profile.md",
+        "vibe://user/default/peers/vaka/memories/profile.md",
+        "vibe://user/default/memories/profile.md",
         recursive=False,
         ctx=ctx,
     )
@@ -53,7 +53,7 @@ async def test_mv_preserves_canonical_user_uris_for_vector_update(monkeypatch):
 @pytest.mark.asyncio
 async def test_update_vector_store_uris_propagates_update_failure():
     ctx = RequestContext(user=UserIdentifier("acc", "default"), role=Role.ROOT)
-    fs = VikingFS.__new__(VikingFS)
+    fs = VibeFS.__new__(VibeFS)
     fs.vector_store = AsyncMock()
     fs.vector_store._move_prepared_uri_mapping.side_effect = RuntimeError("vector unavailable")
 

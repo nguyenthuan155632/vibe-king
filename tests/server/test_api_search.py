@@ -12,7 +12,7 @@ import pytest
 from vibeking.models.embedder.base import EmbedResult
 from vibeking.server.auth import get_request_context
 from vibeking.server.identity import RequestContext, Role
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.exceptions import InvalidArgumentError
 from vibeking_cli.retrieve import ContextType, FindResult, MatchedContext
 from vibeking_cli.session.user_id import UserIdentifier
@@ -53,17 +53,17 @@ async def test_search_endpoints_inline_visible_content_when_requested(
     assert "content" not in hit
 
     user_ctx = RequestContext(user=UserIdentifier.the_default_user("test_user"), role=Role.USER)
-    monkeypatch.setattr(service.viking_fs.acl_manager, "is_enabled", AsyncMock(return_value=True))
+    monkeypatch.setattr(service.vibe_fs.acl_manager, "is_enabled", AsyncMock(return_value=True))
     app.dependency_overrides[get_request_context] = lambda: user_ctx
     try:
         with (
             patch.object(
-                service.viking_fs._async_agfs, "stat", wraps=service.viking_fs._async_agfs.stat
+                service.vibe_fs._async_agfs, "stat", wraps=service.vibe_fs._async_agfs.stat
             ) as stat_spy,
             patch.object(
-                service.viking_fs.acl_manager._context_store,
+                service.vibe_fs.acl_manager._context_store,
                 "scroll",
-                wraps=service.viking_fs.acl_manager._context_store.scroll,
+                wraps=service.vibe_fs.acl_manager._context_store.scroll,
             ) as scroll_spy,
         ):
             expanded = await client.post(
@@ -129,9 +129,9 @@ async def test_search_endpoints_filter_invalid_result_tags(
             memories=[],
             resources=[
                 MatchedContext(
-                    uri="viking://resources/legacy-tags.md",
+                    uri="vibe://resources/legacy-tags.md",
                     context_type=ContextType.RESOURCE,
-                    search_tags=["default", "team=infra", "bad=", "project=viking"],
+                    search_tags=["default", "team=infra", "bad=", "project=vibe"],
                 )
             ],
             skills=[],
@@ -144,7 +144,7 @@ async def test_search_endpoints_filter_invalid_result_tags(
     assert response.status_code == 200
     assert response.json()["result"]["resources"][0]["tags"] == [
         "team=infra",
-        "project=viking",
+        "project=vibe",
     ]
 
 
@@ -205,7 +205,7 @@ async def test_find_with_inaccessible_target_uri_returns_permission_denied(
     try:
         resp = await client.post(
             "/api/v1/search/find",
-            json={"query": "sample", "target_uri": "viking://user/foreign/memories", "limit": 5},
+            json={"query": "sample", "target_uri": "vibe://user/foreign/memories", "limit": 5},
         )
     finally:
         app.dependency_overrides.pop(get_request_context, None)
@@ -238,7 +238,7 @@ async def test_find_with_score_threshold(client_with_resource):
 async def test_find_no_results(client: httpx.AsyncClient):
     response = await client.post(
         "/api/v1/search/find",
-        json={"query": "sample document", "target_uri": "viking://resources", "level": 2},
+        json={"query": "sample document", "target_uri": "vibe://resources", "level": 2},
     )
 
     assert response.status_code == 200, response.text
@@ -257,7 +257,7 @@ async def test_find_no_results(client: httpx.AsyncClient):
 async def test_search_rejects_invalid_query(
     client: httpx.AsyncClient, service, monkeypatch, endpoint, query, message
 ):
-    provider = service.viking_fs._embedding_provider
+    provider = service.vibe_fs._embedding_provider
     embed = AsyncMock(wraps=provider.embed)
     monkeypatch.setattr(provider, "embed", embed)
 
@@ -276,9 +276,9 @@ async def test_search_rejects_invalid_query(
 
 
 @pytest.mark.parametrize("method_name", ["find", "search"])
-async def test_vikingfs_rejects_empty_query_before_initialization(method_name: str):
-    viking_fs = VikingFS.__new__(VikingFS)
-    method = getattr(viking_fs, method_name)
+async def test_vibefs_rejects_empty_query_before_initialization(method_name: str):
+    vibe_fs = VibeFS.__new__(VibeFS)
+    method = getattr(vibe_fs, method_name)
 
     with pytest.raises(InvalidArgumentError, match="must not be empty"):
         await method(query=" ")
@@ -295,10 +295,10 @@ async def test_ranked_search_requires_query_with_context_type_filter(client: htt
 
 async def test_find_combines_existing_filter_with_time_range(client, service):
     ctx = RequestContext(user=service.user, role=Role(Role.ROOT))
-    resources = "viking://resources/filter-contract"
-    memories = f"viking://user/{ctx.user.user_id}/memories/preferences"
+    resources = "vibe://resources/filter-contract"
+    memories = f"vibe://user/{ctx.user.user_id}/memories/preferences"
     terms = ["kind=email", "team=search", "env=prod"]
-    vector = service.viking_fs.query_embedder.embed("sample").dense_vector
+    vector = service.vibe_fs.query_embedder.embed("sample").dense_vector
     rows = (
         (resources, "accepted", "resource", "2026-03-11T23:59:59Z", terms),
         (resources, "too-old", "resource", "2026-03-09T23:59:59Z", terms),
@@ -308,7 +308,7 @@ async def test_find_combines_existing_filter_with_time_range(client, service):
         (memories, "accepted-memory", "memory", "2026-03-10T00:00:00Z", terms),
     )
     for root, name, kind, created, tags in rows:
-        await service.vikingdb_manager.upsert(
+        await service.vectordb_manager.upsert(
             {
                 "uri": f"{root}/{name}.md",
                 "parent_uri": root,
@@ -454,7 +454,7 @@ async def test_search_with_empty_session_uses_the_original_query(
     assert created.status_code == 200, created.text
     session_id = created.json()["result"]["session_id"]
     planner = AsyncMock()
-    monkeypatch.setattr(service.viking_fs._vlm_resolver, "get_query_planner", planner)
+    monkeypatch.setattr(service.vibe_fs._vlm_resolver, "get_query_planner", planner)
 
     response = await client.post(
         "/api/v1/search/search",
@@ -582,7 +582,7 @@ async def test_grep_case_insensitive(client_with_resource):
 
 async def test_grep_missing_uri_returns_not_found(client_with_resource):
     client, root = client_with_resource
-    missing_uri = "viking://resources/nonexistent_grep_test_xyz"
+    missing_uri = "vibe://resources/nonexistent_grep_test_xyz"
     for uri in (missing_uri, [root, missing_uri]):
         resp = await client.post(
             "/api/v1/search/grep",
@@ -608,7 +608,7 @@ async def test_grep_level_limit_filters_by_relative_match_path(
         "/api/v1/resources",
         json={
             "temp_file_id": root_file.name,
-            "to": "viking://resources/level-limit/root_level.md",
+            "to": "vibe://resources/level-limit/root_level.md",
             "reason": "test",
             "wait": True,
         },
@@ -617,7 +617,7 @@ async def test_grep_level_limit_filters_by_relative_match_path(
         "/api/v1/resources",
         json={
             "temp_file_id": deep_file.name,
-            "to": "viking://resources/level-limit/nested/deeper/deep_level.md",
+            "to": "vibe://resources/level-limit/nested/deeper/deep_level.md",
             "reason": "test",
             "wait": True,
         },
@@ -626,7 +626,7 @@ async def test_grep_level_limit_filters_by_relative_match_path(
     resp = await client.post(
         "/api/v1/search/grep",
         json={
-            "uri": "viking://resources/level-limit",
+            "uri": "vibe://resources/level-limit",
             "pattern": "VibeKing",
             "level_limit": 2,
         },
@@ -636,8 +636,8 @@ async def test_grep_level_limit_filters_by_relative_match_path(
     body = resp.json()
     assert body["status"] == "ok"
     uris = {m["uri"] for m in body["result"]["matches"]}
-    assert "viking://resources/level-limit/root_level.md/root_level.md" in uris
-    assert "viking://resources/level-limit/nested/deeper/deep_level.md/deep_level.md" not in uris
+    assert "vibe://resources/level-limit/root_level.md/root_level.md" in uris
+    assert "vibe://resources/level-limit/nested/deeper/deep_level.md/deep_level.md" not in uris
 
 
 async def test_grep_exclude_uri_does_not_exclude_same_named_sibling_dirs(
@@ -647,7 +647,7 @@ async def test_grep_exclude_uri_does_not_exclude_same_named_sibling_dirs(
     for group in ("group_a", "group_b"):
         source = upload_temp_dir / f"{group}.md"
         source.write_text(f"VibeKing match in {group} cache.\n")
-        target = f"viking://resources/{group}/cache/{source.name}"
+        target = f"vibe://resources/{group}/cache/{source.name}"
         added = await client.post(
             "/api/v1/resources",
             json={"temp_file_id": source.name, "to": target, "wait": True},
@@ -656,9 +656,9 @@ async def test_grep_exclude_uri_does_not_exclude_same_named_sibling_dirs(
         files[group] = f"{added.json()['result']['root_uri']}/{source.name}"
     payload = {
         "uri": [
-            "viking://resources/group_a",
-            "viking://resources/group_a/cache",
-            "viking://resources/group_b",
+            "vibe://resources/group_a",
+            "vibe://resources/group_a/cache",
+            "vibe://resources/group_b",
         ],
         "pattern": "VibeKing",
         "node_limit": 2,
@@ -677,7 +677,7 @@ async def test_grep_exclude_uri_does_not_exclude_same_named_sibling_dirs(
     assert result["files_scanned"] == 1
 
     response = await client.post(
-        "/api/v1/search/grep", json={**payload, "exclude_uri": "viking://resources/group_a/cache"}
+        "/api/v1/search/grep", json={**payload, "exclude_uri": "vibe://resources/group_a/cache"}
     )
 
     assert response.status_code == 200, response.text
@@ -701,11 +701,11 @@ async def test_glob_merges_search_roots_with_entry_results(
     client_with_resource, service, monkeypatch
 ):
     client, root = client_with_resource
-    second_root = "viking://resources/multi-glob"
+    second_root = "vibe://resources/multi-glob"
     second_file = f"{second_root}/second.txt"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    await service.viking_fs.write_file(second_file, "other resource", ctx=ctx)
-    scopes = [root, second_root] + ["viking://resources"] * 8
+    await service.vibe_fs.write_file(second_file, "other resource", ctx=ctx)
+    scopes = [root, second_root] + ["vibe://resources"] * 8
     payload = {
         "uri": scopes,
         "pattern": "**/*",
@@ -725,22 +725,22 @@ async def test_glob_merges_search_roots_with_entry_results(
         second_file,
     ]
 
-    glob_directory = service.viking_fs._async_agfs.glob_directory
+    glob_directory = service.vibe_fs._async_agfs.glob_directory
 
     async def glob_first_scope_only(path, *args, **kwargs):
-        if not path.endswith("/" + root.removeprefix("viking://")):
+        if not path.endswith("/" + root.removeprefix("vibe://")):
             raise RuntimeError(f"unexpected glob scan beyond the result limit: {path}")
         return await glob_directory(path, *args, **kwargs)
 
     with monkeypatch.context() as limited_scope:
         limited_scope.setattr(
-            service.viking_fs._async_agfs, "glob_directory", glob_first_scope_only
+            service.vibe_fs._async_agfs, "glob_directory", glob_first_scope_only
         )
         limited = await client.post("/api/v1/search/glob", json={**payload, "node_limit": 1})
     assert limited.status_code == 200, limited.text
     assert limited.json()["result"]["matches"] == matches[:1]
 
-    missing_uri = "viking://resources/missing-glob-scope"
+    missing_uri = "vibe://resources/missing-glob-scope"
     missing = await client.post(
         "/api/v1/search/glob",
         json={**payload, "uri": [root, missing_uri], "node_limit": 1},

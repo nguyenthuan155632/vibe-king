@@ -18,7 +18,7 @@ from vibeking_cli.exceptions import VibeKingError
 from vibeking_cli.utils.config.parser_config import CodeConfig
 from tests.utils.watch_fixtures import reserve_watch, shape_watch
 
-TARGET = "viking://resources/doc"
+TARGET = "vibe://resources/doc"
 OWNER = {"account_id": "default", "user_id": "default"}
 
 
@@ -36,7 +36,7 @@ async def assembly(watch_vfs, watch_tracker, monkeypatch):
     resources = SimpleNamespace(refresh_resource=AsyncMock(side_effect=refresh), _connector=None)
     service = WatchManager(
         FileWatchStore(watch_vfs),
-        viking_fs=watch_vfs,
+        vibe_fs=watch_vfs,
         tracker=tracker,
         resource_service=resources,
     )
@@ -266,8 +266,8 @@ async def test_git_preflight_failure_pauses_only_for_auth_failure(
 ):
     a = assembly
     resources = ResourceService(
-        vikingdb=object(),
-        viking_fs=watch_vfs,
+        vectordb=object(),
+        vibe_fs=watch_vfs,
         resource_processor=SimpleNamespace(github_token_for=AsyncMock(return_value=None)),
         skill_processor=object(),
     )

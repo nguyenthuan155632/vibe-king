@@ -84,12 +84,12 @@ async def test_cancel_during_skill_task_creation_settles_persisted_record(monkey
     owner = {"account_id": ctx.account_id, "user_id": ctx.user.user_id}
     service = ResourceService.__new__(ResourceService)
     service._resource_processor = object()
-    service._viking_fs = object()
+    service._vibe_fs = object()
     service._skill_processor = SimpleNamespace(process_skill=AsyncMock())
     with bind_telemetry(OperationTelemetry("cancel-skill-create")):
         adding = asyncio.create_task(
             service.add_skill(
-                "body", ctx, wait=True, target_uri="viking://agent/skills", task_id="create-test"
+                "body", ctx, wait=True, target_uri="vibe://agent/skills", task_id="create-test"
             )
         )
         try:
@@ -122,21 +122,21 @@ async def test_skill_success_remains_completed_when_queue_work_finishes_first(mo
             is WorkRegistration.CREATED
         )
         await tracker.mark_work_done(task_id, "vector", **owner)
-        return {"uri": "viking://agent/skills/demo"}
+        return {"uri": "vibe://agent/skills/demo"}
 
     service = ResourceService.__new__(ResourceService)
     service._resource_processor = object()
-    service._viking_fs = object()
+    service._vibe_fs = object()
     service._skill_processor = SimpleNamespace(process_skill=process_skill)
     service._background_tasks = set()
 
     with bind_telemetry(OperationTelemetry("add-skill")):
-        result = await service.add_skill("body", ctx, wait=True, target_uri="viking://agent/skills")
+        result = await service.add_skill("body", ctx, wait=True, target_uri="vibe://agent/skills")
 
     task = await tracker.get(result["task_id"], **owner)
     assert task.status is TaskStatus.COMPLETED
     assert task.error is None
-    assert task.result["root_uri"] == "viking://agent/skills/demo"
+    assert task.result["root_uri"] == "vibe://agent/skills/demo"
 
 
 @pytest.mark.asyncio
@@ -151,12 +151,12 @@ async def test_skill_failure_preserves_business_error_without_queue_work(monkeyp
 
     service = ResourceService.__new__(ResourceService)
     service._resource_processor = object()
-    service._viking_fs = object()
+    service._vibe_fs = object()
     service._skill_processor = SimpleNamespace(process_skill=process_skill)
 
     with bind_telemetry(OperationTelemetry("add-skill")):
         with pytest.raises(RuntimeError, match="skill processing failed"):
-            await service.add_skill("body", ctx, wait=True, target_uri="viking://agent/skills")
+            await service.add_skill("body", ctx, wait=True, target_uri="vibe://agent/skills")
 
     tasks = await tracker.list_tasks(**owner)
     assert len(tasks) == 1

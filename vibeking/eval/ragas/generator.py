@@ -7,7 +7,7 @@ Dataset generator for VibeKing evaluation.
 import uuid
 from typing import Any, Optional
 
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking_cli.utils.logger import get_logger
 
 from .types import EvalDataset, EvalSample
@@ -30,7 +30,7 @@ class DatasetGenerator:
         """
         self.llm = llm
 
-    async def generate_from_viking_path(
+    async def generate_from_vibe_path(
         self,
         path: str,
         count: int = 5,
@@ -38,34 +38,34 @@ class DatasetGenerator:
         recursive: bool = True,
     ) -> EvalDataset:
         """
-        Generate evaluation samples from a VikingFS directory.
+        Generate evaluation samples from a VibeFS directory.
 
         Args:
-            path: Path in VikingFS (e.g., "docs/ai")
+            path: Path in VibeFS (e.g., "docs/ai")
             count: Number of samples to generate
-            scope: VikingFS scope
+            scope: VibeFS scope
             recursive: Whether to search recursively
 
         Returns:
             EvalDataset
         """
-        get_viking_fs()
-        uri_base = f"viking://{scope}/{path.lstrip('/')}"
+        get_vibe_fs()
+        uri_base = f"vibe://{scope}/{path.lstrip('/')}"
 
         # Collect files
-        # This is a simplified logic, assuming we can list files in VikingFS
-        # In a real scenario, we'd use VikingFS.list or similar
+        # This is a simplified logic, assuming we can list files in VibeFS
+        # In a real scenario, we'd use VibeFS.list or similar
         try:
-            # Placeholder for listing files in VikingFS
+            # Placeholder for listing files in VibeFS
             # For now, we'll assume we can get content of specific files if we had their URIs
-            # Since VikingFS listing is complex, we might need to use search or other methods
+            # Since VibeFS listing is complex, we might need to use search or other methods
             pass
         except Exception as e:
             logger.error(f"Failed to list files in {uri_base}: {e}")
 
         # For demonstration, we'll just return an empty dataset or mock some logic
         # In a real implementation, we would:
-        # 1. Fetch content from VikingFS
+        # 1. Fetch content from VibeFS
         # 2. Split content into chunks if needed
         # 3. Use LLM to generate (Question, Answer, Context) triples
         return EvalDataset(

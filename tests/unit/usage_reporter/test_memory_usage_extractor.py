@@ -10,13 +10,13 @@ from vibeking.usage_reporter import MemoryUsageExtractor, UsageContext
 
 pytestmark = pytest.mark.asyncio
 
-MEMORIES = "viking://user/test/memories"
+MEMORIES = "vibe://user/test/memories"
 EXPERIENCES = f"{MEMORIES}/experiences"
 CONTEXT = UsageContext(
     account_id="new",
     user_id="test",
     session_id="session-1",
-    archive_uri="viking://user/test/sessions/session-1/history/archive_001",
+    archive_uri="vibe://user/test/sessions/session-1/history/archive_001",
     task_id="task-1",
 )
 
@@ -173,7 +173,7 @@ async def test_memory_usage_extractor_drops_the_tags_suffix_from_mcp_text_result
     ]
 
 
-@pytest.mark.parametrize("user_root", ["viking://user", "viking://~"], ids=["legacy", "home"])
+@pytest.mark.parametrize("user_root", ["vibe://user", "vibe://~"], ids=["legacy", "home"])
 async def test_memory_usage_extractor_canonicalizes_short_user_list_uri(user_root):
     events = await extract(
         tool(
@@ -230,7 +230,7 @@ async def test_memory_usage_extractor_multi_read_counts_only_successful_experien
 
 @pytest.mark.parametrize(
     "user_root",
-    ["viking://user/test", "viking://user", "viking://~"],
+    ["vibe://user/test", "vibe://user", "vibe://~"],
     ids=["canonical", "legacy", "home"],
 )
 async def test_memory_usage_extractor_ignores_generic_read_not_found_result(user_root):
@@ -244,7 +244,7 @@ async def test_memory_usage_extractor_ignores_generic_read_not_found_result(user
 async def test_memory_usage_extractor_ignores_other_users_experience_uris():
     own = f"{EXPERIENCES}/.custom-experience.md"
     excluded = [
-        "viking://user/other/memories/experiences/other.md",
+        "vibe://user/other/memories/experiences/other.md",
         f"{MEMORIES}/preferences/p.md",
         f"{MEMORIES}/trajectories/t.md",
         f"{EXPERIENCES}/own.md?source=codex",

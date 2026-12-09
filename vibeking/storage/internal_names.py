@@ -26,7 +26,7 @@ def is_storage_internal_name(name: str) -> bool:
 
     The account-root internal directories (``/local/{account}/_system`` and
     ``/local/{account}/tasks``) are deliberately not part of this predicate: root
-    listings use ``VikingURI.LISTABLE_SCOPES`` as a whitelist, and below the root a
+    listings use ``VibeURI.LISTABLE_SCOPES`` as a whitelist, and below the root a
     user directory that happens to be called ``tasks`` or ``_system`` is ordinary
     content.
     """

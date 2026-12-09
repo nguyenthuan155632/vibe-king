@@ -99,7 +99,7 @@ async def test_privacy_tools_describe_placeholder_resolution_and_permissions():
     assert tools["privacy_upsert"].annotations.destructiveHint is True
     resolve_tool = tools["privacy_resolve"]
     assert (
-        "{{ov_privacy:alice:viking://~/privacy/credential/github#/values/pat}}"
+        "{{ov_privacy:alice:vibe://~/privacy/credential/github#/values/pat}}"
         in resolve_tool.description
     )
     assert "SKILL.md" in resolve_tool.description
@@ -156,7 +156,7 @@ async def test_privacy_tools_merge_discover_and_resolve_without_echoing_saved_va
     retained = await mcp_endpoint.mcp.call_tool(
         "privacy_resolve",
         {
-            "reference": "viking://~/privacy/credential/github#/values/username",
+            "reference": "vibe://~/privacy/credential/github#/values/username",
         },
     )
     assert retained[1]["value"] == secrets[2]
@@ -232,7 +232,7 @@ async def test_privacy_tools_return_structured_errors_without_values():
         ),
         (
             "privacy_resolve",
-            {"reference": "viking://~/privacy/credential/github#/values/missing"},
+            {"reference": "vibe://~/privacy/credential/github#/values/missing"},
             "NOT_FOUND",
         ),
         (
@@ -260,7 +260,7 @@ async def test_privacy_tools_handle_disabled_service(service, monkeypatch):
     for name, arguments, code in [
         (
             "privacy_resolve",
-            {"reference": "viking://~/privacy/credential/github#/values/pat"},
+            {"reference": "vibe://~/privacy/credential/github#/values/pat"},
             "NOT_FOUND",
         ),
         (
@@ -282,18 +282,18 @@ async def test_privacy_tools_handle_disabled_service(service, monkeypatch):
 @pytest.mark.parametrize(
     ("uri", "expected"),
     [
-        ("viking://user", "viking://user"),
-        ("viking://user/notes.md", "viking://user/notes.md"),
+        ("vibe://user", "vibe://user"),
+        ("vibe://user/notes.md", "vibe://user/notes.md"),
         (
-            "viking://user/project/notes.md",
-            "viking://user/project/notes.md",
+            "vibe://user/project/notes.md",
+            "vibe://user/project/notes.md",
         ),
         (
-            "viking://user/test_user/project/notes.md",
-            "viking://user/test_user/project/notes.md",
+            "vibe://user/test_user/project/notes.md",
+            "vibe://user/test_user/project/notes.md",
         ),
-        ("viking://resources/project/notes.md", "viking://resources/project/notes.md"),
-        ("viking://~/resources", "viking://user/test_user/resources"),
+        ("vibe://resources/project/notes.md", "vibe://resources/project/notes.md"),
+        ("vibe://~/resources", "vibe://user/test_user/resources"),
     ],
 )
 @pytest.mark.parametrize("role", [Role.USER, Role.ADMIN, Role.ROOT])
@@ -307,8 +307,8 @@ def test_resolve_mcp_workspace_uri_only_expands_documented_aliases(uri, expected
 )
 def test_resolve_mcp_workspace_uri_rejects_reserved_user_root_shorthand(segment):
     user_ctx = RequestContext(DEFAULT_CTX.user, Role.USER)
-    with pytest.raises(InvalidURIError, match=re.escape(f"viking://~/{segment}")):
-        _resolve_mcp_workspace_uri(f"viking://user/{segment}", user_ctx)
+    with pytest.raises(InvalidURIError, match=re.escape(f"vibe://~/{segment}")):
+        _resolve_mcp_workspace_uri(f"vibe://user/{segment}", user_ctx)
 
 
 def test_resolve_mcp_workspace_uri_supports_dotted_current_user_id():
@@ -318,16 +318,16 @@ def test_resolve_mcp_workspace_uri_supports_dotted_current_user_id():
     )
 
     assert (
-        _resolve_mcp_workspace_uri("viking://user/alice.smith@corp.com/notes/todo.md", ctx)
-        == "viking://user/alice.smith@corp.com/notes/todo.md"
+        _resolve_mcp_workspace_uri("vibe://user/alice.smith@corp.com/notes/todo.md", ctx)
+        == "vibe://user/alice.smith@corp.com/notes/todo.md"
     )
-    assert _resolve_mcp_workspace_uri("viking://user/notes/todo.md", ctx) == (
-        "viking://user/notes/todo.md"
+    assert _resolve_mcp_workspace_uri("vibe://user/notes/todo.md", ctx) == (
+        "vibe://user/notes/todo.md"
     )
     # DEFAULT_CTX is ROOT: only the '~' alias uses its effective user identity,
     # so a reserved first segment stays a literal user id.
-    assert _resolve_mcp_workspace_uri("viking://user/resources", DEFAULT_CTX) == (
-        "viking://user/resources"
+    assert _resolve_mcp_workspace_uri("vibe://user/resources", DEFAULT_CTX) == (
+        "vibe://user/resources"
     )
 
 
@@ -339,7 +339,7 @@ def test_resolve_mcp_workspace_uri_supports_dotted_current_user_id():
 async def test_health_returns_healthy(service):
     result = await health()
     assert result.startswith("VibeKing is healthy (service initialized")
-    assert "VikingFS" in result
+    assert "VibeFS" in result
 
 
 async def test_health_returns_unhealthy_when_no_service(monkeypatch):
@@ -488,12 +488,12 @@ async def test_tool_schemas_are_portable():
         assert_portable(tool.inputSchema, tool.name)
 
     schemas = {tool.name: tool.inputSchema for tool in tools}
-    uri = "viking://resources/docs"
+    uri = "vibe://resources/docs"
     for name, pattern in (("grep", ["TODO"]), ("glob", "**/*.md")):
         validator = Draft202012Validator(schemas[name])
         assert validator.is_valid({"uri": uri, "pattern": pattern})
         assert not validator.is_valid({"uri": [uri], "pattern": pattern})
-    assert schemas["glob"]["properties"]["uri"]["default"] == "viking://"
+    assert schemas["glob"]["properties"]["uri"]["default"] == "vibe://"
 
 
 def test_portable_schema_collapses_unions():
@@ -531,7 +531,7 @@ def test_portable_schema_inlines_refs():
 
 async def test_find_tool_combines_context_type_and_tag_filters(service, monkeypatch):
     captured = {}
-    target = "viking://resources/project"
+    target = "vibe://resources/project"
 
     async def fake_find(**kwargs):
         captured.update(kwargs)
@@ -576,25 +576,25 @@ async def test_find_tool_combines_context_type_and_tag_filters(service, monkeypa
 
 
 async def test_find_tool_skill_only_searches_both_skill_roots(service):
-    private_root = "viking://user/test_user/skills/review"
-    shared_root = "viking://agent/skills/review"
+    private_root = "vibe://user/test_user/skills/review"
+    shared_root = "vibe://agent/skills/review"
     query = "review a pull request"
-    vector = service.viking_fs.query_embedder.embed(query).dense_vector
+    vector = service.vibe_fs.query_embedder.embed(query).dense_vector
     for root, label, tags in (
         (private_root, "Private review", ["team=search"]),
         (shared_root, "Shared review", ["team=core"]),
     ):
-        await service.viking_fs.write_file(
+        await service.vibe_fs.write_file(
             f"{root}/SKILL.md", f"# {label} instructions", ctx=DEFAULT_CTX
         )
         if root == shared_root:
-            await service.viking_fs.write_file(
+            await service.vibe_fs.write_file(
                 f"{root}/.abstract.md", "Shared package summary", ctx=DEFAULT_CTX
             )
         for name in ("check.md", "other.md"):
             uri = f"{root}/scripts/{name}"
-            await service.viking_fs.write_file(uri, "# Implement the review", ctx=DEFAULT_CTX)
-            await service.vikingdb_manager.upsert(
+            await service.vibe_fs.write_file(uri, "# Implement the review", ctx=DEFAULT_CTX)
+            await service.vectordb_manager.upsert(
                 {
                     "uri": uri,
                     "parent_uri": f"{root}/scripts",
@@ -629,7 +629,7 @@ async def test_find_tool_skill_only_searches_both_skill_roots(service):
         assert private_root not in selected
 
         scoped = await mcp_endpoint.find(
-            query=query, context_type="skill", target_uri="viking://~/skills"
+            query=query, context_type="skill", target_uri="vibe://~/skills"
         )
         assert f"{private_root}/SKILL.md" in scoped and shared_root not in scoped
 
@@ -644,12 +644,12 @@ async def test_find_tool_skill_only_searches_both_skill_roots(service):
 async def test_find_tool_collapses_several_hits_from_one_skill_package(service, monkeypatch):
     hits = [
         SimpleNamespace(
-            uri="viking://agent/skills/deploy/scripts/rollback.sh",
+            uri="vibe://agent/skills/deploy/scripts/rollback.sh",
             abstract="Roll back the last release",
             score=0.44,
         ),
         SimpleNamespace(
-            uri="viking://agent/skills/deploy/.overview.md",
+            uri="vibe://agent/skills/deploy/.overview.md",
             abstract="How the deploy skill works",
             score=0.71,
         ),
@@ -663,7 +663,7 @@ async def test_find_tool_collapses_several_hits_from_one_skill_package(service, 
     result = await mcp_endpoint.find(query="roll back", context_type=["skill", "memory"])
 
     assert "Found 1 item(s)" in result
-    assert "- [skill 71%] viking://agent/skills/deploy/SKILL.md" in result
+    assert "- [skill 71%] vibe://agent/skills/deploy/SKILL.md" in result
     assert "tags=[]" in result
     assert "How the deploy skill works" in result
 
@@ -671,8 +671,8 @@ async def test_find_tool_collapses_several_hits_from_one_skill_package(service, 
 @pytest.mark.parametrize(
     "hit_uri",
     [
-        "viking://user/test_user/skills/.review.update-backup-ab12/SKILL.md",
-        "viking://agent/skills",
+        "vibe://user/test_user/skills/.review.update-backup-ab12/SKILL.md",
+        "vibe://agent/skills",
     ],
 )
 async def test_find_tool_leaves_a_uri_outside_a_skill_package_alone(service, monkeypatch, hit_uri):
@@ -691,7 +691,7 @@ async def test_find_tool_leaves_a_uri_outside_a_skill_package_alone(service, mon
 
 async def test_find_tool_keeps_the_package_abstract_of_a_sidecar_hit(service, monkeypatch):
     hit = SimpleNamespace(
-        uri="viking://agent/skills/pdf-forms/.abstract.md",
+        uri="vibe://agent/skills/pdf-forms/.abstract.md",
         abstract="name: pdf-forms\ndescription: Fill in a PDF form",
         score=0.52,
     )
@@ -718,12 +718,12 @@ async def test_find_tool_keeps_the_package_abstract_of_a_sidecar_hit(service, mo
 async def test_search_tool_collapses_skill_package_hits(service, monkeypatch):
     hits = [
         SimpleNamespace(
-            uri="viking://agent/skills/deploy/scripts/rollback.sh",
+            uri="vibe://agent/skills/deploy/scripts/rollback.sh",
             abstract="Roll back the last release",
             score=0.44,
         ),
         SimpleNamespace(
-            uri="viking://agent/skills/deploy/.overview.md",
+            uri="vibe://agent/skills/deploy/.overview.md",
             abstract="How the deploy skill works",
             score=0.71,
         ),
@@ -737,7 +737,7 @@ async def test_search_tool_collapses_skill_package_hits(service, monkeypatch):
     result = await search(query="roll back", context_type="skill")
 
     assert "Found 1 item(s)" in result
-    assert "- [skill 71%] viking://agent/skills/deploy/SKILL.md" in result
+    assert "- [skill 71%] vibe://agent/skills/deploy/SKILL.md" in result
 
 
 async def test_find_tool_inlines_visible_content_when_requested(service, monkeypatch):
@@ -747,7 +747,7 @@ async def test_find_tool_inlines_visible_content_when_requested(service, monkeyp
             memories=[],
             resources=[
                 SimpleNamespace(
-                    uri="viking://resources/visible.md",
+                    uri="vibe://resources/visible.md",
                     abstract="summary",
                     overview="",
                     score=0.9,
@@ -757,10 +757,10 @@ async def test_find_tool_inlines_visible_content_when_requested(service, monkeyp
         )
 
     async def fake_read_visible_many(uris, *, ctx, acl_checked=False):
-        assert list(uris) == ["viking://resources/visible.md"]
+        assert list(uris) == ["vibe://resources/visible.md"]
         assert ctx == DEFAULT_CTX
         assert acl_checked is True
-        return {"viking://resources/visible.md": "full visible content"}
+        return {"vibe://resources/visible.md": "full visible content"}
 
     monkeypatch.setattr(service.search, "find", fake_find)
     monkeypatch.setattr(service.fs, "read_visible_many", fake_read_visible_many)
@@ -798,7 +798,7 @@ async def test_search_tool_calls_context_aware_search_with_session(service, monk
 
     result = await search(
         query="deep lookup",
-        target_uri="viking://user/test_user/project",
+        target_uri="vibe://user/test_user/project",
         session_id="session-1",
         limit=4,
         min_score=0.1,
@@ -812,7 +812,7 @@ async def test_search_tool_calls_context_aware_search_with_session(service, monk
     assert captured["session_id"] == "session-1"
     assert captured["query"] == "deep lookup"
     assert captured["ctx"] == DEFAULT_CTX
-    assert captured["target_uri"] == "viking://user/test_user/project"
+    assert captured["target_uri"] == "vibe://user/test_user/project"
     assert captured["session"] == session
     assert captured["limit"] == 4
     assert captured["score_threshold"] == 0.1
@@ -832,7 +832,7 @@ async def test_search_context_mode_returns_assembled_context(service, monkeypatc
         captured.update(service=service, ctx=ctx, params=params)
         return SimpleNamespace(
             digest="",
-            rendered='<memory uri="viking://user/test_user/memories/events/e.md">event</memory>',
+            rendered='<memory uri="vibe://user/test_user/memories/events/e.md">event</memory>',
         )
 
     monkeypatch.setattr(mcp_endpoint, "assemble_context", fake_assemble_context)
@@ -847,7 +847,7 @@ async def test_search_context_mode_returns_assembled_context(service, monkeypatc
         max_tokens=800,
         detail_by_category={"events": "overview"},
         dedup_turns=5,
-        exclude_uris=["viking://user/test_user/memories/events/old.md"],
+        exclude_uris=["vibe://user/test_user/memories/events/old.md"],
         peer_scope="actor",
         other_peer_penalties={"events": 0.2},
         tags=["team=search", "env=prod"],
@@ -867,7 +867,7 @@ async def test_search_context_mode_returns_assembled_context(service, monkeypatc
     assert params.max_tokens == 800
     assert params.detail == {"events": "overview"}
     assert params.dedup_turns == 5
-    assert params.exclude_uris == ["viking://user/test_user/memories/events/old.md"]
+    assert params.exclude_uris == ["vibe://user/test_user/memories/events/old.md"]
     assert params.peer_scope == "actor"
     assert params.other_peer_penalty == {"events": 0.2}
     assert params.filter == {
@@ -1047,8 +1047,8 @@ async def test_mcp_middleware_rejects_invalid_actor_peer_header():
 
 
 async def test_read_directory_uri_returns_recoverable_hint(service):
-    uri = "viking://resources/test_read_dir_hint"
-    await service.viking_fs.mkdir(uri, ctx=DEFAULT_CTX, exist_ok=True)
+    uri = "vibe://resources/test_read_dir_hint"
+    await service.vibe_fs.mkdir(uri, ctx=DEFAULT_CTX, exist_ok=True)
 
     result = await read(uri)
 
@@ -1059,8 +1059,8 @@ async def test_read_directory_uri_returns_recoverable_hint(service):
 
 
 async def test_read_batch(service):
-    visible = "viking://resources/read-batch/visible.md"
-    missing = "viking://resources/read-batch/missing.md"
+    visible = "vibe://resources/read-batch/visible.md"
+    missing = "vibe://resources/read-batch/missing.md"
     arguments = {"uris": [missing, visible]}
     failed = await mcp_endpoint.mcp.call_tool("read", arguments)
     assert isinstance(failed, CallToolResult) and failed.isError
@@ -1068,7 +1068,7 @@ async def test_read_batch(service):
     assert f"=== {missing} ===\nNOT_FOUND:" in failed.content[0].text
     assert f"=== {visible} ===\nNOT_FOUND:" in failed.content[0].text
 
-    await service.viking_fs.write_file(visible, "Visible batch content", ctx=DEFAULT_CTX)
+    await service.vibe_fs.write_file(visible, "Visible batch content", ctx=DEFAULT_CTX)
     partial = await mcp_endpoint.mcp.call_tool("read", arguments)
     assert isinstance(partial, list) and len(partial) == 1
     assert isinstance(partial[0], TextContent)
@@ -1079,7 +1079,7 @@ async def test_read_batch(service):
         single = await mcp_endpoint.mcp.call_tool("read", {key: visible})
         assert single == [TextContent(type="text", text="Visible batch content")]
 
-    pdf_uri = "viking://resources/read-batch/report.pdf"
+    pdf_uri = "vibe://resources/read-batch/report.pdf"
     for raw_flag in (False, True):
         blocked = await mcp_endpoint.mcp.call_tool("read", {"uri": pdf_uri, "raw": raw_flag})
         assert isinstance(blocked, CallToolResult) and blocked.isError
@@ -1096,9 +1096,9 @@ async def test_read_batch(service):
 
 
 async def test_read_passes_offset_limit_to_visible_read(service):
-    uri = "viking://user/test_user/memories/notes/private.md"
+    uri = "vibe://user/test_user/memories/notes/private.md"
     visible = "line one\nline two\nline three\nline four"
-    await service.viking_fs.write_file(
+    await service.vibe_fs.write_file(
         uri,
         visible + '\n\n<!-- MEMORY_FIELDS\n{"internal": "stored metadata"}\n-->',
         ctx=DEFAULT_CTX,
@@ -1123,7 +1123,7 @@ async def test_read_passes_offset_limit_to_visible_read(service):
 @pytest.mark.parametrize(
     ("arguments", "message"),
     [
-        ({"uri": "viking://resources/a.md", "uris": "viking://resources/b.md"}, "not both"),
+        ({"uri": "vibe://resources/a.md", "uris": "vibe://resources/b.md"}, "not both"),
         ({}, "read takes uri for one file"),
         ({"uris": []}, "read takes uri for one file"),
         ({"uri": ""}, "read takes uri for one file"),
@@ -1150,10 +1150,10 @@ def test_read_schema_offers_uri_and_uris():
 @pytest.mark.parametrize(
     ("uri", "image_bytes", "mime_type"),
     [
-        ("viking://resources/result.png", b"\x89PNG\r\n\x1a\nimage", "image/png"),
-        ("viking://resources/result.jpg", b"\xff\xd8\xffimage", "image/jpeg"),
-        ("viking://resources/result.gif", b"GIF89aimage", "image/gif"),
-        ("viking://resources/result.webp", b"RIFF\x00\x00\x00\x00WEBPimage", "image/webp"),
+        ("vibe://resources/result.png", b"\x89PNG\r\n\x1a\nimage", "image/png"),
+        ("vibe://resources/result.jpg", b"\xff\xd8\xffimage", "image/jpeg"),
+        ("vibe://resources/result.gif", b"GIF89aimage", "image/gif"),
+        ("vibe://resources/result.webp", b"RIFF\x00\x00\x00\x00WEBPimage", "image/webp"),
     ],
 )
 async def test_read_image_returns_native_mcp_content(monkeypatch, uri, image_bytes, mime_type):
@@ -1201,8 +1201,8 @@ async def test_read_mixed_batch_preserves_source_order(monkeypatch):
             mcps=SimpleNamespace(read_live_context=AsyncMock(return_value=None)),
         ),
     )
-    text_uri = "viking://resources/notes.md"
-    image_uri = "viking://resources/chart.jpg"
+    text_uri = "vibe://resources/notes.md"
+    image_uri = "vibe://resources/chart.jpg"
 
     result = await mcp_endpoint.mcp.call_tool("read", {"uris": [text_uri, image_uri]})
 
@@ -1217,13 +1217,13 @@ async def test_read_mixed_batch_preserves_source_order(monkeypatch):
 @pytest.mark.parametrize(
     ("uri", "audio_bytes", "mime_type"),
     [
-        ("viking://resources/clip.wav", b"RIFF\x00\x00\x00\x00WAVEaudio", "audio/wav"),
-        ("viking://resources/clip.mp3", b"ID3audio", "audio/mpeg"),
-        ("viking://resources/clip.flac", b"fLaCaudio", "audio/flac"),
-        ("viking://resources/clip.ogg", b"OggSaudio", "audio/ogg"),
-        ("viking://resources/clip.m4a", b"\x00\x00\x00\x18ftypM4A audio", "audio/mp4"),
+        ("vibe://resources/clip.wav", b"RIFF\x00\x00\x00\x00WAVEaudio", "audio/wav"),
+        ("vibe://resources/clip.mp3", b"ID3audio", "audio/mpeg"),
+        ("vibe://resources/clip.flac", b"fLaCaudio", "audio/flac"),
+        ("vibe://resources/clip.ogg", b"OggSaudio", "audio/ogg"),
+        ("vibe://resources/clip.m4a", b"\x00\x00\x00\x18ftypM4A audio", "audio/mp4"),
         # suffix sniffing must ignore a query string, like the extension gate does
-        ("viking://resources/clip.ogg?v=2", b"OggSaudio", "audio/ogg"),
+        ("vibe://resources/clip.ogg?v=2", b"OggSaudio", "audio/ogg"),
     ],
 )
 async def test_read_audio_returns_native_mcp_content(monkeypatch, uri, audio_bytes, mime_type):
@@ -1255,7 +1255,7 @@ async def test_read_video_returns_unsupported_hint(monkeypatch):
     stat = AsyncMock(
         side_effect=[
             {"size": 1024, "isDir": False},
-            NotFoundError("viking://resources/missing.mp4", "file"),
+            NotFoundError("vibe://resources/missing.mp4", "file"),
             {"size": 0, "isDir": True},
         ]
     )
@@ -1268,12 +1268,12 @@ async def test_read_video_returns_unsupported_hint(monkeypatch):
         ),
     )
 
-    video = await read("viking://resources/demo.mp4")
+    video = await read("vibe://resources/demo.mp4")
     assert "no standard VideoContent" in video
-    assert 'ov get "viking://resources/demo.mp4" "./demo.mp4"' in video
-    missing = await read("viking://resources/missing.mp4")
+    assert 'ov get "vibe://resources/demo.mp4" "./demo.mp4"' in video
+    missing = await read("vibe://resources/missing.mp4")
     assert "not found" in missing.lower() and "VideoContent" not in missing
-    directory = await read("viking://resources/archive.mp4")
+    directory = await read("vibe://resources/archive.mp4")
     assert "URI points to a directory" in directory and "VideoContent" not in directory
     assert stat.await_count == 3
     read_visible.assert_not_awaited()
@@ -1293,7 +1293,7 @@ async def test_read_rejects_spoofed_image_extension(monkeypatch):
         ),
     )
 
-    result = await read("viking://resources/not-really.png")
+    result = await read("vibe://resources/not-really.png")
 
     assert "bytes do not match" in result
 
@@ -1313,17 +1313,17 @@ async def test_read_rejects_images_too_large_for_common_clients(monkeypatch):
         ),
     )
 
-    result = await read("viking://resources/huge.png")
+    result = await read("vibe://resources/huge.png")
 
     assert "too large to inline" in result
-    assert 'ov get "viking://resources/huge.png" "./huge.png"' in result
-    assert 'Call the download tool with uri="viking://resources/huge.png"' in result
+    assert 'ov get "vibe://resources/huge.png" "./huge.png"' in result
+    assert 'Call the download tool with uri="vibe://resources/huge.png"' in result
     read_file_bytes.assert_not_awaited()
 
 
 async def test_read_rejects_media_batch_over_aggregate_limit_before_read(monkeypatch):
-    first_uri = "viking://resources/first.png"
-    second_uri = "viking://resources/second.png"
+    first_uri = "vibe://resources/first.png"
+    second_uri = "vibe://resources/second.png"
     declared_size = mcp_endpoint._MCP_MEDIA_MAX_BYTES // 2 + 1
     read_file_bytes = AsyncMock(return_value=b"\x89PNG\r\n\x1a\n")
     stat = AsyncMock(return_value={"size": declared_size, "isDir": False})
@@ -1361,7 +1361,7 @@ async def test_read_svg_remains_text(monkeypatch):
             mcps=SimpleNamespace(read_live_context=AsyncMock(return_value=None)),
         ),
     )
-    uri = "viking://resources/diagram.svg"
+    uri = "vibe://resources/diagram.svg"
 
     assert await read(uri) == "<svg></svg>"
     read_visible.assert_awaited_once_with(uri, ctx=DEFAULT_CTX, offset=0, limit=-1)
@@ -1380,27 +1380,27 @@ async def test_read_tool_has_no_structured_output_schema():
 
 
 async def test_list_root(service):
-    result = await list_tool("viking://user")
+    result = await list_tool("vibe://user")
     assert f"[dir] {DEFAULT_CTX.user.user_id}" in result.splitlines()
 
 
-async def test_list_defaults_to_viking_root(service):
+async def test_list_defaults_to_vibe_root(service):
     result = await list_tool()
-    assert result == await list_tool("viking://")
+    assert result == await list_tool("vibe://")
     assert {"[dir] resources", "[dir] user"}.issubset(result.splitlines())
 
 
 async def test_list_empty_dir(service):
-    uri = "viking://user/test_user/memories/empty_test"
-    await service.viking_fs.mkdir(uri, ctx=DEFAULT_CTX, exist_ok=True)
+    uri = "vibe://user/test_user/memories/empty_test"
+    await service.vibe_fs.mkdir(uri, ctx=DEFAULT_CTX, exist_ok=True)
     assert await list_tool(uri) == f"(no entries under {uri})"
 
 
 async def test_list_reports_more_entries(service):
-    await write(uri="viking://resources/test_list_limit/f1.md", content="1\n")
-    await write(uri="viking://resources/test_list_limit/f2.md", content="2\n")
+    await write(uri="vibe://resources/test_list_limit/f1.md", content="1\n")
+    await write(uri="vibe://resources/test_list_limit/f2.md", content="2\n")
 
-    result = await list_tool("viking://resources/test_list_limit", limit=1)
+    result = await list_tool("vibe://resources/test_list_limit", limit=1)
 
     assert "(more entries available;" in result
 
@@ -1412,7 +1412,7 @@ async def test_list_reports_more_entries(service):
 async def test_list_renders_summaries_and_preserves_page_options(
     service, monkeypatch, recursive, as_object, include_tags, tags
 ):
-    uri = "viking://resources/list_summaries"
+    uri = "vibe://resources/list_summaries"
     entries = [
         {"name": "guide", "uri": f"{uri}/guide", "isDir": True, "abstract": "Guide\n summary"},
         {
@@ -1473,9 +1473,9 @@ async def test_list_renders_summaries_and_preserves_page_options(
 
 
 async def test_list_loads_directory_summary_with_default_length(service):
-    uri = "viking://resources/list_summary_limit"
-    await service.viking_fs.mkdir(f"{uri}/guide", ctx=DEFAULT_CTX, exist_ok=True)
-    await service.viking_fs.write_file(f"{uri}/guide/.abstract.md", "a" * 2100, ctx=DEFAULT_CTX)
+    uri = "vibe://resources/list_summary_limit"
+    await service.vibe_fs.mkdir(f"{uri}/guide", ctx=DEFAULT_CTX, exist_ok=True)
+    await service.vibe_fs.write_file(f"{uri}/guide/.abstract.md", "a" * 2100, ctx=DEFAULT_CTX)
 
     result = await list_tool(uri)
 
@@ -1488,14 +1488,14 @@ async def test_list_system_namespace_keeps_plain_listing(service, monkeypatch):
     )
     monkeypatch.setattr(service.fs, "ls", ls)
 
-    result = await list_tool("viking://system")
+    result = await list_tool("vibe://system")
 
     assert result == "[dir] memory"
     assert ls.await_args.kwargs["include_abstract"] is False
 
 
 async def test_list_forwards_and_renders_tags(service):
-    root = "viking://resources/tagged-listing"
+    root = "vibe://resources/tagged-listing"
     nested = f"{root}/topic"
     tagged = f"{nested}/guide.md"
     tagged_sibling = f"{nested}/reference.md"
@@ -1554,9 +1554,9 @@ async def test_list_forwards_and_renders_tags(service):
 @pytest.mark.parametrize(
     ("tool_name", "arguments", "fs_method"),
     [
-        ("list", {"uri": "viking://resources"}, "ls"),
-        ("tree", {"uri": "viking://resources"}, "tree"),
-        ("grep", {"uri": "viking://resources", "pattern": "text"}, "grep"),
+        ("list", {"uri": "vibe://resources"}, "ls"),
+        ("tree", {"uri": "vibe://resources"}, "tree"),
+        ("grep", {"uri": "vibe://resources", "pattern": "text"}, "grep"),
     ],
 )
 async def test_filesystem_tools_reject_a_malformed_tag_filter(
@@ -1616,7 +1616,7 @@ async def test_store_batch_messages(service, submitted, archived):
     assert task is not None
     assert (task["task_type"], task["resource_id"]) == ("session_commit", session_id)
     session = await service.sessions.open(session_id, ctx)
-    archive = await service.viking_fs.read_file(
+    archive = await service.vibe_fs.read_file(
         f"{session.uri}/history/archive_001/messages.jsonl", ctx=ctx
     )
     messages = [json.loads(line) for line in archive.splitlines()]
@@ -1646,9 +1646,9 @@ async def test_add_skill_inline_data_installs_into_user_skills(service):
     finally:
         _mcp_ctx.reset(token)
 
-    assert "Skill added: viking://user/test_user/skills/mcp-inline-skill" in result
+    assert "Skill added: vibe://user/test_user/skills/mcp-inline-skill" in result
     body = await service.fs.read(
-        "viking://user/test_user/skills/mcp-inline-skill/SKILL.md", ctx=ctx
+        "vibe://user/test_user/skills/mcp-inline-skill/SKILL.md", ctx=ctx
     )
     assert "# mcp-inline-skill" in body
 
@@ -1668,14 +1668,14 @@ async def test_add_skill_forwards_git_source_to_shared_installer(monkeypatch):
     result = await add_skill(
         path="https://github.com/org/skills",
         skills=["pdf"],
-        target_uri="viking://agent/skills",
+        target_uri="vibe://agent/skills",
         list_only=True,
     )
 
     assert captured["data"] == "https://github.com/org/skills"
     assert captured["names"] == ["pdf"]
     assert captured["list_only"] is True
-    assert captured["target_uri"] == "viking://agent/skills"
+    assert captured["target_uri"] == "vibe://agent/skills"
     assert captured["source_metadata"] is None
     assert "nothing was installed" in result
     assert "- pdf (pdf): Fill PDF forms" in result
@@ -1685,8 +1685,8 @@ async def test_add_skill_reports_every_installed_skill(monkeypatch):
     async def fake_install_skills(data, ctx, **kwargs):
         return {
             "installed": [
-                {"root_uri": "viking://user/test_user/skills/a"},
-                {"root_uri": "viking://user/test_user/skills/b"},
+                {"root_uri": "vibe://user/test_user/skills/a"},
+                {"root_uri": "vibe://user/test_user/skills/b"},
             ],
             "total": 2,
         }
@@ -1695,8 +1695,8 @@ async def test_add_skill_reports_every_installed_skill(monkeypatch):
 
     result = await add_skill(path="https://github.com/org/skills")
 
-    assert "Skill added: viking://user/test_user/skills/a" in result
-    assert "Skill added: viking://user/test_user/skills/b" in result
+    assert "Skill added: vibe://user/test_user/skills/a" in result
+    assert "Skill added: vibe://user/test_user/skills/b" in result
 
 
 async def test_add_skill_local_path_issues_skill_upload_token(service):
@@ -1706,7 +1706,7 @@ async def test_add_skill_local_path_issues_skill_upload_token(service):
     result = await add_skill(
         path="/tmp/skills/pdf",
         skills=["pdf"],
-        target_uri="viking://agent/skills",
+        target_uri="vibe://agent/skills",
     )
 
     assert "local skill detected" in result.lower()
@@ -1715,7 +1715,7 @@ async def test_add_skill_local_path_issues_skill_upload_token(service):
     assert match
     info = upload_token_store.peek(match.group(1))
     assert info.kind == "skill"
-    assert info.skill_target_uri == "viking://agent/skills"
+    assert info.skill_target_uri == "vibe://agent/skills"
     assert info.skill_names == ["pdf"]
     upload_token_store.clear()
 
@@ -1726,12 +1726,12 @@ async def test_add_skill_rejects_a_target_below_a_skill_root_before_minting_a_to
     upload_token_store.clear()
     token = _mcp_ctx.set(RequestContext(DEFAULT_CTX.user, Role.USER))
     try:
-        result = await add_skill(path="/tmp/skills/pdf", target_uri="viking://~/skills/pdf")
+        result = await add_skill(path="/tmp/skills/pdf", target_uri="vibe://~/skills/pdf")
     finally:
         _mcp_ctx.reset(token)
 
     assert result.startswith("INVALID_ARGUMENT: Unsupported skill root URI")
-    assert "viking://agent/skills" in result
+    assert "vibe://agent/skills" in result
     assert upload_token_store._store == {}
 
 
@@ -1739,10 +1739,10 @@ async def test_add_skill_maps_a_shared_subpath_to_the_shared_root(service):
     from vibeking.server.upload_token_store import upload_token_store
 
     upload_token_store.clear()
-    result = await add_skill(path="/tmp/skills/pdf", target_uri="viking://agent/skills/pdf")
+    result = await add_skill(path="/tmp/skills/pdf", target_uri="vibe://agent/skills/pdf")
 
     token = re.search(r"temp_upload\?token=([A-Za-z0-9]+)", result).group(1)
-    assert upload_token_store.peek(token).skill_target_uri == "viking://agent/skills"
+    assert upload_token_store.peek(token).skill_target_uri == "vibe://agent/skills"
     upload_token_store.clear()
 
 
@@ -1765,8 +1765,8 @@ async def test_add_skill_list_only_upload_says_nothing_is_installed(service):
         ({}, "provide 'data'"),
         ({"data": _skill_md("x"), "path": "/tmp/x"}, "not both"),
         ({"data": "/tmp/skills/pdf/SKILL.md"}, 'add_skill(path="/tmp/skills/pdf/SKILL.md")'),
-        ({"path": "viking://agent/skills/pdf"}, "read its SKILL.md"),
-        ({"data": _skill_md("x"), "target_uri": "viking://resources/x"}, "INVALID_URI:"),
+        ({"path": "vibe://agent/skills/pdf"}, "read its SKILL.md"),
+        ({"data": _skill_md("x"), "target_uri": "vibe://resources/x"}, "INVALID_URI:"),
     ],
 )
 async def test_add_skill_rejects_invalid_arguments(kwargs, expected):
@@ -1911,12 +1911,12 @@ async def test_download_mints_token_bound_to_identity_and_uri(monkeypatch, _clea
     monkeypatch.setenv("VIBEKING_PUBLIC_BASE_URL", "https://ov.example.com/")
     token_ctx = _mcp_ctx.set(ctx)
     try:
-        result = await download("viking://~/specs/design.pdf")
+        result = await download("vibe://~/specs/design.pdf")
     finally:
         _mcp_ctx.reset(token_ctx)
 
-    stat.assert_awaited_once_with("viking://user/alice/specs/design.pdf", ctx=ctx, skip_count=True)
-    assert "viking://user/alice/specs/design.pdf (design.pdf, 2.4 MB)" in result
+    stat.assert_awaited_once_with("vibe://user/alice/specs/design.pdf", ctx=ctx, skip_count=True)
+    assert "vibe://user/alice/specs/design.pdf (design.pdf, 2.4 MB)" in result
     match = re.search(
         r"curl -fL -o \./design\.pdf 'https://ov\.example\.com/api/v1/content/download"
         r"\?token=([A-Za-z0-9]+)'",
@@ -1928,7 +1928,7 @@ async def test_download_mints_token_bound_to_identity_and_uri(monkeypatch, _clea
     assert "expires in ~10 minutes" in result
     assert "VIBEKING_PUBLIC_BASE_URL is not set" not in result
     info = store.peek(match.group(1))
-    assert info.uri == "viking://user/alice/specs/design.pdf"
+    assert info.uri == "vibe://user/alice/specs/design.pdf"
     assert (info.account_id, info.user_id, info.role) == ("acct", "alice", Role.USER)
     assert info.actor_peer_id == "bot-a"
     assert info.from_oauth is True
@@ -1939,7 +1939,7 @@ async def test_download_shell_quotes_untrusted_filename(monkeypatch, _clear_down
         monkeypatch, AsyncMock(return_value={"name": "$(id).pdf", "size": 3, "isDir": False})
     )
 
-    result = await download("viking://resources/$(id).pdf")
+    result = await download("vibe://resources/$(id).pdf")
 
     assert "-o './$(id).pdf' " in result
 
@@ -1947,7 +1947,7 @@ async def test_download_shell_quotes_untrusted_filename(monkeypatch, _clear_down
 async def test_download_rejects_directory_without_minting(monkeypatch, _clear_download_tokens):
     _stat_service(monkeypatch, AsyncMock(return_value={"name": "specs", "isDir": True}))
 
-    result = await download("viking://resources/specs")
+    result = await download("vibe://resources/specs")
 
     assert "directory" in result
     assert "list or tree" in result
@@ -1956,7 +1956,7 @@ async def test_download_rejects_directory_without_minting(monkeypatch, _clear_do
 
 async def test_download_missing_file_fails_without_minting(service, _clear_download_tokens):
     with pytest.raises(NotFoundError):
-        await download("viking://resources/does-not-exist.pdf")
+        await download("vibe://resources/does-not-exist.pdf")
     assert _clear_download_tokens._store == {}
 
 
@@ -1964,7 +1964,7 @@ async def test_download_denied_file_fails_without_minting(monkeypatch, _clear_do
     _stat_service(monkeypatch, AsyncMock(side_effect=PermissionDeniedError("denied")))
 
     with pytest.raises(PermissionDeniedError):
-        await download("viking://resources/secret.pdf")
+        await download("vibe://resources/secret.pdf")
     assert _clear_download_tokens._store == {}
 
 
@@ -1985,7 +1985,7 @@ async def test_download_checks_with_user_role_outside_api_key_mode(
     ctx = RequestContext(UserIdentifier("default", "default"), Role.ROOT)
     token_ctx = _mcp_ctx.set(ctx)
     try:
-        await download("viking://resources/a.bin")
+        await download("vibe://resources/a.bin")
     finally:
         _mcp_ctx.reset(token_ctx)
 
@@ -2001,7 +2001,7 @@ async def test_download_inferred_base_url_adds_operator_note(monkeypatch, _clear
     monkeypatch.delenv("VIBEKING_PUBLIC_BASE_URL", raising=False)
     token = _request_url_ctx.set({"x_forwarded_host": "ov.public.example.com"})
     try:
-        result = await download("viking://resources/a.bin")
+        result = await download("vibe://resources/a.bin")
     finally:
         _request_url_ctx.reset(token)
 
@@ -2028,13 +2028,13 @@ async def test_add_resource_remote_url_is_ingested(service, monkeypatch):
 
     async def fake_add_resource(*, path, ctx, **kwargs):
         captured.update(kwargs, path=path)
-        return {"root_uri": "viking://resources/test_remote"}
+        return {"root_uri": "vibe://resources/test_remote"}
 
     monkeypatch.setattr(service.resources, "add_resource", fake_add_resource)
     result = await add_resource(
         path="https://example.com/x.md", tags=["team=search"], tag_mode="append"
     )
-    assert "Resource added: viking://resources/test_remote" in result
+    assert "Resource added: vibe://resources/test_remote" in result
     assert captured["path"] == "https://example.com/x.md"
     assert captured["enforce_public_remote_targets"] is True
     assert captured["tags"] == ["team=search"]
@@ -2054,11 +2054,11 @@ async def test_add_resource_remote_async_result_exposes_task_id(service, monkeyp
 
     monkeypatch.setattr(service.resources, "add_resource", fake_add_resource)
 
-    result = await add_resource(path="tos://bucket/docs", parent="viking://resources/imports")
+    result = await add_resource(path="tos://bucket/docs", parent="vibe://resources/imports")
 
     assert "task_id: ov-task-123" in result
     assert "processing in background" in result
-    assert captured["parent"] == "viking://resources/imports"
+    assert captured["parent"] == "vibe://resources/imports"
     assert captured["create_parent"] is True
     assert captured["to"] is None
 
@@ -2078,13 +2078,13 @@ async def test_add_resource_declared_add_type_is_forwarded(service, monkeypatch)
     result = await add_resource(
         path="space:home",
         add_type="feishu",
-        to="viking://resources/feishu",
+        to="vibe://resources/feishu",
     )
 
     assert "task_id: ov-task-123" in result
     assert captured["path"] == "space:home"
     assert captured["add_type"] == "feishu"
-    assert captured["to"] == "viking://resources/feishu"
+    assert captured["to"] == "vibe://resources/feishu"
 
 
 async def test_add_resource_declared_add_type_rejects_temp_file_id(service):
@@ -2103,8 +2103,8 @@ async def test_add_resource_declared_add_type_rejects_parent(service):
     result = await add_resource(
         path="space:home",
         add_type="feishu",
-        to="viking://resources/feishu",
-        parent="viking://resources/imports",
+        to="vibe://resources/feishu",
+        parent="vibe://resources/imports",
     )
 
     assert result == "Error: add_type cannot be combined with parent."
@@ -2128,18 +2128,18 @@ async def test_add_resource_temp_file_id_branch_resolves_and_ingests(
     async def fake_add_resource(*, path, ctx, **kwargs):
         captured["path"] = path
         captured.update(kwargs)
-        return {"root_uri": "viking://resources/from_tfid"}
+        return {"root_uri": "vibe://resources/from_tfid"}
 
     monkeypatch.setattr(service.resources, "add_resource", fake_add_resource)
 
     result = await add_resource(
         temp_file_id=tfid,
-        parent="viking://resources/imports",
+        parent="vibe://resources/imports",
     )
     assert "Resource added" in result
     assert captured["path"] == str(target.resolve())
     assert captured["allow_local_path_resolution"] is True
-    assert captured["parent"] == "viking://resources/imports"
+    assert captured["parent"] == "vibe://resources/imports"
     assert captured["create_parent"] is True
     upload_token_store.clear()
 
@@ -2170,7 +2170,7 @@ async def test_add_resource_watch_without_to_is_forwarded(service, monkeypatch):
     async def fake_add_resource(*, path, ctx, **kwargs):
         captured["path"] = path
         captured.update(kwargs)
-        return {"root_uri": "viking://resources/foo"}
+        return {"root_uri": "vibe://resources/foo"}
 
     monkeypatch.setattr(service.resources, "add_resource", fake_add_resource)
 
@@ -2193,7 +2193,7 @@ async def test_add_resource_rejects_negative_watch_interval(service):
     result = await add_resource(
         path="https://example.com/foo",
         watch_interval=-1,
-        to="viking://resources/test/neg",
+        to="vibe://resources/test/neg",
     )
     assert "error" in result.lower()
     assert "watch_interval must be >= 0" in result
@@ -2204,7 +2204,7 @@ async def test_add_resource_rejects_negative_watch_interval(service):
 # ---------------------------------------------------------------------------
 
 
-async def _seed_watch(service, to_uri="viking://resources/test/foo"):
+async def _seed_watch(service, to_uri="vibe://resources/test/foo"):
     wm = service.watch_manager
     return await wm.create_task(
         path="https://example.com/foo",
@@ -2218,7 +2218,7 @@ async def _seed_watch(service, to_uri="viking://resources/test/foo"):
 
 async def test_list_watches_with_seed(service):
     assert await list_watches() == "No watch tasks."
-    task = await _seed_watch(service, to_uri="viking://resources/test/list")
+    task = await _seed_watch(service, to_uri="vibe://resources/test/list")
     result = await list_watches()
     assert task.to_uri in result
     assert "active" in result.lower()
@@ -2226,7 +2226,7 @@ async def test_list_watches_with_seed(service):
 
 
 async def test_cancel_watch_by_uri(service):
-    task = await _seed_watch(service, to_uri="viking://resources/test/cancel")
+    task = await _seed_watch(service, to_uri="vibe://resources/test/cancel")
     result = await cancel_watch(to_uri=task.to_uri)
     assert "cancelled" in result.lower()
     # Verify it's actually gone
@@ -2243,10 +2243,10 @@ async def test_cancel_watch_by_uri(service):
 
 async def test_forget_by_uri_deletes_memory(service):
     ctx = DEFAULT_CTX
-    uri = "viking://~/memories/test_forget.md"
-    canonical_uri = "viking://user/test_user/memories/test_forget.md"
-    await service.viking_fs.mkdir("viking://user/test_user/memories", ctx=ctx, exist_ok=True)
-    await service.viking_fs.write(canonical_uri, "test data", ctx=ctx)
+    uri = "vibe://~/memories/test_forget.md"
+    canonical_uri = "vibe://user/test_user/memories/test_forget.md"
+    await service.vibe_fs.mkdir("vibe://user/test_user/memories", ctx=ctx, exist_ok=True)
+    await service.vibe_fs.write(canonical_uri, "test data", ctx=ctx)
 
     token = _mcp_ctx.set(RequestContext(DEFAULT_CTX.user, Role.USER))
     try:
@@ -2255,54 +2255,54 @@ async def test_forget_by_uri_deletes_memory(service):
         _mcp_ctx.reset(token)
     assert "deleted" in result.lower()
     assert "test_forget.md" in result
-    assert not await service.viking_fs.exists(canonical_uri, ctx=ctx)
+    assert not await service.vibe_fs.exists(canonical_uri, ctx=ctx)
 
 
 async def test_forget_by_uri_deletes_resource(service):
-    """forget should work on any viking:// URI, not just memories."""
+    """forget should work on any vibe:// URI, not just memories."""
     ctx = DEFAULT_CTX
-    uri = "viking://resources/test_forget_resource.md"
-    await service.viking_fs.mkdir("viking://resources", ctx=ctx, exist_ok=True)
-    await service.viking_fs.write(uri, "resource data", ctx=ctx)
+    uri = "vibe://resources/test_forget_resource.md"
+    await service.vibe_fs.mkdir("vibe://resources", ctx=ctx, exist_ok=True)
+    await service.vibe_fs.write(uri, "resource data", ctx=ctx)
 
     result = await forget(uri=uri)
     assert "deleted" in result.lower()
-    assert not await service.viking_fs.exists(uri, ctx=ctx)
+    assert not await service.vibe_fs.exists(uri, ctx=ctx)
 
 
 async def test_forget_directory_requires_recursive(service):
     ctx = DEFAULT_CTX
-    dir_uri = "viking://resources/test_forget_dir"
+    dir_uri = "vibe://resources/test_forget_dir"
     child_uri = f"{dir_uri}/child.md"
-    await service.viking_fs.mkdir(dir_uri, ctx=ctx, exist_ok=True)
-    await service.viking_fs.write(child_uri, "child data", ctx=ctx)
+    await service.vibe_fs.mkdir(dir_uri, ctx=ctx, exist_ok=True)
+    await service.vibe_fs.write(child_uri, "child data", ctx=ctx)
 
     with pytest.raises(InvalidArgumentError, match="recursive"):
         await forget(uri=dir_uri)
-    assert await service.viking_fs.read_file(child_uri, ctx=ctx) == "child data"
+    assert await service.vibe_fs.read_file(child_uri, ctx=ctx) == "child data"
 
     result = await forget(uri=dir_uri, recursive=True)
     assert "deleted" in result.lower()
-    assert not await service.viking_fs.exists(dir_uri, ctx=ctx)
+    assert not await service.vibe_fs.exists(dir_uri, ctx=ctx)
 
 
 @pytest.mark.parametrize(
     ("uri", "sentinel_uri", "expected_message"),
     [
-        # 'viking://user' is the container of user spaces, never a deletable path.
+        # 'vibe://user' is the container of user spaces, never a deletable path.
         (
-            "viking://user",
-            "viking://user/test_user/memories/forget_root_guard.md",
-            "Deleting viking://user is not supported",
+            "vibe://user",
+            "vibe://user/test_user/memories/forget_root_guard.md",
+            "Deleting vibe://user is not supported",
         ),
         (
-            "viking://~",
-            "viking://user/test_user/memories/forget_home_guard.md",
+            "vibe://~",
+            "vibe://user/test_user/memories/forget_home_guard.md",
             "namespace root",
         ),
         (
-            "viking://resources",
-            "viking://resources/forget_root_guard/sentinel.md",
+            "vibe://resources",
+            "vibe://resources/forget_root_guard/sentinel.md",
             "namespace root",
         ),
     ],
@@ -2315,8 +2315,8 @@ async def test_forget_rejects_namespace_roots_for_non_root(
         role=Role.USER,
     )
     parent_uri = sentinel_uri.rsplit("/", 1)[0]
-    await service.viking_fs.mkdir(parent_uri, ctx=ctx, exist_ok=True)
-    await service.viking_fs.write(sentinel_uri, "must survive", ctx=ctx)
+    await service.vibe_fs.mkdir(parent_uri, ctx=ctx, exist_ok=True)
+    await service.vibe_fs.write(sentinel_uri, "must survive", ctx=ctx)
 
     token = _mcp_ctx.set(ctx)
     try:
@@ -2325,7 +2325,7 @@ async def test_forget_rejects_namespace_roots_for_non_root(
     finally:
         _mcp_ctx.reset(token)
 
-    assert (await service.viking_fs.read(sentinel_uri, ctx=ctx)).decode("utf-8") == "must survive"
+    assert (await service.vibe_fs.read(sentinel_uri, ctx=ctx)).decode("utf-8") == "must survive"
 
 
 # ---------------------------------------------------------------------------
@@ -2334,7 +2334,7 @@ async def test_forget_rejects_namespace_roots_for_non_root(
 
 
 async def test_write_default_creates_and_replaces_file(service):
-    uri = "viking://resources/test_write/notes.md"
+    uri = "vibe://resources/test_write/notes.md"
     for mode, content, expected in (
         ("append", "first\n", "first\n"),
         ("append", "second\n", "first\nsecond\n"),
@@ -2350,18 +2350,18 @@ async def test_write_default_creates_and_replaces_file(service):
 
 async def test_write_create_rejects_disallowed_extension(service):
     with pytest.raises(InvalidArgumentError):
-        await write(uri="viking://resources/test_write_ext.csv", content="a,b\n", mode="create")
+        await write(uri="vibe://resources/test_write_ext.csv", content="a,b\n", mode="create")
 
 
 async def test_write_rejects_derived_semantic_file(service):
     with pytest.raises(InvalidArgumentError):
-        await write(uri="viking://resources/test_write_derived/.abstract.md", content="x")
+        await write(uri="vibe://resources/test_write_derived/.abstract.md", content="x")
     with pytest.raises(InvalidArgumentError):
-        await write(uri="viking://resources/test_write_derived/.relations.json", content="x")
+        await write(uri="vibe://resources/test_write_derived/.relations.json", content="x")
 
 
 async def test_write_and_live_context_read_roundtrip(service, monkeypatch):
-    uri = "viking://user/test_user/resources/test_write_roundtrip/profile.md"
+    uri = "vibe://user/test_user/resources/test_write_roundtrip/profile.md"
     await write(uri=uri, content="name: ada\n", wait=True)
     assert "name: ada" in await read(uris=uri)
 
@@ -2387,7 +2387,7 @@ async def test_write_and_live_context_read_roundtrip(service, monkeypatch):
         yield upstream
 
     monkeypatch.setattr(service.mcps, "_session", session)
-    tools_root = "viking://agent/tools"
+    tools_root = "vibe://agent/tools"
     tool_uri = f"{tools_root}/weather/current.json"
     await service.mcps.add(
         "weather",
@@ -2450,11 +2450,11 @@ async def test_write_and_live_context_read_roundtrip(service, monkeypatch):
     assert (await service.mcps.mounts("weather", None, DEFAULT_CTX, target_uri=tools_root))[
         "mounts"
     ] == []
-    assert not await service.viking_fs.exists(uri, ctx=DEFAULT_CTX)
+    assert not await service.vibe_fs.exists(uri, ctx=DEFAULT_CTX)
 
 
 async def test_edit_sequential_edits_compose(service):
-    uri = "viking://resources/test_edit_order.md"
+    uri = "vibe://resources/test_edit_order.md"
     await write(uri=uri, content="foo bar baz\n", wait=True)
     changed = await edit(uri=uri, old_string="bar", new_string="qux", wait=True)
     assert "Edited" in changed
@@ -2465,7 +2465,7 @@ async def test_edit_sequential_edits_compose(service):
 
 
 async def test_edit_requires_unique_match_unless_replace_all(service):
-    uri = "viking://resources/test_edit_multi.md"
+    uri = "vibe://resources/test_edit_multi.md"
     await write(uri=uri, content="dup\ndup\n", wait=True)
     with pytest.raises(InvalidArgumentError, match="matches 2 locations"):
         await edit(uri=uri, old_string="dup", new_string="x")
@@ -2476,7 +2476,7 @@ async def test_edit_requires_unique_match_unless_replace_all(service):
 
 
 async def test_edit_line_ending_mismatch_says_so(service):
-    uri = "viking://resources/test_edit_crlf.md"
+    uri = "vibe://resources/test_edit_crlf.md"
     await write(uri=uri, content="line 1\r\nline 2\r\n")
     with pytest.raises(InvalidArgumentError, match="CRLF/LF"):
         await edit(uri=uri, old_string="line 1\nline 2\n", new_string="x")
@@ -2485,7 +2485,7 @@ async def test_edit_line_ending_mismatch_says_so(service):
 
 
 async def test_edit_empty_old_string_fails(service):
-    uri = "viking://resources/test_edit_empty.md"
+    uri = "vibe://resources/test_edit_empty.md"
     await write(uri=uri, content="alpha\n")
     with pytest.raises(InvalidArgumentError, match="must not be empty"):
         await edit(uri=uri, old_string="", new_string="x")
@@ -2493,18 +2493,18 @@ async def test_edit_empty_old_string_fails(service):
 
 async def test_edit_on_missing_file_fails(service):
     with pytest.raises(NotFoundError):
-        await edit(uri="viking://resources/test_edit_ghost.md", old_string="a", new_string="b")
+        await edit(uri="vibe://resources/test_edit_ghost.md", old_string="a", new_string="b")
 
 
 async def test_edit_noop_reports_no_changes(service):
-    uri = "viking://resources/test_edit_noop.md"
+    uri = "vibe://resources/test_edit_noop.md"
     await write(uri=uri, content="same\n")
     result = await edit(uri=uri, old_string="same", new_string="same")
     assert "No changes" in result
 
 
 async def test_edit_memory_file_preserves_metadata(service):
-    uri = "viking://user/test_user/memories/preferences/test_edit_memory.md"
+    uri = "vibe://user/test_user/memories/preferences/test_edit_memory.md"
     await write(uri=uri, content="likes: tea\n")
     raw_before = await service.fs.read(uri, ctx=DEFAULT_CTX)
     assert "MEMORY_FIELDS" in raw_before
@@ -2520,50 +2520,50 @@ async def test_edit_memory_file_preserves_metadata(service):
 
 @pytest.mark.parametrize("role", [Role.USER, Role.ADMIN, Role.ROOT])
 async def test_write_home_alias_uri(service, role):
-    """Every MCP request role writes `viking://~/...` under its effective user."""
+    """Every MCP request role writes `vibe://~/...` under its effective user."""
     user_ctx = RequestContext(DEFAULT_CTX.user, role)
-    canonical = f"viking://user/{DEFAULT_CTX.user.user_id}/memories/preferences/home_alias.md"
+    canonical = f"vibe://user/{DEFAULT_CTX.user.user_id}/memories/preferences/home_alias.md"
     token = _mcp_ctx.set(user_ctx)
     try:
-        result = await write(uri="viking://~/memories/preferences/home_alias.md", content="x")
-        listing = await list_tool(uri="viking://~/memories/preferences")
-        read_back = await read(uris="viking://~/memories/preferences/home_alias.md")
+        result = await write(uri="vibe://~/memories/preferences/home_alias.md", content="x")
+        listing = await list_tool(uri="vibe://~/memories/preferences")
+        read_back = await read(uris="vibe://~/memories/preferences/home_alias.md")
     finally:
         _mcp_ctx.reset(token)
     # Responses echo the expanded canonical URI, never the alias.
     assert canonical in result
-    assert "viking://~" not in result
+    assert "vibe://~" not in result
     assert "home_alias.md" in listing
     assert "x" in read_back
-    assert "viking://~" not in read_back
+    assert "vibe://~" not in read_back
     visible = await service.fs.read_visible(canonical, ctx=DEFAULT_CTX)
     assert visible.strip() == "x"
 
 
 async def test_write_plain_file_directly_at_user_root(service):
-    uri = "viking://user/test_user/persona.md"
+    uri = "vibe://user/test_user/persona.md"
     result = await write(uri=uri, content="# Persona\n")
     assert uri in result
     assert "# Persona" in await read(uris=uri)
 
 
 async def test_edit_user_root_file_via_canonical_uri(service):
-    uri = "viking://user/test_user/project/editable.md"
+    uri = "vibe://user/test_user/project/editable.md"
     created = await write(uri=uri, content="before\n", wait=True)
     assert uri in created
     assert await read(uri=uri) == "before\n"
 
     result = await edit(uri=uri, old_string="before", new_string="after", wait=True)
 
-    assert "viking://user/test_user/project/editable.md" in result
+    assert "vibe://user/test_user/project/editable.md" in result
     assert await read(uri=uri) == "after\n"
 
 
 async def test_write_user_managed_subtree_rejected(service):
     with pytest.raises(InvalidArgumentError, match="user root"):
-        await write(uri="viking://user/test_user/sessions/fake-session.md", content="x")
+        await write(uri="vibe://user/test_user/sessions/fake-session.md", content="x")
     with pytest.raises(InvalidArgumentError, match="use the Skill API"):
-        await write(uri="viking://user/test_user/skills/demo/SKILL.md", content="x")
+        await write(uri="vibe://user/test_user/skills/demo/SKILL.md", content="x")
 
 
 async def test_write_tool_schema_is_portable():
@@ -2594,16 +2594,16 @@ async def test_edit_tool_schema_is_portable():
 
 
 async def test_grep_no_matches(service):
-    result = await grep(uri="viking://resources", pattern=["pattern_a_xyz", "pattern_b_xyz"])
+    result = await grep(uri="vibe://resources", pattern=["pattern_a_xyz", "pattern_b_xyz"])
     assert "No matches found" in result
     assert "pattern_a_xyz" in result
     assert "pattern_b_xyz" in result
 
 
 async def test_grep_case_insensitive(service):
-    root = "viking://resources/grep-case"
+    root = "vibe://resources/grep-case"
     uri = f"{root}/notes.md"
-    await service.viking_fs.write_file(uri, "First line\na test result\n", ctx=DEFAULT_CTX)
+    await service.vibe_fs.write_file(uri, "First line\na test result\n", ctx=DEFAULT_CTX)
     assert (await grep(uri=root, pattern="TEST")) == "No matches found for pattern(s): TEST"
     assert f"\n{uri}\n  L2 [test]: a test result" in await grep(uri=root, pattern="test")
     result = await grep(uri=root, pattern="TEST", case_insensitive=True)
@@ -2618,7 +2618,7 @@ async def test_grep_forwards_and_renders_tags(service, monkeypatch):
         return {
             "matches": [
                 {
-                    "uri": "viking://resources/guide.md",
+                    "uri": "vibe://resources/guide.md",
                     "line": 3,
                     "content": "tagged text",
                     "tags": ["team=search"],
@@ -2629,7 +2629,7 @@ async def test_grep_forwards_and_renders_tags(service, monkeypatch):
     monkeypatch.setattr(service.fs, "grep", fake_grep)
 
     result = await grep(
-        uri="viking://resources",
+        uri="vibe://resources",
         pattern="tagged",
         tags=["team=search"],
         include_tags=True,
@@ -2637,7 +2637,7 @@ async def test_grep_forwards_and_renders_tags(service, monkeypatch):
 
     assert captured["tags"] == ["team=search"]
     assert captured["include_tags"] is True
-    assert '\nviking://resources/guide.md tags=["team=search"]' in result
+    assert '\nvibe://resources/guide.md tags=["team=search"]' in result
 
 
 # ---------------------------------------------------------------------------
@@ -2651,12 +2651,12 @@ async def test_glob_no_matches(service):
 
 
 async def test_glob_with_uri_scope(service):
-    root = "viking://resources/glob-scope"
+    root = "vibe://resources/glob-scope"
     match_uri = f"{root}/nested/guide.md"
     wrong_extension = f"{root}/nested/guide.txt"
-    outside = "viking://resources/glob-other/nested/other.md"
+    outside = "vibe://resources/glob-other/nested/other.md"
     for uri in (match_uri, wrong_extension, outside):
-        await service.viking_fs.write_file(uri, "hello glob\n", ctx=DEFAULT_CTX)
+        await service.vibe_fs.write_file(uri, "hello glob\n", ctx=DEFAULT_CTX)
     result = await glob(pattern="**/*.md", uri=root)
     assert result.splitlines() == ["Found 1 file(s):", f"  {match_uri}"]
 
@@ -2712,7 +2712,7 @@ async def test_mcp_middleware_stamps_and_uses_root_identity_for_home_alias():
     async def downstream(scope, receive, send):
         ctx = _get_ctx()
         seen["ctx"] = ctx
-        seen["uri"] = _resolve_mcp_workspace_uri("viking://~/memories", ctx)
+        seen["uri"] = _resolve_mcp_workspace_uri("vibe://~/memories", ctx)
         response = httpx.Response(200, json={"ok": True})
         await send(
             {
@@ -2748,14 +2748,14 @@ async def test_mcp_middleware_stamps_and_uses_root_identity_for_home_alias():
     assert root_attrs.user_id == "user-1"
     assert seen["ctx"].role == Role.ROOT
     assert seen["ctx"].account_id == "acct-1"
-    assert seen["uri"] == "viking://user/user-1/memories"
+    assert seen["uri"] == "vibe://user/user-1/memories"
 
 
 # ---- tree tool ----
 
 
 async def test_tree_renders_indented_hierarchy(service):
-    root = "viking://resources/test_tree"
+    root = "vibe://resources/test_tree"
     await write(uri=f"{root}/top.md", content="top\n")
     await write(uri=f"{root}/sub/a.md", content="alpha\n")
     await write(uri=f"{root}/sub/deeper/b.md", content="beta\n")
@@ -2778,33 +2778,33 @@ async def test_tree_renders_indented_hierarchy(service):
 
 
 async def test_tree_empty_directory(service):
-    result = await tree(uri="viking://resources/test_tree_nope")
-    assert result == "(nothing under viking://resources/test_tree_nope)"
+    result = await tree(uri="vibe://resources/test_tree_nope")
+    assert result == "(nothing under vibe://resources/test_tree_nope)"
 
 
 async def test_tree_respects_level_limit(service):
-    await write(uri="viking://resources/test_tree_depth/d1/d2/deep.md", content="x\n")
+    await write(uri="vibe://resources/test_tree_depth/d1/d2/deep.md", content="x\n")
 
-    shallow = await tree(uri="viking://resources/test_tree_depth", level_limit=1)
+    shallow = await tree(uri="vibe://resources/test_tree_depth", level_limit=1)
     assert "d1/" in shallow
     assert "deep.md" not in shallow
 
-    full = await tree(uri="viking://resources/test_tree_depth", level_limit=10)
+    full = await tree(uri="vibe://resources/test_tree_depth", level_limit=10)
     assert "\n    deep.md (2 B)" in full
 
 
 async def test_tree_node_limit_adds_truncation_note(service):
-    await write(uri="viking://resources/test_tree_limit/f1.md", content="1\n")
-    await write(uri="viking://resources/test_tree_limit/f2.md", content="2\n")
+    await write(uri="vibe://resources/test_tree_limit/f1.md", content="1\n")
+    await write(uri="vibe://resources/test_tree_limit/f2.md", content="2\n")
 
-    result = await tree(uri="viking://resources/test_tree_limit", node_limit=1)
+    result = await tree(uri="vibe://resources/test_tree_limit", node_limit=1)
     assert "(truncated at node_limit=1" in result
 
 
 async def test_tree_exact_node_limit_does_not_add_truncation_note(service):
-    await write(uri="viking://resources/test_tree_exact_limit/f1.md", content="1\n")
+    await write(uri="vibe://resources/test_tree_exact_limit/f1.md", content="1\n")
 
-    result = await tree(uri="viking://resources/test_tree_exact_limit", node_limit=1)
+    result = await tree(uri="vibe://resources/test_tree_exact_limit", node_limit=1)
 
     assert "(truncated at node_limit=1" not in result
 
@@ -2828,7 +2828,7 @@ async def test_tree_include_abstract_renders_directory_abstracts(service, monkey
 
     monkeypatch.setattr(service.fs, "tree", fake_tree)
 
-    result = await tree(uri="viking://user/test_user/skills", include_abstract=True)
+    result = await tree(uri="vibe://user/test_user/skills", include_abstract=True)
 
     assert "\npr-review/\n  - name: pr-review description: Review a PR diff\n" in result
     assert "\n  SKILL.md (42 B)" in result
@@ -2837,7 +2837,7 @@ async def test_tree_include_abstract_renders_directory_abstracts(service, monkey
 
 
 async def test_tree_include_abstract_skips_not_ready_placeholders(service):
-    root = "viking://user/test_user/skills"
+    root = "vibe://user/test_user/skills"
     skill = f"{root}/pdf"
     files = {
         f"{skill}/.abstract.md": "name: pdf\ndescription: Fill PDF forms",
@@ -2846,7 +2846,7 @@ async def test_tree_include_abstract_skips_not_ready_placeholders(service):
         f"{skill}/SKILL.md": "# PDF",
     }
     for uri, body in files.items():
-        await service.viking_fs.write_file(uri, body, ctx=DEFAULT_CTX)
+        await service.vibe_fs.write_file(uri, body, ctx=DEFAULT_CTX)
 
     result = await tree(uri=root, include_abstract=True)
     assert "  - name: pdf description: Fill PDF forms" in result
@@ -2944,9 +2944,9 @@ async def test_privacy_tree_leaves_auto_out_unless_named(client, service):
 
 
 async def test_tree_include_abstract_still_renders(service):
-    await write(uri="viking://resources/test_tree_abs/note.md", content="hello tree\n")
+    await write(uri="vibe://resources/test_tree_abs/note.md", content="hello tree\n")
 
-    result = await tree(uri="viking://resources/test_tree_abs", include_abstract=True)
+    result = await tree(uri="vibe://resources/test_tree_abs", include_abstract=True)
     assert "\nnote.md (11 B)" in result
 
 
@@ -2970,7 +2970,7 @@ async def test_tree_forwards_and_renders_tags(service, monkeypatch):
     monkeypatch.setattr(service.fs, "tree", fake_tree)
 
     result = await tree(
-        uri="viking://resources",
+        uri="vibe://resources",
         tags=["team=search"],
         include_tags=True,
     )
@@ -2993,7 +2993,7 @@ async def test_tree_with_tag_filter_prints_each_match_as_a_path(service, monkeyp
 
     monkeypatch.setattr(service.fs, "tree", fake_tree)
 
-    result = await tree(uri="viking://user/test_user/memories", tags=["Team=Search"])
+    result = await tree(uri="vibe://user/test_user/memories", tags=["Team=Search"])
 
     assert result.splitlines()[1:] == ["events/2026/launch.md (12 B)", "entities/people/"]
 
@@ -3003,7 +3003,7 @@ async def test_tree_with_tag_filter_prints_each_match_as_a_path(service, monkeyp
 async def test_tree_renders_summaries_with_tags_and_pagination(
     service, monkeypatch, tags, include_tags
 ):
-    uri = "viking://resources"
+    uri = "vibe://resources"
     tree_call = AsyncMock(
         return_value=ListingPage(
             entries=[

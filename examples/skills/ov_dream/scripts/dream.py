@@ -12,11 +12,11 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 DEFAULT_BASE_URL = "http://127.0.0.1:1933"
-DEFAULT_TARGET_URI = "viking://user/default"
+DEFAULT_TARGET_URI = "vibe://user/default"
 # Legacy uid-less spelling, still accepted from existing configs.
-LEGACY_TARGET_URI = "viking://user/memories"
+LEGACY_TARGET_URI = "vibe://user/memories"
 # Home alias for the caller's own user space; emitted URIs stay explicit-uid.
-HOME_MEMORIES_TARGET_URI = "viking://~/memories"
+HOME_MEMORIES_TARGET_URI = "vibe://~/memories"
 
 
 @dataclass
@@ -60,10 +60,10 @@ class VibeKingClient:
         normalized = target_uri.rstrip("/")
         if normalized == DEFAULT_TARGET_URI:
             user_space = self._headers().get("X-VibeKing-User", "default") or "default"
-            return f"viking://user/{user_space}"
+            return f"vibe://user/{user_space}"
         if normalized in {LEGACY_TARGET_URI, HOME_MEMORIES_TARGET_URI}:
             user_space = self._headers().get("X-VibeKing-User", "default") or "default"
-            return f"viking://user/{user_space}/memories/"
+            return f"vibe://user/{user_space}/memories/"
         return target_uri
 
     def _request(

@@ -24,7 +24,7 @@ from vibeking.storage.queuefs.external_task_processor import ExternalTaskProcess
 from vibeking_cli.session.user_id import UserIdentifier
 from vibeking_cli.utils.config.encryption_config import EncryptionConfig
 
-TARGET = "viking://resources/connector"
+TARGET = "vibe://resources/connector"
 OWNER = {"account_id": "default", "user_id": "default"}
 
 
@@ -48,14 +48,14 @@ async def test_first_import_and_trigger_allow_http_connector_data_callback(
     )
     await watch_vfs.mkdir(TARGET, ctx=ctx, exist_ok=True)
     resources = ResourceService(
-        vikingdb=object(),
-        viking_fs=watch_vfs,
+        vectordb=object(),
+        vibe_fs=watch_vfs,
         resource_processor=SimpleNamespace(),
         skill_processor=object(),
     )
     service = WatchManager(
         FileWatchStore(watch_vfs),
-        viking_fs=watch_vfs,
+        vibe_fs=watch_vfs,
         tracker=tracker,
         resource_service=resources,
     )

@@ -22,12 +22,12 @@ from vibeking_cli.session.user_id import UserIdentifier
 from vibeking_cli.utils.config.parser_config import FeishuConfig
 
 
-class _FakeVikingDB:
+class _FakeVectorDB:
     def get_embedder(self):
         return None
 
 
-class _RecordingVikingDB:
+class _RecordingVectorDB:
     def __init__(self):
         self.lookup_calls = []
         self.filter_calls = []
@@ -51,7 +51,7 @@ class _RecordingVikingDB:
 
 @pytest.mark.asyncio
 async def test_resource_processor_upload_understanding_file_delegates(ctx):
-    processor = ResourceProcessor(_FakeVikingDB())
+    processor = ResourceProcessor(_FakeVectorDB())
     media_processor = SimpleNamespace(upload_understanding_file=AsyncMock(return_value="file-1"))
     processor._media_processor = media_processor
 
@@ -80,7 +80,7 @@ async def test_github_token_prefers_account_config_over_environment(monkeypatch,
         get_account=AsyncMock(return_value=SimpleNamespace(token="account-token"))
     )
     processor = ResourceProcessor(
-        _FakeVikingDB(),
+        _FakeVectorDB(),
         runtime_config_manager=manager,
     )
 
@@ -108,7 +108,7 @@ async def test_github_token_is_not_injected_into_ssh_sources(monkeypatch, ctx, s
         get_account=AsyncMock(return_value=SimpleNamespace(token="account-token"))
     )
     processor = ResourceProcessor(
-        _FakeVikingDB(),
+        _FakeVectorDB(),
         runtime_config_manager=manager,
     )
     kwargs = {"branch": "main"}
@@ -138,7 +138,7 @@ async def test_feishu_source_config_uses_cluster_domain(ctx):
 
     manager = SimpleNamespace(resolve_account=resolve_account)
     processor = ResourceProcessor(
-        _FakeVikingDB(),
+        _FakeVectorDB(),
         runtime_config_manager=manager,
     )
 
@@ -159,22 +159,22 @@ async def test_flat_file_refreshes_parent_semantics_and_vectorizes_via_summary(
     monkeypatch,
     ctx,
 ):
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
         tree=AsyncMock(return_value=[]),
     )
     monkeypatch.setattr(
-        "vibeking.utils.resource_processor.get_viking_fs",
-        lambda: viking_fs,
+        "vibeking.utils.resource_processor.get_vibe_fs",
+        lambda: vibe_fs,
     )
-    processor = ResourceProcessor(_FakeVikingDB())
+    processor = ResourceProcessor(_FakeVectorDB())
     summarizer = SimpleNamespace(refresh_file_parent=AsyncMock(return_value={"status": "success"}))
     processor._summarizer = summarizer
 
     result = await processor.finish_prepared_resource(
         {
-            "root_uri": "viking://resources/神雕_副本.md",
-            "temp_uri": "viking://resources/神雕_副本.md",
+            "root_uri": "vibe://resources/神雕_副本.md",
+            "temp_uri": "vibe://resources/神雕_副本.md",
             "source_committed": True,
             "root_is_file": True,
         },
@@ -186,10 +186,10 @@ async def test_flat_file_refreshes_parent_semantics_and_vectorizes_via_summary(
 
     assert result == {
         "status": "success",
-        "root_uri": "viking://resources/神雕_副本.md",
+        "root_uri": "vibe://resources/神雕_副本.md",
     }
     summarizer.refresh_file_parent.assert_awaited_once_with(
-        file_uri="viking://resources/神雕_副本.md",
+        file_uri="vibe://resources/神雕_副本.md",
         ctx=ctx,
         skip_vectorization=False,
         ingest_options=IngestOptions(),
@@ -202,12 +202,12 @@ async def test_flat_file_refreshes_parent_semantics_and_vectorizes_via_summary(
 
 @pytest.mark.asyncio
 async def test_local_flat_file_refresh_passes_final_md5(monkeypatch, ctx):
-    root_uri = "viking://resources/report.md"
-    viking_fs = SimpleNamespace(
+    root_uri = "vibe://resources/report.md"
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
     )
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
-    processor = ResourceProcessor(_FakeVikingDB())
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
+    processor = ResourceProcessor(_FakeVectorDB())
     summarizer = SimpleNamespace(refresh_file_parent=AsyncMock(return_value={"status": "success"}))
     processor._summarizer = summarizer
 
@@ -234,15 +234,15 @@ async def test_flat_file_skips_all_post_processing_when_build_index_false(
 ):
     vectorize_file = AsyncMock()
     monkeypatch.setattr("vibeking.utils.resource_processor.vectorize_file", vectorize_file)
-    processor = ResourceProcessor(_FakeVikingDB())
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._get_summarizer = Mock(
         side_effect=AssertionError("flat files have no directory semantics")
     )
 
     await processor.finish_prepared_resource(
         {
-            "root_uri": "viking://resources/神雕_副本.md",
-            "temp_uri": "viking://resources/神雕_副本.md",
+            "root_uri": "vibe://resources/神雕_副本.md",
+            "temp_uri": "vibe://resources/神雕_副本.md",
             "source_committed": True,
             "root_is_file": True,
         },
@@ -260,13 +260,13 @@ async def test_local_artifact_without_semantic_work_is_cleaned(monkeypatch, ctx,
     store = LocalParseOutputStore(local_root=str(tmp_path))
     ref = await store.create_artifact()
     await store.write_bytes(ref, "repository/a.py", b"a")
-    processor = ResourceProcessor(_FakeVikingDB())
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._build_parse_output_store = Mock(return_value=store)
 
     await processor.finish_prepared_resource(
         {
-            "root_uri": "viking://resources/demo",
-            "temp_uri": "viking://resources/demo",
+            "root_uri": "vibe://resources/demo",
+            "temp_uri": "vibe://resources/demo",
             "source_committed": True,
             "artifact_ref": ref.to_dict(),
             "artifact_files": ["a.py"],
@@ -288,19 +288,19 @@ async def test_local_incremental_noop_skips_semantic_queue_and_releases_resource
     ref = await store.create_artifact()
     await store.write_bytes(ref, "repository/a.py", b"a")
     lock = {"lease_ref": "noop"}
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
     )
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
-    processor = ResourceProcessor(_FakeVikingDB())
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._build_parse_output_store = Mock(return_value=store)
     summarizer = SimpleNamespace(summarize=AsyncMock(return_value={"status": "success"}))
     processor._summarizer = summarizer
 
     result = await processor.finish_prepared_resource(
         {
-            "root_uri": "viking://resources/demo",
-            "temp_uri": "viking://resources/demo",
+            "root_uri": "vibe://resources/demo",
+            "temp_uri": "vibe://resources/demo",
             "source_committed": True,
             "target_preexisting": True,
             "artifact_ref": ref.to_dict(),
@@ -315,9 +315,9 @@ async def test_local_incremental_noop_skips_semantic_queue_and_releases_resource
         build_index=True,
     )
 
-    assert result == {"status": "success", "root_uri": "viking://resources/demo"}
+    assert result == {"status": "success", "root_uri": "vibe://resources/demo"}
     summarizer.summarize.assert_not_awaited()
-    viking_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
+    vibe_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
     assert not tmp_path.joinpath(ref.root).exists()
 
 
@@ -332,10 +332,10 @@ async def test_add_resources_rnfv_uses_subtree_inventory_to_delete_orphans(monke
         VectorIndexSnapshot,
     )
 
-    root_uri = "viking://resources/demo"
+    root_uri = "vibe://resources/demo"
     captured = {}
-    viking_fs = SimpleNamespace()
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
+    vibe_fs = SimpleNamespace()
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
 
     artifact_inventory = ArtifactInventory(
         entries={"a.py": NewEntry(md5="new")}, artifact_paths={"a.py": "a.py"}
@@ -372,7 +372,7 @@ async def test_add_resources_rnfv_uses_subtree_inventory_to_delete_orphans(monke
         AsyncMock(),
     )
 
-    processor = ResourceProcessor(_FakeVikingDB())
+    processor = ResourceProcessor(_FakeVectorDB())
     result = await processor._commit_directory_artifact_with_plan(
         output_store=object(),
         artifact_ref=SimpleNamespace(backend="local", root="artifact"),
@@ -407,20 +407,20 @@ async def test_vectors_only_scalar_update_is_enqueued_before_lock_release(monkey
         get_queue=lambda *_args, **_kwargs: queue,
     )
     monkeypatch.setattr("vibeking.storage.queuefs.get_queue_manager", lambda: manager)
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
     )
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
-    processor = ResourceProcessor(_FakeVikingDB())
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
+    processor = ResourceProcessor(_FakeVectorDB())
     action = DirectIndexAction(
         action="update_fields",
         record_id="a-l2",
-        uri="viking://resources/demo/a.py",
+        uri="vibe://resources/demo/a.py",
         level=2,
         field_patch=FieldPatch({"search_tags": ["team=search"]}),
     )
     plan = ContextUpdatePlan(
-        root_uri="viking://resources/demo",
+        root_uri="vibe://resources/demo",
         context_type="resource",
         direct_index_actions=(action,),
     )
@@ -428,8 +428,8 @@ async def test_vectors_only_scalar_update_is_enqueued_before_lock_release(monkey
 
     result = await processor.finish_prepared_resource(
         {
-            "root_uri": "viking://resources/demo",
-            "temp_uri": "viking://resources/demo",
+            "root_uri": "vibe://resources/demo",
+            "temp_uri": "vibe://resources/demo",
             "source_committed": True,
             "target_preexisting": True,
             "incremental_noop": True,
@@ -441,19 +441,19 @@ async def test_vectors_only_scalar_update_is_enqueued_before_lock_release(monkey
         processing_mode="vectors_only",
     )
 
-    assert result == {"status": "success", "root_uri": "viking://resources/demo"}
+    assert result == {"status": "success", "root_uri": "vibe://resources/demo"}
     message = queue.enqueue.await_args.args[0]
     assert message.action.value == "update_fields"
     assert message.record_ids == ["a-l2"]
     assert message.update_fields["search_tags"] == ["team=search"]
-    viking_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
+    vibe_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
 
 
 @pytest.mark.asyncio
 async def test_directory_semantic_plan_is_enqueued_without_artifact_or_legacy_diff(
     monkeypatch, ctx
 ):
-    root_uri = "viking://resources/demo"
+    root_uri = "vibe://resources/demo"
     plan = SemanticPlan(
         root_uri=root_uri,
         context_type="resource",
@@ -465,15 +465,15 @@ async def test_directory_semantic_plan_is_enqueued_without_artifact_or_legacy_di
         ),
     )
     context_plan = ContextUpdatePlan(root_uri, "resource", semantic_plan=plan)
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(
             pathlock_to_handoff=AsyncMock(return_value={"lease": "x"}),
             pathlock_handoff=AsyncMock(),
             pathlock_release=AsyncMock(),
         )
     )
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
-    processor = ResourceProcessor(_FakeVikingDB())
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
+    processor = ResourceProcessor(_FakeVectorDB())
     summarizer = SimpleNamespace(
         summarize=AsyncMock(return_value={"status": "success", "enqueued_count": 1})
     )
@@ -505,7 +505,7 @@ async def test_directory_semantic_plan_is_enqueued_without_artifact_or_legacy_di
 async def test_plan_artifact_is_cleaned_only_after_semantic_enqueue(monkeypatch, ctx, tmp_path):
     from vibeking.parse.output import LocalParseOutputStore
 
-    root_uri = "viking://resources/demo"
+    root_uri = "vibe://resources/demo"
     store = LocalParseOutputStore(local_root=str(tmp_path / "artifacts"))
     ref = await store.create_artifact()
     await store.write_bytes(ref, "repository/a.py", b"a")
@@ -521,14 +521,14 @@ async def test_plan_artifact_is_cleaned_only_after_semantic_enqueue(monkeypatch,
     )
     context_plan = ContextUpdatePlan(root_uri, "resource", semantic_plan=plan)
     lock = {"lease_ref": "plan"}
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(
             pathlock_handoff=AsyncMock(),
             pathlock_release=AsyncMock(),
         )
     )
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
-    processor = ResourceProcessor(_FakeVikingDB())
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._build_parse_output_store = Mock(return_value=store)
 
     async def summarize(**kwargs):
@@ -555,14 +555,14 @@ async def test_plan_artifact_is_cleaned_only_after_semantic_enqueue(monkeypatch,
     )
 
     assert not tmp_path.joinpath("artifacts", ref.root.split("/")[-1]).exists()
-    viking_fs._async_agfs.pathlock_handoff.assert_awaited_once_with(lock)
+    vibe_fs._async_agfs.pathlock_handoff.assert_awaited_once_with(lock)
 
 
 @pytest.mark.asyncio
 async def test_plan_enqueue_failure_cleans_artifact_and_releases_lock(monkeypatch, ctx, tmp_path):
     from vibeking.parse.output import LocalParseOutputStore
 
-    root_uri = "viking://resources/demo"
+    root_uri = "vibe://resources/demo"
     store = LocalParseOutputStore(local_root=str(tmp_path / "artifacts"))
     ref = await store.create_artifact()
     await store.write_bytes(ref, "repository/a.py", b"a")
@@ -578,14 +578,14 @@ async def test_plan_enqueue_failure_cleans_artifact_and_releases_lock(monkeypatc
     )
     context_plan = ContextUpdatePlan(root_uri, "resource", semantic_plan=plan)
     lock = {"lease_ref": "plan"}
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(
             pathlock_handoff=AsyncMock(),
             pathlock_release=AsyncMock(),
         )
     )
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
-    processor = ResourceProcessor(_FakeVikingDB())
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._build_parse_output_store = Mock(return_value=store)
     processor._summarizer = SimpleNamespace(
         summarize=AsyncMock(side_effect=RuntimeError("queue unavailable"))
@@ -609,15 +609,15 @@ async def test_plan_enqueue_failure_cleans_artifact_and_releases_lock(monkeypatc
         )
 
     assert not tmp_path.joinpath("artifacts", ref.root.split("/")[-1]).exists()
-    viking_fs._async_agfs.pathlock_handoff.assert_not_awaited()
-    viking_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
+    vibe_fs._async_agfs.pathlock_handoff.assert_not_awaited()
+    vibe_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
 
 
 @pytest.mark.asyncio
 async def test_plan_enqueue_error_result_cleans_artifact_and_fails(monkeypatch, ctx, tmp_path):
     from vibeking.parse.output import LocalParseOutputStore
 
-    root_uri = "viking://resources/demo"
+    root_uri = "vibe://resources/demo"
     store = LocalParseOutputStore(local_root=str(tmp_path / "artifacts"))
     ref = await store.create_artifact()
     await store.write_bytes(ref, "repository/a.py", b"a")
@@ -633,14 +633,14 @@ async def test_plan_enqueue_error_result_cleans_artifact_and_fails(monkeypatch, 
     )
     context_plan = ContextUpdatePlan(root_uri, "resource", semantic_plan=plan)
     lock = {"lease_ref": "plan"}
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(
             pathlock_handoff=AsyncMock(),
             pathlock_release=AsyncMock(),
         )
     )
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
-    processor = ResourceProcessor(_FakeVikingDB())
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._build_parse_output_store = Mock(return_value=store)
     processor._summarizer = SimpleNamespace(
         summarize=AsyncMock(return_value={"status": "error", "message": "queue rejected plan"})
@@ -664,8 +664,8 @@ async def test_plan_enqueue_error_result_cleans_artifact_and_fails(monkeypatch, 
         )
 
     assert not tmp_path.joinpath("artifacts", ref.root.split("/")[-1]).exists()
-    viking_fs._async_agfs.pathlock_handoff.assert_not_awaited()
-    viking_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
+    vibe_fs._async_agfs.pathlock_handoff.assert_not_awaited()
+    vibe_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
 
 
 @pytest.mark.asyncio
@@ -675,7 +675,7 @@ async def test_local_flat_refresh_failure_cleans_artifact(monkeypatch, ctx, tmp_
     store = LocalParseOutputStore(local_root=str(tmp_path))
     ref = await store.create_artifact()
     await store.write_bytes(ref, "document/report.md", b"body")
-    processor = ResourceProcessor(_FakeVikingDB())
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._build_parse_output_store = Mock(return_value=store)
     processor._summarizer = SimpleNamespace(
         refresh_file_parent=AsyncMock(side_effect=RuntimeError("queue unavailable"))
@@ -684,8 +684,8 @@ async def test_local_flat_refresh_failure_cleans_artifact(monkeypatch, ctx, tmp_
     with pytest.raises(RuntimeError, match="queue unavailable"):
         await processor.finish_prepared_resource(
             {
-                "root_uri": "viking://resources/report.md",
-                "temp_uri": "viking://resources/report.md",
+                "root_uri": "vibe://resources/report.md",
+                "temp_uri": "vibe://resources/report.md",
                 "source_committed": True,
                 "target_preexisting": True,
                 "root_is_file": True,
@@ -704,7 +704,7 @@ async def test_vectors_only_replaces_preexisting_flat_file_without_directory_syn
     monkeypatch,
     ctx,
 ):
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
         exists=AsyncMock(return_value=True),
         ls=AsyncMock(side_effect=NotADirectoryError("flat resource roots cannot be listed")),
@@ -714,12 +714,12 @@ async def test_vectors_only_replaces_preexisting_flat_file_without_directory_syn
     vectorize_file = AsyncMock()
     rewrite_image_uris = AsyncMock()
     monkeypatch.setattr(
-        "vibeking.utils.resource_processor.get_viking_fs",
-        lambda: viking_fs,
+        "vibeking.utils.resource_processor.get_vibe_fs",
+        lambda: vibe_fs,
     )
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
-        lambda: viking_fs,
+        "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
+        lambda: vibe_fs,
     )
     monkeypatch.setattr(
         "vibeking.utils.resource_processor.rewrite_image_uris",
@@ -729,7 +729,7 @@ async def test_vectors_only_replaces_preexisting_flat_file_without_directory_syn
         "vibeking.utils.resource_processor.vectorize_file",
         vectorize_file,
     )
-    processor = ResourceProcessor(_FakeVikingDB())
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._get_summarizer = Mock(
         side_effect=AssertionError("flat files have no directory semantics")
     )
@@ -737,9 +737,9 @@ async def test_vectors_only_replaces_preexisting_flat_file_without_directory_syn
 
     result = await processor.finish_prepared_resource(
         {
-            "root_uri": "viking://resources/神雕_副本.md",
-            "temp_uri": "viking://temp/神雕_副本.md",
-            "temp_dir_path": "viking://temp/job-1",
+            "root_uri": "vibe://resources/神雕_副本.md",
+            "temp_uri": "vibe://temp/神雕_副本.md",
+            "temp_dir_path": "vibe://temp/job-1",
             "source_committed": False,
             "target_preexisting": True,
             "root_is_file": True,
@@ -752,41 +752,41 @@ async def test_vectors_only_replaces_preexisting_flat_file_without_directory_syn
 
     assert result == {
         "status": "success",
-        "root_uri": "viking://resources/神雕_副本.md",
+        "root_uri": "vibe://resources/神雕_副本.md",
     }
-    viking_fs.persist_temp_tree.assert_awaited_once_with(
-        "viking://temp/神雕_副本.md",
-        "viking://resources/神雕_副本.md",
+    vibe_fs.persist_temp_tree.assert_awaited_once_with(
+        "vibe://temp/神雕_副本.md",
+        "vibe://resources/神雕_副本.md",
         ctx=ctx,
         lease_ref=lock,
     )
-    viking_fs.delete_temp.assert_awaited_once_with("viking://temp/job-1", ctx=ctx)
+    vibe_fs.delete_temp.assert_awaited_once_with("vibe://temp/job-1", ctx=ctx)
     rewrite_image_uris.assert_not_awaited()
     vectorize_file.assert_awaited_once()
-    viking_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
+    vibe_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
 
 
 @pytest.mark.asyncio
 async def test_vectors_only_persists_tree_and_vectorizes_files_only(monkeypatch, ctx):
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
         persist_temp_tree=AsyncMock(),
         delete_temp=AsyncMock(),
         tree=AsyncMock(
             return_value=[
-                {"uri": "viking://resources/demo/section", "isDir": True},
+                {"uri": "vibe://resources/demo/section", "isDir": True},
                 {
-                    "uri": "viking://resources/demo/section/page.md",
+                    "uri": "vibe://resources/demo/section/page.md",
                     "isDir": False,
                     "name": "page.md",
                 },
                 {
-                    "uri": "viking://resources/demo/section/notes.txt",
+                    "uri": "vibe://resources/demo/section/notes.txt",
                     "isDir": False,
                     "name": "notes.txt",
                 },
                 {
-                    "uri": "viking://resources/demo/section/.abstract.md",
+                    "uri": "vibe://resources/demo/section/.abstract.md",
                     "isDir": False,
                     "name": ".abstract.md",
                 },
@@ -806,12 +806,12 @@ async def test_vectors_only_persists_tree_and_vectorizes_files_only(monkeypatch,
         await release.wait()
 
     rewrite_image_uris = AsyncMock()
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
     monkeypatch.setattr(
         "vibeking.utils.resource_processor.rewrite_image_uris", rewrite_image_uris
     )
     monkeypatch.setattr("vibeking.utils.resource_processor.vectorize_file", vectorize_file)
-    processor = ResourceProcessor(_FakeVikingDB())
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._get_summarizer = Mock(side_effect=AssertionError("summarizer should not run"))
     processor._delete_resource_semantic_markers = AsyncMock()
     processor._delete_resource_semantic_vectors = AsyncMock()
@@ -821,8 +821,8 @@ async def test_vectors_only_persists_tree_and_vectorizes_files_only(monkeypatch,
     task = asyncio.create_task(
         processor.finish_prepared_resource(
             {
-                "root_uri": "viking://resources/demo",
-                "temp_uri": "viking://temp/demo",
+                "root_uri": "vibe://resources/demo",
+                "temp_uri": "vibe://temp/demo",
                 "temp_dir_path": "tmp/demo",
                 "source_committed": False,
                 "is_code_repo": True,
@@ -841,27 +841,27 @@ async def test_vectors_only_persists_tree_and_vectorizes_files_only(monkeypatch,
         await task
     result = task.result()
 
-    assert result == {"status": "success", "root_uri": "viking://resources/demo"}
+    assert result == {"status": "success", "root_uri": "vibe://resources/demo"}
     assert source_types == ["repository", "repository"]
     assert get_ingestion_source_type() is None
-    viking_fs.persist_temp_tree.assert_awaited_once_with(
-        "viking://temp/demo",
-        "viking://resources/demo",
+    vibe_fs.persist_temp_tree.assert_awaited_once_with(
+        "vibe://temp/demo",
+        "vibe://resources/demo",
         ctx=ctx,
         lease_ref=lock,
     )
     rewrite_image_uris.assert_awaited_once_with(
-        "viking://resources/demo",
+        "vibe://resources/demo",
         ctx=ctx,
         lease_ref=lock,
     )
-    viking_fs.delete_temp.assert_awaited_once_with("tmp/demo", ctx=ctx)
+    vibe_fs.delete_temp.assert_awaited_once_with("tmp/demo", ctx=ctx)
     assert set(vectorized) == {
-        "viking://resources/demo/section/page.md",
-        "viking://resources/demo/section/notes.txt",
+        "vibe://resources/demo/section/page.md",
+        "vibe://resources/demo/section/notes.txt",
     }
-    page = vectorized["viking://resources/demo/section/page.md"]
-    assert page["parent_uri"] == "viking://resources/demo/section"
+    page = vectorized["vibe://resources/demo/section/page.md"]
+    assert page["parent_uri"] == "vibe://resources/demo/section"
     assert page["summary_dict"] == {
         "name": "page.md",
         "summary": "",
@@ -887,28 +887,28 @@ async def test_local_vectors_only_uses_artifact_snapshot_when_target_tree_is_emp
         resource_rel="repository",
     )
     await store.write_bytes(ref, "repository/a.py", b"print('a')")
-    viking_fs = SimpleNamespace(tree=AsyncMock(return_value=[]))
+    vibe_fs = SimpleNamespace(tree=AsyncMock(return_value=[]))
     vectorize_file = AsyncMock(return_value=True)
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
     monkeypatch.setattr("vibeking.utils.resource_processor.vectorize_file", vectorize_file)
-    processor = ResourceProcessor(_FakeVikingDB())
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._build_parse_output_store = Mock(return_value=store)
 
     await processor.finish_prepared_resource(
         {
-            "root_uri": "viking://resources/demo",
-            "temp_uri": "viking://resources/demo",
+            "root_uri": "vibe://resources/demo",
+            "temp_uri": "vibe://resources/demo",
             "source_committed": True,
             "artifact_ref": ref.to_dict(),
             "artifact_files": ["a.py"],
-            "file_md5s": {"viking://resources/demo/a.py": content_md5(b"print('a')")},
+            "file_md5s": {"vibe://resources/demo/a.py": content_md5(b"print('a')")},
         },
         ctx=ctx,
         build_index=True,
         processing_mode="vectors_only",
     )
 
-    viking_fs.tree.assert_not_awaited()
+    vibe_fs.tree.assert_not_awaited()
     vectorize_file.assert_awaited_once()
     assert vectorize_file.await_args.kwargs["file_content"] == b"print('a')"
     assert vectorize_file.await_args.kwargs["file_md5"] == content_md5(b"print('a')")
@@ -916,25 +916,25 @@ async def test_local_vectors_only_uses_artifact_snapshot_when_target_tree_is_emp
 
 @pytest.mark.asyncio
 async def test_vectors_only_skips_vectorization_when_build_index_false(monkeypatch, ctx):
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
         persist_temp_tree=AsyncMock(),
         delete_temp=AsyncMock(),
         tree=AsyncMock(return_value=[]),
     )
     vectorize_file = AsyncMock()
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
     monkeypatch.setattr("vibeking.utils.resource_processor.rewrite_image_uris", AsyncMock())
     monkeypatch.setattr("vibeking.utils.resource_processor.vectorize_file", vectorize_file)
-    processor = ResourceProcessor(_FakeVikingDB())
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._delete_resource_semantic_markers = AsyncMock()
     processor._delete_resource_semantic_vectors = AsyncMock()
     lock = {"lease_ref": "lock-1"}
 
     await processor.finish_prepared_resource(
         {
-            "root_uri": "viking://resources/demo",
-            "temp_uri": "viking://temp/demo",
+            "root_uri": "vibe://resources/demo",
+            "temp_uri": "vibe://temp/demo",
             "source_committed": False,
         },
         ctx=ctx,
@@ -950,14 +950,14 @@ async def test_vectors_only_skips_vectorization_when_build_index_false(monkeypat
 
 @pytest.mark.asyncio
 async def test_vectors_only_syncs_preexisting_target_instead_of_merging(monkeypatch, ctx):
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
         persist_temp_tree=AsyncMock(),
         delete_temp=AsyncMock(),
         tree=AsyncMock(return_value=[]),
     )
     sync = AsyncMock()
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
     monkeypatch.setattr("vibeking.utils.resource_processor.SemanticProcessor", Mock())
     monkeypatch.setattr(
         "vibeking.utils.resource_processor.SemanticProcessor.return_value._sync_topdown_recursive",
@@ -965,15 +965,15 @@ async def test_vectors_only_syncs_preexisting_target_instead_of_merging(monkeypa
     )
     monkeypatch.setattr("vibeking.utils.resource_processor.rewrite_image_uris", AsyncMock())
     monkeypatch.setattr("vibeking.utils.resource_processor.vectorize_file", AsyncMock())
-    processor = ResourceProcessor(_FakeVikingDB())
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._delete_resource_semantic_vectors = AsyncMock()
     lock = {"lease_ref": "lock-1"}
 
     await processor.finish_prepared_resource(
         {
-            "root_uri": "viking://resources/demo",
-            "temp_uri": "viking://temp/demo",
-            "temp_dir_path": "viking://temp/demo",
+            "root_uri": "vibe://resources/demo",
+            "temp_uri": "vibe://temp/demo",
+            "temp_dir_path": "vibe://temp/demo",
             "source_committed": False,
             "target_preexisting": True,
         },
@@ -983,10 +983,10 @@ async def test_vectors_only_syncs_preexisting_target_instead_of_merging(monkeypa
         processing_mode="vectors_only",
     )
 
-    viking_fs.persist_temp_tree.assert_not_awaited()
+    vibe_fs.persist_temp_tree.assert_not_awaited()
     sync.assert_awaited_once_with(
-        "viking://temp/demo",
-        "viking://resources/demo",
+        "vibe://temp/demo",
+        "vibe://resources/demo",
         ctx=ctx,
         lock=lock,
     )
@@ -1002,17 +1002,17 @@ async def test_vectors_only_cancels_siblings_before_releasing_lock(monkeypatch, 
         assert released_lock == lock
         assert healthy_cancelled.is_set()
 
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock(side_effect=release_lock)),
         tree=AsyncMock(
             return_value=[
                 {
-                    "uri": "viking://resources/demo/failing.md",
+                    "uri": "vibe://resources/demo/failing.md",
                     "isDir": False,
                     "name": "failing.md",
                 },
                 {
-                    "uri": "viking://resources/demo/healthy.md",
+                    "uri": "vibe://resources/demo/healthy.md",
                     "isDir": False,
                     "name": "healthy.md",
                 },
@@ -1031,15 +1031,15 @@ async def test_vectors_only_cancels_siblings_before_releasing_lock(monkeypatch, 
             healthy_cancelled.set()
             raise
 
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
     monkeypatch.setattr("vibeking.utils.resource_processor.vectorize_file", vectorize_file)
-    processor = ResourceProcessor(_FakeVikingDB())
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._delete_resource_semantic_vectors = AsyncMock()
 
     with pytest.raises(RuntimeError, match="vector enqueue failed"):
         await processor.finish_prepared_resource(
             {
-                "root_uri": "viking://resources/demo",
+                "root_uri": "vibe://resources/demo",
                 "source_committed": True,
             },
             ctx=ctx,
@@ -1050,22 +1050,22 @@ async def test_vectors_only_cancels_siblings_before_releasing_lock(monkeypatch, 
 
     assert healthy_cancelled.is_set()
     processor._delete_resource_semantic_vectors.assert_not_awaited()
-    viking_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
+    vibe_fs._async_agfs.pathlock_release.assert_awaited_once_with(lock)
 
 
 @pytest.mark.asyncio
 async def test_vectors_only_deletes_sync_removed_detail_vectors(monkeypatch, ctx):
-    viking_fs = SimpleNamespace(
+    vibe_fs = SimpleNamespace(
         _async_agfs=SimpleNamespace(pathlock_release=AsyncMock()),
         persist_temp_tree=AsyncMock(),
         delete_temp=AsyncMock(),
         tree=AsyncMock(return_value=[]),
     )
     diff = SimpleNamespace(
-        deleted_files=["viking://resources/demo/old.md"],
-        deleted_dirs=["viking://resources/demo/old-dir"],
+        deleted_files=["vibe://resources/demo/old.md"],
+        deleted_dirs=["vibe://resources/demo/old-dir"],
     )
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: viking_fs)
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: vibe_fs)
     monkeypatch.setattr("vibeking.utils.resource_processor.SemanticProcessor", Mock())
     monkeypatch.setattr(
         "vibeking.utils.resource_processor.SemanticProcessor.return_value._sync_topdown_recursive",
@@ -1073,15 +1073,15 @@ async def test_vectors_only_deletes_sync_removed_detail_vectors(monkeypatch, ctx
     )
     monkeypatch.setattr("vibeking.utils.resource_processor.rewrite_image_uris", AsyncMock())
     monkeypatch.setattr("vibeking.utils.resource_processor.vectorize_file", AsyncMock())
-    processor = ResourceProcessor(_FakeVikingDB())
+    processor = ResourceProcessor(_FakeVectorDB())
     processor._delete_resource_semantic_vectors = AsyncMock()
     processor._delete_removed_resource_vectors = AsyncMock()
     lock = {"lease_ref": "lock-1"}
 
     await processor.finish_prepared_resource(
         {
-            "root_uri": "viking://resources/demo",
-            "temp_uri": "viking://temp/demo",
+            "root_uri": "vibe://resources/demo",
+            "temp_uri": "vibe://temp/demo",
             "source_committed": False,
             "target_preexisting": True,
         },
@@ -1092,29 +1092,29 @@ async def test_vectors_only_deletes_sync_removed_detail_vectors(monkeypatch, ctx
     )
 
     processor._delete_removed_resource_vectors.assert_awaited_once_with(
-        files=["viking://resources/demo/old.md"],
-        dirs=["viking://resources/demo/old-dir"],
+        files=["vibe://resources/demo/old.md"],
+        dirs=["vibe://resources/demo/old-dir"],
         ctx=ctx,
     )
 
 
 @pytest.mark.asyncio
 async def test_delete_removed_resource_vectors_deletes_detail_records(ctx):
-    vikingdb = _RecordingVikingDB()
-    processor = ResourceProcessor(vikingdb)
+    vectordb = _RecordingVectorDB()
+    processor = ResourceProcessor(vectordb)
 
     await processor._delete_removed_resource_vectors(
-        files=["viking://resources/demo/old.md"],
-        dirs=["viking://resources/demo/old-dir"],
+        files=["vibe://resources/demo/old.md"],
+        dirs=["vibe://resources/demo/old-dir"],
         ctx=ctx,
     )
 
-    assert vikingdb.lookup_calls == [
-        ("viking://resources/demo/old.md", 2, 100, ctx),
+    assert vectordb.lookup_calls == [
+        ("vibe://resources/demo/old.md", 2, 100, ctx),
     ]
-    assert len(vikingdb.filter_calls) == 1
-    assert vikingdb.filter_calls[0][1] == 100_000
-    assert vikingdb.delete_calls == [
-        (["viking://resources/demo/old.md:2"], ctx),
+    assert len(vectordb.filter_calls) == 1
+    assert vectordb.filter_calls[0][1] == 100_000
+    assert vectordb.delete_calls == [
+        (["vibe://resources/demo/old.md:2"], ctx),
         (["recursive-child-detail"], ctx),
     ]

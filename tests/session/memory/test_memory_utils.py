@@ -29,7 +29,7 @@ class TestUriGeneration:
         memory_type = MemoryTypeSchema(
             memory_type="preferences",
             description="User preference memory",
-            directory="viking://user/{{ user_space }}/memories/preferences",
+            directory="vibe://user/{{ user_space }}/memories/preferences",
             filename_template="{{ topic }}.md",
             fields=[
                 MemoryField(
@@ -53,14 +53,14 @@ class TestUriGeneration:
             user_space="default",
         )
 
-        assert uri == "viking://user/default/memories/preferences/Python_code_style.md"
+        assert uri == "vibe://user/default/memories/preferences/Python_code_style.md"
 
     def test_generate_uri_tools(self):
         """Test generating URI for tools memory type."""
         memory_type = MemoryTypeSchema(
             memory_type="tools",
             description="Tool usage memory",
-            directory="viking://user/{{ user_space }}/memories/tools",
+            directory="vibe://user/{{ user_space }}/memories/tools",
             filename_template="{{ tool_name }}.md",
             fields=[
                 MemoryField(
@@ -78,21 +78,21 @@ class TestUriGeneration:
             user_space="default",
         )
 
-        assert uri == "viking://user/default/memories/tools/web_search.md"
+        assert uri == "vibe://user/default/memories/tools/web_search.md"
 
     def test_generate_uri_only_directory(self):
         """Test generating URI with only directory."""
         memory_type = MemoryTypeSchema(
             memory_type="test",
             description="Test memory",
-            directory="viking://user/{{ user_space }}/memories/test",
+            directory="vibe://user/{{ user_space }}/memories/test",
             filename_template="",
             fields=[],
         )
 
         uri = generate_uri(memory_type, {}, user_space="alice")
 
-        assert uri == "viking://user/alice/memories/test"
+        assert uri == "vibe://user/alice/memories/test"
 
     def test_generate_uri_only_filename(self):
         """Test generating URI with only filename template."""
@@ -120,7 +120,7 @@ class TestUriGeneration:
         memory_type = MemoryTypeSchema(
             memory_type="preferences",
             description="User preference memory",
-            directory="viking://user/{{ user_space }}/memories/preferences",
+            directory="vibe://user/{{ user_space }}/memories/preferences",
             filename_template="{{ topic }}.md",
             fields=[],
         )
@@ -133,7 +133,7 @@ class TestUriGeneration:
         memory_type = MemoryTypeSchema(
             memory_type="preferences",
             description="User preference memory",
-            directory="viking://user/{{ user_space }}/memories/preferences",
+            directory="vibe://user/{{ user_space }}/memories/preferences",
             filename_template="{{ topic }}.md",
             fields=[],
         )
@@ -144,7 +144,7 @@ class TestUriGeneration:
     def test_generate_uri_normalizes_dynamic_slash_without_new_hierarchy(self):
         memory_type = MemoryTypeSchema(
             memory_type="events",
-            directory="viking://user/{{ user_space }}/memories/events",
+            directory="vibe://user/{{ user_space }}/memories/events",
             filename_template="2026/07/30/{{ event_name }}.md",
         )
         fields = {"event_name": "alpha/beta"}
@@ -154,7 +154,7 @@ class TestUriGeneration:
         assert (
             uri
             == generate_uri(memory_type, {"event_name": "alpha_beta"}, user_space="default")
-            == "viking://user/default/memories/events/2026/07/30/alpha_beta.md"
+            == "vibe://user/default/memories/events/2026/07/30/alpha_beta.md"
         )
         assert fields == {"event_name": "alpha/beta"}
 
@@ -162,7 +162,7 @@ class TestUriGeneration:
         memory_type = MemoryTypeSchema(
             memory_type="scratch",
             description="Scratch memory",
-            directory="viking://user/{{ user_space }}/memories/scratch",
+            directory="vibe://user/{{ user_space }}/memories/scratch",
             filename_template="{{ name }}/item",
             fields=[
                 MemoryField(
@@ -201,7 +201,7 @@ class TestUriGeneration:
         memory_type = MemoryTypeSchema(
             memory_type="scratch",
             description="Scratch memory",
-            directory="viking://user/{{ user_space }}/memories/scratch",
+            directory="vibe://user/{{ user_space }}/memories/scratch",
             filename_template="{{ name }}",
             fields=[],
         )
@@ -214,7 +214,7 @@ class TestUriGeneration:
         memory_type = MemoryTypeSchema(
             memory_type="scratch",
             description="Scratch memory",
-            directory="viking://user/{{ user_space }}/memories/scratch",
+            directory="vibe://user/{{ user_space }}/memories/scratch",
             filename_template="{{ name }}/item",
             fields=[],
         )
@@ -229,7 +229,7 @@ class TestUriGeneration:
         memory_type = MemoryTypeSchema(
             memory_type="preferences",
             description="Preference memory",
-            directory="viking://user/{{ user_space }}/memories/preferences",
+            directory="vibe://user/{{ user_space }}/memories/preferences",
             filename_template="{{ user }}/{{ topic }}",
             fields=[],
         )
@@ -240,7 +240,7 @@ class TestUriGeneration:
 
         assert first_uri == second_uri
         assert first_uri == (
-            "viking://user/default/memories/preferences/"
+            "vibe://user/default/memories/preferences/"
             "Alice~ov~11f75fc2e111eb7d/_CON~ov~a3dbc4b644a9a2c5"
         )
         assert fields == {"user": "Alice ", "topic": "CON"}
@@ -250,7 +250,7 @@ class TestUriGeneration:
         memory_type = MemoryTypeSchema(
             memory_type="preferences",
             description="User preference memory",
-            directory="viking://user/{{ user_space }}/memories/preferences",
+            directory="vibe://user/{{ user_space }}/memories/preferences",
             filename_template="{{ topic }}.md",
             fields=[
                 MemoryField(
@@ -269,7 +269,7 @@ class TestUriGeneration:
         memory_type = MemoryTypeSchema(
             memory_type="preferences",
             description="User preference memory",
-            directory="viking://user/{{ user_space }}/memories/preferences",
+            directory="vibe://user/{{ user_space }}/memories/preferences",
             filename_template="{{ missing_field }}.md",
             fields=[
                 MemoryField(
@@ -367,7 +367,7 @@ Content"""
 
     def test_write_preserves_memory_type_in_memory_fields_comment(self):
         memory_file = MemoryFile(
-            uri="viking://user/default/memories/preferences/code_style.md",
+            uri="vibe://user/default/memories/preferences/code_style.md",
             memory_type="preferences",
             content="Prefers concise responses.",
             extra_fields={"topic": "code_style"},
@@ -383,7 +383,7 @@ Content"""
 
     def test_field_value_containing_comment_terminator_round_trips(self):
         memory_file = MemoryFile(
-            uri="viking://user/default/memories/events/2026/09/14/pipeline_switch.md",
+            uri="vibe://user/default/memories/events/2026/09/14/pipeline_switch.md",
             memory_type="events",
             content="Moved the ETL pipeline.",
             extra_fields={"summary": "switched kafka --> flink", "ranges": "0-1"},
@@ -400,7 +400,7 @@ Content"""
 
     def test_write_strips_user_identity_fields_from_memory_fields_comment(self):
         memory_file = MemoryFile(
-            uri="viking://user/alice/memories/preferences/code_style.md",
+            uri="vibe://user/alice/memories/preferences/code_style.md",
             memory_type="preferences",
             content="Prefers concise responses.",
             extra_fields={
@@ -419,22 +419,22 @@ Content"""
         assert parsed["topic"] == "code_style"
 
     def test_read_preserves_markdown_links_in_content(self):
-        raw_content = """2023-08-22 ChatLog\n\n[Calvin]: Worked with [Frank Ocean](../../../../entities/personal/calvin.md).\n\n<!-- MEMORY_FIELDS\n{\"memory_type\": \"events\", \"links\": [{\"to_uri\": \"viking://user/Calvin/memories/entities/personal/calvin.md\", \"link_type\": \"related_to\", \"match_text\": \"Frank\"}]}\n-->"""
+        raw_content = """2023-08-22 ChatLog\n\n[Calvin]: Worked with [Frank Ocean](../../../../entities/personal/calvin.md).\n\n<!-- MEMORY_FIELDS\n{\"memory_type\": \"events\", \"links\": [{\"to_uri\": \"vibe://user/Calvin/memories/entities/personal/calvin.md\", \"link_type\": \"related_to\", \"match_text\": \"Frank\"}]}\n-->"""
 
         memory_file = MemoryFileUtils.read(
             raw_content,
-            uri="viking://user/Calvin/memories/events/2023/08/22/collab_with_frank_ocean.md",
+            uri="vibe://user/Calvin/memories/events/2023/08/22/collab_with_frank_ocean.md",
         )
 
         assert "[Frank Ocean](../../../../entities/personal/calvin.md)" in memory_file.content
 
     def test_memory_file_plain_content_strips_markdown_links(self):
         memory_file = MemoryFile(
-            uri="viking://user/Calvin/memories/events/2023/08/22/collab_with_frank_ocean.md",
+            uri="vibe://user/Calvin/memories/events/2023/08/22/collab_with_frank_ocean.md",
             content="Worked with [Frank Ocean](../../../../entities/personal/calvin.md).",
             links=[
                 {
-                    "to_uri": "viking://user/Calvin/memories/entities/personal/calvin.md",
+                    "to_uri": "vibe://user/Calvin/memories/entities/personal/calvin.md",
                     "link_type": "related_to",
                     "match_text": "Frank",
                 }
@@ -445,14 +445,14 @@ Content"""
 
     def test_write_does_not_put_uri_in_memory_fields_metadata(self):
         memory_file = MemoryFile(
-            uri="viking://user/default/memories/experiences/source.md",
+            uri="vibe://user/default/memories/experiences/source.md",
             memory_type="experiences",
             content="Source content mentions Target.",
-            extra_fields={"_uri": "viking://stale/should-not-persist"},
+            extra_fields={"_uri": "vibe://stale/should-not-persist"},
             links=[
                 {
-                    "from_uri": "viking://user/default/memories/experiences/source.md",
-                    "to_uri": "viking://user/default/memories/trajectories/target.md",
+                    "from_uri": "vibe://user/default/memories/experiences/source.md",
+                    "to_uri": "vibe://user/default/memories/trajectories/target.md",
                     "link_type": "derived_from",
                     "match_text": "Target",
                 }

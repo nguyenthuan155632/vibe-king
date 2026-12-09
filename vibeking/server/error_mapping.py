@@ -406,8 +406,8 @@ def is_invalid_uri_error(exc: Exception) -> bool:
         marker in message
         for marker in (
             "invalid uri",
-            "invalid viking uri",
-            "invalid viking://",
+            "invalid vibe uri",
+            "invalid vibe://",
         )
     )
 

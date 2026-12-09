@@ -3,8 +3,8 @@ import { ResourceAclIdentityRecovery } from '#/features/resource-acl/components/
 import { ResourcePermissionsPanel } from '#/features/resource-acl/components/resource-permissions'
 import { useAclManagement } from '#/features/resource-acl/hooks/use-acl-management'
 import { isSharedAclTarget } from '#/features/resource-acl/lib/resource-acl'
-import { normalizeFsEntries, parentUri } from '#/shared/lib/viking-fs'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import { normalizeFsEntries, parentUri } from '#/shared/lib/vibe-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 import { isOvClientError } from '#/shared/api/ov-client/index'
 import { getErrorMessage } from '#/shared/lib/error'
 import { Button } from '#/shared/ui/button'
@@ -27,7 +27,7 @@ import {
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-const root = 'viking://resources/'
+const root = 'vibe://resources/'
 
 export function PermissionsPage() {
   const state = useAclManagement()
@@ -66,7 +66,7 @@ function DirectoryPermissions() {
     queryFn: async () => {
       const result = await state.api.listDirectory(currentUri)
       return normalizeFsEntries(result, currentUri).filter(
-        (entry: VikingFsEntry) =>
+        (entry: VibeFsEntry) =>
           entry.isDir &&
           isSharedAclTarget(entry.uri) &&
           parentUri(entry.uri) === currentUri,
@@ -252,7 +252,7 @@ function DirectoryRow({
   onOpen,
   onEdit,
 }: {
-  entry: VikingFsEntry
+  entry: VibeFsEntry
   accountEnabled: boolean
   onOpen: () => void
   onEdit: () => void

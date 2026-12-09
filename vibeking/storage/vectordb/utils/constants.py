@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Constants definition module
 
-This module centralizes all constants used in VikingVectorIndex,
+This module centralizes all constants used in VibeVectorIndex,
 avoiding magic strings scattered throughout the code, improving code maintainability.
 """
 

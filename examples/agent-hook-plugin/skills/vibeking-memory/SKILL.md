@@ -7,7 +7,7 @@ description: >
   something, shares files, URLs, or repos worth keeping, or when the task needs
   context this session does not have — even if nobody says "memory" or "context".
   Also use it when the user asks where memories are stored: per project, per folder, or shared between repositories.
-  Covers choosing between context search, find, list search, and grep, reading viking://
+  Covers choosing between context search, find, list search, and grep, reading vibe://
   URIs, and when (not) to write. Also use it when a message or file holds an
   {{ov_privacy:…}} reference or says VibeKing replaced a secret with one: it
   covers using saved credentials without reading them (`ov privacy run`), and
@@ -42,18 +42,18 @@ such as `mcp__vibeking__find` or `vibeking_find`; they are the same tools.
 
 - `search` with `mode="context"` — first choice for "what do I know about X".
   The server assembles a ready-to-use, token-budgeted digest across memories,
-  resources, and skills; every entry carries its `viking://` URI so anything that matters can
+  resources, and skills; every entry carries its `vibe://` URI so anything that matters can
   be expanded with `read`.
 - `find` — fast ranked list of memories, resources, and skills. Use it when you
   want raw hits to triage yourself rather than an assembled digest.
 - `search` in its default list mode — deeper than `find`: intent analysis,
   optionally session-aware. Use it when `find` comes back thin or off-target.
-- `grep` / `glob` — exact text or filename matching over `viking://` content.
+- `grep` / `glob` — exact text or filename matching over `vibe://` content.
   Reach for these when you know the literal string, identifier, or file name;
   semantic search would fuzz it.
 - `read` / `list` — expand file URIs (batch supported) / list a directory.
 
-`viking://` URIs are virtual database paths, not files. Never pass them to
+`vibe://` URIs are virtual database paths, not files. Never pass them to
 filesystem tools.
 
 ## Writing
@@ -105,7 +105,7 @@ Do not invent other keys or commands for this: that file is the whole interface,
 
 VibeKing keeps the user's API keys and tokens in Privacy. A saved secret is
 named by a reference such as
-`{{ov_privacy:alice:viking://~/privacy/credential/github#/values/token}}`: the
+`{{ov_privacy:alice:vibe://~/privacy/credential/github#/values/token}}`: the
 owner, then the field. It stands for a value you are not meant to read.
 
 - **Use it without reading it** — `ov privacy run` resolves references for one
@@ -116,7 +116,7 @@ owner, then the field. It stands for a value you are not meant to read.
   `{{…}}` and `#` are otherwise open to shell interpretation:
 
   ```bash
-  ov privacy run --env GH_TOKEN='{{ov_privacy:alice:viking://~/privacy/credential/github#/values/token}}' -- gh repo list
+  ov privacy run --env GH_TOKEN='{{ov_privacy:alice:vibe://~/privacy/credential/github#/values/token}}' -- gh repo list
   ```
 
   To use the variable on the command line, wrap the command in `sh -c '…'`:

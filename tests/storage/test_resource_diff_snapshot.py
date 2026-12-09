@@ -22,8 +22,8 @@ class _Ctx:
     account_id = "acct"
 
 
-class _FakeVikingFS:
-    """Minimal VikingFS supporting tree() plus the output-store surface."""
+class _FakeVibeFS:
+    """Minimal VibeFS supporting tree() plus the output-store surface."""
 
     def __init__(self, tree_entries, files=None):
         self._tree_entries = tree_entries
@@ -45,7 +45,7 @@ class _FakeVikingFS:
 
     # Output-store surface for ParseOutputStore-backed artifact snapshots.
     def create_temp_uri(self, ctx=None):
-        return "viking://temp/n"
+        return "vibe://temp/n"
 
     async def ls(self, uri, ctx=None, **kwargs):
         prefix = f"{uri.rstrip('/')}/"
@@ -65,7 +65,7 @@ class _FakeVikingFS:
         self.files[uri] = content.encode("utf-8") if isinstance(content, str) else content
 
 
-class _FakeVikingDB:
+class _FakeVectorDB:
     def __init__(self, records):
         self._records = records
         self.requested = None
@@ -126,14 +126,14 @@ class _FakeVikingDB:
 @pytest.mark.asyncio
 class TestReadFormalTreeSnapshot:
     async def test_lists_business_files_with_unlimited_scan(self) -> None:
-        vfs = _FakeVikingFS(
+        vfs = _FakeVibeFS(
             [
-                {"rel_path": "a.py", "isDir": False, "uri": "viking://resources/x/a.py"},
-                {"rel_path": "sub", "isDir": True, "uri": "viking://resources/x/sub"},
-                {"rel_path": "sub/b.py", "isDir": False, "uri": "viking://resources/x/sub/b.py"},
+                {"rel_path": "a.py", "isDir": False, "uri": "vibe://resources/x/a.py"},
+                {"rel_path": "sub", "isDir": True, "uri": "vibe://resources/x/sub"},
+                {"rel_path": "sub/b.py", "isDir": False, "uri": "vibe://resources/x/sub/b.py"},
             ]
         )
-        files, complete = await read_target_file_snapshot(vfs, "viking://resources/x", ctx=_Ctx())
+        files, complete = await read_target_file_snapshot(vfs, "vibe://resources/x", ctx=_Ctx())
         assert complete is True
         assert set(files) == {"a.py", "sub", "sub/b.py"}
         assert files["sub"].is_dir is True
@@ -143,55 +143,55 @@ class TestReadFormalTreeSnapshot:
         assert vfs.tree_calls[0]["level_limit"] is None
 
     async def test_denied_entry_marks_snapshot_incomplete(self) -> None:
-        vfs = _FakeVikingFS(
+        vfs = _FakeVibeFS(
             [
-                {"rel_path": "a.py", "isDir": False, "uri": "viking://resources/x/a.py"},
+                {"rel_path": "a.py", "isDir": False, "uri": "vibe://resources/x/a.py"},
                 {
                     "rel_path": "secret",
                     "isDir": True,
                     "access": "denied",
-                    "uri": "viking://resources/x/secret",
+                    "uri": "vibe://resources/x/secret",
                 },
             ]
         )
-        files, complete = await read_target_file_snapshot(vfs, "viking://resources/x", ctx=_Ctx())
+        files, complete = await read_target_file_snapshot(vfs, "vibe://resources/x", ctx=_Ctx())
         # A permission-hidden subtree means we cannot trust the tree for deletion.
         assert complete is False
         assert "secret" not in files
 
     async def test_control_sidecars_excluded(self) -> None:
-        vfs = _FakeVikingFS(
+        vfs = _FakeVibeFS(
             [
-                {"rel_path": "a.py", "isDir": False, "uri": "viking://resources/x/a.py"},
+                {"rel_path": "a.py", "isDir": False, "uri": "vibe://resources/x/a.py"},
                 {
                     "rel_path": ".abstract.md",
                     "isDir": False,
-                    "uri": "viking://resources/x/.abstract.md",
+                    "uri": "vibe://resources/x/.abstract.md",
                 },
                 {
                     "rel_path": ".path.ovlock",
                     "isDir": False,
-                    "uri": "viking://resources/x/.path.ovlock",
+                    "uri": "vibe://resources/x/.path.ovlock",
                 },
                 {
                     "rel_path": "tasks/.exact.ovlock.t.md.0123abcd",
                     "isDir": False,
-                    "uri": "viking://resources/x/tasks/.exact.ovlock.t.md.0123abcd",
+                    "uri": "vibe://resources/x/tasks/.exact.ovlock.t.md.0123abcd",
                 },
                 # A user directory named tasks or _system is ordinary business content.
                 {
                     "rel_path": "tasks/t.md",
                     "isDir": False,
-                    "uri": "viking://resources/x/tasks/t.md",
+                    "uri": "vibe://resources/x/tasks/t.md",
                 },
                 {
                     "rel_path": "_system/s.md",
                     "isDir": False,
-                    "uri": "viking://resources/x/_system/s.md",
+                    "uri": "vibe://resources/x/_system/s.md",
                 },
             ]
         )
-        files, complete = await read_target_file_snapshot(vfs, "viking://resources/x", ctx=_Ctx())
+        files, complete = await read_target_file_snapshot(vfs, "vibe://resources/x", ctx=_Ctx())
         assert set(files) == {"a.py", "tasks/t.md", "_system/s.md"}
         assert complete is True
 
@@ -218,12 +218,12 @@ async def test_prepare_artifact_inventory_rewrites_images_during_single_artifact
         store,
         ref,
         doc_rel="repository",
-        target_root_uri="viking://resources/repo",
+        target_root_uri="vibe://resources/repo",
     )
 
     assert set(inventory.entries) == {"docs", "docs/guide.md", "docs/diagram.png"}
     assert inventory.entries["docs/guide.md"].md5 == content_md5(
-        b"![diagram](viking://resources/repo/docs/diagram.png)\n"
+        b"![diagram](vibe://resources/repo/docs/diagram.png)\n"
     )
     assert inventory.artifact_paths["docs/guide.md"] == "repository/docs/guide.md"
     assert inventory.rewritten_paths == frozenset({"docs/guide.md"})
@@ -237,28 +237,28 @@ async def test_prepare_artifact_inventory_rewrites_images_during_single_artifact
 async def test_prepare_artifact_inventory_rewrites_images_in_agfs_artifact():
     from vibeking.utils.content_hash import content_md5
 
-    vfs = _FakeVikingFS(
+    vfs = _FakeVibeFS(
         [],
         files={
-            "viking://temp/n/repository/docs/guide.md": b"![diagram](diagram.png)\n",
-            "viking://temp/n/repository/docs/diagram.png": b"png",
-            "viking://temp/n/repository/.image_mappings.json": json.dumps(
+            "vibe://temp/n/repository/docs/guide.md": b"![diagram](diagram.png)\n",
+            "vibe://temp/n/repository/docs/diagram.png": b"png",
+            "vibe://temp/n/repository/.image_mappings.json": json.dumps(
                 {"docs/guide.md": {"diagram.png": "diagram.png"}}
             ).encode(),
         },
     )
-    store = AgfsParseOutputStore(viking_fs=vfs)
-    ref = ParseArtifactRef(backend="agfs", root="viking://temp/n", root_type="dir")
+    store = AgfsParseOutputStore(vibe_fs=vfs)
+    ref = ParseArtifactRef(backend="agfs", root="vibe://temp/n", root_type="dir")
 
     inventory = await prepare_artifact_inventory(
         store,
         ref,
         doc_rel="repository",
-        target_root_uri="viking://resources/repo",
+        target_root_uri="vibe://resources/repo",
     )
 
-    expected = b"![diagram](viking://resources/repo/docs/diagram.png)\n"
-    assert vfs.files["viking://temp/n/repository/docs/guide.md"] == expected
+    expected = b"![diagram](vibe://resources/repo/docs/diagram.png)\n"
+    assert vfs.files["vibe://temp/n/repository/docs/guide.md"] == expected
     assert inventory.entries["docs/guide.md"].md5 == content_md5(expected)
 
 
@@ -268,7 +268,7 @@ async def test_build_rnfv_snapshot_reuses_prepared_artifact_inventory(tmp_path):
 
     from vibeking.parse.output import LocalParseOutputStore
 
-    root = "viking://resources/x"
+    root = "vibe://resources/x"
     store = LocalParseOutputStore(local_root=str(tmp_path / "out"))
     ref = await store.create_artifact(root_type="dir")
     await store.write_bytes(ref, "repository/a.py", b"a")
@@ -277,8 +277,8 @@ async def test_build_rnfv_snapshot_reuses_prepared_artifact_inventory(tmp_path):
     store.list.reset_mock()
 
     snapshot = await build_rnfv_snapshot(
-        viking_fs=_FakeVikingFS([]),
-        vikingdb=_FakeVikingDB({}),
+        vibe_fs=_FakeVibeFS([]),
+        vectordb=_FakeVectorDB({}),
         store=store,
         artifact_ref=ref,
         target_uri=root,
@@ -300,19 +300,19 @@ async def test_build_rnfv_snapshot_skips_vector_inventory_when_vectorize_disable
     from vibeking.storage.resource_rnfv import RequestIntent
     from vibeking.utils.ingest_options import IngestOptions
 
-    root = "viking://resources/x"
+    root = "vibe://resources/x"
     store = LocalParseOutputStore(local_root=str(tmp_path / "out"))
     ref = await store.create_artifact(root_type="dir")
     await store.write_bytes(ref, "repository/a.py", b"new")
     inventory = await prepare_artifact_inventory(store, ref, doc_rel="repository")
-    vikingdb = _FakeVikingDB({f"{root}/a.py": {"id": "stale-l2", "level": 2, "md5": "new"}})
-    vikingdb.get_incremental_inventory_under_uri = AsyncMock(
+    vectordb = _FakeVectorDB({f"{root}/a.py": {"id": "stale-l2", "level": 2, "md5": "new"}})
+    vectordb.get_incremental_inventory_under_uri = AsyncMock(
         side_effect=AssertionError("build_index=false must not read vector inventory")
     )
 
     snapshot = await build_rnfv_snapshot(
-        viking_fs=_FakeVikingFS([{"rel_path": "a.py", "isDir": False, "uri": f"{root}/a.py"}]),
-        vikingdb=vikingdb,
+        vibe_fs=_FakeVibeFS([{"rel_path": "a.py", "isDir": False, "uri": f"{root}/a.py"}]),
+        vectordb=vectordb,
         store=store,
         artifact_ref=ref,
         target_uri=root,
@@ -330,7 +330,7 @@ async def test_build_rnfv_snapshot_skips_vector_inventory_when_vectorize_disable
 
     assert snapshot.vectors.records_by_id == {}
     assert snapshot.vectors.projected_fields == frozenset()
-    vikingdb.get_incremental_inventory_under_uri.assert_not_awaited()
+    vectordb.get_incremental_inventory_under_uri.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -348,12 +348,12 @@ async def test_build_rnfv_snapshot_projects_tags_only_for_effective_request_inte
     from vibeking.storage.resource_rnfv import RequestIntent
     from vibeking.utils.ingest_options import IngestOptions
 
-    root = "viking://resources/x"
+    root = "vibe://resources/x"
     store = LocalParseOutputStore(local_root=str(tmp_path / "out"))
     ref = await store.create_artifact(root_type="dir")
     await store.write_bytes(ref, "repository/a.py", b"same")
     inventory = await prepare_artifact_inventory(store, ref, doc_rel="repository")
-    vikingdb = _FakeVikingDB(
+    vectordb = _FakeVectorDB(
         {
             f"{root}/a.py": {
                 "id": "a-l2",
@@ -370,8 +370,8 @@ async def test_build_rnfv_snapshot_projects_tags_only_for_effective_request_inte
     )
 
     snapshot = await build_rnfv_snapshot(
-        viking_fs=_FakeVikingFS([{"rel_path": "a.py", "isDir": False, "uri": f"{root}/a.py"}]),
-        vikingdb=vikingdb,
+        vibe_fs=_FakeVibeFS([{"rel_path": "a.py", "isDir": False, "uri": f"{root}/a.py"}]),
+        vectordb=vectordb,
         store=store,
         artifact_ref=ref,
         target_uri=root,
@@ -382,7 +382,7 @@ async def test_build_rnfv_snapshot_projects_tags_only_for_effective_request_inte
         target_preexisting=True,
     )
 
-    assert ("search_tags" in vikingdb.inventory_output_fields) is expects_search_tags
+    assert ("search_tags" in vectordb.inventory_output_fields) is expects_search_tags
     assert ("search_tags" in snapshot.vectors.projected_fields) is expects_search_tags
     record = snapshot.vectors.records_by_id["a-l2"]
     assert ("search_tags" in record.fields) is expects_search_tags
@@ -395,7 +395,7 @@ async def test_build_rnfv_snapshot_supplies_old_and_new_paths_for_index_recovery
     from vibeking.parse.output import LocalParseOutputStore
     from vibeking.storage.resource_diff import ArtifactInventory
 
-    root = "viking://resources/x"
+    root = "vibe://resources/x"
     store = LocalParseOutputStore(local_root=str(tmp_path / "out"))
     ref = await store.create_artifact(root_type="dir")
     started = set()
@@ -435,8 +435,8 @@ async def test_build_rnfv_snapshot_supplies_old_and_new_paths_for_index_recovery
 
     task = asyncio.create_task(
         build_rnfv_snapshot(
-            viking_fs=_FakeVikingFS([]),
-            vikingdb=_FakeVikingDB({}),
+            vibe_fs=_FakeVibeFS([]),
+            vectordb=_FakeVectorDB({}),
             store=store,
             artifact_ref=ref,
             target_uri=root,
@@ -460,7 +460,7 @@ async def test_build_rnfv_snapshot_supplies_old_and_new_paths_for_index_recovery
 async def test_build_rnfv_snapshot_cancels_sibling_reads_after_failure(tmp_path, monkeypatch):
     from vibeking.parse.output import LocalParseOutputStore
 
-    root = "viking://resources/x"
+    root = "vibe://resources/x"
     store = LocalParseOutputStore(local_root=str(tmp_path / "out"))
     ref = await store.create_artifact(root_type="dir")
     started = set()
@@ -491,8 +491,8 @@ async def test_build_rnfv_snapshot_cancels_sibling_reads_after_failure(tmp_path,
 
     task = asyncio.create_task(
         build_rnfv_snapshot(
-            viking_fs=_FakeVikingFS([]),
-            vikingdb=_FakeVikingDB({}),
+            vibe_fs=_FakeVibeFS([]),
+            vectordb=_FakeVectorDB({}),
             store=store,
             artifact_ref=ref,
             target_uri=root,
@@ -530,7 +530,7 @@ async def test_inline_bytes_store_returns_preset_bytes():
 
 @pytest.mark.asyncio
 async def test_build_rnfv_snapshot_uses_locked_formal_snapshot_without_second_stat(monkeypatch):
-    root = "viking://resources/x/a.py"
+    root = "vibe://resources/x/a.py"
 
     async def _unexpected_formal_read(*args, **kwargs):
         raise AssertionError("locked formal state must be reused")
@@ -546,8 +546,8 @@ async def test_build_rnfv_snapshot_uses_locked_formal_snapshot_without_second_st
     )
 
     snapshot = await build_rnfv_snapshot(
-        viking_fs=_FakeVikingFS([]),
-        vikingdb=_FakeVikingDB({}),
+        vibe_fs=_FakeVibeFS([]),
+        vectordb=_FakeVectorDB({}),
         store=InlineBytesStore(b"new"),
         artifact_ref=object(),
         target_uri=root,
@@ -564,17 +564,17 @@ async def test_build_rnfv_snapshot_uses_locked_formal_snapshot_without_second_st
 
 @pytest.mark.asyncio
 async def test_build_rnfv_snapshot_self_scope_reads_only_target_uri():
-    root = "viking://resources/x/a.py"
-    vikingdb = _FakeVikingDB(
+    root = "vibe://resources/x/a.py"
+    vectordb = _FakeVectorDB(
         {
             root: {"id": "self-l2", "level": 2, "md5": "old"},
-            "viking://resources/x/b.py": {"id": "sibling-l2", "level": 2, "md5": "sib"},
+            "vibe://resources/x/b.py": {"id": "sibling-l2", "level": 2, "md5": "sib"},
         }
     )
 
     snapshot = await build_rnfv_snapshot(
-        viking_fs=_FakeVikingFS([]),
-        vikingdb=vikingdb,
+        vibe_fs=_FakeVibeFS([]),
+        vectordb=vectordb,
         store=InlineBytesStore(b"new"),
         artifact_ref=object(),
         target_uri=root,
@@ -585,7 +585,7 @@ async def test_build_rnfv_snapshot_self_scope_reads_only_target_uri():
         vector_scope="self",
     )
 
-    assert vikingdb.inventory_depth == 0
+    assert vectordb.inventory_depth == 0
     # Only the target file's own record is visible; the sibling is never read.
     assert {record.uri for record in snapshot.vectors.records_by_id.values()} == {root}
 
@@ -594,9 +594,9 @@ async def test_build_rnfv_snapshot_self_scope_reads_only_target_uri():
 async def test_build_rnfv_snapshot_uses_preloaded_file_vector_inventory():
     from unittest.mock import AsyncMock
 
-    root = "viking://resources/x/a.py"
-    vikingdb = _FakeVikingDB({})
-    vikingdb.get_incremental_inventory_under_uri = AsyncMock(
+    root = "vibe://resources/x/a.py"
+    vectordb = _FakeVectorDB({})
+    vectordb.get_incremental_inventory_under_uri = AsyncMock(
         side_effect=AssertionError("preloaded V must avoid a second file inventory read")
     )
     preloaded_inventory = {
@@ -610,8 +610,8 @@ async def test_build_rnfv_snapshot_uses_preloaded_file_vector_inventory():
     }
 
     snapshot = await build_rnfv_snapshot(
-        viking_fs=_FakeVikingFS([]),
-        vikingdb=vikingdb,
+        vibe_fs=_FakeVibeFS([]),
+        vectordb=vectordb,
         store=InlineBytesStore(b"new"),
         artifact_ref=object(),
         target_uri=root,
@@ -624,13 +624,13 @@ async def test_build_rnfv_snapshot_uses_preloaded_file_vector_inventory():
     )
 
     assert snapshot.vectors.records_by_id["self-l2"].fields["abstract"] == "existing abstract"
-    vikingdb.get_incremental_inventory_under_uri.assert_not_awaited()
+    vectordb.get_incremental_inventory_under_uri.assert_not_awaited()
 
 
 @pytest.mark.asyncio
 async def test_build_rnfv_snapshot_default_scope_reads_subtree():
-    root = "viking://resources/x"
-    vikingdb = _FakeVikingDB(
+    root = "vibe://resources/x"
+    vectordb = _FakeVectorDB(
         {
             f"{root}/a.py": {"id": "a-l2", "level": 2, "md5": "a"},
             f"{root}/sub/b.py": {"id": "b-l2", "level": 2, "md5": "b"},
@@ -638,8 +638,8 @@ async def test_build_rnfv_snapshot_default_scope_reads_subtree():
     )
 
     snapshot = await build_rnfv_snapshot(
-        viking_fs=_FakeVikingFS([]),
-        vikingdb=vikingdb,
+        vibe_fs=_FakeVibeFS([]),
+        vectordb=vectordb,
         store=InlineBytesStore(b""),
         artifact_ref=object(),
         target_uri=root,
@@ -648,7 +648,7 @@ async def test_build_rnfv_snapshot_default_scope_reads_subtree():
         target_preexisting=False,
     )
 
-    assert vikingdb.inventory_depth == -1
+    assert vectordb.inventory_depth == -1
     assert {record.uri for record in snapshot.vectors.records_by_id.values()} == {
         f"{root}/a.py",
         f"{root}/sub/b.py",

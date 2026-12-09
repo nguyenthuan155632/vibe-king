@@ -45,7 +45,7 @@ async def _generate(extraction=None, vlm_available=True):
             return_value=config,
         ),
         patch(
-            "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
+            "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
             return_value=fs,
         ),
     ]
@@ -62,7 +62,7 @@ async def _generate(extraction=None, vlm_available=True):
             result = await SemanticProcessor(
                 vlm_resolver=_TestVLMResolver(config.vlm)
             )._generate_text_summary(
-                "viking://resources/sample.py",
+                "vibe://resources/sample.py",
                 "sample.py",
                 asyncio.Semaphore(1),
             )
@@ -71,7 +71,7 @@ async def _generate(extraction=None, vlm_available=True):
                 result = await SemanticProcessor(
                     vlm_resolver=_TestVLMResolver(config.vlm)
                 )._generate_text_summary(
-                    "viking://resources/sample.py",
+                    "vibe://resources/sample.py",
                     "sample.py",
                     asyncio.Semaphore(1),
                 )
@@ -152,4 +152,4 @@ def test_legacy_code_extensions_remain_fallback_when_skeleton_is_unsupported():
 
 
 def test_plain_ts_extension_is_not_dispatched_as_video():
-    assert get_media_type("viking://resources/sample.ts", None) is None
+    assert get_media_type("vibe://resources/sample.ts", None) is None

@@ -28,7 +28,7 @@ async def test_add_resource_route_forwards_no_split_mode(client, upload_temp_dir
     )
     assert imported.status_code == 200, imported.text
     target = imported.json()["result"]["root_uri"]
-    assert target == "viking://resources/guide.md"
+    assert target == "vibe://resources/guide.md"
     read = await client.get("/api/v1/content/read", params={"uri": target})
     assert read.status_code == 200, read.text
     assert read.json()["result"].strip() == content.strip()
@@ -38,7 +38,7 @@ async def test_add_resource_route_forwards_no_split_mode(client, upload_temp_dir
 @pytest.mark.usefixtures("public_resource_dns")
 async def test_add_resource_route_forwards_connector_auth_config(client, service, monkeypatch):
     add_resource = AsyncMock(
-        return_value={"status": "success", "root_uri": "viking://resources/docs"}
+        return_value={"status": "success", "root_uri": "vibe://resources/docs"}
     )
     monkeypatch.setattr(service.resources, "add_resource", add_resource)
     reference = {
@@ -58,13 +58,13 @@ async def test_add_resource_route_forwards_connector_auth_config(client, service
         json={
             "path": "https://alidocs.dingtalk.com/i/nodes/NODE1",
             "add_type": "dingtalk",
-            "to": "viking://resources/docs",
+            "to": "vibe://resources/docs",
             "args": {"binding_version": 3},
             "connector_auth_config": reference,
         },
     )
     assert response.status_code == 200, response.text
-    assert response.json()["result"]["root_uri"] == "viking://resources/docs"
+    assert response.json()["result"]["root_uri"] == "vibe://resources/docs"
 
     assert add_resource.await_args.kwargs["connector_auth_config"] == reference
 
@@ -81,7 +81,7 @@ async def test_signed_temp_upload_forwards_token_bound_parse_mode(
     try:
         instructions = await mcp_endpoint.add_resource(
             path="/tmp/manual.md",
-            parent="viking://~/resources/signed",
+            parent="vibe://~/resources/signed",
             args={"parse_mode": "no_split"},
         )
     finally:
@@ -100,7 +100,7 @@ async def test_signed_temp_upload_forwards_token_bound_parse_mode(
     task = await _wait_task_terminal(client, response.json()["result"]["task_id"])
     assert task["status"] == "completed", task
     target = task["result"]["root_uri"]
-    assert target == "viking://user/default/resources/signed/manual.md"
+    assert target == "vibe://user/default/resources/signed/manual.md"
     read = await client.get("/api/v1/content/read", params={"uri": target})
     assert read.status_code == 200, read.text
     assert read.json()["result"].strip() == content.strip()

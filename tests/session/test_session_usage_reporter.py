@@ -32,7 +32,7 @@ async def test_commit_reports_memory_usage_events_to_sink(
         async def write(self, *, events):
             reported_events.extend(events)
 
-    experience_uri = "viking://user/default/memories/experiences/no-order-exchange.md"
+    experience_uri = "vibe://user/default/memories/experiences/no-order-exchange.md"
     reporter = UsageReporter(
         extractors=[MemoryUsageExtractor()],
         sinks=[RecordingSink()],

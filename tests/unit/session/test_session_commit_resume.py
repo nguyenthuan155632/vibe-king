@@ -24,8 +24,8 @@ def test_new_queue_snapshot_preserves_wm_across_worker_reload(enabled):
     message = SessionCommitMsg(
         task_id="t",
         session_id="s",
-        session_uri="viking://user/default/sessions/s",
-        archive_uri="viking://user/default/sessions/s/history/archive_001",
+        session_uri="vibe://user/default/sessions/s",
+        archive_uri="vibe://user/default/sessions/s/history/archive_001",
         user={},
         memory_policy=MemoryPolicy(enable_working_memory=enabled).to_dict(),
     )
@@ -39,8 +39,8 @@ def test_legacy_queued_work_keeps_old_default_without_migrating_user_policy():
         {
             "task_id": "t",
             "session_id": "s",
-            "session_uri": "viking://user/default/sessions/s",
-            "archive_uri": "viking://user/default/sessions/s/history/archive_001",
+            "session_uri": "vibe://user/default/sessions/s",
+            "archive_uri": "vibe://user/default/sessions/s/history/archive_001",
             "user": {},
             "memory_policy": policy,
         }
@@ -56,7 +56,7 @@ class _TaskStore(PersistentTaskStore):
         super().__init__(_FakeAgfs())
 
 
-class _MemoryVikingFS:
+class _MemoryVibeFS:
     def __init__(self, files):
         self.files = files
         self._async_agfs = AsyncMock()
@@ -100,7 +100,7 @@ class _MemoryVikingFS:
 async def test_commit_retention_boundary_and_pending_tokens_after_reload(
     monkeypatch, tmp_path, keep_count, keep_turns, archive_count
 ):
-    session_uri = "viking://user/default/sessions/session-1"
+    session_uri = "vibe://user/default/sessions/session-1"
     messages = [
         Message(id="old-user", role="user", parts=[TextPart("old question")]),
         Message(id="old-assistant", role="assistant", parts=[TextPart("old answer")]),
@@ -116,14 +116,14 @@ async def test_commit_retention_boundary_and_pending_tokens_after_reload(
             for i in range(12)
         ],
     ]
-    from vibeking.storage.viking_fs import VikingFS
+    from vibeking.storage.vibe_fs import VibeFS
     from vibeking.utils.agfs_utils import RagfsBindingConfig, create_agfs_client
     from vibeking_cli.utils.config.agfs_config import AGFSConfig
 
     agfs = create_agfs_client(
         RagfsBindingConfig(agfs=AGFSConfig(path=str(tmp_path), backend="local"))
     )
-    storage = VikingFS(agfs=agfs)
+    storage = VibeFS(agfs=agfs)
     tracker = TaskTracker(_TaskStore())
     monkeypatch.setattr("vibeking.session.session._enabled_memory_types", lambda: set())
     monkeypatch.setattr("vibeking.service.task_tracker.get_task_tracker", lambda: tracker)
@@ -133,7 +133,7 @@ async def test_commit_retention_boundary_and_pending_tokens_after_reload(
         lambda: queue_manager,
     )
     try:
-        session = Session(viking_fs=storage, session_id="session-1", session_uri=session_uri)
+        session = Session(vibe_fs=storage, session_id="session-1", session_uri=session_uri)
         await session.ensure_exists()
         await storage.write_file(
             f"{session_uri}/messages.jsonl",
@@ -158,7 +158,7 @@ async def test_commit_retention_boundary_and_pending_tokens_after_reload(
         assert [message.id for message in session.messages] == [m.id for m in retained]
         assert session.meta.pending_tokens == 0
 
-        reloaded = Session(viking_fs=storage, session_id="session-1", session_uri=session_uri)
+        reloaded = Session(vibe_fs=storage, session_id="session-1", session_uri=session_uri)
         await reloaded.load()
         assert reloaded.meta.pending_tokens == 0
         appended = await reloaded.add_message_async("user", [TextPart("next question")])
@@ -169,7 +169,7 @@ async def test_commit_retention_boundary_and_pending_tokens_after_reload(
         else:
             expected = retained[0].estimated_tokens
         assert reloaded.meta.pending_tokens == expected
-        fresh = Session(viking_fs=storage, session_id="session-1", session_uri=session_uri)
+        fresh = Session(vibe_fs=storage, session_id="session-1", session_uri=session_uri)
         await fresh.load()
         assert fresh.meta.pending_tokens == expected
     finally:
@@ -182,7 +182,7 @@ async def test_commit_retention_boundary_and_pending_tokens_after_reload(
 async def test_phase2_cancellation_marks_archive_only_when_requested(
     monkeypatch, cancellation_requested
 ):
-    session_uri = "viking://user/default/sessions/session-1"
+    session_uri = "vibe://user/default/sessions/session-1"
     archive_uri = f"{session_uri}/history/archive_001"
     tracker = TaskTracker(_TaskStore())
     await tracker.create(
@@ -199,7 +199,7 @@ async def test_phase2_cancellation_marks_archive_only_when_requested(
     monkeypatch.setattr("vibeking.service.task_tracker.get_task_tracker", lambda: tracker)
     files = {}
     session = Session(
-        viking_fs=_MemoryVikingFS(files),
+        vibe_fs=_MemoryVibeFS(files),
         session_id="session-1",
         session_uri=session_uri,
     )
@@ -226,7 +226,7 @@ async def test_phase2_cancellation_marks_archive_only_when_requested(
 async def test_resume_queued_commit_preserves_live_state_when_statistics_are_unavailable(
     monkeypatch,
 ):
-    session_uri = "viking://user/default/sessions/session-1"
+    session_uri = "vibe://user/default/sessions/session-1"
     archive_uri = f"{session_uri}/history/archive_001"
     meta_uri = f"{session_uri}/.meta.json"
     live_uri = f"{session_uri}/messages.jsonl"
@@ -246,7 +246,7 @@ async def test_resume_queued_commit_preserves_live_state_when_statistics_are_una
         f"{archive_uri}/messages.jsonl": archived.to_jsonl() + "\n",
         f"{archive_uri}/.meta.json": json.dumps({"phase1": {"status": "ready"}}),
     }
-    storage = _MemoryVikingFS(files)
+    storage = _MemoryVibeFS(files)
     original_read = storage.read_file
 
     async def read(uri, ctx=None):
@@ -259,7 +259,7 @@ async def test_resume_queued_commit_preserves_live_state_when_statistics_are_una
     extract = AsyncMock(return_value={"contexts": [SimpleNamespace(category="profile")]})
     summarize = AsyncMock(return_value="# Session Summary\n\nArchive summarized.")
     session = Session(
-        viking_fs=storage,
+        vibe_fs=storage,
         session_id="session-1",
         session_uri=session_uri,
         session_compressor=SimpleNamespace(extract_long_term_memories=extract),
@@ -320,13 +320,13 @@ async def test_resume_queued_commit_preserves_live_state_when_statistics_are_una
 async def test_resume_queued_commit_fails_terminally_for_unreadable_archive(
     monkeypatch, archive_content
 ):
-    session_uri = "viking://user/default/sessions/session-1"
+    session_uri = "vibe://user/default/sessions/session-1"
     archive_uri = f"{session_uri}/history/archive_001"
     files = {}
     if archive_content is not None:
         files[f"{archive_uri}/messages.jsonl"] = archive_content
-    viking_fs = _MemoryVikingFS(files)
-    session = Session(viking_fs=viking_fs, session_id="session-1", session_uri=session_uri)
+    vibe_fs = _MemoryVibeFS(files)
+    session = Session(vibe_fs=vibe_fs, session_id="session-1", session_uri=session_uri)
     tracker = TaskTracker(_TaskStore())
     set_task_tracker(tracker)
     monkeypatch.setattr(session, "_run_memory_extraction", AsyncMock())
@@ -352,10 +352,10 @@ async def test_resume_queued_commit_fails_terminally_for_unreadable_archive(
 
 @pytest.mark.asyncio
 async def test_session_context_skips_pending_archive_with_missing_messages(monkeypatch):
-    session_uri = "viking://user/default/sessions/session-1"
+    session_uri = "vibe://user/default/sessions/session-1"
     archive_uri = f"{session_uri}/history/archive_001"
     session = Session(
-        viking_fs=_MemoryVikingFS({}),
+        vibe_fs=_MemoryVibeFS({}),
         session_id="session-1",
         session_uri=session_uri,
     )
@@ -374,7 +374,7 @@ async def test_session_context_skips_pending_archive_with_missing_messages(monke
 
 @pytest.mark.asyncio
 async def test_resume_queued_commit_uses_agent_evolution_archive_snapshot(monkeypatch):
-    session_uri = "viking://user/default/sessions/session-1"
+    session_uri = "vibe://user/default/sessions/session-1"
     archive_uri = f"{session_uri}/history/archive_001"
     archived = Message(id="archived", role="user", parts=[TextPart("old")])
     files = {
@@ -394,7 +394,7 @@ async def test_resume_queued_commit_uses_agent_evolution_archive_snapshot(monkey
         ),
     }
     session = Session(
-        viking_fs=_MemoryVikingFS(files),
+        vibe_fs=_MemoryVibeFS(files),
         session_id="session-1",
         session_uri=session_uri,
     )
@@ -426,11 +426,11 @@ def test_session_commit_message_ignores_unknown_fields():
         {
             "task_id": "task-1",
             "session_id": "session-1",
-            "session_uri": "viking://user/default/sessions/session-1",
-            "archive_uri": "viking://user/default/sessions/session-1/history/archive_001",
+            "session_uri": "vibe://user/default/sessions/session-1",
+            "archive_uri": "vibe://user/default/sessions/session-1/history/archive_001",
             "user": {"account_id": "default", "user_id": "default"},
             "actor_peer_id": "visitor-a",
-            "usage_uris": ["viking://resources/legacy"],
+            "usage_uris": ["vibe://resources/legacy"],
         }
     )
 

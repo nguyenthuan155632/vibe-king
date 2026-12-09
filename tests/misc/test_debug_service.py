@@ -45,13 +45,13 @@ class TestComponentStatus:
     def test_component_status_str_healthy(self):
         """Test ComponentStatus __str__ for healthy component."""
         status = ComponentStatus(
-            name="vikingdb",
+            name="vectordb",
             is_healthy=True,
             has_errors=False,
             status="Collection  Count\ntest        10",
         )
         result = str(status)
-        assert "[vikingdb] (healthy)" in result
+        assert "[vectordb] (healthy)" in result
         assert "Collection  Count" in result
 
     def test_component_status_str_unhealthy(self):
@@ -73,7 +73,7 @@ class TestSystemStatus:
         """Test SystemStatus with all healthy components."""
         components = {
             "queue": ComponentStatus("queue", True, False, "OK"),
-            "vikingdb": ComponentStatus("vikingdb", True, False, "OK"),
+            "vectordb": ComponentStatus("vectordb", True, False, "OK"),
         }
         status = SystemStatus(is_healthy=True, components=components, errors=[])
         assert status.is_healthy is True
@@ -84,7 +84,7 @@ class TestSystemStatus:
         """Test SystemStatus with errors."""
         components = {
             "queue": ComponentStatus("queue", False, True, "Error"),
-            "vikingdb": ComponentStatus("vikingdb", True, False, "OK"),
+            "vectordb": ComponentStatus("vectordb", True, False, "OK"),
         }
         status = SystemStatus(
             is_healthy=False,
@@ -98,13 +98,13 @@ class TestSystemStatus:
         """Test SystemStatus __str__ method."""
         components = {
             "queue": ComponentStatus("queue", True, False, "Queue OK"),
-            "vikingdb": ComponentStatus("vikingdb", True, False, "VikingDB OK"),
+            "vectordb": ComponentStatus("vectordb", True, False, "VectorDB OK"),
         }
         status = SystemStatus(is_healthy=True, components=components, errors=[])
         result = str(status)
         assert "[system] (healthy)" in result
         assert "[queue] (healthy)" in result
-        assert "[vikingdb] (healthy)" in result
+        assert "[vectordb] (healthy)" in result
 
 
 class TestObserverService:
@@ -113,24 +113,24 @@ class TestObserverService:
     def test_init_without_dependencies(self):
         """Test ObserverService can be created without dependencies."""
         service = ObserverService()
-        assert service._vikingdb is None
+        assert service._vectordb is None
         assert service._config is None
 
     def test_init_with_dependencies(self):
         """Test ObserverService can be created with dependencies."""
-        mock_vikingdb = MagicMock()
+        mock_vectordb = MagicMock()
         mock_config = MagicMock()
-        service = ObserverService(vikingdb=mock_vikingdb, config=mock_config)
-        assert service._vikingdb is mock_vikingdb
+        service = ObserverService(vectordb=mock_vectordb, config=mock_config)
+        assert service._vectordb is mock_vectordb
         assert service._config is mock_config
 
     def test_set_dependencies(self):
         """Test set_dependencies method."""
         service = ObserverService()
-        mock_vikingdb = MagicMock()
+        mock_vectordb = MagicMock()
         mock_config = MagicMock()
-        service.set_dependencies(vikingdb=mock_vikingdb, config=mock_config)
-        assert service._vikingdb is mock_vikingdb
+        service.set_dependencies(vectordb=mock_vectordb, config=mock_config)
+        assert service._vectordb is mock_vectordb
         assert service._config is mock_config
 
     @patch("vibeking.service.debug_service.get_queue_manager")
@@ -154,25 +154,25 @@ class TestObserverService:
         assert status.status == "Queue Status Table"
         mock_observer_cls.assert_called_once_with(mock_queue_manager)
 
-    @patch("vibeking.service.debug_service.VikingDBObserver")
-    def test_vikingdb_property(self, mock_observer_cls):
-        """Test vikingdb property returns ComponentStatus."""
-        mock_vikingdb = MagicMock()
+    @patch("vibeking.service.debug_service.VectorDBObserver")
+    def test_vectordb_property(self, mock_observer_cls):
+        """Test vectordb property returns ComponentStatus."""
+        mock_vectordb = MagicMock()
         mock_observer = MagicMock()
         mock_observer.is_healthy.return_value = True
         mock_observer.has_errors.return_value = False
-        mock_observer.get_status_table.return_value = "VikingDB Status Table"
+        mock_observer.get_status_table.return_value = "VectorDB Status Table"
         mock_observer_cls.return_value = mock_observer
 
-        service = ObserverService(vikingdb=mock_vikingdb)
-        status = service.vikingdb()
+        service = ObserverService(vectordb=mock_vectordb)
+        status = service.vectordb()
 
         assert isinstance(status, ComponentStatus)
-        assert status.name == "vikingdb"
+        assert status.name == "vectordb"
         assert status.is_healthy is True
         assert status.has_errors is False
-        assert status.status == "VikingDB Status Table"
-        mock_observer_cls.assert_called_once_with(mock_vikingdb)
+        assert status.status == "VectorDB Status Table"
+        mock_observer_cls.assert_called_once_with(mock_vectordb)
 
     @patch("vibeking.service.debug_service.ModelsObserver")
     def test_models_property(self, mock_observer_cls):
@@ -202,27 +202,27 @@ class TestObserverService:
         )
 
     @patch("vibeking.service.debug_service.run_async")
-    @patch("vibeking.service.debug_service.get_viking_fs")
+    @patch("vibeking.service.debug_service.get_vibe_fs")
     @patch("vibeking.service.debug_service.RetrievalObserver")
     @patch("vibeking.service.debug_service.ModelsObserver")
-    @patch("vibeking.service.debug_service.VikingDBObserver")
+    @patch("vibeking.service.debug_service.VectorDBObserver")
     @patch("vibeking.service.debug_service.QueueObserver")
     @patch("vibeking.service.debug_service.get_queue_manager")
     def test_system_property_all_healthy(
         self,
         mock_get_queue_mgr,
         mock_queue_cls,
-        mock_vikingdb_cls,
+        mock_vectordb_cls,
         mock_models_cls,
         mock_retrieval_cls,
-        mock_get_viking_fs,
+        mock_get_vibe_fs,
         mock_run_async,
     ):
         """Test system property when all components are healthy."""
         # Setup mocks
         for mock_cls in [
             mock_queue_cls,
-            mock_vikingdb_cls,
+            mock_vectordb_cls,
             mock_models_cls,
             mock_retrieval_cls,
         ]:
@@ -233,9 +233,9 @@ class TestObserverService:
             mock_cls.return_value = mock_observer
         mock_queue_cls.return_value.observe_async = AsyncMock(return_value=("OK", False))
 
-        # Mock get_viking_fs to return a viking_fs with pathlock_observe
-        mock_viking_fs = MagicMock()
-        mock_viking_fs._async_agfs.pathlock_observe = AsyncMock(
+        # Mock get_vibe_fs to return a vibe_fs with pathlock_observe
+        mock_vibe_fs = MagicMock()
+        mock_vibe_fs._async_agfs.pathlock_observe = AsyncMock(
             return_value={
                 "active_locks": 0,
                 "waiting_locks": 0,
@@ -243,35 +243,35 @@ class TestObserverService:
                 "conflicts": [],
             }
         )
-        mock_get_viking_fs.return_value = mock_viking_fs
+        mock_get_vibe_fs.return_value = mock_vibe_fs
         mock_run_async.side_effect = asyncio.run
 
         mock_config = MagicMock(spec=["vlm"])  # Only allow vlm attribute
         mock_config.vlm.get_vlm_instance.return_value = MagicMock()
-        service = ObserverService(vikingdb=MagicMock(), config=mock_config)
+        service = ObserverService(vectordb=MagicMock(), config=mock_config)
         status = service.system()
 
         assert isinstance(status, SystemStatus)
-        for name in ("queue", "vikingdb", "models", "lock", "retrieval"):
+        for name in ("queue", "vectordb", "models", "lock", "retrieval"):
             assert status.components[name].is_healthy is True
         non_transaction_errors = [e for e in status.errors if "transaction" not in e]
         assert non_transaction_errors == []
 
     @patch("vibeking.service.debug_service.run_async")
-    @patch("vibeking.service.debug_service.get_viking_fs")
+    @patch("vibeking.service.debug_service.get_vibe_fs")
     @patch("vibeking.service.debug_service.RetrievalObserver")
     @patch("vibeking.service.debug_service.ModelsObserver")
-    @patch("vibeking.service.debug_service.VikingDBObserver")
+    @patch("vibeking.service.debug_service.VectorDBObserver")
     @patch("vibeking.service.debug_service.QueueObserver")
     @patch("vibeking.service.debug_service.get_queue_manager")
     def test_system_property_with_errors(
         self,
         mock_get_queue_mgr,
         mock_queue_cls,
-        mock_vikingdb_cls,
+        mock_vectordb_cls,
         mock_models_cls,
         mock_retrieval_cls,
-        mock_get_viking_fs,
+        mock_get_vibe_fs,
         mock_run_async,
     ):
         """Test system property when some components have errors."""
@@ -283,12 +283,12 @@ class TestObserverService:
         mock_queue.observe_async = AsyncMock(return_value=("Error", True))
         mock_queue_cls.return_value = mock_queue
 
-        # VikingDB is healthy
-        mock_vikingdb = MagicMock()
-        mock_vikingdb.is_healthy.return_value = True
-        mock_vikingdb.has_errors.return_value = False
-        mock_vikingdb.get_status_table.return_value = "OK"
-        mock_vikingdb_cls.return_value = mock_vikingdb
+        # VectorDB is healthy
+        mock_vectordb = MagicMock()
+        mock_vectordb.is_healthy.return_value = True
+        mock_vectordb.has_errors.return_value = False
+        mock_vectordb.get_status_table.return_value = "OK"
+        mock_vectordb_cls.return_value = mock_vectordb
 
         # Models has errors
         mock_models = MagicMock()
@@ -305,8 +305,8 @@ class TestObserverService:
         mock_retrieval_cls.return_value = mock_retrieval
 
         # Mock lock (pathlock_observe) as healthy
-        mock_viking_fs = MagicMock()
-        mock_viking_fs._async_agfs.pathlock_observe = AsyncMock(
+        mock_vibe_fs = MagicMock()
+        mock_vibe_fs._async_agfs.pathlock_observe = AsyncMock(
             return_value={
                 "active_locks": 0,
                 "waiting_locks": 0,
@@ -314,12 +314,12 @@ class TestObserverService:
                 "conflicts": [],
             }
         )
-        mock_get_viking_fs.return_value = mock_viking_fs
+        mock_get_vibe_fs.return_value = mock_vibe_fs
         mock_run_async.side_effect = asyncio.run
 
         mock_config = MagicMock(spec=["vlm"])  # Only allow vlm attribute
         mock_config.vlm.get_vlm_instance.return_value = MagicMock()
-        service = ObserverService(vikingdb=MagicMock(), config=mock_config)
+        service = ObserverService(vectordb=MagicMock(), config=mock_config)
         status = service.system()
 
         assert isinstance(status, SystemStatus)
@@ -330,22 +330,22 @@ class TestObserverService:
         assert "models has errors" in non_transaction_errors
 
     @patch("vibeking.service.debug_service.run_async")
-    @patch("vibeking.service.debug_service.get_viking_fs")
+    @patch("vibeking.service.debug_service.get_vibe_fs")
     @patch("vibeking.service.debug_service.get_queue_manager")
     @patch("vibeking.service.debug_service.QueueObserver")
-    @patch("vibeking.service.debug_service.VikingDBObserver")
+    @patch("vibeking.service.debug_service.VectorDBObserver")
     @patch("vibeking.service.debug_service.ModelsObserver")
     def test_is_healthy_returns_true(
         self,
         mock_models_cls,
-        mock_vikingdb_cls,
+        mock_vectordb_cls,
         mock_queue_cls,
         mock_get_queue_mgr,
-        mock_get_viking_fs,
+        mock_get_vibe_fs,
         mock_run_async,
     ):
         """Test is_healthy returns True when system is healthy."""
-        for mock_cls in [mock_queue_cls, mock_vikingdb_cls, mock_models_cls]:
+        for mock_cls in [mock_queue_cls, mock_vectordb_cls, mock_models_cls]:
             mock_observer = MagicMock()
             mock_observer.is_healthy.return_value = True
             mock_observer.has_errors.return_value = False
@@ -353,8 +353,8 @@ class TestObserverService:
             mock_cls.return_value = mock_observer
         mock_queue_cls.return_value.observe_async = AsyncMock(return_value=("OK", False))
 
-        mock_viking_fs = MagicMock()
-        mock_viking_fs._async_agfs.pathlock_observe = AsyncMock(
+        mock_vibe_fs = MagicMock()
+        mock_vibe_fs._async_agfs.pathlock_observe = AsyncMock(
             return_value={
                 "active_locks": 0,
                 "waiting_locks": 0,
@@ -362,12 +362,12 @@ class TestObserverService:
                 "conflicts": [],
             }
         )
-        mock_get_viking_fs.return_value = mock_viking_fs
+        mock_get_vibe_fs.return_value = mock_vibe_fs
         mock_run_async.side_effect = asyncio.run
 
         mock_config = MagicMock(spec=["vlm"])
         mock_config.vlm.get_vlm_instance.return_value = MagicMock()
-        service = ObserverService(vikingdb=MagicMock(), config=mock_config)
+        service = ObserverService(vectordb=MagicMock(), config=mock_config)
         status = service.system()
         assert all(c.is_healthy for name, c in status.components.items() if name != "transaction")
 
@@ -376,12 +376,12 @@ class TestObserverService:
         service = ObserverService()
         assert service.is_healthy() is False
 
-    def test_vikingdb_property_without_dependency(self):
-        """Test vikingdb property returns unhealthy ComponentStatus when vikingdb is None."""
+    def test_vectordb_property_without_dependency(self):
+        """Test vectordb property returns unhealthy ComponentStatus when vectordb is None."""
         service = ObserverService()
-        status = service.vikingdb()
+        status = service.vectordb()
         assert isinstance(status, ComponentStatus)
-        assert status.name == "vikingdb"
+        assert status.name == "vectordb"
         assert status.is_healthy is False
         assert status.has_errors is True
         assert status.status == "Not initialized"
@@ -410,12 +410,12 @@ class TestObserverService:
             "error": "Not initialized",
         }
 
-    def test_vikingdb_json_status_without_dependency_is_structured(self):
-        """Test vikingdb json format returns a structured payload when uninitialized."""
+    def test_vectordb_json_status_without_dependency_is_structured(self):
+        """Test vectordb json format returns a structured payload when uninitialized."""
         service = ObserverService()
-        status = service.get_vikingdb_status(format="json")
+        status = service.get_vectordb_status(format="json")
         assert isinstance(status, ComponentStatus)
-        assert status.name == "vikingdb"
+        assert status.name == "vectordb"
         assert status.is_healthy is False
         assert status.has_errors is True
         assert status.status == {
@@ -469,8 +469,8 @@ class TestObserverService:
         assert status is expected
         mock_get_status.assert_called_once_with()
 
-    @patch("vibeking.service.debug_service.get_viking_fs", side_effect=RuntimeError())
-    def test_lock_json_status_without_dependency_is_structured(self, _mock_get_viking_fs):
+    @patch("vibeking.service.debug_service.get_vibe_fs", side_effect=RuntimeError())
+    def test_lock_json_status_without_dependency_is_structured(self, _mock_get_vibe_fs):
         """Test lock json format returns a structured payload when uninitialized."""
         service = ObserverService()
         status = service.get_lock_status(format="json")
@@ -495,10 +495,10 @@ class TestObserverService:
 
     @patch("vibeking.service.debug_service.get_queue_manager")
     @patch("vibeking.service.debug_service.QueueObserver")
-    @patch("vibeking.service.debug_service.VikingDBObserver")
+    @patch("vibeking.service.debug_service.VectorDBObserver")
     @patch("vibeking.service.debug_service.ModelsObserver")
     def test_is_healthy_returns_false(
-        self, mock_models_cls, mock_vikingdb_cls, mock_queue_cls, mock_get_queue_manager
+        self, mock_models_cls, mock_vectordb_cls, mock_queue_cls, mock_get_queue_manager
     ):
         """Test is_healthy returns False when system is unhealthy."""
         # Queue has errors
@@ -510,7 +510,7 @@ class TestObserverService:
         mock_queue_cls.return_value = mock_queue
 
         # Others are healthy
-        for mock_cls in [mock_vikingdb_cls, mock_models_cls]:
+        for mock_cls in [mock_vectordb_cls, mock_models_cls]:
             mock_observer = MagicMock()
             mock_observer.is_healthy.return_value = True
             mock_observer.has_errors.return_value = False
@@ -519,7 +519,7 @@ class TestObserverService:
 
         mock_config = MagicMock(spec=["vlm"])  # Only allow vlm attribute
         mock_config.vlm.get_vlm_instance.return_value = MagicMock()
-        service = ObserverService(vikingdb=MagicMock(), config=mock_config)
+        service = ObserverService(vectordb=MagicMock(), config=mock_config)
         assert service.is_healthy() is False
 
 
@@ -533,19 +533,19 @@ class TestDebugService:
 
     def test_init_with_dependencies(self):
         """Test DebugService passes dependencies to ObserverService."""
-        mock_vikingdb = MagicMock()
+        mock_vectordb = MagicMock()
         mock_config = MagicMock()
-        service = DebugService(vikingdb=mock_vikingdb, config=mock_config)
-        assert service._observer._vikingdb is mock_vikingdb
+        service = DebugService(vectordb=mock_vectordb, config=mock_config)
+        assert service._observer._vectordb is mock_vectordb
         assert service._observer._config is mock_config
 
     def test_set_dependencies(self):
         """Test set_dependencies passes to ObserverService."""
         service = DebugService()
-        mock_vikingdb = MagicMock()
+        mock_vectordb = MagicMock()
         mock_config = MagicMock()
-        service.set_dependencies(vikingdb=mock_vikingdb, config=mock_config)
-        assert service._observer._vikingdb is mock_vikingdb
+        service.set_dependencies(vectordb=mock_vectordb, config=mock_config)
+        assert service._observer._vectordb is mock_vectordb
         assert service._observer._config is mock_config
 
     def test_observer_property(self):

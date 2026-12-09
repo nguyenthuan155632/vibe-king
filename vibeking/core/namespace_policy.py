@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""Processing and capability policy for Viking URI namespaces."""
+"""Processing and capability policy for Vibe URI namespaces."""
 
 from dataclasses import dataclass
 from enum import Enum

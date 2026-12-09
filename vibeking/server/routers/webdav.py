@@ -21,7 +21,7 @@ from vibeking.server.identity import RequestContext
 from vibeking.storage.internal_names import WEBDAV_RESERVED_FILENAMES, is_storage_internal_name
 from vibeking.utils.time_utils import parse_iso_datetime
 from vibeking_cli.exceptions import InvalidArgumentError, NotFoundError
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 router = APIRouter(prefix="/webdav/resources", tags=["webdav"])
 
@@ -70,7 +70,7 @@ def _ensure_exposed_path(resource_path: str) -> None:
 
 
 def _resource_uri(resource_path: str) -> str:
-    return "viking://resources" if not resource_path else f"viking://resources/{resource_path}"
+    return "vibe://resources" if not resource_path else f"vibe://resources/{resource_path}"
 
 
 def _href_for_path(request: Request, resource_path: str, *, is_dir: bool) -> str:
@@ -175,7 +175,7 @@ async def _write_text_resource(service, uri: str, content: str, ctx: RequestCont
     """Persist UTF-8 text content and schedule file processing."""
     from vibeking.utils.summarizer import Summarizer
 
-    await service.viking_fs.write_file(uri, content, ctx=ctx)
+    await service.vibe_fs.write_file(uri, content, ctx=ctx)
     await Summarizer(vlm_processor=None).refresh_file_parent(file_uri=uri, ctx=ctx)
 
 
@@ -189,7 +189,7 @@ async def _safe_stat(service, uri: str, ctx: RequestContext) -> Optional[dict[st
 async def _ensure_parent_directory(
     service, uri: str, ctx: RequestContext
 ) -> Optional[dict[str, Any]]:
-    parent = VikingURI(uri).parent
+    parent = VibeURI(uri).parent
     if parent is None:
         return None
     return await _safe_stat(service, parent.uri, ctx)

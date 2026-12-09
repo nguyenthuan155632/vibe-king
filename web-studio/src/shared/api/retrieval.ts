@@ -44,7 +44,7 @@ export interface GroupedFindResult {
   provenance?: Array<Record<string, unknown>> | null
 }
 
-export interface VikingApiError {
+export interface VibeApiError {
   code: string
   message: string
   requestId?: string
@@ -83,7 +83,7 @@ export interface FetchGlobOptions {
 
 const FIND_CONTEXT_TYPES = ['resource', 'memory', 'skill'] as const
 
-function toVikingApiError(error: unknown): VikingApiError {
+function toVibeApiError(error: unknown): VibeApiError {
   const normalized = normalizeOvClientError(error)
   return {
     code: normalized.code,
@@ -217,7 +217,7 @@ export async function fetchFind(
 
     return normalizeGroupedFindResult(result)
   } catch (error) {
-    throw toVikingApiError(error)
+    throw toVibeApiError(error)
   }
 }
 
@@ -255,7 +255,7 @@ export async function fetchSearch(
 
     return normalizeGroupedFindResult(result)
   } catch (error) {
-    throw toVikingApiError(error)
+    throw toVibeApiError(error)
   }
 }
 
@@ -338,7 +338,7 @@ export async function fetchGrep(
       : []
     return emptyPatternResult(resources)
   } catch (error) {
-    throw toVikingApiError(error)
+    throw toVibeApiError(error)
   }
 }
 
@@ -352,7 +352,7 @@ export async function fetchGlob(
         body: {
           node_limit: options.limit ?? 10,
           pattern,
-          uri: options.uri ?? 'viking://',
+          uri: options.uri ?? 'vibe://',
         },
       }),
     )
@@ -367,6 +367,6 @@ export async function fetchGlob(
       : []
     return emptyPatternResult(resources)
   } catch (error) {
-    throw toVikingApiError(error)
+    throw toVibeApiError(error)
   }
 }

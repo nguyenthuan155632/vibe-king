@@ -101,7 +101,7 @@ async def test_reporting_routes_events_to_jsonl_from_ov_conf(reporting_ov_conf, 
                 ],
             },
         )
-        try_publish_event("file_mutation", {"uri": "viking://resources/file.md"})
+        try_publish_event("file_mutation", {"uri": "vibe://resources/file.md"})
     finally:
         await runtime.stop_reporting()
 

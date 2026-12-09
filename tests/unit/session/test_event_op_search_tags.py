@@ -27,18 +27,18 @@ def _ops(*operations):
 
 def test_event_tags_flow_to_each_event_uri_without_overwriting_caller_tags():
     operations = _ops(
-        _op(["viking://events/a", "viking://events/b"]),
-        _op(["viking://experiences/x"], memory_type="experiences"),
+        _op(["vibe://events/a", "vibe://events/b"]),
+        _op(["vibe://experiences/x"], memory_type="experiences"),
     )
 
     _apply_event_search_tags(operations, ["team=search"])
     result = _collect_search_tags_by_uri(
         operations,
-        {"viking://events/a": ["outcome=success"]},
+        {"vibe://events/a": ["outcome=success"]},
     )
 
     assert operations.upsert_operations[1].search_tags is None
     assert result == {
-        "viking://events/a": ["outcome=success"],
-        "viking://events/b": ["team=search"],
+        "vibe://events/a": ["outcome=success"],
+        "vibe://events/b": ["team=search"],
     }

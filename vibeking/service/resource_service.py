@@ -77,8 +77,8 @@ from vibeking.storage.catalog import ITEM_ATTRS_OMITTED, validate_item_declarati
 from vibeking.storage.pathlock_transfer import PathLockGuard
 from vibeking.storage.queuefs import QueueManager, get_queue_manager
 from vibeking.storage.queuefs.add_resource_msg import AddResourcePhase
-from vibeking.storage.viking_fs import LS_ALL_NODES, VikingFS
-from vibeking.storage.vikingdb_manager import VikingDBManager
+from vibeking.storage.vibe_fs import LS_ALL_NODES, VibeFS
+from vibeking.storage.vectordb_manager import VectorDBManager
 from vibeking.telemetry import get_current_telemetry, register_telemetry, unregister_telemetry
 from vibeking.utils import is_git_repo_url, is_github_url, parse_code_hosting_url
 from vibeking.utils.git_auth import (
@@ -239,16 +239,16 @@ class ResourceService:
 
     def __init__(
         self,
-        vikingdb: Optional[VikingDBManager] = None,
-        viking_fs: Optional[VikingFS] = None,
+        vectordb: Optional[VectorDBManager] = None,
+        vibe_fs: Optional[VibeFS] = None,
         resource_processor: Optional[ResourceProcessor] = None,
         skill_processor: Optional[SkillProcessor] = None,
         resource_memory_link_service: Optional["ResourceMemoryLinkService"] = None,
         runtime_config_manager: Optional[Any] = None,
         watch_manager: Optional["WatchManager"] = None,
     ):
-        self._vikingdb = vikingdb
-        self._viking_fs = viking_fs
+        self._vectordb = vectordb
+        self._vibe_fs = vibe_fs
         self._resource_processor = resource_processor
         self._skill_processor = skill_processor
         self._watch_manager = watch_manager
@@ -259,8 +259,8 @@ class ResourceService:
 
     def set_dependencies(
         self,
-        vikingdb: VikingDBManager,
-        viking_fs: VikingFS,
+        vectordb: VectorDBManager,
+        vibe_fs: VibeFS,
         resource_processor: ResourceProcessor,
         skill_processor: SkillProcessor,
         resource_memory_link_service: Optional["ResourceMemoryLinkService"] = None,
@@ -268,8 +268,8 @@ class ResourceService:
         watch_manager: Optional["WatchManager"] = None,
     ) -> None:
         """Set dependencies (for deferred initialization)."""
-        self._vikingdb = vikingdb
-        self._viking_fs = viking_fs
+        self._vectordb = vectordb
+        self._vibe_fs = vibe_fs
         self._resource_processor = resource_processor
         self._skill_processor = skill_processor
         self._watch_manager = watch_manager
@@ -635,12 +635,12 @@ class ResourceService:
             raise NotInitializedError("ResourceProcessor")
         if not self._skill_processor:
             raise NotInitializedError("SkillProcessor")
-        if not self._viking_fs:
-            raise NotInitializedError("VikingFS")
+        if not self._vibe_fs:
+            raise NotInitializedError("VibeFS")
 
     async def require_item_support(self, ctx: RequestContext) -> None:
         self._ensure_initialized()
-        storage = self._viking_fs._get_vector_store()
+        storage = self._vibe_fs._get_vector_store()
         if storage is None:
             raise NotInitializedError("Item storage")
         await storage.require_item_support(ctx)
@@ -649,7 +649,7 @@ class ResourceService:
         """Convert either a native pathlock ref or legacy lease into a handoff payload."""
         if lock_ref is None:
             return None
-        async_agfs = getattr(self._viking_fs, "_async_agfs", None)
+        async_agfs = getattr(self._vibe_fs, "_async_agfs", None)
         if async_agfs is not None:
             return await PathLockGuard(async_agfs, lock_ref).to_handoff()
         to_handoff = getattr(lock_ref, "to_handoff", None)
@@ -662,7 +662,7 @@ class ResourceService:
         """Transfer ownership for either a native pathlock ref or legacy lease."""
         if lock_ref is None:
             return
-        async_agfs = getattr(self._viking_fs, "_async_agfs", None)
+        async_agfs = getattr(self._vibe_fs, "_async_agfs", None)
         if async_agfs is not None:
             await async_agfs.pathlock_handoff(lock_ref)
             return
@@ -674,7 +674,7 @@ class ResourceService:
 
     async def _adopt_lock_ref(self, handoff_ref: Any) -> Any:
         """Recover ownership from a handoff after enqueue fails."""
-        async_agfs = getattr(self._viking_fs, "_async_agfs", None)
+        async_agfs = getattr(self._vibe_fs, "_async_agfs", None)
         if async_agfs is not None:
             return await async_agfs.pathlock_adopt(handoff_ref)
         adopt = getattr(handoff_ref, "adopt", None)
@@ -687,7 +687,7 @@ class ResourceService:
         """Release either a native pathlock ref or legacy lease."""
         if lock_ref is None:
             return
-        async_agfs = getattr(self._viking_fs, "_async_agfs", None)
+        async_agfs = getattr(self._vibe_fs, "_async_agfs", None)
         if async_agfs is not None:
             await async_agfs.pathlock_release(lock_ref)
             return
@@ -707,12 +707,12 @@ class ResourceService:
         """Remove a newly reserved target only while it is still empty."""
         ctx = replace(ctx, bypass_acl=True)
         try:
-            if not await self._viking_fs.exists(root_uri, ctx=ctx):
+            if not await self._vibe_fs.exists(root_uri, ctx=ctx):
                 return True
-            stat = await self._viking_fs.stat(root_uri, ctx=ctx, skip_count=True)
+            stat = await self._vibe_fs.stat(root_uri, ctx=ctx, skip_count=True)
             if not isinstance(stat, dict) or not stat.get("isDir"):
                 return False
-            entries = await self._viking_fs.ls(
+            entries = await self._vibe_fs.ls(
                 root_uri,
                 show_all_hidden=True,
                 node_limit=LS_ALL_NODES,
@@ -720,7 +720,7 @@ class ResourceService:
             )
             if any(entry.get("name") not in {None, "", ".", ".."} for entry in entries):
                 return False
-            await self._viking_fs.rm(
+            await self._vibe_fs.rm(
                 root_uri,
                 recursive=True,
                 no_vector=True,
@@ -788,7 +788,7 @@ class ResourceService:
         tracker = get_task_tracker()
         task = None
         enqueued = False
-        lock_ops = getattr(self._viking_fs, "_async_agfs", None) or SimpleNamespace(
+        lock_ops = getattr(self._vibe_fs, "_async_agfs", None) or SimpleNamespace(
             pathlock_handoff=self._handoff_lock_ref,
             pathlock_adopt=self._adopt_lock_ref,
             pathlock_release=self._release_lock_ref,
@@ -935,7 +935,7 @@ class ResourceService:
                 with get_current_telemetry().measure("resource.source_prepare"):
                     prepared_resource = await materialize_source(
                         StagedSource.from_dict(msg.staged_source),
-                        viking_fs=self._viking_fs,
+                        vibe_fs=self._vibe_fs,
                         ctx=ctx,
                     )
             elif msg.shared_source is not None:
@@ -947,17 +947,17 @@ class ResourceService:
                 with get_current_telemetry().measure("resource.source_prepare"):
                     prepared_resource = await materialize_shared_source(
                         SharedSource.from_dict(msg.shared_source),
-                        viking_fs=self._viking_fs,
+                        vibe_fs=self._vibe_fs,
                         ctx=ctx,
                     )
             internal_kwargs["target_was_reserved"] = (
                 msg.cleanup_empty_target_on_failure and not msg.defer_target_resolution
             )
             if msg.defer_target_resolution:
-                from vibeking_cli.utils.uri import VikingURI
+                from vibeking_cli.utils.uri import VibeURI
 
                 target_uri = None
-                parent_uri = VikingURI(msg.root_uri).parent.uri
+                parent_uri = VibeURI(msg.root_uri).parent.uri
             if msg.understanding_response_id is not None:
                 from vibeking.parse.understanding_api import PREPARED_RESPONSE_ID_ARG
 
@@ -1094,11 +1094,11 @@ class ResourceService:
         ctx: RequestContext,
     ) -> Dict[str, Any]:
         """Acquire a fresh lock when a recovered job's old handoff was released."""
-        if not self._resource_processor or not self._viking_fs:
+        if not self._resource_processor or not self._vibe_fs:
             raise NotInitializedError("ResourceProcessor")
 
-        dst_path = self._viking_fs._uri_to_path(root_uri, ctx=ctx)
-        return await self._viking_fs._async_agfs.pathlock_acquire_tree(
+        dst_path = self._vibe_fs._uri_to_path(root_uri, ctx=ctx)
+        return await self._vibe_fs._async_agfs.pathlock_acquire_tree(
             dst_path,
             timeout_secs=0.0,
         )
@@ -1317,7 +1317,7 @@ class ResourceService:
                     else:
                         staged_source = await stage_source(
                             prepared,
-                            viking_fs=self._viking_fs,
+                            vibe_fs=self._vibe_fs,
                             ctx=ctx,
                         )
                 finally:
@@ -1578,7 +1578,7 @@ class ResourceService:
             if resource_lock is not None:
                 await self._release_lock_ref(resource_lock)
             if plan.staged_source is not None and not staged_enqueued:
-                await self._viking_fs.delete_temp(plan.staged_source.temp_uri, ctx=ctx)
+                await self._vibe_fs.delete_temp(plan.staged_source.temp_uri, ctx=ctx)
             raise
 
         response = {"status": "success", "task_id": task.task_id, "source_path": msg.source_path}
@@ -1601,7 +1601,7 @@ class ResourceService:
         to_is_directory: bool,
     ) -> tuple[str, Optional[Dict[str, Any]], bool, bool]:
         """Resolve the target and track ownership of a newly reserved empty path."""
-        if not self._resource_processor or not self._viking_fs:
+        if not self._resource_processor or not self._vibe_fs:
             raise NotInitializedError("ResourceProcessor")
 
         doc_name = self._target_doc_name(path, source_info)
@@ -1629,14 +1629,14 @@ class ResourceService:
             )
             return root_uri, resource_lock, False, True
 
-        await self._viking_fs._ensure_access(root_uri, ctx, action=AclAction.WRITE)
+        await self._vibe_fs._ensure_access(root_uri, ctx, action=AclAction.WRITE)
         # A tree lock may materialize an empty directory marker, so ownership
         # must be recorded immediately before acquiring it. The zero-timeout
         # lock still rejects compliant concurrent writers, and cleanup rechecks
         # that the target is empty before deleting it.
-        target_preexisting = await self._viking_fs.exists(root_uri, ctx=ctx)
+        target_preexisting = await self._vibe_fs.exists(root_uri, ctx=ctx)
         if to_is_directory and target_preexisting:
-            target_stat = await self._viking_fs.stat(root_uri, ctx=ctx, skip_count=True)
+            target_stat = await self._vibe_fs.stat(root_uri, ctx=ctx, skip_count=True)
             if not target_stat.get("isDir"):
                 raise FailedPreconditionError(
                     "Target URI already exists as a file and cannot be used as a "
@@ -1645,13 +1645,13 @@ class ResourceService:
                     "content/write to update the existing file.",
                     details={"resource": root_uri, "type": "file"},
                 )
-        dst_path = self._viking_fs._uri_to_path(root_uri, ctx=ctx)
-        resource_lock = await self._viking_fs._async_agfs.pathlock_acquire_tree(
+        dst_path = self._vibe_fs._uri_to_path(root_uri, ctx=ctx)
+        resource_lock = await self._vibe_fs._async_agfs.pathlock_acquire_tree(
             dst_path,
             timeout_secs=0.0,
         )
         try:
-            await self._viking_fs._ensure_access(root_uri, ctx, action=AclAction.WRITE)
+            await self._vibe_fs._ensure_access(root_uri, ctx, action=AclAction.WRITE)
         except BaseException:
             await self._release_lock_ref(resource_lock)
             raise
@@ -1931,7 +1931,7 @@ class ResourceService:
                 declared request never degrades to the standard pipeline and
                 requires an exact ``to`` target.
             to: Exact final URI including the leaf name (e.g.,
-                "viking://resources/my_resource"). Written verbatim; an existing
+                "vibe://resources/my_resource"). Written verbatim; an existing
                 target is synced to match the new source, so visible entries it does
                 not contain are deleted. Required when ``add_type`` is set.
             parent: Existing directory to store the resource under; the leaf name
@@ -2038,7 +2038,7 @@ class ResourceService:
             from vibeking.server.dependencies import get_server_config
 
             default_parent = await effective_resource_add_target(
-                viking_fs=self._viking_fs,
+                vibe_fs=self._vibe_fs,
                 ctx=ctx,
                 server_config=get_server_config(),
             )
@@ -2051,7 +2051,7 @@ class ResourceService:
         target_parent = parent or ""
         for target in (target_to, target_parent):
             if target:
-                await self._viking_fs._ensure_access(
+                await self._vibe_fs._ensure_access(
                     normalize_storage_target_uri(target), ctx, action=AclAction.WRITE
                 )
         target_create_parent = bool(kwargs.get("create_parent", False))
@@ -2096,7 +2096,7 @@ class ResourceService:
             if resolved is None:  # pragma: no cover - should_delegate already resolved it
                 raise InvalidArgumentError(f"'{path}' does not match any Connector source type.")
             acl_update = (
-                await self._viking_fs.prepare_acl_update(target_to, acl, ctx)
+                await self._vibe_fs.prepare_acl_update(target_to, acl, ctx)
                 if acl is not None
                 else None
             )
@@ -2629,12 +2629,12 @@ class ResourceService:
 
     @property
     def _connector(self) -> "ConnectorDelegate":
-        """Connector delegation (lazy: viking_fs may be injected after init)."""
+        """Connector delegation (lazy: vibe_fs may be injected after init)."""
         if self._connector_delegate is None:
             from vibeking.connector.delegate import ConnectorDelegate
 
             self._connector_delegate = ConnectorDelegate(
-                viking_fs=self._viking_fs,
+                vibe_fs=self._vibe_fs,
                 resource_memory_link_service=self._resource_memory_link_service,
             )
         return self._connector_delegate
@@ -2763,7 +2763,7 @@ class ResourceService:
         Args:
             data: Skill data (directory path, file path, string, or dict)
             wait: Whether to wait for vectorization to complete
-            target_uri: Optional root URI override (e.g. ``viking://agent/skills``).
+            target_uri: Optional root URI override (e.g. ``vibe://agent/skills``).
 
         Returns:
             Processing result
@@ -2773,7 +2773,7 @@ class ResourceService:
             from vibeking.server.dependencies import get_server_config
 
             target_uri = await effective_skill_add_target(
-                viking_fs=self._viking_fs,
+                vibe_fs=self._vibe_fs,
                 ctx=ctx,
                 server_config=get_server_config(),
             )
@@ -2823,7 +2823,7 @@ class ResourceService:
                     if isinstance(data, SkillProcessingPreparation):
                         result = await self._skill_processor.process_prepared_skill(
                             data,
-                            viking_fs=self._viking_fs,
+                            vibe_fs=self._vibe_fs,
                             ctx=ctx,
                             apply_privacy=apply_privacy,
                             privacy_change_reason=privacy_change_reason,
@@ -2836,7 +2836,7 @@ class ResourceService:
                     else:
                         result = await self._skill_processor.process_skill(
                             data=data,
-                            viking_fs=self._viking_fs,
+                            vibe_fs=self._vibe_fs,
                             ctx=ctx,
                             allow_local_path_resolution=allow_local_path_resolution,
                             source_path_hint=source_path_hint,

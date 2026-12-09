@@ -14,7 +14,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from vibeking.concurrency import bounded_map
 from vibeking.observability.log_safety import safe_uri_for_log
 from vibeking.prompts import render_prompt
-from vibeking.storage.abstract_overview import AbstractOverviewDocument, markdown_safe_viking_uri
+from vibeking.storage.abstract_overview import AbstractOverviewDocument, markdown_safe_vibe_uri
 from vibeking.system_assets import BUILTIN_SEMANTIC_TEMPLATES_DIR
 from vibeking_cli.utils.config.parser_config import SemanticConfig
 from vibeking_cli.utils.logger import get_logger
@@ -106,7 +106,7 @@ def _render_directory_overview(
         label = entry.get("title") or name
         label = label.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
         label = " ".join(label.splitlines())
-        target = markdown_safe_viking_uri(f"{dir_uri.rstrip('/')}/{name}")
+        target = markdown_safe_vibe_uri(f"{dir_uri.rstrip('/')}/{name}")
         links.append(f"- [{label}]({target})")
         summaries.append(" ".join(entry["summary"].splitlines()).strip())
 

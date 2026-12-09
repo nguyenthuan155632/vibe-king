@@ -4,10 +4,10 @@
 
 from vibeking_cli.utils.async_utils import run_async
 from vibeking_cli.utils.logger import default_logger, get_logger
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 __all__ = [
-    "VikingURI",
+    "VibeURI",
     "get_logger",
     "default_logger",
     "StructuredLLM",

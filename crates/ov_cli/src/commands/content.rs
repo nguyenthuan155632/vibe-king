@@ -296,11 +296,11 @@ mod tests {
     #[test]
     fn table_output_renders_set_tags_uri_and_updated_uris() {
         let result = json!({
-            "uri": "viking://resources/demo/doc.md",
+            "uri": "vibe://resources/demo/doc.md",
             "updated_uris": [
-                "viking://resources/demo/doc.md",
-                "viking://resources/demo/doc.md",
-                "viking://resources/demo/doc.md/doc_v2.md"
+                "vibe://resources/demo/doc.md",
+                "vibe://resources/demo/doc.md",
+                "vibe://resources/demo/doc.md/doc_v2.md"
             ],
             "tags": ["team=test"],
             "mode": "replace",
@@ -317,11 +317,11 @@ mod tests {
             rendered,
             Some(
                 [
-                    "uri            viking://resources/demo/doc.md",
+                    "uri            vibe://resources/demo/doc.md",
                     "tags           team=test",
                     "updated_uris   2 updates",
-                    "- viking://resources/demo/doc.md",
-                    "- viking://resources/demo/doc.md/doc_v2.md",
+                    "- vibe://resources/demo/doc.md",
+                    "- vibe://resources/demo/doc.md/doc_v2.md",
                     "mode           replace",
                     "success_count  3",
                     "skipped_count  0",

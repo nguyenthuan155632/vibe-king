@@ -44,7 +44,7 @@ async def _wait_for_task(task_id: str, timeout: float = 30.0) -> dict:
 
 async def _marker_exists(session, archive_uri: str, name: str) -> bool:
     try:
-        await session._viking_fs.read_file(f"{archive_uri}/{name}", ctx=session.ctx)
+        await session._vibe_fs.read_file(f"{archive_uri}/{name}", ctx=session.ctx)
         return True
     except Exception:
         return False
@@ -78,15 +78,15 @@ class TestCommit:
         self, session_with_messages, monkeypatch
     ):
         session = session_with_messages
-        fs = session._viking_fs
+        fs = session._vibe_fs
         compressor = session._session_compressor
         # Index workers are outside the file-only commit fixture.
-        monkeypatch.setattr(compressor, "vikingdb", None)
+        monkeypatch.setattr(compressor, "vectordb", None)
         monkeypatch.setattr(
             "vibeking.utils.embedding_utils.vectorize_directory_meta", AsyncMock()
         )
         monkeypatch.setattr(compressor.vlm_resolver, "get_vlm", AsyncMock())
-        root = f"viking://user/{session.ctx.user.user_id}/memories/events"
+        root = f"vibe://user/{session.ctx.user.user_id}/memories/events"
         a, b, c = [f"{root}/{name}.md" for name in "abc"]
         operations = ResolvedOperations(
             upsert_operations=[
@@ -125,7 +125,7 @@ class TestCommit:
 
         monkeypatch.setattr(session_module, "_MEMORY_EXTRACTION_RETRY_BASE_DELAY_SECONDS", 0)
         session = session_with_messages
-        uri = "viking://user/default/memories/preferences/style.md"
+        uri = "vibe://user/default/memories/preferences/style.md"
         result = MemoryUpdateResult()
         result.add_error(uri, MemoryReadError(uri, TimeoutError("read timeout")))
         extract = AsyncMock(side_effect=MemoryUpdateError(result))
@@ -153,7 +153,7 @@ class TestCommit:
         assert result.get("task_id") is not None
         assert "memory_diff_uri" not in result
         assert "memories_extracted" not in result
-        archive_content = await wm_session_with_messages._viking_fs.read_file(
+        archive_content = await wm_session_with_messages._vibe_fs.read_file(
             f"{result['archive_uri']}/messages.jsonl",
             ctx=wm_session_with_messages.ctx,
         )
@@ -210,7 +210,7 @@ class TestCommit:
         assert scheduler.report.await_count == 2
         result = commit_results[0]
         assert result["status"] == "accepted"
-        archive_content = await session._viking_fs.read_file(
+        archive_content = await session._vibe_fs.read_file(
             f"{result['archive_uri']}/messages.jsonl", ctx=session.ctx
         )
         archived_messages = [json.loads(line) for line in archive_content.split("\n") if line]
@@ -383,13 +383,13 @@ class TestCommit:
         wm_session_with_messages: Session,
         monkeypatch,
     ):
-        fs = wm_session_with_messages._viking_fs
+        fs = wm_session_with_messages._vibe_fs
         write_file = AsyncMock(wraps=fs.write_file)
         monkeypatch.setattr(fs, "write_file", write_file)
 
         async def extract_long_term_memories(**kwargs):
             archive_uri = kwargs["archive_uri"]
-            await wm_session_with_messages._viking_fs.write_file(
+            await wm_session_with_messages._vibe_fs.write_file(
                 uri=f"{archive_uri}/memory_diff.json",
                 content=json.dumps(
                     {
@@ -458,7 +458,7 @@ class TestCommit:
             completed_memory_steps.setdefault("long_term", set()).update(
                 message.id for message in messages
             )
-            await self._viking_fs.write_file(
+            await self._vibe_fs.write_file(
                 uri=f"{archive_uri}/memory_diff.json",
                 content=json.dumps(
                     {
@@ -634,7 +634,7 @@ class TestCommit:
         wm_session_with_messages._session_compressor.extract_long_term_memories = AsyncMock(
             return_value={
                 "contexts": [],
-                "session_skills": [{"uri": "viking://user/test/skills/code-review"}],
+                "session_skills": [{"uri": "vibe://user/test/skills/code-review"}],
             }
         )
 
@@ -645,7 +645,7 @@ class TestCommit:
         assert task_result["result"]["memories_extracted"] == {}
         assert task_result["result"]["session_skills_extracted"] == 1
         assert task_result["result"]["session_skill_uris"] == [
-            "viking://user/test/skills/code-review"
+            "vibe://user/test/skills/code-review"
         ]
         assert "memory_diff_uri" not in task_result["result"]
         wm_session_with_messages._session_compressor.extract_long_term_memories.assert_awaited_once()
@@ -855,7 +855,7 @@ class TestCommit:
             StreamingMemoryUpdaterConfig(max_operations_per_update=1),
         )
         # The session fixture persists files but does not process index work.
-        monkeypatch.setattr(compressor, "vikingdb", None)
+        monkeypatch.setattr(compressor, "vectordb", None)
         monkeypatch.setattr(
             "vibeking.utils.embedding_utils.vectorize_directory_meta", AsyncMock()
         )
@@ -873,9 +873,9 @@ class TestCommit:
             assert [item["id"] for item in archive["messages"]] == [message.id]
 
         assert len(set(archive_uris)) == 2
-        root = f"viking://user/{user}/memories/preferences/{user}"
+        root = f"vibe://user/{user}/memories/preferences/{user}"
         for topic, preference in preferences.items():
-            content = await session._viking_fs.read_file(f"{root}/{topic}.md", ctx=session.ctx)
+            content = await session._vibe_fs.read_file(f"{root}/{topic}.md", ctx=session.ctx)
             assert preference in content
         assert session.messages == []
 
@@ -1056,7 +1056,7 @@ class TestCommit:
         assert not await _marker_exists(session, archive_uri, ".partial.json")
 
         failed_payload = json.loads(
-            await session._viking_fs.read_file(
+            await session._vibe_fs.read_file(
                 f"{archive_uri}/.failed.json",
                 ctx=session.ctx,
             )

@@ -23,10 +23,10 @@ def test_sync_http_client_reindex_forwards_non_recursive_flag(monkeypatch, tmp_p
     )
     try:
         assert client.reindex(
-            "viking://resources/demo", mode="vectors_only", wait=False, force=True
+            "vibe://resources/demo", mode="vectors_only", wait=False, force=True
         ) == {"status": "accepted"}
         assert client.reindex(
-            "viking://resources/demo", mode="semantic_and_vectors", recursive=False
+            "vibe://resources/demo", mode="semantic_and_vectors", recursive=False
         ) == {"status": "completed"}
     finally:
         client.close()
@@ -36,7 +36,7 @@ def test_sync_http_client_reindex_forwards_non_recursive_flag(monkeypatch, tmp_p
             "POST",
             "/api/v1/content/reindex",
             {
-                "uri": "viking://resources/demo",
+                "uri": "vibe://resources/demo",
                 "mode": "vectors_only",
                 "wait": False,
                 "force": True,
@@ -47,7 +47,7 @@ def test_sync_http_client_reindex_forwards_non_recursive_flag(monkeypatch, tmp_p
             "POST",
             "/api/v1/content/reindex",
             {
-                "uri": "viking://resources/demo",
+                "uri": "vibe://resources/demo",
                 "mode": "semantic_and_vectors",
                 "wait": True,
                 "recursive": False,

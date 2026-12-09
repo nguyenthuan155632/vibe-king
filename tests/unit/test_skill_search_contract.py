@@ -50,8 +50,8 @@ def fake_search(monkeypatch):
 async def test_find_skills_applies_one_limit_across_same_named_skills_in_both_spaces(
     fake_search, request_context
 ):
-    user_root = f"viking://user/{request_context.user.user_id}/skills"
-    agent_root = "viking://agent/skills"
+    user_root = f"vibe://user/{request_context.user.user_id}/skills"
+    agent_root = "vibe://agent/skills"
     user_hit = _grouped_hit(f"{user_root}/data.service", 0.89)
     agent_hit = _grouped_hit(f"{agent_root}/data.service", 0.94)
 

@@ -17,15 +17,15 @@ from vibeking.storage.errors import (
     RecordNotFoundError,
     SchemaError,
     StorageException,
-    VikingDBException,
+    VectorDBException,
 )
 
 if TYPE_CHECKING:
     from vibeking.storage.observers import BaseObserver, QueueObserver
     from vibeking.storage.queuefs import QueueManager, get_queue_manager, init_queue_manager
-    from vibeking.storage.viking_fs import VikingFS, get_viking_fs, init_viking_fs
-    from vibeking.storage.viking_vector_index_backend import VikingVectorIndexBackend
-    from vibeking.storage.vikingdb_manager import VikingDBManager, VikingDBManagerProxy
+    from vibeking.storage.vibe_fs import VibeFS, get_vibe_fs, init_vibe_fs
+    from vibeking.storage.vibe_vector_index_backend import VibeVectorIndexBackend
+    from vibeking.storage.vectordb_manager import VectorDBManager, VectorDBManagerProxy
 
 _LAZY_IMPORTS = {
     "BaseObserver": "vibeking.storage.observers",
@@ -33,12 +33,12 @@ _LAZY_IMPORTS = {
     "QueueManager": "vibeking.storage.queuefs",
     "get_queue_manager": "vibeking.storage.queuefs",
     "init_queue_manager": "vibeking.storage.queuefs",
-    "VikingFS": "vibeking.storage.viking_fs",
-    "get_viking_fs": "vibeking.storage.viking_fs",
-    "init_viking_fs": "vibeking.storage.viking_fs",
-    "VikingVectorIndexBackend": "vibeking.storage.viking_vector_index_backend",
-    "VikingDBManager": "vibeking.storage.vikingdb_manager",
-    "VikingDBManagerProxy": "vibeking.storage.vikingdb_manager",
+    "VibeFS": "vibeking.storage.vibe_fs",
+    "get_vibe_fs": "vibeking.storage.vibe_fs",
+    "init_vibe_fs": "vibeking.storage.vibe_fs",
+    "VibeVectorIndexBackend": "vibeking.storage.vibe_vector_index_backend",
+    "VectorDBManager": "vibeking.storage.vectordb_manager",
+    "VectorDBManagerProxy": "vibeking.storage.vectordb_manager",
 }
 
 
@@ -56,7 +56,7 @@ def __getattr__(name: str):
 
 __all__ = [
     # Exceptions
-    "VikingDBException",
+    "VectorDBException",
     "StorageException",
     "CollectionNotFoundError",
     "RecordNotFoundError",
@@ -64,17 +64,17 @@ __all__ = [
     "ConnectionError",
     "SchemaError",
     # Backend
-    "VikingVectorIndexBackend",
-    "VikingDBManager",
-    "VikingDBManagerProxy",
+    "VibeVectorIndexBackend",
+    "VectorDBManager",
+    "VectorDBManagerProxy",
     # QueueFS
     "QueueManager",
     "init_queue_manager",
     "get_queue_manager",
-    # VikingFS
-    "VikingFS",
-    "init_viking_fs",
-    "get_viking_fs",
+    # VibeFS
+    "VibeFS",
+    "init_vibe_fs",
+    "get_vibe_fs",
     # Observers
     "BaseObserver",
     "QueueObserver",

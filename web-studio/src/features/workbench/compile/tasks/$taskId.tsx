@@ -15,7 +15,7 @@ import {
   cancelCompile,
   fetchCompileTask,
 } from '#/features/workbench/compile/lib/api'
-import { useInvalidateVikingFs } from '#/features/workbench/resources/hooks/viking-fm'
+import { useInvalidateVibeFs } from '#/features/workbench/resources/hooks/vibe-fm'
 import { TaskExecutionEvents } from '#/features/workbench/tasks/components/task-execution-events'
 import { Button } from '#/shared/ui/button'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -41,7 +41,7 @@ export function CompileDetail() {
     { t, i18n } = useTranslation('compile')
   const { identityScopeKey, connectionRole } = useAppConnection(),
     client = useQueryClient()
-  const { invalidateAll, invalidatePreview } = useInvalidateVikingFs()
+  const { invalidateAll, invalidatePreview } = useInvalidateVibeFs()
   const [tab, setTab] = useState<'overview' | 'events' | 'result'>('overview')
   const key = ['compile-task', identityScopeKey, taskId]
   const query = useQuery({

@@ -4,7 +4,7 @@
 
 """Virtual-directory ls rows must stay listable without modTime (#4859)."""
 
-from vibeking.storage.viking_fs._ops import _OpsMixin
+from vibeking.storage.vibe_fs._ops import _OpsMixin
 
 
 def test_normalize_ls_entry_fills_missing_directory_metadata():

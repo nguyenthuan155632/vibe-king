@@ -4,7 +4,7 @@ import {
   parentUri as getParentUri,
   normalizeDirUri,
   normalizeFileUri,
-} from '#/shared/lib/viking-uri'
+} from '#/shared/lib/vibe-uri'
 
 import type { FlatRetrievalItem } from '#/features/workbench/retrieval/types/retrieval'
 
@@ -50,7 +50,7 @@ export function resourceSearchForResult(item: FindResultItem): {
 } {
   const uri = item.uri.trim()
   if (!uri) {
-    return { uri: 'viking://' }
+    return { uri: 'vibe://' }
   }
 
   if (isDirectoryResult(item)) {

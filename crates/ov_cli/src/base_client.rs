@@ -718,7 +718,7 @@ mod tests {
             let response: Value = client
                 .get(
                     "/api/v1/fs/ls",
-                    &[("uri".into(), "viking://resources".into())],
+                    &[("uri".into(), "vibe://resources".into())],
                 )
                 .await
                 .unwrap();
@@ -729,7 +729,7 @@ mod tests {
     #[tokio::test]
     async fn content_response_preserves_profile_for_json_and_returns_text_for_string() {
         let body = r#"{"status":"ok","result":"content","profile":["line one"]}"#;
-        let query = [("uri".into(), "viking://resources/a.md".into())];
+        let query = [("uri".into(), "vibe://resources/a.md".into())];
 
         let base_url = spawn_test_response("200 OK", body).await;
         let client = BaseClient::new(base_url, None, None, None, None, 5.0, true, None);

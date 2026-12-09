@@ -38,7 +38,7 @@ it('shows a loading button, then closes and refreshes after a successful import'
   render(
     <DataManagementDialog
       mode="transfer"
-      uri="viking://resources/project/"
+      uri="vibe://resources/project/"
       isDirectory
       onClose={onClose}
       onCompare={vi.fn()}
@@ -60,7 +60,7 @@ it('shows a loading button, then closes and refreshes after a successful import'
     true,
   )
 
-  completeImport({ uri: 'viking://resources/project/' })
+  completeImport({ uri: 'vibe://resources/project/' })
   await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
   await waitFor(() => expect(onChanged).toHaveBeenCalledOnce())
   expect(toast.success).toHaveBeenCalledWith('imported')
@@ -74,7 +74,7 @@ it('keeps the import tab open with the error and does not refresh on failure', a
   render(
     <DataManagementDialog
       mode="transfer"
-      uri="viking://resources/project/"
+      uri="vibe://resources/project/"
       isDirectory
       onClose={onClose}
       onCompare={vi.fn()}
@@ -111,7 +111,7 @@ it('keeps the selected OVPack file while switching between import and export', a
   render(
     <DataManagementDialog
       mode="transfer"
-      uri="viking://resources/project/"
+      uri="vibe://resources/project/"
       isDirectory
       onClose={vi.fn()}
       onCompare={vi.fn()}

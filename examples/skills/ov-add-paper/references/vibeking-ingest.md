@@ -6,10 +6,10 @@
 
 ```bash
 python3 scripts/validate_ara.py <artifact-dir>
-ov -o json stat viking://resources/papers/<slug>
-ov add-resource <artifact-dir> --to viking://resources/papers/<slug> --wait
-ov -o json stat viking://resources/papers/<slug>
-ov tree viking://resources/papers/<slug>
+ov -o json stat vibe://resources/papers/<slug>
+ov add-resource <artifact-dir> --to vibe://resources/papers/<slug> --wait
+ov -o json stat vibe://resources/papers/<slug>
+ov tree vibe://resources/papers/<slug>
 ```
 
 If the user did not provide a target URI, derive a stable slug from the paper title, arXiv ID, DOI, or file stem.
@@ -39,10 +39,10 @@ Mitigations:
 If `ov add-resource --wait` exits with a connection error after the target appears, treat it as an interrupted wait, not necessarily a failed ingest. Check:
 
 ```bash
-ov -o json stat viking://resources/papers/<slug>
+ov -o json stat vibe://resources/papers/<slug>
 ov wait
 ov observer queue
-ov tree viking://resources/papers/<slug>
+ov tree vibe://resources/papers/<slug>
 ```
 
 If `stat` shows `isLocked=false`, `count` is nonzero, the queue is empty, and `tree`/`read` can access content, report the ingest as completed with a note that the original `--wait` connection broke. If the target is not visible, shrink the upload payload and retry.

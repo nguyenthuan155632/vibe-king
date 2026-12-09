@@ -25,7 +25,7 @@ describe('Compile terminal regressions', () => {
     api.createCompile.mockRejectedValue(rejection)
     const saveKey = vi.fn()
     const pending = { current: null }
-    const command = `compile --from viking://resources/a --to viking://resources/b --skill viking://agent/skills/s --args '{"auto_update":true,"update_schedule":{"frequency":"daily"}}'`
+    const command = `compile --from vibe://resources/a --to vibe://resources/b --skill vibe://agent/skills/s --args '{"auto_update":true,"update_schedule":{"frequency":"daily"}}'`
     await expect(
       runCompileSubmission(command, pending, (value) => value, saveKey),
     ).rejects.toBe(rejection)
@@ -63,7 +63,7 @@ describe('Compile terminal regressions', () => {
     )
     expect(result.body).toContain('Running')
     expect(result.body).toContain('custom-stage')
-    const input = `compile --from viking://resources/a --to viking://resources/b --skill viking://agent/skills/s --args='{"api_key":"private-example"}'`
+    const input = `compile --from vibe://resources/a --to vibe://resources/b --skill vibe://agent/skills/s --args='{"api_key":"private-example"}'`
     const error: unknown = await runCompileCommand(input, 'key').catch(
       (cause: unknown) => cause,
     )
@@ -85,7 +85,7 @@ it('retains the creation key across response loss and task queries', async () =>
   const saveKey = vi.fn()
   const status = (value: string) => value
   const command =
-    'compile --from viking://resources/a --to viking://resources/b --skill viking://agent/skills/s'
+    'compile --from vibe://resources/a --to vibe://resources/b --skill vibe://agent/skills/s'
   const tasks = new Map<string, string>()
   api.createCompile.mockImplementation(async (_body, key: string) => {
     if (!tasks.has(key)) tasks.set(key, `task-${tasks.size + 1}`)
@@ -129,7 +129,7 @@ it.each(['INVALID_ARGUMENT', 'INVALID_URI'])(
       new OvClientError({ code, message: 'Invalid URI' }),
     )
     const command =
-      'compile --from viking://resources/a --to viking://resources/b --skill viking://agent/skills/s'
+      'compile --from vibe://resources/a --to vibe://resources/b --skill vibe://agent/skills/s'
     await expect(
       runCompileSubmission(command, pending, String, vi.fn()),
     ).rejects.toThrow('Invalid URI')
@@ -138,7 +138,7 @@ it.each(['INVALID_ARGUMENT', 'INVALID_URI'])(
 )
 
 const retryCommand =
-  'compile --from viking://resources/a --to viking://resources/b --skill viking://agent/skills/s'
+  'compile --from vibe://resources/a --to vibe://resources/b --skill vibe://agent/skills/s'
 it('submits over HTTP origins without crypto.randomUUID', async () => {
   const getRandomValues = globalThis.crypto.getRandomValues.bind(
     globalThis.crypto,

@@ -83,7 +83,7 @@ def _case_operation() -> ResolvedOperation:
     return ResolvedOperation(
         old_memory_file_content=None,
         memory_type="cases",
-        uris=["viking://user/u/memories/cases/重复预订处理.md"],
+        uris=["vibe://user/u/memories/cases/重复预订处理.md"],
         memory_fields={
             "case_name": "重复预订处理",
             "task_signature": "处理重复预订并只取消确认重复的订单",
@@ -97,7 +97,7 @@ def _case_operation() -> ResolvedOperation:
 @pytest.mark.asyncio
 async def test_commit_extraction_propagates_template_conflict():
     compressor = SessionCompressorV3(
-        vikingdb=None,
+        vectordb=None,
         rollout_analyzer=SimpleNamespace(),
         vlm_resolver=SimpleNamespace(get_vlm=AsyncMock(return_value=SimpleNamespace())),
     )
@@ -146,8 +146,8 @@ def test_report_extraction_telemetry_handles_placeholder_error_targets():
     )
     result = MemoryUpdateResult()
     result.add_written("unknown")
-    result.add_edited("viking://user/u/memories/preferences/pref.md")
-    result.add_deleted("viking://user/u/memories/events/old.md")
+    result.add_edited("vibe://user/u/memories/preferences/pref.md")
+    result.add_deleted("vibe://user/u/memories/events/old.md")
     result.add_error("events(page_id=xyz)", ValueError("Missing resolved URI"))
 
     telemetry = OperationTelemetry(operation="session.commit", enabled=True)
@@ -172,10 +172,10 @@ def test_report_extraction_telemetry_handles_placeholder_error_targets():
 @pytest.mark.asyncio
 async def test_memory_diff_includes_intentionally_skipped_operations(monkeypatch):
     monkeypatch.setattr(
-        "vibeking.session.compressor_v3.get_viking_fs",
+        "vibeking.session.compressor_v3.get_vibe_fs",
         lambda: SimpleNamespace(),
     )
-    compressor = SessionCompressorV3(vikingdb=None)
+    compressor = SessionCompressorV3(vectordb=None)
     result = MemoryUpdateResult()
     result.add_skipped(
         SkippedMemoryOperation(
@@ -193,9 +193,9 @@ async def test_memory_diff_includes_intentionally_skipped_operations(monkeypatch
             delete_file_contents=[],
             errors=[],
         ),
-        viking_fs=SimpleNamespace(),
+        vibe_fs=SimpleNamespace(),
         ctx=_ctx(),
-        archive_uri="viking://user/u/sessions/s1/history/archive_001",
+        archive_uri="vibe://user/u/sessions/s1/history/archive_001",
     )
 
     assert diff["skipped_operations"] == [
@@ -217,10 +217,10 @@ async def test_memory_diff_includes_intentionally_skipped_operations(monkeypatch
 @pytest.mark.asyncio
 async def test_v3_skips_agent_training_when_agent_evolution_is_disabled(monkeypatch):
     monkeypatch.setattr(
-        "vibeking.session.compressor_v3.get_viking_fs",
+        "vibeking.session.compressor_v3.get_vibe_fs",
         lambda: SimpleNamespace(),
     )
-    compressor = SessionCompressorV3(vikingdb=None)
+    compressor = SessionCompressorV3(vectordb=None)
     compressor._extract_user_memories = AsyncMock(
         return_value=SimpleNamespace(
             contexts=[],
@@ -260,11 +260,11 @@ async def test_v3_extracts_session_skills_when_agent_evolution_is_disabled(monke
         lambda: config,
     )
     monkeypatch.setattr(
-        "vibeking.session.compressor_v3.get_viking_fs",
+        "vibeking.session.compressor_v3.get_vibe_fs",
         lambda: SimpleNamespace(),
     )
     compressor = SessionCompressorV3(
-        vikingdb=None,
+        vectordb=None,
         skill_processor=SimpleNamespace(),
     )
     compressor._extract_user_memories = AsyncMock(
@@ -281,7 +281,7 @@ async def test_v3_extracts_session_skills_when_agent_evolution_is_disabled(monke
             "case_count": 0,
             "submitted": 0,
             "skill_submitted": 1,
-            "skill_uris": ["viking://user/u/skills/code-review/SKILL.md"],
+            "skill_uris": ["vibe://user/u/skills/code-review/SKILL.md"],
         }
     )
     compressor._write_final_memory_diff = AsyncMock()
@@ -297,7 +297,7 @@ async def test_v3_extracts_session_skills_when_agent_evolution_is_disabled(monke
     compressor.extract_session_skills.assert_awaited_once()
     assert result["session_skills"] == [
         {
-            "uri": "viking://user/u/skills/code-review/SKILL.md",
+            "uri": "vibe://user/u/skills/code-review/SKILL.md",
             "archive_uri": "",
         }
     ]
@@ -307,7 +307,7 @@ async def test_v3_extracts_session_skills_when_agent_evolution_is_disabled(monke
 async def test_v3_skill_only_extraction_submits_gradients_without_agent_memories(monkeypatch):
     from vibeking.session.train import PatchSemanticGradient
 
-    skill_uri = "viking://user/u/skills/code-review/SKILL.md"
+    skill_uri = "vibe://user/u/skills/code-review/SKILL.md"
     gradient = PatchSemanticGradient(
         before_file=None,
         after_file=MemoryFile(
@@ -333,21 +333,21 @@ async def test_v3_skill_only_extraction_submits_gradients_without_agent_memories
         )
     )
     compressor = SessionCompressorV3(
-        vikingdb=None,
+        vectordb=None,
         rollout_analyzer=analyzer,
         skill_processor=SimpleNamespace(),
     )
     compressor._session_skill_extraction_enabled = lambda: True
     compressor._get_session_skill_trainer = AsyncMock(return_value=trainer)
     monkeypatch.setattr(
-        "vibeking.session.compressor_v3.get_viking_fs",
+        "vibeking.session.compressor_v3.get_vibe_fs",
         lambda: SimpleNamespace(),
     )
 
     result = await compressor.extract_session_skills(
         messages=_messages(),
         ctx=_ctx(),
-        archive_uri="viking://user/u/sessions/s1/history/archive_001",
+        archive_uri="vibe://user/u/sessions/s1/history/archive_001",
     )
 
     analyzer.extract_trajectory_memories.assert_awaited_once()
@@ -364,10 +364,10 @@ async def test_v3_skill_only_extraction_submits_gradients_without_agent_memories
 @pytest.mark.asyncio
 async def test_v3_skips_agent_training_when_execution_memory_types_are_filtered(monkeypatch):
     monkeypatch.setattr(
-        "vibeking.session.compressor_v3.get_viking_fs",
+        "vibeking.session.compressor_v3.get_vibe_fs",
         lambda: SimpleNamespace(),
     )
-    compressor = SessionCompressorV3(vikingdb=None)
+    compressor = SessionCompressorV3(vectordb=None)
     compressor._extract_user_memories = AsyncMock(
         return_value=SimpleNamespace(
             contexts=[],
@@ -392,10 +392,10 @@ async def test_v3_skips_agent_training_when_execution_memory_types_are_filtered(
 @pytest.mark.asyncio
 async def test_v3_passes_allowed_execution_types_to_agent_training(monkeypatch):
     monkeypatch.setattr(
-        "vibeking.session.compressor_v3.get_viking_fs",
+        "vibeking.session.compressor_v3.get_vibe_fs",
         lambda: SimpleNamespace(),
     )
-    compressor = SessionCompressorV3(vikingdb=None)
+    compressor = SessionCompressorV3(vectordb=None)
     compressor._extract_user_memories = AsyncMock(
         return_value=SimpleNamespace(
             contexts=[],
@@ -435,7 +435,7 @@ async def test_v3_initializes_only_allowed_memory_files(monkeypatch):
             return None, []
 
     monkeypatch.setattr(
-        "vibeking.session.compressor_v3.get_viking_fs",
+        "vibeking.session.compressor_v3.get_vibe_fs",
         lambda: SimpleNamespace(),
     )
     monkeypatch.setattr(
@@ -447,7 +447,7 @@ async def test_v3_initializes_only_allowed_memory_files(monkeypatch):
         AsyncMock(return_value=DummyRegistry()),
     )
     compressor = SessionCompressorV3(
-        vikingdb=None,
+        vectordb=None,
         rollout_analyzer=SimpleNamespace(),
         vlm_resolver=SimpleNamespace(get_vlm=AsyncMock(return_value=SimpleNamespace())),
     )
@@ -477,7 +477,7 @@ async def test_train_from_extracted_cases_submits_streaming_rollout(monkeypatch)
 
     class FakeTrainer:
         policy_set = ExperienceSet(
-            root_uri="viking://user/u/memories/experiences",
+            root_uri="vibe://user/u/memories/experiences",
             policies=[],
         )
 
@@ -510,7 +510,7 @@ async def test_train_from_extracted_cases_submits_streaming_rollout(monkeypatch)
                 trajectories=[
                     Trajectory(
                         name="duplicate_booking",
-                        uri="viking://user/u/memories/trajectories/t1.md",
+                        uri="vibe://user/u/memories/trajectories/t1.md",
                         content="trajectory content",
                         outcome="success",
                         retrieval_anchor="",
@@ -528,7 +528,7 @@ async def test_train_from_extracted_cases_submits_streaming_rollout(monkeypatch)
             PatchSemanticGradient(
                 before_file=None,
                 after_file=MemoryFile(
-                    uri="viking://user/u/memories/experiences/e1.md",
+                    uri="vibe://user/u/memories/experiences/e1.md",
                     content="new exp",
                     memory_type="experiences",
                     extra_fields={"experience_name": "e1"},
@@ -542,7 +542,7 @@ async def test_train_from_extracted_cases_submits_streaming_rollout(monkeypatch)
         ]
 
     monkeypatch.setattr(
-        "vibeking.session.compressor_v3.get_viking_fs",
+        "vibeking.session.compressor_v3.get_vibe_fs",
         lambda: SimpleNamespace(ls=AsyncMock(return_value=[])),
     )
     monkeypatch.setattr(
@@ -555,7 +555,7 @@ async def test_train_from_extracted_cases_submits_streaming_rollout(monkeypatch)
     )
 
     compressor = SessionCompressorV3(
-        vikingdb=None,
+        vectordb=None,
         rollout_analyzer=FakeAnalyzer(),
         streaming_trainer_config=StreamingPolicyTrainerConfig(
             max_wait_seconds=60,
@@ -586,7 +586,7 @@ async def test_train_from_extracted_cases_skips_experience_updates_when_not_allo
 
     class FakeTrainer:
         policy_set = ExperienceSet(
-            root_uri="viking://user/u/memories/experiences",
+            root_uri="vibe://user/u/memories/experiences",
             policies=[],
         )
 
@@ -604,7 +604,7 @@ async def test_train_from_extracted_cases_skips_experience_updates_when_not_allo
                 trajectories=[
                     Trajectory(
                         name="duplicate_booking",
-                        uri="viking://user/u/memories/trajectories/t1.md",
+                        uri="vibe://user/u/memories/trajectories/t1.md",
                         content="trajectory content",
                         outcome="success",
                         retrieval_anchor="",
@@ -615,7 +615,7 @@ async def test_train_from_extracted_cases_skips_experience_updates_when_not_allo
 
     estimate = AsyncMock(side_effect=AssertionError("experience estimation must be skipped"))
     monkeypatch.setattr(
-        "vibeking.session.compressor_v3.get_viking_fs",
+        "vibeking.session.compressor_v3.get_vibe_fs",
         lambda: SimpleNamespace(ls=AsyncMock(return_value=[])),
     )
     monkeypatch.setattr(
@@ -627,7 +627,7 @@ async def test_train_from_extracted_cases_skips_experience_updates_when_not_allo
         estimate,
     )
 
-    compressor = SessionCompressorV3(vikingdb=None, rollout_analyzer=FakeAnalyzer())
+    compressor = SessionCompressorV3(vectordb=None, rollout_analyzer=FakeAnalyzer())
     result = await compressor.train_from_extracted_cases(
         cases=[_training_case()],
         messages=_messages(),
@@ -677,7 +677,7 @@ async def test_v3_extract_uses_patch_merge_without_directory_lock(monkeypatch, a
             return SimpleNamespace(operations=request.operations, apply_result=result)
 
     compressor = SessionCompressorV3(
-        vikingdb=None,
+        vectordb=None,
         rollout_analyzer=SimpleNamespace(),
         vlm_resolver=SimpleNamespace(get_vlm=AsyncMock(return_value=SimpleNamespace())),
     )
@@ -690,7 +690,7 @@ async def test_v3_extract_uses_patch_merge_without_directory_lock(monkeypatch, a
     compressor.train_from_extracted_cases = fake_train_from_extracted_cases
 
     monkeypatch.setattr(
-        "vibeking.session.compressor_v3.get_viking_fs",
+        "vibeking.session.compressor_v3.get_vibe_fs",
         lambda: SimpleNamespace(write_file=AsyncMock()),
     )
     monkeypatch.setattr(
@@ -728,8 +728,8 @@ async def test_v3_extract_uses_patch_merge_without_directory_lock(monkeypatch, a
 @pytest.mark.asyncio
 async def test_v3_extract_trains_only_canonical_case_after_patch_merge(monkeypatch):
     trained_kwargs = []
-    canonical_uri = "viking://user/u/memories/cases/duplicate_booking.md"
-    loser_uri = "viking://user/u/memories/cases/duplicate_booking_duplicate.md"
+    canonical_uri = "vibe://user/u/memories/cases/duplicate_booking.md"
+    loser_uri = "vibe://user/u/memories/cases/duplicate_booking_duplicate.md"
     canonical_fields = {
         "case_name": "duplicate_booking",
         "task_signature": "Handle duplicate bookings safely.",
@@ -802,13 +802,13 @@ async def test_v3_extract_trains_only_canonical_case_after_patch_merge(monkeypat
                 apply_result=result,
             )
 
-    monkeypatch.setattr("vibeking.session.compressor_v3.get_viking_fs", lambda: FakeFS())
+    monkeypatch.setattr("vibeking.session.compressor_v3.get_vibe_fs", lambda: FakeFS())
     monkeypatch.setattr(
         "vibeking.session.memory.account_templates.resolve_account_memory_registry",
         AsyncMock(return_value=DummyRegistry()),
     )
     compressor = SessionCompressorV3(
-        vikingdb=None,
+        vectordb=None,
         rollout_analyzer=SimpleNamespace(),
         vlm_resolver=SimpleNamespace(get_vlm=AsyncMock(return_value=SimpleNamespace())),
     )
@@ -885,7 +885,7 @@ async def test_v3_training_case_spec_fast_path_skips_user_memory_extraction_and_
     written = []
     trained = []
 
-    compressor = SessionCompressorV3(vikingdb=None, rollout_analyzer=SimpleNamespace())
+    compressor = SessionCompressorV3(vectordb=None, rollout_analyzer=SimpleNamespace())
 
     async def fail_extract_user_memories(**kwargs):
         raise AssertionError("fast path must not run LLM user-memory extraction")
@@ -893,7 +893,7 @@ async def test_v3_training_case_spec_fast_path_skips_user_memory_extraction_and_
     async def fake_write_training_case_memory(**kwargs):
         written.append(kwargs["case"])
         result = MemoryUpdateResult()
-        result.add_written("viking://user/u/memories/cases/duplicate_booking.md")
+        result.add_written("vibe://user/u/memories/cases/duplicate_booking.md")
         return result
 
     async def fake_train_from_extracted_cases(**kwargs):
@@ -909,19 +909,19 @@ async def test_v3_training_case_spec_fast_path_skips_user_memory_extraction_and_
         messages=[case_spec, *rollout_messages],
         ctx=_ctx(),
         session_id="s1",
-        archive_uri="viking://user/u/sessions/s1/history/archive_001",
+        archive_uri="vibe://user/u/sessions/s1/history/archive_001",
         allowed_memory_types={"cases", "trajectories", "experiences"},
     )
 
     assert [case.name for case in written] == ["duplicate_booking"]
     assert [case.name for case in trained[0]["cases"]] == ["duplicate_booking"]
     assert trained[0]["messages"] == rollout_messages
-    assert contexts[0].uri == "viking://user/u/memories/cases/duplicate_booking.md"
+    assert contexts[0].uri == "vibe://user/u/memories/cases/duplicate_booking.md"
 
 
 @pytest.mark.asyncio
 async def test_v3_training_case_spec_does_not_write_case_when_evolution_disabled():
-    compressor = SessionCompressorV3(vikingdb=None, rollout_analyzer=SimpleNamespace())
+    compressor = SessionCompressorV3(vectordb=None, rollout_analyzer=SimpleNamespace())
     compressor._extract_user_memories = AsyncMock(
         return_value=SimpleNamespace(
             contexts=[],
@@ -938,7 +938,7 @@ async def test_v3_training_case_spec_does_not_write_case_when_evolution_disabled
         messages=[_case_spec_message(), *_messages()],
         ctx=_ctx(),
         session_id="s1",
-        archive_uri="viking://user/u/sessions/s1/history/archive_001",
+        archive_uri="vibe://user/u/sessions/s1/history/archive_001",
         allowed_memory_types={"cases", "trajectories", "experiences"},
         agent_evolution_enabled=False,
     )
@@ -954,7 +954,7 @@ async def test_v3_training_case_spec_fast_path_not_used_with_user_memory_policy(
     extracted = False
     trained = []
 
-    compressor = SessionCompressorV3(vikingdb=None, rollout_analyzer=SimpleNamespace())
+    compressor = SessionCompressorV3(vectordb=None, rollout_analyzer=SimpleNamespace())
 
     async def fake_extract_user_memories(**kwargs):
         nonlocal extracted
@@ -987,7 +987,7 @@ async def test_v3_training_case_spec_fast_path_rejects_invalid_protocol():
         "vibeking.batch_train.case_spec.v1",
         "vibeking.batch_train.case_spec.v0",
     )
-    compressor = SessionCompressorV3(vikingdb=None, rollout_analyzer=SimpleNamespace())
+    compressor = SessionCompressorV3(vectordb=None, rollout_analyzer=SimpleNamespace())
 
     with pytest.raises(ValueError, match="protocol mismatch"):
         await compressor.extract_long_term_memories(
@@ -1035,7 +1035,7 @@ def test_training_case_spec_message_uses_original_case_name_for_trials():
 
 @pytest.mark.asyncio
 async def test_v3_fast_path_writes_final_memory_diff_with_case_traj_and_exp(monkeypatch):
-    archive_uri = "viking://user/u/sessions/s1/history/archive_001"
+    archive_uri = "vibe://user/u/sessions/s1/history/archive_001"
     writes: dict[str, str] = {}
 
     class FakeFS:
@@ -1051,11 +1051,11 @@ async def test_v3_fast_path_writes_final_memory_diff_with_case_traj_and_exp(monk
                 return "new exp content\n\n<!-- MEMORY_FIELDS\n{}\n-->"
             raise FileNotFoundError(uri)
 
-    compressor = SessionCompressorV3(vikingdb=None, rollout_analyzer=SimpleNamespace())
+    compressor = SessionCompressorV3(vectordb=None, rollout_analyzer=SimpleNamespace())
 
     async def fake_write_training_case_memory(**kwargs):
         result = MemoryUpdateResult()
-        result.add_written("viking://user/u/memories/cases/duplicate_booking.md")
+        result.add_written("vibe://user/u/memories/cases/duplicate_booking.md")
         return SimpleNamespace(
             result=result,
             memory_diff={
@@ -1065,7 +1065,7 @@ async def test_v3_fast_path_writes_final_memory_diff_with_case_traj_and_exp(monk
                 "operations": {
                     "adds": [
                         {
-                            "uri": "viking://user/u/memories/cases/duplicate_booking.md",
+                            "uri": "vibe://user/u/memories/cases/duplicate_booking.md",
                             "memory_type": "cases",
                             "after": "# duplicate_booking",
                         }
@@ -1101,14 +1101,14 @@ async def test_v3_fast_path_writes_final_memory_diff_with_case_traj_and_exp(monk
                 "operations": {
                     "adds": [
                         {
-                            "uri": "viking://user/u/memories/trajectories/duplicate_booking.md",
+                            "uri": "vibe://user/u/memories/trajectories/duplicate_booking.md",
                             "memory_type": "trajectories",
                             "after": "trajectory content",
                         }
                     ],
                     "updates": [
                         {
-                            "uri": "viking://user/u/memories/experiences/booking_duplicate_handling.md",
+                            "uri": "vibe://user/u/memories/experiences/booking_duplicate_handling.md",
                             "memory_type": "experiences",
                             "before": "old exp content",
                             "after": "new exp content",
@@ -1122,7 +1122,7 @@ async def test_v3_fast_path_writes_final_memory_diff_with_case_traj_and_exp(monk
 
     compressor._write_training_case_memory = fake_write_training_case_memory
     compressor.train_from_extracted_cases = fake_train_from_extracted_cases
-    monkeypatch.setattr("vibeking.session.compressor_v3.get_viking_fs", lambda: FakeFS())
+    monkeypatch.setattr("vibeking.session.compressor_v3.get_vibe_fs", lambda: FakeFS())
 
     contexts = await compressor.extract_long_term_memories(
         messages=[_case_spec_message(), *_messages()],
@@ -1157,7 +1157,7 @@ async def test_v3_fast_path_writes_final_memory_diff_with_case_traj_and_exp(monk
 
 @pytest.mark.asyncio
 async def test_v3_builds_training_memory_diff_from_streaming_result(monkeypatch):
-    archive_uri = "viking://user/u/sessions/s1/history/archive_001"
+    archive_uri = "vibe://user/u/sessions/s1/history/archive_001"
 
     class FakeFS:
         async def read_file(self, uri, ctx=None):
@@ -1165,20 +1165,20 @@ async def test_v3_builds_training_memory_diff_from_streaming_result(monkeypatch)
             assert uri.endswith("/experiences/booking_duplicate_handling.md")
             return "new exp content\n\n<!-- MEMORY_FIELDS\n{}\n-->"
 
-    compressor = SessionCompressorV3(vikingdb=None, rollout_analyzer=SimpleNamespace())
+    compressor = SessionCompressorV3(vectordb=None, rollout_analyzer=SimpleNamespace())
     plan = PolicyUpdatePlan(
         items=[
             PolicyPlanItem(
                 kind="upsert",
                 memory_type="experiences",
                 target_name="booking_duplicate_handling",
-                target_uri="viking://user/u/memories/experiences/booking_duplicate_handling.md",
+                target_uri="vibe://user/u/memories/experiences/booking_duplicate_handling.md",
                 before_content="old exp content",
                 after_content="new exp content fallback",
                 links=[
                     StoredLink(
-                        from_uri="viking://user/u/memories/experiences/booking_duplicate_handling.md",
-                        to_uri="viking://user/u/memories/trajectories/duplicate_booking.md",
+                        from_uri="vibe://user/u/memories/experiences/booking_duplicate_handling.md",
+                        to_uri="vibe://user/u/memories/trajectories/duplicate_booking.md",
                         link_type="derived_from",
                         weight=1.0,
                     )
@@ -1198,7 +1198,7 @@ async def test_v3_builds_training_memory_diff_from_streaming_result(monkeypatch)
                 trajectories=[
                     Trajectory(
                         name="duplicate_booking",
-                        uri="viking://user/u/memories/trajectories/duplicate_booking.md",
+                        uri="vibe://user/u/memories/trajectories/duplicate_booking.md",
                         content="trajectory content",
                         outcome="success",
                         retrieval_anchor="Stage: final",
@@ -1210,16 +1210,16 @@ async def test_v3_builds_training_memory_diff_from_streaming_result(monkeypatch)
         plan=plan,
         apply_result=PolicyApplyResult(
             updated_policy_set=ExperienceSet(
-                root_uri="viking://user/u/memories/experiences",
+                root_uri="vibe://user/u/memories/experiences",
                 policies=[],
             ),
-            written_uris=["viking://user/u/memories/experiences/booking_duplicate_handling.md"],
+            written_uris=["vibe://user/u/memories/experiences/booking_duplicate_handling.md"],
         ),
     )
 
     diff = await compressor._build_training_memory_diff(
         training_result=training_result,
-        viking_fs=FakeFS(),
+        vibe_fs=FakeFS(),
         ctx=_ctx(),
         archive_uri=archive_uri,
     )
@@ -1241,11 +1241,11 @@ async def test_v3_builds_training_memory_diff_from_streaming_result(monkeypatch)
 async def test_v3_training_memory_diff_filters_batch_items_by_current_analysis_trajectory(
     monkeypatch,
 ):
-    archive_uri = "viking://user/u/sessions/s1/history/archive_001"
-    traj_a = "viking://user/u/memories/trajectories/traj_a.md"
-    traj_b = "viking://user/u/memories/trajectories/traj_b.md"
-    exp_a = "viking://user/u/memories/experiences/exp_a.md"
-    exp_b = "viking://user/u/memories/experiences/exp_b.md"
+    archive_uri = "vibe://user/u/sessions/s1/history/archive_001"
+    traj_a = "vibe://user/u/memories/trajectories/traj_a.md"
+    traj_b = "vibe://user/u/memories/trajectories/traj_b.md"
+    exp_a = "vibe://user/u/memories/experiences/exp_a.md"
+    exp_b = "vibe://user/u/memories/experiences/exp_b.md"
 
     class FakeFS:
         async def read_file(self, uri, ctx=None):
@@ -1255,7 +1255,7 @@ async def test_v3_training_memory_diff_filters_batch_items_by_current_analysis_t
                 exp_b: "exp b\n\n<!-- MEMORY_FIELDS\n{}\n-->",
             }[uri]
 
-    compressor = SessionCompressorV3(vikingdb=None, rollout_analyzer=SimpleNamespace())
+    compressor = SessionCompressorV3(vectordb=None, rollout_analyzer=SimpleNamespace())
     training_result = RolloutTrainingResult(
         analyses=[
             RolloutAnalysis(
@@ -1312,7 +1312,7 @@ async def test_v3_training_memory_diff_filters_batch_items_by_current_analysis_t
         ),
         apply_result=PolicyApplyResult(
             updated_policy_set=ExperienceSet(
-                root_uri="viking://user/u/memories/experiences",
+                root_uri="vibe://user/u/memories/experiences",
                 policies=[],
             ),
             written_uris=[exp_a, exp_b],
@@ -1321,7 +1321,7 @@ async def test_v3_training_memory_diff_filters_batch_items_by_current_analysis_t
 
     diff = await compressor._build_training_memory_diff(
         training_result=training_result,
-        viking_fs=FakeFS(),
+        vibe_fs=FakeFS(),
         ctx=_ctx(),
         archive_uri=archive_uri,
     )
@@ -1336,10 +1336,10 @@ async def test_v3_training_memory_diff_filters_batch_items_by_current_analysis_t
 
 
 def test_v3_maps_each_written_experience_to_its_source_trajectories():
-    traj_a = "viking://user/u/memories/trajectories/traj_a.md"
-    traj_b = "viking://user/u/memories/trajectories/traj_b.md"
-    exp_a = "viking://user/u/memories/experiences/exp_a.md"
-    exp_b = "viking://user/u/memories/experiences/exp_b.md"
+    traj_a = "vibe://user/u/memories/trajectories/traj_a.md"
+    traj_b = "vibe://user/u/memories/trajectories/traj_b.md"
+    exp_a = "vibe://user/u/memories/experiences/exp_a.md"
+    exp_b = "vibe://user/u/memories/experiences/exp_b.md"
     plan = PolicyUpdatePlan(
         items=[
             PolicyPlanItem(
@@ -1378,7 +1378,7 @@ def test_v3_maps_each_written_experience_to_its_source_trajectories():
     )
     apply_result = PolicyApplyResult(
         updated_policy_set=ExperienceSet(
-            root_uri="viking://user/u/memories/experiences",
+            root_uri="vibe://user/u/memories/experiences",
             policies=[],
         ),
         written_uris=[exp_a, exp_b],
@@ -1395,10 +1395,10 @@ def test_v3_maps_each_written_experience_to_its_source_trajectories():
 
 
 def test_v3_snapshot_provenance_uses_complete_shared_batch_result():
-    traj_a = "viking://user/u/memories/trajectories/traj_a.md"
-    traj_b = "viking://user/u/memories/trajectories/traj_b.md"
-    exp_a = "viking://user/u/memories/experiences/exp_a.md"
-    exp_b = "viking://user/u/memories/experiences/exp_b.md"
+    traj_a = "vibe://user/u/memories/trajectories/traj_a.md"
+    traj_b = "vibe://user/u/memories/trajectories/traj_b.md"
+    exp_a = "vibe://user/u/memories/experiences/exp_a.md"
+    exp_b = "vibe://user/u/memories/experiences/exp_b.md"
 
     def plan_item(experience_uri: str, trajectory_uri: str) -> PolicyPlanItem:
         return PolicyPlanItem(
@@ -1418,7 +1418,7 @@ def test_v3_snapshot_provenance_uses_complete_shared_batch_result():
             ],
         )
 
-    root = "viking://user/u/memories/experiences"
+    root = "vibe://user/u/memories/experiences"
     batch_result = SimpleNamespace(
         analyses=[
             SimpleNamespace(trajectories=[SimpleNamespace(uri=traj_a)]),
@@ -1450,7 +1450,7 @@ def test_v3_snapshot_provenance_uses_complete_shared_batch_result():
 
 
 def test_visible_experience_snapshot_uris_only_returns_applied_body_changes():
-    root = "viking://user/u/memories/experiences"
+    root = "vibe://user/u/memories/experiences"
     changed_uri = f"{root}/changed.md"
     metadata_only_uri = f"{root}/metadata_only.md"
     failed_uri = f"{root}/failed.md"
@@ -1506,24 +1506,24 @@ def test_visible_experience_snapshot_uris_only_returns_applied_body_changes():
 
 @pytest.mark.asyncio
 async def test_commit_experience_snapshot_skips_when_no_visible_content_changed():
-    viking_fs = SimpleNamespace(commit=AsyncMock())
+    vibe_fs = SimpleNamespace(commit=AsyncMock())
 
     await _commit_experience_snapshot(
-        viking_fs,
+        vibe_fs,
         ctx=_ctx(),
         experience_uris=[],
-        archive_uri="viking://user/u/sessions/session-1/history/archive_001",
+        archive_uri="vibe://user/u/sessions/session-1/history/archive_001",
     )
 
-    viking_fs.commit.assert_not_awaited()
+    vibe_fs.commit.assert_not_awaited()
 
 
 @pytest.mark.asyncio
 async def test_v3_training_commits_snapshot_without_rewriting_link_endpoints(monkeypatch):
-    case_uri = "viking://user/u/memories/cases/duplicate_booking.md"
-    traj_uri = "viking://user/u/memories/trajectories/duplicate_booking.md"
-    exp_uri = "viking://user/u/memories/experiences/booking_duplicate_handling.md"
-    deleted_exp_uri = "viking://user/u/memories/experiences/legacy_booking_handling.md"
+    case_uri = "vibe://user/u/memories/cases/duplicate_booking.md"
+    traj_uri = "vibe://user/u/memories/trajectories/duplicate_booking.md"
+    exp_uri = "vibe://user/u/memories/experiences/booking_duplicate_handling.md"
+    deleted_exp_uri = "vibe://user/u/memories/experiences/legacy_booking_handling.md"
 
     class FakeFS:
         def __init__(self):
@@ -1597,7 +1597,7 @@ async def test_v3_training_commits_snapshot_without_rewriting_link_endpoints(mon
             self.commits.append(kwargs)
 
     class FakeTrainer:
-        policy_set = ExperienceSet(root_uri="viking://user/u/memories/experiences", policies=[])
+        policy_set = ExperienceSet(root_uri="vibe://user/u/memories/experiences", policies=[])
 
         async def submit_gradients(
             self,
@@ -1645,7 +1645,7 @@ async def test_v3_training_commits_snapshot_without_rewriting_link_endpoints(mon
                 plan=plan,
                 apply_result=PolicyApplyResult(
                     updated_policy_set=ExperienceSet(
-                        root_uri="viking://user/u/memories/experiences",
+                        root_uri="vibe://user/u/memories/experiences",
                         policies=[],
                     ),
                     written_uris=[exp_uri],
@@ -1710,7 +1710,7 @@ async def test_v3_training_commits_snapshot_without_rewriting_link_endpoints(mon
 
     fs = FakeFS()
     files_after_apply = None
-    monkeypatch.setattr("vibeking.session.compressor_v3.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.session.compressor_v3.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.session.compressor_v3.get_streaming_policy_trainer",
         AsyncMock(return_value=FakeTrainer()),
@@ -1720,14 +1720,14 @@ async def test_v3_training_commits_snapshot_without_rewriting_link_endpoints(mon
         fake_estimate_exp_gradients,
     )
 
-    compressor = SessionCompressorV3(vikingdb=None, rollout_analyzer=FakeAnalyzer())
+    compressor = SessionCompressorV3(vectordb=None, rollout_analyzer=FakeAnalyzer())
     result = await compressor.train_from_extracted_cases(
         cases=[_training_case()],
         case_uri_by_name={"duplicate_booking": case_uri},
         messages=_messages(),
         ctx=_ctx(),
         session_id="session-1",
-        archive_uri="viking://user/u/sessions/session-1/history/archive_001",
+        archive_uri="vibe://user/u/sessions/session-1/history/archive_001",
     )
 
     assert result["submitted"] == 1
@@ -1737,10 +1737,10 @@ async def test_v3_training_commits_snapshot_without_rewriting_link_endpoints(mon
         {
             "message": (
                 "Update experience memories from session commit "
-                "viking://user/u/sessions/session-1/history/archive_001\n"
+                "vibe://user/u/sessions/session-1/history/archive_001\n"
                 "VibeKing-Experience-Trajectory-Map: "
-                '{"viking://user/u/memories/experiences/booking_duplicate_handling.md":'
-                '["viking://user/u/memories/trajectories/duplicate_booking.md"]}'
+                '{"vibe://user/u/memories/experiences/booking_duplicate_handling.md":'
+                '["vibe://user/u/memories/trajectories/duplicate_booking.md"]}'
             ),
             "paths": [exp_uri, deleted_exp_uri],
             "ctx": _ctx(),

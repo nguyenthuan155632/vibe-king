@@ -100,7 +100,7 @@ async def _wait_for_task(client: httpx.AsyncClient, task_id: str, timeout: float
 
 
 async def _archive_marker_exists(session, archive_uri: str, name: str) -> bool:
-    return await session._viking_fs.exists(f"{archive_uri}/{name}", ctx=session.ctx)
+    return await session._vibe_fs.exists(f"{archive_uri}/{name}", ctx=session.ctx)
 
 
 async def test_create_session(client: httpx.AsyncClient, service):
@@ -112,19 +112,19 @@ async def test_create_session(client: httpx.AsyncClient, service):
     assert body["status"] == "ok"
     assert "session_id" in body["result"]
     assert {
-        entry["name"] for entry in await service.viking_fs.ls("viking://user/alice", ctx=ctx)
+        entry["name"] for entry in await service.vibe_fs.ls("vibe://user/alice", ctx=ctx)
     } == {"sessions"}
     session_id = body["result"]["session_id"]
     assert (
-        await service.viking_fs.read_file(
-            f"viking://user/alice/sessions/{session_id}/messages.jsonl", ctx=ctx
+        await service.vibe_fs.read_file(
+            f"vibe://user/alice/sessions/{session_id}/messages.jsonl", ctx=ctx
         )
         == ""
     )
     retrieved = await client.get(f"/api/v1/sessions/{session_id}", headers=headers)
     assert retrieved.status_code == 200
     assert retrieved.json()["result"]["session_id"] == session_id
-    expected_uri = f"viking://user/alice/sessions/{session_id}"
+    expected_uri = f"vibe://user/alice/sessions/{session_id}"
     assert retrieved.json()["result"]["uri"] == body["result"]["uri"] == expected_uri
     listed = await client.get("/api/v1/sessions", headers=headers)
     assert listed.status_code == 200, listed.text
@@ -141,15 +141,15 @@ async def test_add_message_repairs_session_directory_without_live_messages(
 ):
     session_id = f"{artifact}-only-session"
     ctx = RequestContext(user=DEFAULT_USER, role=Role.ROOT)
-    ledger_uri = f"viking://user/default/sessions/{session_id}/.recall_log.json"
-    meta_uri = f"viking://user/default/sessions/{session_id}/.meta.json"
-    await service.viking_fs.mkdir(
-        f"viking://user/default/sessions/{session_id}",
+    ledger_uri = f"vibe://user/default/sessions/{session_id}/.recall_log.json"
+    meta_uri = f"vibe://user/default/sessions/{session_id}/.meta.json"
+    await service.vibe_fs.mkdir(
+        f"vibe://user/default/sessions/{session_id}",
         exist_ok=True,
         ctx=ctx,
     )
     if artifact == "recall_ledger":
-        await service.viking_fs.write_file(
+        await service.vibe_fs.write_file(
             uri=ledger_uri,
             content=json.dumps({"version": 1, "updated_turn": 0, "entries": {}}),
             ctx=ctx,
@@ -157,7 +157,7 @@ async def test_add_message_repairs_session_directory_without_live_messages(
     elif artifact == "meta":
         meta = service.sessions.session(ctx, session_id).meta.to_dict()
         meta["last_commit_at"] = "preserve-existing-meta"
-        await service.viking_fs.write_file(
+        await service.vibe_fs.write_file(
             uri=meta_uri,
             content=json.dumps(meta),
             ctx=ctx,
@@ -170,13 +170,13 @@ async def test_add_message_repairs_session_directory_without_live_messages(
 
     assert resp.status_code == 200
     assert resp.json()["result"]["message_count"] == 1
-    messages = await service.viking_fs.read_file(
-        f"viking://user/default/sessions/{session_id}/messages.jsonl",
+    messages = await service.vibe_fs.read_file(
+        f"vibe://user/default/sessions/{session_id}/messages.jsonl",
         ctx=ctx,
     )
     assert "first captured message" in messages
-    assert await service.viking_fs.exists(ledger_uri, ctx=ctx) is (artifact == "recall_ledger")
-    persisted_meta = json.loads(await service.viking_fs.read_file(meta_uri, ctx=ctx))
+    assert await service.vibe_fs.exists(ledger_uri, ctx=ctx) is (artifact == "recall_ledger")
+    persisted_meta = json.loads(await service.vibe_fs.read_file(meta_uri, ctx=ctx))
     if artifact == "meta":
         assert persisted_meta["last_commit_at"] == "preserve-existing-meta"
 
@@ -187,8 +187,8 @@ async def test_partial_session_remains_visible_and_deletable(
 ):
     session_id = "partial-session-lifecycle"
     ctx = RequestContext(user=DEFAULT_USER, role=Role.ROOT)
-    session_uri = f"viking://user/default/sessions/{session_id}"
-    await service.viking_fs.mkdir(session_uri, exist_ok=True, ctx=ctx)
+    session_uri = f"vibe://user/default/sessions/{session_id}"
+    await service.vibe_fs.mkdir(session_uri, exist_ok=True, ctx=ctx)
 
     get_resp = await client.get(f"/api/v1/sessions/{session_id}")
     assert get_resp.status_code == 200
@@ -199,7 +199,7 @@ async def test_partial_session_remains_visible_and_deletable(
 
     delete_resp = await client.delete(f"/api/v1/sessions/{session_id}")
     assert delete_resp.status_code == 200
-    assert not await service.viking_fs.exists(session_uri, ctx=ctx)
+    assert not await service.vibe_fs.exists(session_uri, ctx=ctx)
 
 
 async def test_add_message_recovers_after_interrupted_session_initialization(
@@ -209,8 +209,8 @@ async def test_add_message_recovers_after_interrupted_session_initialization(
 ):
     session_id = "interrupted-initialization"
     ctx = RequestContext(user=DEFAULT_USER, role=Role.ROOT)
-    session_uri = f"viking://user/default/sessions/{session_id}"
-    original_write_file = service.viking_fs.write_file
+    session_uri = f"vibe://user/default/sessions/{session_id}"
+    original_write_file = service.vibe_fs.write_file
     failed_once = False
 
     async def fail_first_message_file(uri, content, **kwargs):
@@ -220,14 +220,14 @@ async def test_add_message_recovers_after_interrupted_session_initialization(
             raise OSError("simulated initialization interruption")
         return await original_write_file(uri, content, **kwargs)
 
-    monkeypatch.setattr(service.viking_fs, "write_file", fail_first_message_file)
+    monkeypatch.setattr(service.vibe_fs, "write_file", fail_first_message_file)
     first = await client.post(
         f"/api/v1/sessions/{session_id}/messages",
         json=_message_request("user", content="first attempt"),
     )
     assert first.status_code == 500
-    assert await service.viking_fs.exists(session_uri, ctx=ctx)
-    assert not await service.viking_fs.exists(f"{session_uri}/messages.jsonl", ctx=ctx)
+    assert await service.vibe_fs.exists(session_uri, ctx=ctx)
+    assert not await service.vibe_fs.exists(f"{session_uri}/messages.jsonl", ctx=ctx)
 
     second = await client.post(
         f"/api/v1/sessions/{session_id}/messages",
@@ -235,7 +235,7 @@ async def test_add_message_recovers_after_interrupted_session_initialization(
     )
     assert second.status_code == 200
     assert second.json()["result"]["message_count"] == 1
-    messages = await service.viking_fs.read_file(f"{session_uri}/messages.jsonl", ctx=ctx)
+    messages = await service.vibe_fs.read_file(f"{session_uri}/messages.jsonl", ctx=ctx)
     assert "second attempt" in messages
 
 
@@ -300,7 +300,7 @@ async def test_tool_result_externalization_read_and_search(client: httpx.AsyncCl
     assert "vibeking_tool_result_search" in part["tool_output"]
 
     ctx = RequestContext(user=DEFAULT_USER, role=Role.ROOT)
-    await service.viking_fs.write_file(f"{session_uri}/messages.jsonl", "invalid JSONL", ctx=ctx)
+    await service.vibe_fs.write_file(f"{session_uri}/messages.jsonl", "invalid JSONL", ctx=ctx)
 
     tool_result_id = part["tool_output_ref"].rsplit("/", 1)[-1]
     read_resp = await client.get(
@@ -391,12 +391,12 @@ async def test_get_session_context_includes_incomplete_archive_messages(
         peer_id=DEFAULT_USER.user_id,
     )
     archive_uri = f"{session.uri}/history/archive_001"
-    await session._viking_fs.write_file(
+    await session._vibe_fs.write_file(
         uri=f"{archive_uri}/messages.jsonl",
         content=archived.to_jsonl() + "\n",
         ctx=ctx,
     )
-    await session._viking_fs.write_file(
+    await session._vibe_fs.write_file(
         uri=f"{archive_uri}/.done",
         content=json.dumps({"enable_working_memory": False}),
         ctx=ctx,
@@ -415,7 +415,7 @@ async def test_get_session_context_includes_incomplete_archive_messages(
             peer_id="assistant-default",
         ),
     ]
-    await session._viking_fs.write_file(
+    await session._vibe_fs.write_file(
         uri=f"{session.uri}/history/archive_002/messages.jsonl",
         content="\n".join(msg.to_jsonl() for msg in pending_messages) + "\n",
         ctx=session.ctx,
@@ -469,12 +469,12 @@ async def test_get_session_context_stops_at_newest_failed_archive(
         )
     ]
     failed_archive_uri = f"{session.uri}/history/archive_002"
-    await session._viking_fs.write_file(
+    await session._vibe_fs.write_file(
         uri=f"{failed_archive_uri}/messages.jsonl",
         content="\n".join(msg.to_jsonl() for msg in failed_messages) + "\n",
         ctx=session.ctx,
     )
-    await session._viking_fs.write_file(
+    await session._vibe_fs.write_file(
         uri=f"{failed_archive_uri}/.failed.json",
         content=json.dumps({"stage": "memory_extraction", "error": "synthetic"}),
         ctx=session.ctx,
@@ -518,11 +518,11 @@ async def test_session_initialization_preserves_concurrent_message(
 ):
     session_id = "concurrent-initialization"
     ctx = RequestContext(user=DEFAULT_USER, role=Role(Role.ROOT))
-    session_uri = f"viking://user/default/sessions/{session_id}"
+    session_uri = f"vibe://user/default/sessions/{session_id}"
     initial_meta_ready = asyncio.Event()
     finish_initialization = asyncio.Event()
     append_started = asyncio.Event()
-    original_write = service.viking_fs.write_file
+    original_write = service.vibe_fs.write_file
     original_append = Session._append_messages_authoritatively
 
     async def pause_initial_meta(uri, content, **kwargs):
@@ -536,7 +536,7 @@ async def test_session_initialization_preserves_concurrent_message(
             append_started.set()
         return await original_append(self, messages)
 
-    monkeypatch.setattr(service.viking_fs, "write_file", pause_initial_meta)
+    monkeypatch.setattr(service.vibe_fs, "write_file", pause_initial_meta)
     monkeypatch.setattr(Session, "_append_messages_authoritatively", append)
     create_task = asyncio.create_task(
         client.post("/api/v1/sessions", json={"session_id": session_id})
@@ -560,8 +560,8 @@ async def test_session_initialization_preserves_concurrent_message(
         responses = await asyncio.wait_for(asyncio.gather(*tasks), timeout=5)
 
     assert all(response.status_code == 200 for response in responses)
-    meta = json.loads(await service.viking_fs.read_file(f"{session_uri}/.meta.json", ctx=ctx))
-    messages = await service.viking_fs.read_file(f"{session_uri}/messages.jsonl", ctx=ctx)
+    meta = json.loads(await service.vibe_fs.read_file(f"{session_uri}/.meta.json", ctx=ctx))
+    messages = await service.vibe_fs.read_file(f"{session_uri}/messages.jsonl", ctx=ctx)
     assert [json.loads(line)["parts"][0]["text"] for line in messages.splitlines()] == [
         "message during initialization"
     ]
@@ -850,13 +850,13 @@ async def test_write_responses_return_pending_tokens_for_commit_policy(
 
     session_uri = create_resp.json()["result"]["uri"]
     reads = []
-    original_read = service.viking_fs._async_agfs.read
+    original_read = service.vibe_fs._async_agfs.read
 
     async def read(path, *args, **kwargs):
         reads.append(path.rsplit("/", 1)[-1])
         return await original_read(path, *args, **kwargs)
 
-    monkeypatch.setattr(service.viking_fs._async_agfs, "read", read)
+    monkeypatch.setattr(service.vibe_fs._async_agfs, "read", read)
 
     add_resp = await client.post(
         f"/api/v1/sessions/{session_id}/messages",
@@ -868,9 +868,9 @@ async def test_write_responses_return_pending_tokens_for_commit_policy(
     assert reads.count("messages.jsonl") == reads.count(".meta.json") == 1
 
     ctx = RequestContext(user=DEFAULT_USER, role=Role.ROOT)
-    meta = json.loads(await service.viking_fs.read_file(f"{session_uri}/.meta.json", ctx=ctx))
+    meta = json.loads(await service.vibe_fs.read_file(f"{session_uri}/.meta.json", ctx=ctx))
     meta["pending_tokens"] = 0
-    await service.viking_fs.write_file(f"{session_uri}/.meta.json", json.dumps(meta), ctx=ctx)
+    await service.vibe_fs.write_file(f"{session_uri}/.meta.json", json.dumps(meta), ctx=ctx)
     reads.clear()
 
     batch_resp = await client.post(
@@ -985,7 +985,7 @@ async def test_add_message_resolves_image_part_url_path_variables(
             parts=[
                 {
                     "type": "image_url",
-                    "image_url": {"url": "viking://resources/images/{calendar:today}/photo.png"},
+                    "image_url": {"url": "vibe://resources/images/{calendar:today}/photo.png"},
                 }
             ],
         ),
@@ -996,7 +996,7 @@ async def test_add_message_resolves_image_part_url_path_variables(
     session = service.sessions.session(ctx, session_id)
     await session.load()
     assert isinstance(session.messages[0].parts[0], ImagePart)
-    assert session.messages[0].parts[0].url == "viking://resources/images/2026/06/15/photo.png"
+    assert session.messages[0].parts[0].url == "vibe://resources/images/2026/06/15/photo.png"
 
 
 async def test_add_message_accepts_mixed_parts(client: httpx.AsyncClient, service):
@@ -1555,7 +1555,7 @@ async def test_retry_failed_archive_with_hash_from_archive_inspection(
     assert archive["status"] == "failed"
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
     session = service.sessions.session(ctx, session_id)
-    raw = await session._viking_fs.read_file(
+    raw = await session._vibe_fs.read_file(
         f"{session.uri}/history/archive_001/messages.jsonl", ctx=ctx
     )
     assert archive["messages_sha256"] == hashlib.sha256(raw.encode("utf-8")).hexdigest()

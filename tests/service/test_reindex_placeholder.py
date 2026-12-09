@@ -16,12 +16,12 @@ from vibeking.service.reindex_executor import ReindexExecutor
     ("level", "marker", "uri"),
     [
         pytest.param(
-            ContextLevel.ABSTRACT, "abstract", "viking://resources/reindex-notes", id="abstract"
+            ContextLevel.ABSTRACT, "abstract", "vibe://resources/reindex-notes", id="abstract"
         ),
         pytest.param(
             ContextLevel.OVERVIEW,
             "overview",
-            "viking://user/default/memories/reindex-notes",
+            "vibe://user/default/memories/reindex-notes",
             id="overview",
         ),
     ],
@@ -30,8 +30,8 @@ async def test_reindex_directory_marker_removes_placeholder_and_preserves_author
     service, monkeypatch, level, marker, uri
 ):
     monkeypatch.setattr("vibeking.service.reindex_executor.get_service", lambda: service)
-    fs = service.viking_fs
-    db = service.vikingdb_manager
+    fs = service.vibe_fs
+    db = service.vectordb_manager
     ctx = RequestContext(user=service.user, role=Role.ROOT)
     await fs.mkdir(uri, ctx=ctx)
     backend = await db.get_account_backend(ctx.account_id)

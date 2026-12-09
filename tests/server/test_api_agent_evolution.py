@@ -34,7 +34,7 @@ async def test_list_experience_trajectories_uses_default_pagination(
         "list_trajectories_by_experience",
         fake_list,
     )
-    uri = "viking://user/default/memories/experiences/exchange.md"
+    uri = "vibe://user/default/memories/experiences/exchange.md"
 
     response = await client.get(
         "/api/v1/agent-evolution/experiences/trajectories",
@@ -72,7 +72,7 @@ async def test_list_experience_trajectories_passes_date_range(
     response = await client.get(
         "/api/v1/agent-evolution/experiences/trajectories",
         params={
-            "experience_uri": "viking://user/default/memories/experiences/exchange.md",
+            "experience_uri": "vibe://user/default/memories/experiences/exchange.md",
             "start_date": "2026-08-01",
             "end_date": "2026-08-10",
         },
@@ -89,7 +89,7 @@ async def test_list_experience_trajectories_rejects_limit_above_1000(
     response = await client.get(
         "/api/v1/agent-evolution/experiences/trajectories",
         params={
-            "experience_uri": "viking://user/default/memories/experiences/exchange.md",
+            "experience_uri": "vibe://user/default/memories/experiences/exchange.md",
             "limit": 1001,
         },
     )
@@ -121,7 +121,7 @@ async def test_get_experience_outcome_distribution(
         "get_experience_outcome_distribution",
         fake_get,
     )
-    uri = "viking://user/default/memories/experiences/exchange.md"
+    uri = "vibe://user/default/memories/experiences/exchange.md"
 
     response = await client.get(
         "/api/v1/agent-evolution/experiences/outcomes",
@@ -160,7 +160,7 @@ async def test_get_experience_outcome_distribution_passes_date_range(
     response = await client.get(
         "/api/v1/agent-evolution/experiences/outcomes",
         params={
-            "experience_uri": "viking://user/default/memories/experiences/exchange.md",
+            "experience_uri": "vibe://user/default/memories/experiences/exchange.md",
             "start_date": "2026-08-01",
             "end_date": "2026-08-10",
         },

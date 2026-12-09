@@ -33,8 +33,8 @@ logger = get_logger(__name__)
 
 
 class ReindexProcessor(DequeueHandlerBase):
-    def __init__(self, viking_fs: Any) -> None:
-        self._viking_fs = viking_fs
+    def __init__(self, vibe_fs: Any) -> None:
+        self._vibe_fs = vibe_fs
 
     @staticmethod
     def _ctx(msg: ReindexMsg) -> RequestContext:
@@ -47,24 +47,24 @@ class ReindexProcessor(DequeueHandlerBase):
         )
 
     async def _adopt_or_reacquire(self, msg: ReindexMsg, ctx: RequestContext) -> Dict[str, Any]:
-        agfs = self._viking_fs._async_agfs
+        agfs = self._vibe_fs._async_agfs
         if msg.lock_handoff is not None:
 
             async def requests():
-                stat = await self._viking_fs.stat(msg.uri, ctx=ctx, skip_count=True)
+                stat = await self._vibe_fs.stat(msg.uri, ctx=ctx, skip_count=True)
                 kind = "tree" if stat.get("isDir", stat.get("is_dir")) else "exact"
-                return [{"path": self._viking_fs._uri_to_path(msg.uri, ctx=ctx), "kind": kind}]
+                return [{"path": self._vibe_fs._uri_to_path(msg.uri, ctx=ctx), "kind": kind}]
 
             return await adopt_or_reacquire(
                 agfs, msg.lock_handoff, ctx=ctx, fallback_requests=requests
             )
-        stat = await self._viking_fs.stat(msg.uri, ctx=ctx, skip_count=True)
+        stat = await self._vibe_fs.stat(msg.uri, ctx=ctx, skip_count=True)
         acquire = (
             agfs.pathlock_acquire_tree
             if stat.get("isDir", stat.get("is_dir"))
             else agfs.pathlock_acquire_exact
         )
-        return await acquire(self._viking_fs._uri_to_path(msg.uri, ctx=ctx))
+        return await acquire(self._vibe_fs._uri_to_path(msg.uri, ctx=ctx))
 
     async def _requeue_lock_handoff(self, msg: ReindexMsg, exc: Exception) -> bool:
         payload = await prepare_handoff_retry(msg, exc, queue="Reindex")
@@ -107,7 +107,7 @@ class ReindexProcessor(DequeueHandlerBase):
         }:
             unregister_telemetry(msg.telemetry_id or "")
             return ProcessResult.success()
-        lock_guard = PathLockGuard(self._viking_fs._async_agfs)
+        lock_guard = PathLockGuard(self._vibe_fs._async_agfs)
         try:
             await lock_guard.acquire(lambda: self._adopt_or_reacquire(msg, ctx))
         except asyncio.CancelledError:
@@ -189,7 +189,7 @@ class ReindexProcessor(DequeueHandlerBase):
             return ProcessResult.failed(str(exc))
 
         if msg.lock_handoff is not None:
-            lock_guard = PathLockGuard(self._viking_fs._async_agfs)
+            lock_guard = PathLockGuard(self._vibe_fs._async_agfs)
             try:
                 await lock_guard.adopt(msg.lock_handoff)
             except Exception as exc:

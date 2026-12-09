@@ -5,8 +5,8 @@
 Verifies that:
 - DirectoryParser correctly scans directories and classifies files;
 - Files WITH a parser are delegated via ``parser.parse()`` and their
-  VikingFS temp output is merged into the main directory temp;
-- Files WITHOUT a parser are written directly to VikingFS;
+  VibeFS temp output is merged into the main directory temp;
+- Files WITHOUT a parser are written directly to VibeFS;
 - Empty directories are handled gracefully;
 - PDF files are converted via PDFParser;
 - The directory structure is preserved;
@@ -33,12 +33,12 @@ from vibeking.parse.parsers.base_parser import BaseParser
 from vibeking.parse.parsers.directory import DirectoryParser
 
 # ---------------------------------------------------------------------------
-# Fake VikingFS – records mkdir / write / move / ls operations
+# Fake VibeFS – records mkdir / write / move / ls operations
 # ---------------------------------------------------------------------------
 
 
-class FakeVikingFS:
-    """Minimal VikingFS mock that records calls and supports merge ops."""
+class FakeVibeFS:
+    """Minimal VibeFS mock that records calls and supports merge ops."""
 
     def __init__(self):
         self.dirs: List[str] = []
@@ -116,7 +116,7 @@ class FakeVikingFS:
 
     def create_temp_uri(self, ctx: Any = None) -> str:
         self._temp_counter += 1
-        return f"viking://temp/dir_{self._temp_counter}"
+        return f"vibe://temp/dir_{self._temp_counter}"
 
 
 # ---------------------------------------------------------------------------
@@ -126,13 +126,13 @@ class FakeVikingFS:
 
 @pytest.fixture
 def fake_fs():
-    return FakeVikingFS()
+    return FakeVibeFS()
 
 
 @pytest.fixture
 def parser(fake_fs):
-    """DirectoryParser with VikingFS patched for ALL BaseParser instances."""
-    with patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs):
+    """DirectoryParser with VibeFS patched for ALL BaseParser instances."""
+    with patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs):
         yield DirectoryParser()
 
 
@@ -208,7 +208,7 @@ class TestDirectoryParserBasic:
 
     @pytest.mark.asyncio
     async def test_git_repository_preserves_directory_filters(
-        self, tmp_path: Path, fake_fs: FakeVikingFS
+        self, tmp_path: Path, fake_fs: FakeVibeFS
     ) -> None:
         (tmp_path / ".git").mkdir()
         (tmp_path / "notes").mkdir()
@@ -219,7 +219,7 @@ class TestDirectoryParserBasic:
         (tmp_path / "main.py").write_text("exclude by include", encoding="utf-8")
 
         with (
-            patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs),
+            patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs),
             patch.object(DirectoryParser, "_add_git_metadata", new=AsyncMock()),
         ):
             result = await DirectoryParser().parse(
@@ -423,7 +423,7 @@ class TestParserDelegation:
         self,
         tmp_path: Path,
         parser,
-        fake_fs: FakeVikingFS,
+        fake_fs: FakeVibeFS,
     ) -> None:
         nested = tmp_path / "scripts"
         nested.mkdir()
@@ -549,8 +549,8 @@ class TestPDFConversion:
         pdf_file.write_bytes(b"%PDF-1.4 fake pdf")
 
         # Mock PDFParser.parse to return a ParseResult with fake content
-        # in VikingFS (simulating conversion).
-        mock_temp = fake_fs.create_temp_uri()  # e.g. viking://temp/dir_2
+        # in VibeFS (simulating conversion).
+        mock_temp = fake_fs.create_temp_uri()  # e.g. vibe://temp/dir_2
         doc_dir = f"{mock_temp}/document"
         await fake_fs.mkdir(mock_temp)
         await fake_fs.mkdir(doc_dir)
@@ -779,7 +779,7 @@ class TestDirectlyUploadMedia:
     @pytest.mark.asyncio
     async def test_default_directly_upload_media_true(self, tmp_media_files: Path, fake_fs) -> None:
         """Test that with directly_upload_media=True (default), media files are uploaded directly."""
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs):
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs):
             parser = DirectoryParser()
             await parser.parse(str(tmp_media_files))
 
@@ -822,7 +822,7 @@ class TestDirectlyUploadMedia:
         )
         mock_video_result.temp_dir_path = fake_fs.create_temp_uri()
 
-        with patch.object(BaseParser, "_get_viking_fs", return_value=fake_fs):
+        with patch.object(BaseParser, "_get_vibe_fs", return_value=fake_fs):
             parser = DirectoryParser()
 
             with patch.object(parser, "_assign_parser") as mock_assign:

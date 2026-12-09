@@ -56,20 +56,20 @@ def ov(*args, missing_ok=False):
 def directory(uri):
     parsed = urlsplit(uri)
     if (
-        parsed.scheme != "viking"
+        parsed.scheme != "vibe"
         or not re.fullmatch(r"[a-z][a-z0-9_-]*", parsed.netloc)
         or parsed.query
         or parsed.fragment
         or any(char in uri for char in "\\%")
         or any(ord(char) < 32 for char in uri)
     ):
-        raise Failure("Target must be an absolute Viking directory URI without URI escapes")
+        raise Failure("Target must be an absolute Vibe directory URI without URI escapes")
     parts = parsed.path.strip("/").split("/") if parsed.path.strip("/") else []
     if "//" in parsed.path or any(part in {".", "..", ""} for part in parts):
         raise Failure("Target contains an unsafe path component")
     if "tools" in parts:
         raise Failure("Target must not be an MCP tool-definition directory")
-    return f"viking://{parsed.netloc}" + ("/" + "/".join(parts) if parts else "")
+    return f"vibe://{parsed.netloc}" + ("/" + "/".join(parts) if parts else "")
 
 
 def discover(mcp, tools_root=None):
@@ -202,7 +202,7 @@ def prepare(catalog, plan, target):
 
 def ensure_directory(target):
     parsed = urlsplit(target)
-    current = f"viking://{parsed.netloc}"
+    current = f"vibe://{parsed.netloc}"
     root = ov("stat", current)
     if not isinstance(root, dict) or root.get("isDir") is not True:
         raise Failure("Target namespace is not an accessible directory")

@@ -30,7 +30,7 @@ from vibeking.storage.ovpack.format import (
 from vibeking.storage.ovpack.manifest import manifest_dense_info, manifest_entry_target_uri
 from vibeking.storage.ovpack.validation import iter_index_records, record_dense_ref
 from vibeking.storage.vector_ids import vector_record_id
-from vibeking.storage.viking_vector_index_backend import VIKINGDB_CONTENT_MAX_SIZE
+from vibeking.storage.vibe_vector_index_backend import VECTORDB_CONTENT_MAX_SIZE
 from vibeking.utils.embedding_utils import materialize_record_content
 from vibeking.utils.time_utils import get_current_timestamp
 from vibeking_cli.exceptions import InvalidArgumentError
@@ -208,7 +208,7 @@ async def choose_vector_restore_action(
 
 def _read_snapshot_file_bytes(zf: zipfile.ZipFile, base_name: str, rel_path: str) -> bytes:
     info = zf.getinfo(get_ovpack_zip_path(base_name, rel_path))
-    max_bytes = VIKINGDB_CONTENT_MAX_SIZE * 4
+    max_bytes = VECTORDB_CONTENT_MAX_SIZE * 4
     with zf.open(info, "r") as stream:
         raw = stream.read(max_bytes)
     if info.file_size > max_bytes and raw:
@@ -303,7 +303,7 @@ async def restore_vector_snapshot_from_zip(
                     continue
                 target_uri = manifest_entry_target_uri(root_uri, rel_path, manifest_entry)
                 if (
-                    target_uri == "viking://user"
+                    target_uri == "vibe://user"
                     or is_session_uri(target_uri)
                     or is_skill_history_uri(target_uri)
                 ):

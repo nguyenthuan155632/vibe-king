@@ -4,7 +4,7 @@ import re
 
 MAX_RULE_RESULT_CHARS = 50_000
 _START = re.compile(r"^## \[[^\n]+\] [^\n]*\n\nConstraint:\n", re.MULTILINE)
-_END = re.compile(r"\nCompiled Rule URI: viking://[^\n]+(?:\nPolicy sources:\n(?:- [^\n]+\n?)+)?$")
+_END = re.compile(r"\nCompiled Rule URI: vibe://[^\n]+(?:\nPolicy sources:\n(?:- [^\n]+\n?)+)?$")
 
 
 def bound_rule_text(text: str, budget: int = MAX_RULE_RESULT_CHARS, notice: str = "") -> str:

@@ -10,7 +10,7 @@ from vibeking.utils import resource_processor as resource_processor_module
 from vibeking.utils.resource_processor import ResourceProcessor
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(self, existing=()):
         self.existing = set(existing)
 
@@ -26,8 +26,8 @@ class _FakeVikingFS:
 
 def _make_processor(monkeypatch, *, existing=()):
     processor = ResourceProcessor.__new__(ResourceProcessor)
-    viking_fs = _FakeVikingFS(existing)
-    monkeypatch.setattr(resource_processor_module, "get_viking_fs", lambda: viking_fs)
+    vibe_fs = _FakeVibeFS(existing)
+    monkeypatch.setattr(resource_processor_module, "get_vibe_fs", lambda: vibe_fs)
     return processor
 
 
@@ -37,19 +37,19 @@ async def test_reservation_exhaustion_reports_retryable_lock_contention(monkeypa
     processor.acquire_resource_lock = AsyncMock(
         side_effect=ResourceBusyError(
             "busy",
-            uri="viking://resources/report",
+            uri="vibe://resources/report",
             conflict_type="path_busy",
         )
     )
 
     with pytest.raises(ResourceBusyError) as exc_info:
         await processor.reserve_unique_candidate(
-            candidate_uri="viking://resources/report",
+            candidate_uri="vibe://resources/report",
             ctx=object(),
             max_attempts=2,
         )
 
-    assert exc_info.value.uri == "viking://resources/report"
+    assert exc_info.value.uri == "vibe://resources/report"
     assert exc_info.value.conflict_type == "auto_name_reservation_busy"
     assert exc_info.value.retryable is True
     assert "checking 3 candidates" in str(exc_info.value)
@@ -59,16 +59,16 @@ async def test_reservation_exhaustion_reports_retryable_lock_contention(monkeypa
 @pytest.mark.asyncio
 async def test_true_auto_name_exhaustion_remains_file_exists(monkeypatch):
     candidates = {
-        "viking://resources/report",
-        "viking://resources/report_1",
-        "viking://resources/report_2",
+        "vibe://resources/report",
+        "vibe://resources/report_1",
+        "vibe://resources/report_2",
     }
     processor = _make_processor(monkeypatch, existing=candidates)
     processor.acquire_resource_lock = AsyncMock()
 
     with pytest.raises(FileExistsError):
         await processor.reserve_unique_candidate(
-            candidate_uri="viking://resources/report",
+            candidate_uri="vibe://resources/report",
             ctx=object(),
             max_attempts=2,
         )
@@ -80,16 +80,16 @@ async def test_true_auto_name_exhaustion_remains_file_exists(monkeypatch):
 async def test_reservation_returns_first_available_lock(monkeypatch):
     processor = _make_processor(
         monkeypatch,
-        existing={"viking://resources/report"},
+        existing={"vibe://resources/report"},
     )
     lease = object()
     processor.acquire_resource_lock = AsyncMock(return_value=lease)
 
     uri, acquired = await processor.reserve_unique_candidate(
-        candidate_uri="viking://resources/report",
+        candidate_uri="vibe://resources/report",
         ctx=object(),
         max_attempts=2,
     )
 
-    assert uri == "viking://resources/report_1"
+    assert uri == "vibe://resources/report_1"
     assert acquired is lease

@@ -27,34 +27,34 @@ afterEach(cleanup)
 const diffs: SessionMemoryDiff[] = [
   {
     archiveId: 'archive-1',
-    archiveUri: 'viking://user/default/sessions/archive-1',
+    archiveUri: 'vibe://user/default/sessions/archive-1',
     extractedAt: '2026-07-26T00:00:00Z',
     operations: [
       {
         after: 'profile',
         kind: 'add',
         memoryType: 'profile',
-        uri: 'viking://user/profile',
+        uri: 'vibe://user/profile',
       },
       {
         after: 'preference',
         kind: 'delete',
         memoryType: 'preferences',
-        uri: 'viking://user/preferences',
+        uri: 'vibe://user/preferences',
       },
     ],
     summary: { adds: 1, deletes: 1, updates: 0 },
   },
   {
     archiveId: 'archive-2',
-    archiveUri: 'viking://user/default/sessions/archive-2',
+    archiveUri: 'vibe://user/default/sessions/archive-2',
     extractedAt: '2026-07-26T01:00:00Z',
     operations: [
       {
         after: 'preference',
         kind: 'update',
         memoryType: 'preferences',
-        uri: 'viking://user/preferences/second',
+        uri: 'vibe://user/preferences/second',
       },
     ],
     summary: { adds: 0, deletes: 0, updates: 1 },

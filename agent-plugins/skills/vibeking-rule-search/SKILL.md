@@ -10,7 +10,7 @@ description: Retrieve applicable VibeKing Rules and check compliance. Use when p
 Use the registered VibeKing Rule search tool to retrieve the compiled Rules that constrain
 the current task, then validate the planned action or response against every applicable Rule.
 The host may expose it as `rule_search`, `vibeking_rule_search`,
-`mcp__vibeking__rule_search`, `ov_rule_search`, `viking_rule_search`, or another
+`mcp__vibeking__rule_search`, `ov_rule_search`, `vibe_rule_search`, or another
 server-qualified variant; use the exact registered name.
 
 ## Workflow

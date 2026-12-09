@@ -17,9 +17,9 @@ import { compileSuggestions } from '#/features/workbench/compile/lib/suggestions
 describe('Compile command grammar', () => {
   it('round trips paths, quotes, spaces and unicode without shell execution', () => {
     const request = {
-      from: ['viking://resources/équipe données', "viking://resources/John's"],
-      to: 'viking://resources/wiki',
-      skill: 'viking://agent/skills/wiki',
+      from: ['vibe://resources/équipe données', "vibe://resources/John's"],
+      to: 'vibe://resources/wiki',
+      skill: 'vibe://agent/skills/wiki',
       instruction: 'Keep "quotes" and $literal `text`',
     }
     expect(parseCompile(tokenize(compileCommand(request)))).toEqual(request)
@@ -28,7 +28,7 @@ describe('Compile command grammar', () => {
     expect(
       parseCompile(
         tokenize(
-          `compile --from viking://resources/a --from viking://resources/b --to viking://resources/c --skill viking://agent/skills/wiki --args '{"model_name":"hello world"}'`,
+          `compile --from vibe://resources/a --from vibe://resources/b --to vibe://resources/c --skill vibe://agent/skills/wiki --args '{"model_name":"hello world"}'`,
         ),
       ).args,
     ).toEqual({ model_name: 'hello world' })
@@ -42,9 +42,9 @@ describe('Compile command grammar', () => {
   it('never puts private arguments into copied commands', () => {
     expect(
       compileCommand({
-        from: ['viking://resources/a'],
-        to: 'viking://resources/b',
-        skill: 'viking://agent/skills/s',
+        from: ['vibe://resources/a'],
+        to: 'vibe://resources/b',
+        skill: 'vibe://agent/skills/s',
         args: { api_key: 'private' },
       }),
     ).not.toContain('private')
@@ -53,15 +53,15 @@ describe('Compile command grammar', () => {
 
 it('completes a Skill URI and keeps handoff scoped to the identity', () => {
   expect(
-    compileSuggestions('compile --skill ', [], ['viking://agent/skills/wiki']),
-  ).toEqual(['compile --skill "viking://agent/skills/wiki" '])
+    compileSuggestions('compile --skill ', [], ['vibe://agent/skills/wiki']),
+  ).toEqual(['compile --skill "vibe://agent/skills/wiki" '])
   prepareCompileHandoff(
     'alice',
-    'compile --from viking://resources/a --instruction "keep sources" --skill',
+    'compile --from vibe://resources/a --instruction "keep sources" --skill',
   )
   expect(readCompileHandoff('bob')).toBeUndefined()
   expect(readCompileHandoff('alice')).toEqual({
-    from: ['viking://resources/a'],
+    from: ['vibe://resources/a'],
     instruction: 'keep sources',
   })
   clearCompileHandoff()
@@ -71,7 +71,7 @@ it('completes a Skill URI and keeps handoff scoped to the identity', () => {
 it.each(['--args', "'--args'", '"--args"', String.raw`--ar\gs`])(
   'omits private args from history for %s',
   (flag) => {
-    const command = `compile --from viking://resources/a --to viking://resources/b --skill viking://agent/skills/s ${flag} '{"api_key":"synthetic-secret"}'`
+    const command = `compile --from vibe://resources/a --to vibe://resources/b --skill vibe://agent/skills/s ${flag} '{"api_key":"synthetic-secret"}'`
     expect(parseCompile(tokenize(command)).args).toEqual({
       api_key: 'synthetic-secret',
     })

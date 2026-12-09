@@ -69,9 +69,9 @@ function getToolResultsById(parts: MessagePart[]): Map<string, ToolResultPart> {
 // messages with these Chinese lead-ins; hide it when showing old sessions.
 function stripLegacyContextSuffix(text: string): string {
   return text
-    .replace(/\n\n当前选中的上下文资源：\s*viking:\/\/[\s\S]*$/u, '')
+    .replace(/\n\n当前选中的上下文资源：\s*vibe:\/\/[\s\S]*$/u, '')
     .replace(
-      /\n\n当前用户在 Playground 中选中的上下文资源是：\s*viking:\/\/[\s\S]*$/u,
+      /\n\n当前用户在 Playground 中选中的上下文资源是：\s*vibe:\/\/[\s\S]*$/u,
       '',
     )
 }

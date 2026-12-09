@@ -39,7 +39,7 @@ from vibeking.storage.ovpack.operations import (
 from vibeking.storage.ovpack.operations import (
     restore_ovpack_bundle as local_restore_ovpack_bundle,
 )
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.exceptions import NotInitializedError, PermissionDeniedError
 from vibeking_cli.utils import get_logger
 
@@ -51,30 +51,30 @@ class PackService:
 
     def __init__(
         self,
-        viking_fs: Optional[VikingFS] = None,
+        vibe_fs: Optional[VibeFS] = None,
         vector_store=None,
         vector_config_resolver=None,
         max_single_file_bytes: int = OVPACK_DEFAULT_MAX_SINGLE_FILE_BYTES,
         default_part_size_bytes: int = OVPACK_DEFAULT_PART_SIZE_BYTES,
     ):
-        self._viking_fs = viking_fs
+        self._vibe_fs = vibe_fs
         self._vector_store = vector_store
         self._vector_config_resolver = vector_config_resolver
         self.max_single_file_bytes = max_single_file_bytes
         self.default_part_size_bytes = default_part_size_bytes
 
-    def set_viking_fs(self, viking_fs: VikingFS) -> None:
-        """Set VikingFS instance (for deferred initialization)."""
-        self._viking_fs = viking_fs
+    def set_vibe_fs(self, vibe_fs: VibeFS) -> None:
+        """Set VibeFS instance (for deferred initialization)."""
+        self._vibe_fs = vibe_fs
 
     def set_dependencies(
         self,
-        viking_fs: VikingFS,
+        vibe_fs: VibeFS,
         vector_store=None,
         vector_config_resolver=None,
     ) -> None:
         """Set pack service dependencies."""
-        self._viking_fs = viking_fs
+        self._vibe_fs = vibe_fs
         self._vector_store = vector_store
         self._vector_config_resolver = vector_config_resolver
 
@@ -85,11 +85,11 @@ class PackService:
         self.max_single_file_bytes = pack_config.max_single_file_bytes
         self.default_part_size_bytes = pack_config.default_part_size_bytes
 
-    def _ensure_initialized(self) -> VikingFS:
-        """Ensure VikingFS is initialized."""
-        if not self._viking_fs:
-            raise NotInitializedError("VikingFS")
-        return self._viking_fs
+    def _ensure_initialized(self) -> VibeFS:
+        """Ensure VibeFS is initialized."""
+        if not self._vibe_fs:
+            raise NotInitializedError("VibeFS")
+        return self._vibe_fs
 
     @staticmethod
     def _account_maintenance_ctx(ctx: RequestContext) -> RequestContext:
@@ -113,9 +113,9 @@ class PackService:
         include_vectors: bool = False,
     ) -> str:
         """Export specified context path as a single .ovpack file."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         return await local_export_ovpack(
-            viking_fs,
+            vibe_fs,
             uri,
             to,
             ctx=ctx,
@@ -136,9 +136,9 @@ class PackService:
         output_dir: str | None = None,
     ) -> dict[str, Any]:
         """Export specified context path as a multi-part OVPack v3 bundle."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         return await local_export_ovpack_bundle(
-            viking_fs,
+            vibe_fs,
             uri,
             ctx=ctx,
             max_part_size=max_part_size or self.default_part_size_bytes,
@@ -156,10 +156,10 @@ class PackService:
         include_vectors: bool = False,
     ) -> str:
         """Back up the current account as a single restore-only .ovpack file."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         maintenance_ctx = self._account_maintenance_ctx(ctx)
         return await local_backup_ovpack(
-            viking_fs,
+            vibe_fs,
             to,
             ctx=maintenance_ctx,
             vector_store=self._vector_store,
@@ -178,10 +178,10 @@ class PackService:
         output_dir: str | None = None,
     ) -> dict[str, Any]:
         """Back up the current account as a multi-part OVPack v3 bundle."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         maintenance_ctx = self._account_maintenance_ctx(ctx)
         return await local_backup_ovpack_bundle(
-            viking_fs,
+            vibe_fs,
             ctx=maintenance_ctx,
             max_part_size=max_part_size or self.default_part_size_bytes,
             vector_store=self._vector_store,
@@ -201,9 +201,9 @@ class PackService:
         on_write: Callable[[str, bool], Awaitable[None]] | None = None,
     ) -> str:
         """Import local single .ovpack file to specified parent path."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         return await local_import_ovpack(
-            viking_fs,
+            vibe_fs,
             file_path,
             parent,
             on_conflict=on_conflict,
@@ -227,9 +227,9 @@ class PackService:
         on_write: Callable[[str, bool], Awaitable[None]] | None = None,
     ) -> str:
         """Import a multi-part OVPack v3 bundle to specified parent path."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         return await local_import_ovpack_bundle(
-            viking_fs,
+            vibe_fs,
             manifest_path,
             parent,
             ctx=ctx,
@@ -251,10 +251,10 @@ class PackService:
         on_write: Callable[[str, bool], Awaitable[None]] | None = None,
     ) -> str:
         """Restore a single backup .ovpack file to its original public scope roots."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         maintenance_ctx = self._account_maintenance_ctx(ctx)
         return await local_restore_ovpack(
-            viking_fs,
+            vibe_fs,
             file_path,
             ctx=maintenance_ctx,
             on_conflict=on_conflict,
@@ -276,10 +276,10 @@ class PackService:
         on_write: Callable[[str, bool], Awaitable[None]] | None = None,
     ) -> str:
         """Restore a multi-part backup OVPack v3 bundle to its original public scope roots."""
-        viking_fs = self._ensure_initialized()
+        vibe_fs = self._ensure_initialized()
         maintenance_ctx = self._account_maintenance_ctx(ctx)
         return await local_restore_ovpack_bundle(
-            viking_fs,
+            vibe_fs,
             manifest_path,
             ctx=maintenance_ctx,
             resolve_part=resolve_part,

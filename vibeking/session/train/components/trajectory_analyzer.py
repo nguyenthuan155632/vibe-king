@@ -47,7 +47,7 @@ from vibeking.session.train.domain import (
 )
 from vibeking.session.train.gradients import PatchSemanticGradient
 from vibeking.session.train.interfaces import RolloutEvaluator
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.telemetry import tracer
 from vibeking_cli.utils import get_logger
 
@@ -79,8 +79,8 @@ class TrajectoryRolloutAnalyzer:
     exposes the trajectory memory schema to ExtractLoop.
     """
 
-    viking_fs: Any = None
-    vikingdb: Any = None
+    vibe_fs: Any = None
+    vectordb: Any = None
     vlm: Any = None
     evaluator: RolloutEvaluator | None = None
     vlm_resolver: VLMResolver | None = None
@@ -241,9 +241,9 @@ class TrajectoryRolloutAnalyzer:
             vlm = vlm_config
         else:
             vlm = self.vlm
-        viking_fs = self.viking_fs or get_viking_fs()
-        if viking_fs is None:
-            raise RuntimeError("VikingFS is required to extract trajectory memories")
+        vibe_fs = self.vibe_fs or get_vibe_fs()
+        if vibe_fs is None:
+            raise RuntimeError("VibeFS is required to extract trajectory memories")
 
         extract_context = provider.get_extract_context()
         allowed_types: set[str] = set()
@@ -260,11 +260,11 @@ class TrajectoryRolloutAnalyzer:
 
         provider._isolation_handler = isolation_handler
         provider._ctx = ctx
-        provider._viking_fs = viking_fs
+        provider._vibe_fs = vibe_fs
 
         orchestrator = ExtractLoop(
             vlm=vlm,
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             ctx=ctx,
             context_provider=provider,
             isolation_handler=isolation_handler,
@@ -288,7 +288,7 @@ class TrajectoryRolloutAnalyzer:
             )
             skill_gradients = _skill_operations_to_gradients(
                 skill_ops,
-                viking_fs=viking_fs,
+                vibe_fs=vibe_fs,
                 ctx=ctx,
             )
 
@@ -368,11 +368,11 @@ class TrajectoryRolloutAnalyzer:
     ) -> MemoryUpdateResult:
         updater = MemoryUpdater(
             registry=provider._get_registry(),
-            vikingdb=self.vikingdb,
+            vectordb=self.vectordb,
             transaction_handle=None,
         )
-        updater._viking_fs = self.viking_fs or get_viking_fs()
-        viking_fs = updater._viking_fs
+        updater._vibe_fs = self.vibe_fs or get_vibe_fs()
+        vibe_fs = updater._vibe_fs
         lease = None
         if operations.resolved_links:
             uris = {
@@ -381,8 +381,8 @@ class TrajectoryRolloutAnalyzer:
             for op in operations.upsert_operations:
                 for uri in op.uris:
                     uris.update((uri, uri.rpartition("/")[0] + "/.overview.md"))
-            lease = await viking_fs._async_agfs.pathlock_acquire_exact_batch(
-                sorted(viking_fs._uri_to_path(uri, ctx=ctx) for uri in uris),
+            lease = await vibe_fs._async_agfs.pathlock_acquire_exact_batch(
+                sorted(vibe_fs._uri_to_path(uri, ctx=ctx) for uri in uris),
                 timeout_secs=300.0,
             )
             updater._transaction_handle = lease
@@ -399,7 +399,7 @@ class TrajectoryRolloutAnalyzer:
             )
         finally:
             if lease is not None:
-                await viking_fs._async_agfs.pathlock_release(lease)
+                await vibe_fs._async_agfs.pathlock_release(lease)
 
     @tracer(
         "train.rollout_analyzer.trajectory.read_trajectories", ignore_result=True, ignore_args=True
@@ -410,14 +410,14 @@ class TrajectoryRolloutAnalyzer:
         *,
         ctx: RequestContext,
     ) -> list[Trajectory]:
-        viking_fs = self.viking_fs or get_viking_fs()
-        if viking_fs is None:
-            raise RuntimeError("VikingFS is required to read extracted trajectories")
+        vibe_fs = self.vibe_fs or get_vibe_fs()
+        if vibe_fs is None:
+            raise RuntimeError("VibeFS is required to read extracted trajectories")
 
         trajectories: list[Trajectory] = []
         for uri in dict.fromkeys(trajectory_uris):
             try:
-                raw = await viking_fs.read_file(uri, ctx=ctx) or ""
+                raw = await vibe_fs.read_file(uri, ctx=ctx) or ""
                 mf = MemoryFileUtils.read(raw, uri=uri)
             except Exception as exc:
                 logger.debug(
@@ -647,7 +647,7 @@ def _split_operations_by_type(
 def _skill_operations_to_gradients(
     operations: ResolvedOperations,
     *,
-    viking_fs: Any = None,
+    vibe_fs: Any = None,
     ctx: Any = None,
 ) -> list[PatchSemanticGradient]:
     """Convert skill ResolvedOperations to PatchSemanticGradient instances.

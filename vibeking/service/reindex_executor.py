@@ -29,7 +29,7 @@ from vibeking.core.namespace import (
     uri_parts,
 )
 from vibeking.core.namespace_policy import namespace_policy_for_uri
-from vibeking.metrics.datasources.vikingdb import VikingDBEventDataSource
+from vibeking.metrics.datasources.vectordb import VectorDBEventDataSource
 from vibeking.server.dependencies import get_service
 from vibeking.server.identity import RequestContext
 from vibeking.service.task_domain import TaskPatch, task_failure_to_error
@@ -46,7 +46,7 @@ from vibeking.storage.pathlock_transfer import PathLockGuard
 from vibeking.storage.queuefs.embedding_msg_converter import EmbeddingMsgConverter
 from vibeking.storage.queuefs.semantic_msg import SemanticMsg
 from vibeking.storage.queuefs.semantic_processor import SemanticProcessor
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.telemetry import get_current_telemetry
 from vibeking.utils.embedding_utils import (
     _truncate_abstract_bytes,
@@ -60,7 +60,7 @@ from vibeking_cli.exceptions import (
     VibeKingError,
     PermissionDeniedError,
 )
-from vibeking_cli.utils import VikingURI, get_logger
+from vibeking_cli.utils import VibeURI, get_logger
 
 logger = get_logger(__name__)
 _MEMORY_CHUNK_PATTERN = re.compile(r"^(?P<base>.+)#chunk_[0-9]{4,}$")
@@ -75,17 +75,17 @@ _MEMORY_NON_SOURCE_FILENAMES = ABSTRACT_OVERVIEW_FILENAMES | {
 }
 
 
-# Trailing markers VikingFS appends when a directory has no generated .abstract.md/.overview.md
-# (see vibeking/storage/viking_fs.py). The rendered value is a placeholder, not semantic
+# Trailing markers VibeFS appends when a directory has no generated .abstract.md/.overview.md
+# (see vibeking/storage/vibe_fs.py). The rendered value is a placeholder, not semantic
 # content, and must never be embedded as an ABSTRACT (L0) / OVERVIEW (L1) vector (issue #2434).
 _ABSTRACT_NOT_READY_SUFFIX = "[Directory abstract is not ready]"
 _OVERVIEW_NOT_READY_SUFFIX = "[Directory overview is not ready]"
 
 
 def _is_not_ready_sentinel(text: str, suffix: str) -> bool:
-    """Return True if *text* is a VikingFS not-ready directory placeholder.
+    """Return True if *text* is a VibeFS not-ready directory placeholder.
 
-    VikingFS renders these as a single ``# <uri>`` header followed only by the not-ready marker.
+    VibeFS renders these as a single ``# <uri>`` header followed only by the not-ready marker.
     Match that exact shape (a ``#`` header with no substantive body before the trailing marker)
     so the check is uri-agnostic yet never drops real directory content that merely ends with,
     or mentions, the user-facing marker phrase.
@@ -267,12 +267,12 @@ class ReindexExecutor:
         enqueued = False
         try:
             service = get_service()
-            path = service.viking_fs._uri_to_path(uri, ctx=ctx)
-            stat = await service.viking_fs.stat(uri, ctx=ctx, skip_count=True)
+            path = service.vibe_fs._uri_to_path(uri, ctx=ctx)
+            stat = await service.vibe_fs.stat(uri, ctx=ctx, skip_count=True)
             acquire = (
-                service.viking_fs._async_agfs.pathlock_acquire_tree
+                service.vibe_fs._async_agfs.pathlock_acquire_tree
                 if stat.get("isDir", stat.get("is_dir"))
-                else service.viking_fs._async_agfs.pathlock_acquire_exact
+                else service.vibe_fs._async_agfs.pathlock_acquire_exact
             )
             try:
                 lease = await acquire(path)
@@ -284,7 +284,7 @@ class ReindexExecutor:
                     code="CONFLICT",
                     details={"uri": uri},
                 ) from exc
-            lock_guard = PathLockGuard(service.viking_fs._async_agfs, lease)
+            lock_guard = PathLockGuard(service.vibe_fs._async_agfs, lease)
             # Path ownership covers admission and queued work; avoid listing task history.
             created = await tracker.create(
                 REINDEX_TASK_TYPE,
@@ -428,7 +428,7 @@ class ReindexExecutor:
         return kwargs
 
     def _infer_target_type(self, uri: str) -> str:
-        if not uri.startswith("viking://"):
+        if not uri.startswith("vibe://"):
             raise VibeKingError(
                 f"Unsupported reindex URI: {uri}",
                 code="UNSUPPORTED_URI",
@@ -475,7 +475,7 @@ class ReindexExecutor:
         # Reconciliation also probes F under the content owner's identity.
         scope_ctx = content_owner_context_for_uri(uri, ctx)
         if (
-            uri.rstrip("/") in {"viking:", "viking://user"}
+            uri.rstrip("/") in {"vibe:", "vibe://user"}
             or may_include_hidden_actor_peers(uri, scope_ctx)
             or is_hidden_by_actor_peer_view(uri, scope_ctx)
         ):
@@ -487,13 +487,13 @@ class ReindexExecutor:
 
     async def _tree_all(
         self,
-        viking_fs: Any,
+        vibe_fs: Any,
         uri: str,
         *,
         show_all_hidden: bool,
         ctx: RequestContext,
     ) -> list[dict[str, Any]]:
-        entries = await viking_fs.tree(
+        entries = await vibe_fs.tree(
             uri,
             output="original",
             show_all_hidden=show_all_hidden,
@@ -521,7 +521,7 @@ class ReindexExecutor:
         offset = 0
         root_parts = uri_parts(uri)
         while True:
-            page = await get_viking_fs().ls(
+            page = await get_vibe_fs().ls(
                 uri,
                 output="original",
                 include_abstract=False,
@@ -551,7 +551,7 @@ class ReindexExecutor:
         show_all_hidden: bool = False,
     ) -> tuple[bool, bool, list[dict[str, Any]]]:
         try:
-            stat = await get_viking_fs().stat(uri, ctx=ctx, skip_count=True)
+            stat = await get_vibe_fs().stat(uri, ctx=ctx, skip_count=True)
         except NotFoundError:
             return False, True, []
         if stat.get("access") == "denied":
@@ -830,7 +830,7 @@ class ReindexExecutor:
             if root_exists and is_dir:
                 try:
                     entries = await self._tree_all(
-                        get_viking_fs(), root, show_all_hidden=True, ctx=run.ctx
+                        get_vibe_fs(), root, show_all_hidden=True, ctx=run.ctx
                     )
                 except NotFoundError:
                     root_exists, _, _ = await self._namespace_facts(root, ctx=run.ctx)
@@ -890,7 +890,7 @@ class ReindexExecutor:
         self._ensure_reconciliation_scope_visible(uri, run.ctx)
         if vector_inventory is None:
             vector_inventory = await self._read_reindex_inventory(
-                get_service().vikingdb_manager,
+                get_service().vectordb_manager,
                 uri=uri,
                 ctx=self._content_owner_ctx(uri, run.ctx),
                 recursive=True,
@@ -933,31 +933,31 @@ class ReindexExecutor:
         try:
             self._ensure_reconciliation_scope_visible(uri, ctx)
             service = get_service()
-            if service.viking_fs is None or service.vikingdb_manager is None:
+            if service.vibe_fs is None or service.vectordb_manager is None:
                 raise RuntimeError("VibeKingService not initialized")
-            if not service.vikingdb_manager.has_queue_manager:
+            if not service.vectordb_manager.has_queue_manager:
                 raise VibeKingError(
                     "Reindex requires embedding queue",
                     code="FAILED_PRECONDITION",
                     details={"uri": uri},
                 )
             if lease_guard is None:
-                lease_guard = PathLockGuard(service.viking_fs._async_agfs)
+                lease_guard = PathLockGuard(service.vibe_fs._async_agfs)
 
-            path = service.viking_fs._uri_to_path(uri, ctx=ctx)
+            path = service.vibe_fs._uri_to_path(uri, ctx=ctx)
             started_at = time.perf_counter()
             counters = _ReindexCounters()
             telemetry_id = get_current_telemetry().telemetry_id
-            acquire_lock = service.viking_fs._async_agfs.pathlock_acquire_tree
-            stat = await service.viking_fs.stat(uri, ctx=ctx, skip_count=True)
+            acquire_lock = service.vibe_fs._async_agfs.pathlock_acquire_tree
+            stat = await service.vibe_fs.stat(uri, ctx=ctx, skip_count=True)
             root_is_dir = bool(stat.get("isDir", stat.get("is_dir")))
             if not root_is_dir:
-                acquire_lock = service.viking_fs._async_agfs.pathlock_acquire_exact
+                acquire_lock = service.vibe_fs._async_agfs.pathlock_acquire_exact
             lease = lease_guard.lease
             if lease is None:
                 lease = await lease_guard.acquire(lambda: acquire_lock(path))
             borrowed = (
-                await service.viking_fs._async_agfs.pathlock_as_borrowed(lease)
+                await service.vibe_fs._async_agfs.pathlock_as_borrowed(lease)
                 if lease is not None
                 else None
             )
@@ -1091,11 +1091,11 @@ class ReindexExecutor:
         )
         resolved_root_is_dir = run.root_is_dir if root_is_dir is None else root_is_dir
         if not recursive and resolved_root_is_dir is None:
-            stat = await service.viking_fs.stat(uri, ctx=run.ctx, skip_count=True)
+            stat = await service.vibe_fs.stat(uri, ctx=run.ctx, skip_count=True)
             resolved_root_is_dir = bool(stat.get("isDir", stat.get("is_dir")))
         if vector_inventory is None:
             vector_inventory = await self._read_reindex_inventory(
-                service.vikingdb_manager,
+                service.vectordb_manager,
                 uri=uri,
                 ctx=self._content_owner_ctx(uri, run.ctx),
                 recursive=recursive,
@@ -1109,8 +1109,8 @@ class ReindexExecutor:
                 if record.get("uri") == uri and record.get("level") in {0, 1}
             }
         snapshot = await build_rfv_snapshot(
-            viking_fs=service.viking_fs,
-            vikingdb=service.vikingdb_manager,
+            vibe_fs=service.vibe_fs,
+            vectordb=service.vectordb_manager,
             target_uri=uri,
             ctx=run.ctx,
             request_intent=request,
@@ -1140,14 +1140,14 @@ class ReindexExecutor:
                 action for action in plan.direct_index_actions if action.action.value != "delete"
             )
             if delete_actions:
-                run.counters.deleted_records += await service.vikingdb_manager.strict_delete(
+                run.counters.deleted_records += await service.vectordb_manager.strict_delete(
                     [action.record_id for action in delete_actions],
                     ctx=owner_ctx,
                 )
             if enqueue_actions:
                 processor = getattr(service, "_resource_processor", None)
                 if processor is None:
-                    processor = ResourceProcessor(service.vikingdb_manager)
+                    processor = ResourceProcessor(service.vectordb_manager)
                 run.counters.rebuilt_records += await processor._enqueue_index_actions(
                     enqueue_actions,
                     ctx=owner_ctx,
@@ -1164,7 +1164,7 @@ class ReindexExecutor:
         elif plan.file_refresh is not None:
             service_processor = getattr(service, "_resource_processor", None)
             if service_processor is None:
-                service_processor = ResourceProcessor(service.vikingdb_manager)
+                service_processor = ResourceProcessor(service.vectordb_manager)
             await service_processor._get_summarizer().refresh_file_parent(
                 file_uri=plan.file_refresh.file_uri,
                 ctx=run.ctx,
@@ -1227,15 +1227,15 @@ class ReindexExecutor:
             await enqueue()
             return
 
-        viking_fs = get_service().viking_fs
-        agfs = viking_fs._async_agfs
+        vibe_fs = get_service().vibe_fs
+        agfs = vibe_fs._async_agfs
         use_outer_lease = run.lock_root_uri in {None, msg.uri.rstrip("/")}
         plan_lease = run.lease
         acquired_plan_lease = False
         if not use_outer_lease:
             acquire = agfs.pathlock_acquire_tree if root_is_dir else agfs.pathlock_acquire_exact
             kwargs = {"owner_lease_ref": run.lease} if run.lease is not None else {}
-            plan_lease = await acquire(viking_fs._uri_to_path(msg.uri, ctx=run.ctx), **kwargs)
+            plan_lease = await acquire(vibe_fs._uri_to_path(msg.uri, ctx=run.ctx), **kwargs)
             acquired_plan_lease = True
         assert plan_lease is not None
         plan_guard = (
@@ -1293,11 +1293,11 @@ class ReindexExecutor:
     ) -> None:
         self._ensure_reconciliation_scope_visible(uri, run.ctx)
         if root_exists and root_is_dir is None:
-            stat = await get_viking_fs().stat(uri, ctx=run.ctx, skip_count=True)
+            stat = await get_vibe_fs().stat(uri, ctx=run.ctx, skip_count=True)
             root_is_dir = bool(stat.get("isDir", stat.get("is_dir")))
         if vector_inventory is None:
             vector_inventory = await self._read_reindex_inventory(
-                get_service().vikingdb_manager,
+                get_service().vectordb_manager,
                 uri=uri,
                 ctx=self._content_owner_ctx(uri, run.ctx),
                 recursive=(bool(root_is_dir) and recursive) or not root_exists,
@@ -1371,13 +1371,13 @@ class ReindexExecutor:
         """
         if level not in (ContextLevel.ABSTRACT, ContextLevel.OVERVIEW):
             raise ValueError(f"reindex_directory_marker only supports L0/L1, got {level!r}")
-        if dir_uri == "viking://":
+        if dir_uri == "vibe://":
             return
 
-        viking_fs = get_viking_fs()
+        vibe_fs = get_vibe_fs()
         marker_name = ".abstract.md" if level == ContextLevel.ABSTRACT else ".overview.md"
-        lock_path = viking_fs._uri_to_path(f"{dir_uri}/{marker_name}", ctx=ctx)
-        lease = await viking_fs._async_agfs.pathlock_acquire_exact(lock_path)
+        lock_path = vibe_fs._uri_to_path(f"{dir_uri}/{marker_name}", ctx=ctx)
+        lease = await vibe_fs._async_agfs.pathlock_acquire_exact(lock_path)
         try:
             abstract = await self._read_directory_abstract(dir_uri, ctx=ctx)
             if level == ContextLevel.ABSTRACT:
@@ -1397,7 +1397,7 @@ class ReindexExecutor:
             owner_ctx = self._content_owner_ctx(dir_uri, ctx)
             context = Context(
                 uri=dir_uri,
-                parent_uri=VikingURI(dir_uri).parent.uri,
+                parent_uri=VibeURI(dir_uri).parent.uri,
                 is_leaf=False,
                 abstract=abstract or "",
                 context_type=context_type_for_uri(dir_uri),
@@ -1416,7 +1416,7 @@ class ReindexExecutor:
                 )
             await self._enqueue_reindex_embedding(msg)
         finally:
-            await viking_fs._async_agfs.pathlock_release(lease)
+            await vibe_fs._async_agfs.pathlock_release(lease)
 
     async def delete_uri_level(self, *, uri: str, level: ContextLevel, ctx: RequestContext) -> int:
         """Delete ONLY the vector record at ``(uri, level)``. Returns count.
@@ -1425,8 +1425,8 @@ class ReindexExecutor:
         deleted source files (file + DETAIL).
         """
         service = get_service()
-        assert service.vikingdb_manager is not None
-        records = await service.vikingdb_manager.get_context_by_uri(
+        assert service.vectordb_manager is not None
+        records = await service.vectordb_manager.get_context_by_uri(
             uri=uri,
             level=int(level),
             limit=100,
@@ -1435,7 +1435,7 @@ class ReindexExecutor:
         ids = [str(rec["id"]) for rec in records if rec.get("id")]
         if not ids:
             return 0
-        return await service.vikingdb_manager.delete(ids, ctx=ctx)
+        return await service.vectordb_manager.delete(ids, ctx=ctx)
 
     async def _reindex_user_namespace(
         self,
@@ -1449,7 +1449,7 @@ class ReindexExecutor:
         if not recursive:
             return
         uri = uri.rstrip("/")
-        if uri == "viking://user":
+        if uri == "vibe://user":
             children = await self._list_scope_children(uri, ctx=run.ctx)
             for entry in children:
                 child = str(entry["uri"])
@@ -1461,17 +1461,17 @@ class ReindexExecutor:
             return
         children = await self._list_scope_children(uri, ctx=run.ctx, show_all_hidden=True)
         roots = {name: uri + "/" + name for name in _USER_REINDEX_FIXED_ROOTS}
-        vikingdb = get_service().vikingdb_manager
+        vectordb = get_service().vectordb_manager
         inventories = {}
         for name, root in roots.items():
             inventories[name] = await self._read_reindex_inventory(
-                vikingdb,
+                vectordb,
                 uri=root,
                 ctx=self._content_owner_ctx(root, run.ctx),
                 recursive=True,
             )
         direct_inventory = await self._read_reindex_inventory(
-            vikingdb,
+            vectordb,
             uri=uri,
             ctx=self._content_owner_ctx(uri, run.ctx),
             recursive=False,
@@ -1483,7 +1483,7 @@ class ReindexExecutor:
         ):
             if root_is_dir:
                 inventory = await self._read_reindex_inventory(
-                    vikingdb,
+                    vectordb,
                     uri=root,
                     ctx=self._content_owner_ctx(root, run.ctx),
                     recursive=True,
@@ -1559,13 +1559,13 @@ class ReindexExecutor:
         self._ensure_reconciliation_scope_visible(uri, run.ctx)
         if not recursive:
             return
-        agent = "viking://agent"
-        resources, tools, skills = "viking://resources", f"{agent}/tools", f"{agent}/skills"
+        agent = "vibe://agent"
+        resources, tools, skills = "vibe://resources", f"{agent}/tools", f"{agent}/skills"
         resource_roots = (resources, tools)
         inventories = {}
         for root in (*resource_roots, skills):
             inventories[root] = await self._read_reindex_inventory(
-                get_service().vikingdb_manager,
+                get_service().vectordb_manager,
                 uri=root,
                 ctx=run.ctx,
                 recursive=True,
@@ -1574,14 +1574,14 @@ class ReindexExecutor:
         agent_inventory = None
         if agent_exists and agent_is_dir:
             agent_inventory = await self._read_reindex_inventory(
-                get_service().vikingdb_manager, uri=agent, ctx=run.ctx, recursive=False
+                get_service().vectordb_manager, uri=agent, ctx=run.ctx, recursive=False
             )
         resource_facts = {
             root: await self._namespace_facts(root, ctx=run.ctx) for root in resource_roots
         }
         skill_facts = await self._namespace_facts(skills, ctx=run.ctx, list_children=True)
         _, _, users = await self._namespace_facts(
-            "viking://user",
+            "vibe://user",
             ctx=run.ctx,
             list_children=True,
         )
@@ -1631,13 +1631,13 @@ class ReindexExecutor:
         lease_ref: dict[str, Any] | None = None,
         reconcile_only: bool = False,
     ) -> None:
-        viking_fs = get_viking_fs()
+        vibe_fs = get_vibe_fs()
         if not root_exists:
             service = get_service()
             inventory = vector_inventory
             if inventory is None:
                 inventory = await self._read_reindex_inventory(
-                    service.vikingdb_manager,
+                    service.vectordb_manager,
                     uri=uri,
                     ctx=self._content_owner_ctx(uri, ctx),
                     recursive=True,
@@ -1651,7 +1651,7 @@ class ReindexExecutor:
                 if classify_uri(record_uri).is_memory:
                     ids.append(str(record_id))
             if ids:
-                counters.deleted_records += await service.vikingdb_manager.strict_delete(
+                counters.deleted_records += await service.vectordb_manager.strict_delete(
                     ids,
                     ctx=self._content_owner_ctx(uri, ctx),
                 )
@@ -1667,11 +1667,11 @@ class ReindexExecutor:
                 raise ValueError("cannot reindex from an incomplete formal tree")
             root_is_dir = True if root_is_dir is None else root_is_dir
             entries = formal_entries
-        elif await viking_fs.exists(uri, ctx=ctx):
-            stat = await viking_fs.stat(uri, ctx=ctx, skip_count=True)
+        elif await vibe_fs.exists(uri, ctx=ctx):
+            stat = await vibe_fs.stat(uri, ctx=ctx, skip_count=True)
             root_is_dir = bool(stat.get("isDir", stat.get("is_dir")))
             entries = (
-                await self._tree_all(viking_fs, uri, show_all_hidden=True, ctx=ctx)
+                await self._tree_all(vibe_fs, uri, show_all_hidden=True, ctx=ctx)
                 if root_is_dir and recursive
                 else []
             )
@@ -1696,9 +1696,9 @@ class ReindexExecutor:
         # rate-limited or failed vector read never leaves partial directory writes.
         if vector_inventory is None:
             service = get_service()
-            assert service.vikingdb_manager is not None
+            assert service.vectordb_manager is not None
             inventory = await self._read_reindex_inventory(
-                service.vikingdb_manager,
+                service.vectordb_manager,
                 uri=uri,
                 ctx=self._content_owner_ctx(uri, ctx),
                 recursive=root_is_dir and recursive,
@@ -1714,7 +1714,7 @@ class ReindexExecutor:
                 if not re.fullmatch(re.escape(uri) + r"#chunk_[0-9]{4,}", chunk_uri):
                     continue
                 try:
-                    chunk_stat = await viking_fs.stat(chunk_uri, ctx=ctx, skip_count=True)
+                    chunk_stat = await vibe_fs.stat(chunk_uri, ctx=ctx, skip_count=True)
                 except NotFoundError:
                     continue
                 if chunk_stat.get("access") == "denied":
@@ -1775,13 +1775,13 @@ class ReindexExecutor:
                 enqueued = await vectorize_file(
                     file_path=file_uri,
                     summary_dict={"name": file_uri.rsplit("/", 1)[-1], "summary": abstract},
-                    parent_uri=VikingURI(file_uri).parent.uri,
+                    parent_uri=VibeURI(file_uri).parent.uri,
                     context_type=ContextType.MEMORY.value,
                     ctx=self._content_owner_ctx(file_uri, ctx),
                     ingest_options=ingest_options,
                     file_content=body.encode("utf-8"),
                     write_embedding=self._enqueue_reindex_embedding,
-                    viking_fs=viking_fs,
+                    vibe_fs=vibe_fs,
                 )
                 if not enqueued:
                     raise VibeKingError(
@@ -1882,7 +1882,7 @@ class ReindexExecutor:
         if not orphan_ids:
             return
         service = get_service()
-        if service.vikingdb_manager is None:
+        if service.vectordb_manager is None:
             return
         owner_ctx = self._content_owner_ctx(root, ctx)
         chunk_uris = {
@@ -1897,7 +1897,7 @@ class ReindexExecutor:
         guard = None
         try:
             if chunk_uris:
-                fs = get_viking_fs()
+                fs = get_vibe_fs()
                 guard = PathLockGuard(fs._async_agfs)
                 paths = [fs._uri_to_path(uri, ctx=owner_ctx) for uri in sorted(chunk_uris)]
                 kwargs = {"owner_lease_ref": lease_ref} if lease_ref is not None else {}
@@ -1920,7 +1920,7 @@ class ReindexExecutor:
                     if str(vector_inventory[record_id].get("uri") or "") not in real_files
                 ]
             if orphan_ids:
-                counters.deleted_records += await service.vikingdb_manager.strict_delete(
+                counters.deleted_records += await service.vectordb_manager.strict_delete(
                     orphan_ids, ctx=owner_ctx
                 )
         finally:
@@ -1929,7 +1929,7 @@ class ReindexExecutor:
 
     async def _read_reindex_inventory(
         self,
-        vikingdb: Any,
+        vectordb: Any,
         *,
         uri: str,
         ctx: RequestContext,
@@ -1945,7 +1945,7 @@ class ReindexExecutor:
                 kwargs = {"include_direct_children": True} if include_direct_children else {}
                 if include_virtual_chunks:
                     kwargs["include_virtual_chunks"] = True
-                return await vikingdb.get_reindex_inventory_under_uri(
+                return await vectordb.get_reindex_inventory_under_uri(
                     uri,
                     ctx=ctx,
                     output_fields=[
@@ -1975,8 +1975,8 @@ class ReindexExecutor:
                     bool(getattr(exc, "retryable", False)) or incomplete
                 ):
                     raise
-                VikingDBEventDataSource.record_retry(
-                    backend=str(getattr(vikingdb, "_backend_type", None) or "unknown"),
+                VectorDBEventDataSource.record_retry(
+                    backend=str(getattr(vectordb, "_backend_type", None) or "unknown"),
                     operation="reindex_inventory",
                     error=exc,
                     delay_seconds=retry_delays[attempt],
@@ -2018,7 +2018,7 @@ class ReindexExecutor:
                 continue
 
             owner_ctx = self._content_owner_ctx(directory_uri, ctx)
-            viking_fs = get_viking_fs()
+            vibe_fs = get_vibe_fs()
             for level, text in ((0, abstract), (1, overview)):
                 if not text:
                     continue
@@ -2035,7 +2035,7 @@ class ReindexExecutor:
                             content_is_body=True,
                             ingest_options=ingest_options,
                             write_embedding=self._enqueue_reindex_embedding,
-                            viking_fs=viking_fs,
+                            vibe_fs=vibe_fs,
                         )
                     )
                 except (asyncio.CancelledError, LockError):
@@ -2049,7 +2049,7 @@ class ReindexExecutor:
 
     async def _read_memory_directory_source(self, uri: str, *, ctx: RequestContext) -> _SourceRead:
         try:
-            raw = await get_viking_fs().read_file(uri, ctx=ctx)
+            raw = await get_vibe_fs().read_file(uri, ctx=ctx)
         except (asyncio.CancelledError, LockError):
             raise
         except NotFoundError:
@@ -2068,22 +2068,22 @@ class ReindexExecutor:
 
     async def _read_directory_abstract(self, uri: str, *, ctx: RequestContext) -> str:
         try:
-            value = await get_viking_fs().abstract(uri, ctx=ctx)
+            value = await get_vibe_fs().abstract(uri, ctx=ctx)
         except Exception:
             return ""
         return "" if _is_not_ready_sentinel(value, _ABSTRACT_NOT_READY_SUFFIX) else value
 
     async def _read_directory_overview(self, uri: str, *, ctx: RequestContext) -> str:
         try:
-            value = await get_viking_fs().overview(uri, ctx=ctx)
+            value = await get_vibe_fs().overview(uri, ctx=ctx)
         except Exception:
             return ""
         return "" if _is_not_ready_sentinel(value, _OVERVIEW_NOT_READY_SUFFIX) else value
 
     async def _enqueue_reindex_embedding(self, msg: Any) -> bool:
         service = get_service()
-        assert service.vikingdb_manager is not None
-        if not await service.vikingdb_manager.enqueue_embedding_msg(msg):
+        assert service.vectordb_manager is not None
+        if not await service.vectordb_manager.enqueue_embedding_msg(msg):
             uri = msg.context_data.get("uri")
             raise VibeKingError(
                 f"Failed to enqueue reindex vector for {uri}",
@@ -2106,11 +2106,11 @@ class ReindexExecutor:
         return uri.endswith("/.abstract.md") or uri.endswith("/.overview.md")
 
     async def _safe_read_text(self, uri: str, *, ctx: RequestContext) -> str:
-        viking_fs = get_viking_fs()
+        vibe_fs = get_vibe_fs()
         try:
-            if not await viking_fs.exists(uri, ctx=ctx):
+            if not await vibe_fs.exists(uri, ctx=ctx):
                 return ""
-            content = await viking_fs.read_file(uri, ctx=ctx)
+            content = await vibe_fs.read_file(uri, ctx=ctx)
             if isinstance(content, bytes):
                 return content.decode("utf-8", errors="replace")
             return str(content or "")
@@ -2118,15 +2118,15 @@ class ReindexExecutor:
             return ""
 
     async def _read_memory_body(self, uri: str, *, ctx: RequestContext) -> _SourceRead:
-        viking_fs = get_viking_fs()
+        vibe_fs = get_vibe_fs()
         try:
-            exists = await viking_fs.exists(uri, ctx=ctx)
+            exists = await vibe_fs.exists(uri, ctx=ctx)
         except Exception as exc:
             return _SourceRead(exists=False, error=exc)
         if not exists:
             return _SourceRead(exists=False)
         try:
-            content = await viking_fs.read_file(uri, ctx=ctx)
+            content = await vibe_fs.read_file(uri, ctx=ctx)
         except Exception as exc:
             return _SourceRead(exists=True, error=exc)
         if isinstance(content, bytes):

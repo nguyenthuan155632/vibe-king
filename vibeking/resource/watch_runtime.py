@@ -51,12 +51,12 @@ class WatchRuntime:
         self._dispatcher = OwnerLoopDispatcher()
         self._leadership_candidate = leadership_candidate
         if leader_enabled and leadership_candidate is None:
-            viking_fs = watch_manager._viking_fs
-            if viking_fs is None:
+            vibe_fs = watch_manager._vibe_fs
+            if vibe_fs is None:
                 raise ValueError(
-                    "Watch leader election requires VikingFS or a leadership candidate"
+                    "Watch leader election requires VibeFS or a leadership candidate"
                 )
-            self._leadership_candidate = viking_fs._async_agfs.leader_candidate(
+            self._leadership_candidate = vibe_fs._async_agfs.leader_candidate(
                 "watch-scheduler",
                 str(uuid.uuid4()),
                 ttl_secs=leader_ttl,

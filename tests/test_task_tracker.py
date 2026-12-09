@@ -502,14 +502,14 @@ async def test_complete_task_updates_resource_id(tracker: TaskTracker):
 
     await tracker.complete(
         task.task_id,
-        {"root_uri": "viking://resources/real-title"},
-        resource_id="viking://resources/real-title",
+        {"root_uri": "vibe://resources/real-title"},
+        resource_id="vibe://resources/real-title",
     )
 
     retrieved = await tracker.get(task.task_id)
     assert retrieved is not None
-    assert retrieved.resource_id == "viking://resources/real-title"
-    assert await tracker.list_tasks(resource_id="viking://resources/real-title") == [retrieved]
+    assert retrieved.resource_id == "vibe://resources/real-title"
+    assert await tracker.list_tasks(resource_id="vibe://resources/real-title") == [retrieved]
 
 
 async def test_task_result_redacts_user_key(tracker: TaskTracker):
@@ -637,13 +637,13 @@ async def test_list_can_hide_internal_tasks_before_limit(tracker: TaskTracker):
 async def test_create_if_no_running_isolated_by_owner(tracker: TaskTracker):
     alice_task = await tracker.create_if_no_running(
         "reindex",
-        "viking://resources/demo",
+        "vibe://resources/demo",
         account_id="acme",
         user_id="alice",
     )
     bob_task = await tracker.create_if_no_running(
         "reindex",
-        "viking://resources/demo",
+        "vibe://resources/demo",
         account_id="acme",
         user_id="bob",
     )
@@ -654,7 +654,7 @@ async def test_create_if_no_running_isolated_by_owner(tracker: TaskTracker):
 
     replay = await tracker.create_if_no_running(
         "reindex",
-        "viking://resources/demo",
+        "vibe://resources/demo",
         account_id="acme",
         user_id="alice",
         task_id=alice_task.task_id,
@@ -663,7 +663,7 @@ async def test_create_if_no_running_isolated_by_owner(tracker: TaskTracker):
     with pytest.raises(ValueError, match="Task ID belongs to another operation"):
         await tracker.create_if_no_running(
             "reindex",
-            "viking://resources/other",
+            "vibe://resources/other",
             account_id="acme",
             user_id="alice",
             task_id=alice_task.task_id,
@@ -1297,7 +1297,7 @@ async def test_persistent_store_writes_task_record_json(monkeypatch):
 
     task = await tracker.create(
         "add_resource",
-        resource_id="viking://resources/demo",
+        resource_id="vibe://resources/demo",
         auth={"provider": "feishu", "access_token": "secret-token"},
         **_owner_kwargs(),
     )
@@ -1442,7 +1442,7 @@ async def test_create_rejects_blank_owner_values(tracker: TaskTracker):
         )
     with pytest.raises(ValueError, match="Task ownership requires"):
         await tracker.create_if_no_running(
-            "reindex", "viking://resources/demo", account_id="acme", user_id=""
+            "reindex", "vibe://resources/demo", account_id="acme", user_id=""
         )
     assert await tracker.list_tasks() == []
 

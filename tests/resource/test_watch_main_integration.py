@@ -39,11 +39,11 @@ async def test_running_summary_settles_checkpoint_and_connector_state(
     record = await watch_tracker.create(
         ConnectorDelegate.task_type if connector else "add_resource", resource_id="scan", **owner
     )
-    manager = WatchManager(store, viking_fs=watch_vfs, tracker=watch_tracker)
+    manager = WatchManager(store, vibe_fs=watch_vfs, tracker=watch_tracker)
     instruction = "scan instruction 中文"
     task = await create(
         store,
-        "viking://resources/scan",
+        "vibe://resources/scan",
         path=REPO,
         initial_run_id=record.task_id,
         auth_state=CONNECTOR_AUTH if connector else None,
@@ -101,7 +101,7 @@ async def test_running_summary_settles_checkpoint_and_connector_state(
 
 @pytest.mark.asyncio
 async def test_due_snapshot_survives_edits_pause_and_recovery(store, watch_vfs, watch_tracker):
-    manager = WatchManager(store, viking_fs=watch_vfs, tracker=watch_tracker)
+    manager = WatchManager(store, vibe_fs=watch_vfs, tracker=watch_tracker)
     task = await create(
         store,
         due=True,
@@ -137,7 +137,7 @@ async def test_due_snapshot_survives_edits_pause_and_recovery(store, watch_vfs, 
     record = await watch_tracker.create("add_resource", resource_id=task.to_uri, **owner)
     assert await store.attach_task(task.task_id, record.task_id, started_at=run.started_at)
     await watch_tracker.complete(record.task_id, {"meta": {"resolved_head_sha": "b" * 40}}, **owner)
-    recovered = WatchManager(store, viking_fs=watch_vfs, tracker=watch_tracker)
+    recovered = WatchManager(store, vibe_fs=watch_vfs, tracker=watch_tracker)
     assert await recovered.settle(task.task_id, record.task_id)
     saved = await store.get_task(task.task_id, OWNER)
     assert saved.source_checkpoint is None
@@ -150,7 +150,7 @@ async def test_due_snapshot_survives_edits_pause_and_recovery(store, watch_vfs, 
 async def test_stale_running_summary_cannot_settle_reused_run_id(store, watch_vfs, watch_tracker):
     owner = {"account_id": OWNER.account_id, "user_id": OWNER.user_id}
     record = await watch_tracker.create("add_resource", resource_id="scan", **owner)
-    manager = WatchManager(store, viking_fs=watch_vfs, tracker=watch_tracker)
+    manager = WatchManager(store, vibe_fs=watch_vfs, tracker=watch_tracker)
     task = await create(store, initial_run_id=record.task_id)
     state = (await store.running())[0]
     await watch_tracker.complete(record.task_id, {}, **owner)
@@ -219,9 +219,9 @@ async def test_git_gate(store, watch_vfs, watch_tracker, monkeypatch, scenario):
     )
     if scenario == "token":
         resources._resource_processor.github_token_for.return_value = "account-token"
-    manager = WatchManager(store, viking_fs=watch_vfs, tracker=tracker, resource_service=resources)
+    manager = WatchManager(store, vibe_fs=watch_vfs, tracker=tracker, resource_service=resources)
     manager.DEFAULT_GIT_PROBE_TIMEOUT = 0.01 if scenario == "timeout" else 30
-    target = "viking://resources/git"
+    target = "vibe://resources/git"
     task = WatchTask(
         account_id=OWNER.account_id,
         user_id=OWNER.user_id,
@@ -324,7 +324,7 @@ def credential_state(version=8, authorized=False, **values):
 
 
 async def connector_task(store, watch_vfs, *, active=True, encrypted=False, legacy=False):
-    manager = WatchManager(store, viking_fs=watch_vfs)
+    manager = WatchManager(store, vibe_fs=watch_vfs)
     account_id = "default" if legacy else OWNER.account_id
     reference = credential_state(ov_account_id=account_id)
     del reference["version"], reference["authorized"]
@@ -350,7 +350,7 @@ async def connector_task(store, watch_vfs, *, active=True, encrypted=False, lega
                 return ciphertext[4:][::-1]
 
         watch_vfs._encryptor = Encryptor()
-        delegate = ConnectorDelegate(viking_fs=watch_vfs)
+        delegate = ConnectorDelegate(vibe_fs=watch_vfs)
         auth = await delegate.create_watch_auth_state(**request)
     task = await create(
         store,

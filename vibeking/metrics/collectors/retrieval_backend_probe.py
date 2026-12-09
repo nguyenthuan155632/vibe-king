@@ -29,7 +29,7 @@ class RetrievalBackendProbeCollector(ProbeMetricCollector):
 
     data_source: RetrievalBackendProbeDataSource
     config: CollectorConfig = CollectorConfig(ttl_seconds=5.0, timeout_seconds=0.8)
-    _known_probes: list[str] = field(default_factory=lambda: ["vikingdb"], init=False, repr=False)
+    _known_probes: list[str] = field(default_factory=lambda: ["vectordb"], init=False, repr=False)
 
     def read_metric_input(self):
         """Read the latest retrieval-backend probe mapping from the datasource."""

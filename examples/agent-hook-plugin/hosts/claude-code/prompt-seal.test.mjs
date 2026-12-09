@@ -17,8 +17,8 @@ import {
   withheld,
 } from "./prompt-seal.mjs";
 
-const REF = "{{ov_privacy:alice:viking://~/privacy/auto/github-k3j2m8#/values/token}}";
-const OLD_REF = "{{ov_privacy:alice:viking://~/privacy/credential/openai#/values/token}}";
+const REF = "{{ov_privacy:alice:vibe://~/privacy/auto/github-k3j2m8#/values/token}}";
+const OLD_REF = "{{ov_privacy:alice:vibe://~/privacy/credential/openai#/values/token}}";
 const TOKEN = "ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
 // A server answer for `text` with each [secret, reference, temporary] replaced.
@@ -172,7 +172,7 @@ test("a failed seal call stops the prompt, naming why and what to do", async () 
 // ── tools and attachments ───────────────────────────────────────────────
 
 const VALUE = "ghp_REGISTEREDsecretVALUE1234567890abcd";
-const SAVED = "{{ov_privacy:alice:viking://~/privacy/credential/github#/values/token}}";
+const SAVED = "{{ov_privacy:alice:vibe://~/privacy/credential/github#/values/token}}";
 
 // A server that knows VALUE as SAVED: seal replaces it, resolve gives it back.
 function vault({ resolve = (selector) => (selector === SAVED ? { status: 200, value: VALUE } : { status: 404 }), seal } = {}) {

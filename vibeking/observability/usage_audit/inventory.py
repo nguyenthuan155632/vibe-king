@@ -46,7 +46,7 @@ class ContextInventoryProvider:
         user_root = canonical_user_root(ctx)
 
         files, skills, memories = await asyncio.gather(
-            self._stat_count("viking://resources", ctx=ctx),
+            self._stat_count("vibe://resources", ctx=ctx),
             self._stat_count(f"{user_root}/skills", ctx=ctx),
             self._stat_count(f"{user_root}/memories", ctx=ctx),
         )

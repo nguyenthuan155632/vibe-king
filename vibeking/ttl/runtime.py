@@ -136,7 +136,7 @@ def directory(uri: str) -> TTLDirectory | None:
     if kind is None:
         return None
     root_depth = TTL_ROOT_DEPTH[kind]
-    root = "viking://" + "/".join(parts[:root_depth])
+    root = "vibe://" + "/".join(parts[:root_depth])
     unit_depth = 1 if kind == "sessions" else 3
     if len(parts) < root_depth + unit_depth:
         return None
@@ -222,7 +222,7 @@ class DirectoryTTL:
     def bind_runtime(self, service: VibeKingService, account_manager: APIKeyManager) -> None:
         # Bind before queue workers can invoke the write hooks.
         self._dispatcher.bind_current_loop()
-        self.fs = service.viking_fs
+        self.fs = service.vibe_fs
         self.manager = service.runtime_config_manager
         self.account_manager = account_manager
 
@@ -430,7 +430,7 @@ class DirectoryTTL:
     async def _initial_roots(self, account: str, pair) -> list[str]:
         ctx = self.context(account)
         roots = set()
-        for i, user in enumerate(await self._children("viking://user", ctx)):
+        for i, user in enumerate(await self._children("vibe://user", ctx)):
             if i % self.batch_size == 0:
                 await asyncio.sleep(self.batch_interval)
             config = await self.user_policy(account, uri_parts(user)[1])
@@ -452,7 +452,7 @@ class DirectoryTTL:
 
     @staticmethod
     def user_roots(user: str) -> list[str]:
-        base = f"viking://user/{user}"
+        base = f"vibe://user/{user}"
         return [
             base + "/sessions",
             base + "/memories/events",

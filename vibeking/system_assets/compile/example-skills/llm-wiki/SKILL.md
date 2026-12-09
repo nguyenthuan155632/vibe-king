@@ -276,10 +276,10 @@ When there are no current records or retained human resolutions, output:
 
 Use this fictional example as a model. The source paths and timestamp are illustrative.
 
-- [Access Guide](viking://resources/export-guide/access-guide.md) describes v2 production
+- [Access Guide](vibe://resources/export-guide/access-guide.md) describes v2 production
   reports. **Report contents** gives the period dates and completed and failed job totals.
   **Export access** allows downloading the selected period's totals as a CSV without signing in.
-- [Security Policy](viking://resources/export-guide/security-policy.md) requires sign-in
+- [Security Policy](vibe://resources/export-guide/security-policy.md) requires sign-in
   in **Export authentication** for the same v2 production reports.
 
 ```markdown
@@ -301,14 +301,14 @@ contains the completed and failed job totals for that period.
 
 ## Sources
 
-- [access-guide](viking://resources/export-guide/access-guide.md)
-- [security-policy](viking://resources/export-guide/security-policy.md)
+- [access-guide](vibe://resources/export-guide/access-guide.md)
+- [security-policy](vibe://resources/export-guide/security-policy.md)
 
 <!-- CONFLICTS_CONTENT
 {
   "match_text": "It is unclear whether users must sign in to export v2 production reports.",
   "problem_description": "The access guide allows exports without signing in, while the security policy requires sign-in.",
-  "reason": "See Export access in viking://resources/export-guide/access-guide.md and Export authentication in viking://resources/export-guide/security-policy.md. Both sections cover v2 production exports, and neither document says which rule takes precedence.",
+  "reason": "See Export access in vibe://resources/export-guide/access-guide.md and Export authentication in vibe://resources/export-guide/security-policy.md. Both sections cover v2 production exports, and neither document says which rule takes precedence.",
   "severity": "high",
   "state": "unfixed",
   "begin_time": 1792500000,

@@ -41,7 +41,7 @@ async def test_directory_batch_generation_retains_successful_summaries(budget, r
     complete = AsyncMock(side_effect=respond)
     config = SemanticConfig(max_overview_prompt_chars=budget, overview_batch_size=2)
     result = await generate_directory_semantics(
-        "viking://resources/root",
+        "vibe://resources/root",
         {f"child-{i}": {"kind": "directory", "summary": str(i) * 1000} for i in range(3)},
         previous=None,
         total_entries=3,
@@ -71,7 +71,7 @@ async def test_directory_batch_generation_retains_successful_summaries(budget, r
 async def test_single_oversized_file_summary_is_truncated_before_summarizing():
     complete = AsyncMock(return_value="Guide to local setup.")
     result = await generate_directory_semantics(
-        "viking://resources/root",
+        "vibe://resources/root",
         {"guide.md": {"kind": "file", "summary": "x" * 4_000 + "y" * 800}},
         previous=None,
         total_entries=1,

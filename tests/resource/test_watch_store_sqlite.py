@@ -139,7 +139,7 @@ def test_config_uses_workspace_default_without_redis(tmp_path):
         }
     )
     assert config.storage.agfs.coordination.provider == "memory"
-    store = config.storage.build_watch_store(service_name="sqlite-watch", viking_fs=None)
+    store = config.storage.build_watch_store(service_name="sqlite-watch", vibe_fs=None)
     assert store.provider == "sqlite"
     assert store._url.database == str(tmp_path / "_system" / "watch" / "watch.db")
     override = tmp_path / "local" / "override.db"
@@ -154,7 +154,7 @@ def test_config_uses_workspace_default_without_redis(tmp_path):
         },
     )
     assert config.build_watch_store(
-        service_name="sqlite-watch", viking_fs=None
+        service_name="sqlite-watch", vibe_fs=None
     )._url.database == str(override)
 
 
@@ -198,7 +198,7 @@ async def test_check_violation_propagates_and_releases_transaction(tmp_path):
         task = WatchTask(
             task_id="invalid-id",
             path="https://example.org/doc",
-            to_uri="viking://resources/invalid",
+            to_uri="vibe://resources/invalid",
             account_id=OWNER.account_id,
             user_id=OWNER.user_id,
             original_role="user",

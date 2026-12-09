@@ -3,7 +3,7 @@
 """
 IO Recorder for VibeKing evaluation.
 
-Records IO operations (fs, vikingdb) during evaluation for later playback.
+Records IO operations (fs, vectordb) during evaluation for later playback.
 """
 
 from vibeking.eval.recorder.recorder import (
@@ -18,14 +18,14 @@ from vibeking.eval.recorder.types import (
     FSOperation,
     IORecord,
     IOType,
-    VikingDBOperation,
+    VectorDBOperation,
 )
-from vibeking.eval.recorder.wrapper import RecordingVikingDB, RecordingVikingFS
+from vibeking.eval.recorder.wrapper import RecordingVectorDB, RecordingVibeFS
 
 __all__ = [
     "IOType",
     "FSOperation",
-    "VikingDBOperation",
+    "VectorDBOperation",
     "AGFSCallRecord",
     "IORecord",
     "IORecorder",
@@ -33,6 +33,6 @@ __all__ = [
     "get_recorder",
     "init_recorder",
     "create_recording_agfs_client",
-    "RecordingVikingFS",
-    "RecordingVikingDB",
+    "RecordingVibeFS",
+    "RecordingVectorDB",
 ]

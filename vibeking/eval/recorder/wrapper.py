@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
 """
-Recorder wrapper for VikingFS and VikingDB.
+Recorder wrapper for VibeFS and VectorDB.
 
 Wraps existing storage backends to record IO operations.
 """
@@ -64,47 +64,47 @@ class _AGFSCallCollector:
         return wrapped
 
 
-class RecordingVikingFS:
+class RecordingVibeFS:
     """
-    Wrapper for VikingFS that records all operations.
+    Wrapper for VibeFS that records all operations.
 
-    This wrapper records VikingFS operations at two levels:
-    1. VikingFS level: One record per VikingFS operation
+    This wrapper records VibeFS operations at two levels:
+    1. VibeFS level: One record per VibeFS operation
     2. AGFS level: Collects all internal AGFS calls made during the operation
 
     Usage:
         from vibeking.eval.recorder import init_recorder
-        from vibeking.eval.recorder.wrapper import RecordingVikingFS
+        from vibeking.eval.recorder.wrapper import RecordingVibeFS
 
         init_recorder(enabled=True)
-        fs = RecordingVikingFS(viking_fs)
+        fs = RecordingVibeFS(vibe_fs)
         await fs.read(uri)  # This will be recorded
     """
 
-    def __init__(self, viking_fs: Any, recorder: Optional[IORecorder] = None):
+    def __init__(self, vibe_fs: Any, recorder: Optional[IORecorder] = None):
         """
         Initialize wrapper.
 
         Args:
-            viking_fs: VikingFS instance to wrap
+            vibe_fs: VibeFS instance to wrap
             recorder: IORecorder instance (uses global if None)
         """
-        self._fs = viking_fs
+        self._fs = vibe_fs
         self._recorder = recorder or get_recorder()
-        self._original_agfs = getattr(viking_fs, "agfs", None)
+        self._original_agfs = getattr(vibe_fs, "agfs", None)
 
     def __getattr__(self, name: str) -> Any:
         """
         Smart attribute getter that wraps async methods for recording.
 
-        This will automatically wrap all async methods of VikingFS,
+        This will automatically wrap all async methods of VibeFS,
         ensuring every operation is recorded.
         """
         original_attr = getattr(self._fs, name)
 
         if not callable(original_attr) or name.startswith("_"):
             return original_attr
-        # viking_fs file operations
+        # vibe_fs file operations
         if name not in (
             "ls",
             "mkdir",
@@ -241,28 +241,28 @@ class RecordingVikingFS:
         return request
 
 
-class RecordingVikingDB:
+class RecordingVectorDB:
     """
     Wrapper for vector store instances that records all operations.
 
     Usage:
         from vibeking.eval.recorder import init_recorder
-        from vibeking.eval.recorder.wrapper import RecordingVikingDB
+        from vibeking.eval.recorder.wrapper import RecordingVectorDB
 
         init_recorder(enabled=True)
-        db = RecordingVikingDB(vector_store)
+        db = RecordingVectorDB(vector_store)
         await db.search(...)  # This will be recorded
     """
 
-    def __init__(self, viking_db: Any, recorder: Optional[IORecorder] = None):
+    def __init__(self, vector_db: Any, recorder: Optional[IORecorder] = None):
         """
         Initialize wrapper.
 
         Args:
-            viking_db: Vector store instance to wrap
+            vector_db: Vector store instance to wrap
             recorder: IORecorder instance (uses global if None)
         """
-        self._db = viking_db
+        self._db = vector_db
         self._recorder = recorder or get_recorder()
 
     def _record(
@@ -274,8 +274,8 @@ class RecordingVikingDB:
         success: bool = True,
         error: Optional[str] = None,
     ) -> None:
-        """Record a VikingDB operation."""
-        self._recorder.record_vikingdb(
+        """Record a VectorDB operation."""
+        self._recorder.record_vectordb(
             operation=operation,
             request=request,
             response=response,

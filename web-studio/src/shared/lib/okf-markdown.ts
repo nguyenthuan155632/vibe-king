@@ -1,6 +1,6 @@
 import { parse as parseYaml } from 'yaml'
 
-import { isDirectorySemanticSidecarUri } from '#/shared/lib/viking-uri'
+import { isDirectorySemanticSidecarUri } from '#/shared/lib/vibe-uri'
 
 export interface OkfSourceMetadata {
   kind: string
@@ -95,7 +95,7 @@ function parseFreshness(
 function normalizeMetadata(value: unknown): OkfSidecarMetadata | null {
   if (!isRecord(value)) return null
   const directory = nonEmptyString(value.directory)
-  if (!directory?.startsWith('viking://')) return null
+  if (!directory?.startsWith('vibe://')) return null
 
   const source = parseSource(value.source)
   const generatedBy = parseGeneratedBy(value.generated_by)

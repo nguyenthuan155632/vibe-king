@@ -24,8 +24,8 @@ def _ctx() -> RequestContext:
 
 
 def test_collect_read_experience_uris_supports_generic_vibeking_reads():
-    uri = "viking://user/alice/memories/experiences/order-exchange.md"
-    opencode_uri = "viking://user/alice/memories/experiences/opencode.md"
+    uri = "vibe://user/alice/memories/experiences/order-exchange.md"
+    opencode_uri = "vibe://user/alice/memories/experiences/opencode.md"
     messages = [
         Message(
             id="call",
@@ -34,7 +34,7 @@ def test_collect_read_experience_uris_supports_generic_vibeking_reads():
                 ToolPart(
                     tool_id="read-1",
                     tool_name="mcp__vibeking__read",
-                    tool_input={"uris": "viking://~/memories/experiences/order-exchange.md"},
+                    tool_input={"uris": "vibe://~/memories/experiences/order-exchange.md"},
                     tool_status="pending",
                 ),
                 ToolPart(
@@ -59,7 +59,7 @@ def test_collect_read_experience_uris_supports_generic_vibeking_reads():
                 ToolPart(
                     tool_id="read-2",
                     tool_name="vibeking_read",
-                    tool_input={"uri": "viking://user/bob/memories/experiences/other.md"},
+                    tool_input={"uri": "vibe://user/bob/memories/experiences/other.md"},
                     tool_status="completed",
                 ),
                 ToolPart(
@@ -71,7 +71,7 @@ def test_collect_read_experience_uris_supports_generic_vibeking_reads():
                 ToolPart(
                     tool_id="read-3",
                     tool_name="read",
-                    tool_input={"uris": "viking://~/memories/experiences/failed.md"},
+                    tool_input={"uris": "vibe://~/memories/experiences/failed.md"},
                     tool_status="error",
                 ),
                 ToolPart(
@@ -84,7 +84,7 @@ def test_collect_read_experience_uris_supports_generic_vibeking_reads():
                 ToolPart(
                     tool_id="read-5",
                     tool_name="read",
-                    tool_input={"uris": "viking://~/memories/experiences/unfinished.md"},
+                    tool_input={"uris": "vibe://~/memories/experiences/unfinished.md"},
                     tool_status="running",
                 ),
                 ToolPart(
@@ -93,10 +93,10 @@ def test_collect_read_experience_uris_supports_generic_vibeking_reads():
                     tool_input={
                         "uris": [
                             "file:///tmp/experience.md",
-                            "viking://~/memories/experiences/.abstract.md",
-                            "viking://~/memories/experiences/../other.md",
-                            "viking://~/memories/experiences/example.md?offset=1",
-                            "viking://~/memories/experiences/example.md#section",
+                            "vibe://~/memories/experiences/.abstract.md",
+                            "vibe://~/memories/experiences/../other.md",
+                            "vibe://~/memories/experiences/example.md?offset=1",
+                            "vibe://~/memories/experiences/example.md#section",
                         ]
                     },
                     tool_status="completed",
@@ -116,7 +116,7 @@ def test_collect_read_experience_uris_supports_generic_vibeking_reads():
     ],
 )
 def test_collect_read_experience_uris_supports_plugin_namespaced_reads(tool_name):
-    uri = "viking://user/alice/memories/experiences/plugin-read.md"
+    uri = "vibe://user/alice/memories/experiences/plugin-read.md"
     messages = [
         Message(
             id="plugin-read",
@@ -145,8 +145,8 @@ def test_collect_read_experience_uris_supports_plugin_namespaced_reads(tool_name
     ],
 )
 def test_collect_read_experience_uris_filters_failed_multi_read_results(tool_name):
-    first_uri = "viking://user/alice/memories/experiences/first.md"
-    failed_uri = "viking://user/alice/memories/experiences/failed.md"
+    first_uri = "vibe://user/alice/memories/experiences/first.md"
+    failed_uri = "vibe://user/alice/memories/experiences/failed.md"
     messages = [
         Message(
             id="multi-read",
@@ -179,7 +179,7 @@ def test_collect_read_experience_uris_ignores_other_plugin_read_tools():
                 ToolPart(
                     tool_id="other-plugin-read-1",
                     tool_name="mcp__plugin_other-memory_other__read",
-                    tool_input={"uri": "viking://user/alice/memories/experiences/other.md"},
+                    tool_input={"uri": "vibe://user/alice/memories/experiences/other.md"},
                     tool_status="completed",
                 )
             ],
@@ -198,7 +198,7 @@ def test_collect_read_experience_uris_ignores_removed_dedicated_tool():
                 ToolPart(
                     tool_id="legacy-read-1",
                     tool_name="read_experience",
-                    tool_input={"uri": "viking://user/alice/memories/experiences/legacy.md"},
+                    tool_input={"uri": "vibe://user/alice/memories/experiences/legacy.md"},
                     tool_status="completed",
                 )
             ],
@@ -211,10 +211,10 @@ def test_collect_read_experience_uris_ignores_removed_dedicated_tool():
 @pytest.mark.parametrize(
     "uri",
     [
-        "viking://user/alice/memories/experiences/cfg_streaming.md",
-        "viking://user/alice/memories/experiences/无订单号换货处理.md",
-        "viking://user/alice/memories/experiences/vikingdb_fe_repo_workflows.md",
-        "viking://user/alice/memories/experiences/" + "nested/" * 40 + "workflow.md",
+        "vibe://user/alice/memories/experiences/cfg_streaming.md",
+        "vibe://user/alice/memories/experiences/无订单号换货处理.md",
+        "vibe://user/alice/memories/experiences/vectordb_fe_repo_workflows.md",
+        "vibe://user/alice/memories/experiences/" + "nested/" * 40 + "workflow.md",
     ],
 )
 def test_experience_source_tag_uses_experience_uri_as_key(uri):
@@ -232,14 +232,14 @@ def test_experience_source_tag_uses_experience_uri_as_key(uri):
 
 
 def test_experience_source_tag_preserves_case_and_escapes_equals_without_collisions():
-    uppercase_uri = "viking://user/Alice/memories/experiences/Exchange=Flow.md"
-    lowercase_uri = "viking://user/alice/memories/experiences/exchange=flow.md"
+    uppercase_uri = "vibe://user/Alice/memories/experiences/Exchange=Flow.md"
+    lowercase_uri = "vibe://user/alice/memories/experiences/exchange=flow.md"
 
     uppercase_tag = experience_source_tag(uppercase_uri)
     lowercase_tag = experience_source_tag(lowercase_uri)
 
-    assert uppercase_tag == ("viking://user/%41lice/memories/experiences/%45xchange%3d%46low.md=1")
-    assert lowercase_tag == "viking://user/alice/memories/experiences/exchange%3dflow.md=1"
+    assert uppercase_tag == ("vibe://user/%41lice/memories/experiences/%45xchange%3d%46low.md=1")
+    assert lowercase_tag == "vibe://user/alice/memories/experiences/exchange%3dflow.md=1"
     assert uppercase_tag != lowercase_tag
     assert uppercase_tag.count("=") == 1
     assert lowercase_tag.count("=") == 1
@@ -247,19 +247,19 @@ def test_experience_source_tag_preserves_case_and_escapes_equals_without_collisi
 
 
 def test_source_experiences_create_transient_tags_for_every_generated_trajectory():
-    first_uri = "viking://user/alice/memories/experiences/exchange.md"
-    second_uri = "viking://user/alice/memories/experiences/refund.md"
+    first_uri = "vibe://user/alice/memories/experiences/exchange.md"
+    second_uri = "vibe://user/alice/memories/experiences/refund.md"
     operations = ResolvedOperations(
         upsert_operations=[
             ResolvedOperation(
                 memory_fields={"trajectory_name": "exchange", "outcome": "success"},
                 memory_type="trajectories",
-                uris=["viking://user/alice/memories/trajectories/exchange.md"],
+                uris=["vibe://user/alice/memories/trajectories/exchange.md"],
             ),
             ResolvedOperation(
                 memory_fields={"trajectory_name": "refund", "outcome": "failure"},
                 memory_type="trajectories",
-                uris=["viking://user/alice/memories/trajectories/refund.md"],
+                uris=["vibe://user/alice/memories/trajectories/refund.md"],
             ),
         ],
         delete_file_contents=[],
@@ -272,12 +272,12 @@ def test_source_experiences_create_transient_tags_for_every_generated_trajectory
     )
 
     assert tags_by_uri == {
-        "viking://user/alice/memories/trajectories/exchange.md": [
+        "vibe://user/alice/memories/trajectories/exchange.md": [
             experience_source_tag(first_uri),
             experience_source_tag(second_uri),
             "trajectory_outcome=success",
         ],
-        "viking://user/alice/memories/trajectories/refund.md": [
+        "vibe://user/alice/memories/trajectories/refund.md": [
             experience_source_tag(first_uri),
             experience_source_tag(second_uri),
             "trajectory_outcome=failure",

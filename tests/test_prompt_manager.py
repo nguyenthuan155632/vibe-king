@@ -186,7 +186,7 @@ def test_default_memory_registry_reuses_templates_until_restart(tmp_path, monkey
             {
                 "memory_type": "custom_memory",
                 "description": "custom schema from resolved prompt root",
-                "directory": "viking://user/{{ user_space }}/memories/custom",
+                "directory": "vibe://user/{{ user_space }}/memories/custom",
                 "filename_template": "custom.md",
                 "fields": [{"name": "summary", "type": "string", "init_value": "initial"}],
             }
@@ -251,7 +251,7 @@ def test_memory_type_registry_prefers_custom_memory_dir_over_prompt_manager_temp
             {
                 "memory_type": "prompt_root_memory",
                 "description": "schema from prompt manager root",
-                "directory": "viking://user/{{ user_space }}/memories/prompt-root",
+                "directory": "vibe://user/{{ user_space }}/memories/prompt-root",
                 "filename_template": "prompt-root.md",
                 "fields": [],
             }
@@ -263,7 +263,7 @@ def test_memory_type_registry_prefers_custom_memory_dir_over_prompt_manager_temp
             {
                 "memory_type": "custom_memory",
                 "description": "schema from custom memory dir",
-                "directory": "viking://user/{{ user_space }}/memories/custom",
+                "directory": "vibe://user/{{ user_space }}/memories/custom",
                 "filename_template": "custom.md",
                 "fields": [],
             }

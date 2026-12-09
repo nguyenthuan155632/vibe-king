@@ -44,7 +44,7 @@ class CommitFS:
         )
 
     def _uri_to_path(self, uri, ctx=None):
-        return "/" + uri.removeprefix("viking://")
+        return "/" + uri.removeprefix("vibe://")
 
     async def read_file(self, uri, ctx=None):
         if uri not in self.files:
@@ -67,7 +67,7 @@ class CommitTrainer:
     def __init__(self, fs):
         self.fs = fs
         self.policy_set = ExperienceSet(
-            root_uri="viking://user/u/memories/experiences", policies=[]
+            root_uri="vibe://user/u/memories/experiences", policies=[]
         )
         self.calls = []
 
@@ -96,7 +96,7 @@ class CommitTrainer:
             )
             from vibeking.session.train.components.policy_updater import MemoryFilePolicyUpdater
 
-            self.policy_set = await ExperienceSetLoader(viking_fs=self.fs).load(
+            self.policy_set = await ExperienceSetLoader(vibe_fs=self.fs).load(
                 self.policy_set.root_uri, ctx=self.ctx
             )
             # Keep one merged output name-only to exercise URI fallback during commit.
@@ -118,7 +118,7 @@ class CommitTrainer:
                 policy_set=self.policy_set,
                 memory_type="experiences",
             )
-            apply_result = await MemoryFilePolicyUpdater(viking_fs=self.fs).apply(
+            apply_result = await MemoryFilePolicyUpdater(vibe_fs=self.fs).apply(
                 PolicyUpdatePlan(items=items),
                 self.policy_set,
                 self.ctx,
@@ -166,7 +166,7 @@ def commit_runtime(monkeypatch):
         monkeypatch.setattr(f"{module}.get_vibeking_config", lambda: config)
     fs = CommitFS()
     trainer, skill_trainer = CommitTrainer(fs), CommitTrainer(fs)
-    monkeypatch.setattr("vibeking.session.compressor_v3.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.session.compressor_v3.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.session.compressor_v3.get_streaming_policy_trainer",
         AsyncMock(return_value=trainer),
@@ -204,7 +204,7 @@ def commit_runtime(monkeypatch):
         )
         for name in ("book", "cancel")
     ]
-    case_uris = {case.name: f"viking://user/u/memories/cases/{case.name}.md" for case in cases}
+    case_uris = {case.name: f"vibe://user/u/memories/cases/{case.name}.md" for case in cases}
     for case in cases:
         uri = case_uris[case.name]
         # Match the CaseSpec writer, which does not persist memory_type.
@@ -275,9 +275,9 @@ async def _commit(
             )
         ),
     )
-    analyzer = TrajectoryRolloutAnalyzer(viking_fs=runtime.fs, vlm=model, evaluator=evaluator)
+    analyzer = TrajectoryRolloutAnalyzer(vibe_fs=runtime.fs, vlm=model, evaluator=evaluator)
     compressor = SessionCompressorV3(
-        vikingdb=None,
+        vectordb=None,
         rollout_analyzer=analyzer,
         skill_processor=object() if skill else None,
     )
@@ -293,7 +293,7 @@ async def _commit(
             )
         ],
         ctx=runtime.ctx,
-        archive_uri="viking://user/u/sessions/s/history/archive_001",
+        archive_uri="vibe://user/u/sessions/s/history/archive_001",
         collect_memory_diff=True,
         strict_extract_errors=True,
     )

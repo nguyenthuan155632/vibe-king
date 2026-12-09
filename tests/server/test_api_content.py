@@ -39,12 +39,12 @@ async def test_batch_write_forwards_processing_mode_and_operation_metadata(monke
 
     await batch_write(
         BatchWriteRequest(
-            root_uri="viking://resources/demo",
+            root_uri="vibe://resources/demo",
             processing_mode="vectors_only",
             use_snapshot=True,
             operations=[
                 BatchWriteOperation(
-                    uri="viking://resources/demo/a.md",
+                    uri="vibe://resources/demo/a.md",
                     content="updated",
                     resolve_conflicts=True,
                     tags=["team=search"],
@@ -68,7 +68,7 @@ async def test_batch_write_forwards_processing_mode_and_operation_metadata(monke
 
 
 async def test_write_processing_mode_and_deferred_snapshot(client, service, request_context):
-    uri = "viking://resources/write-deferred/page.md"
+    uri = "vibe://resources/write-deferred/page.md"
     deferred = await client.post(
         "/api/v1/content/write",
         json={
@@ -85,7 +85,7 @@ async def test_write_processing_mode_and_deferred_snapshot(client, service, requ
     versions = await service.fs.file_versions(uri, request_context, limit=10)
     assert len(versions["versions"]) == 1
     oid = versions["versions"][0]["oid"]
-    assert await service.viking_fs.show(oid, path=uri, ctx=request_context) == b"Saved draft"
+    assert await service.vibe_fs.show(oid, path=uri, ctx=request_context) == b"Saved draft"
 
     vector_write = await client.post(
         "/api/v1/content/write",
@@ -105,11 +105,11 @@ async def test_write_processing_mode_and_deferred_snapshot(client, service, requ
 @pytest.mark.parametrize("raw", [False, True])
 async def test_read_content(client, service, monkeypatch, raw):
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    legacy_uri = "viking://resources/业务 域/章节 一.md"
-    encoded_uri = "viking://resources/业务%20域/章节%20一.md"
+    legacy_uri = "vibe://resources/业务 域/章节 一.md"
+    encoded_uri = "vibe://resources/业务%20域/章节%20一.md"
     text = "ascii\n" * 11000 + '中文🙂"\\\r\n\t\x00\u2028\u2029'
     for uri, content in ((legacy_uri, ""), (encoded_uri, text)):
-        await service.viking_fs.write_file(uri, content, ctx=ctx)
+        await service.vibe_fs.write_file(uri, content, ctx=ctx)
         resp = await client.get("/api/v1/content/read", params={"uri": encoded_uri})
         assert resp.status_code == 200
         assert resp.json() == {
@@ -132,24 +132,24 @@ async def test_read_content(client, service, monkeypatch, raw):
 
     resp = await client.get(
         "/api/v1/content/read",
-        params={"uri": "viking://resources/业务%2520域/章节%2520一.md"},
+        params={"uri": "vibe://resources/业务%2520域/章节%2520一.md"},
     )
     assert resp.status_code == 404
     assert resp.json()["error"]["code"] == "NOT_FOUND"
 
     # Known binary extensions are rejected without storage I/O (raw=False/True);
     # directory URIs keep directory errors and text (.ts) stays readable.
-    pdf_uri = "viking://resources/binary-check/report.pdf"
-    ts_uri = "viking://resources/binary-check/app.ts"
-    dir_uri = "viking://resources/binary-check/subdir"
-    await service.viking_fs.write_file_bytes(ts_uri, "中文\n".encode("gbk"), ctx=ctx)
-    await service.viking_fs.mkdir(dir_uri, ctx=ctx, exist_ok=True)
+    pdf_uri = "vibe://resources/binary-check/report.pdf"
+    ts_uri = "vibe://resources/binary-check/app.ts"
+    dir_uri = "vibe://resources/binary-check/subdir"
+    await service.vibe_fs.write_file_bytes(ts_uri, "中文\n".encode("gbk"), ctx=ctx)
+    await service.vibe_fs.mkdir(dir_uri, ctx=ctx, exist_ok=True)
 
     with monkeypatch.context() as mp:
         agfs_stat = AsyncMock(side_effect=AssertionError("must not stat known binary"))
         agfs_read = AsyncMock(side_effect=AssertionError("must not read known binary"))
-        mp.setattr(service.viking_fs._async_agfs, "stat", agfs_stat)
-        mp.setattr(service.viking_fs._async_agfs, "read", agfs_read)
+        mp.setattr(service.vibe_fs._async_agfs, "stat", agfs_stat)
+        mp.setattr(service.vibe_fs._async_agfs, "read", agfs_read)
         resp = await client.get("/api/v1/content/read", params={"uri": pdf_uri, "raw": raw})
         assert resp.status_code == 400
         err = resp.json()["error"]
@@ -175,8 +175,8 @@ async def test_read_content(client, service, monkeypatch, raw):
 
     reader = AsyncMock(side_effect=[PermissionDeniedError("denied"), b"legacy content"])
     # Deny both the text and bounded binary read paths without allowing a legacy fallback.
-    monkeypatch.setattr(service.viking_fs, "read_file", reader)
-    monkeypatch.setattr(service.viking_fs, "read_file_bytes", reader)
+    monkeypatch.setattr(service.vibe_fs, "read_file", reader)
+    monkeypatch.setattr(service.vibe_fs, "read_file_bytes", reader)
     resp = await client.get("/api/v1/content/read", params={"uri": encoded_uri, "raw": raw})
     assert resp.status_code == 403
     assert resp.json()["error"]["code"] == "PERMISSION_DENIED"
@@ -187,10 +187,10 @@ async def test_read_memory_uses_visible_projection_and_raw_bypasses_it(
     client, service, monkeypatch
 ):
     ctx = RequestContext(user=service.user, role=Role.ROOT)
-    uri = "viking://user/test_user/memories/notes/private.md"
+    uri = "vibe://user/test_user/memories/notes/private.md"
     metadata = '{"example": "stored metadata"}'
     raw_content = f"line one\nline two\n\n<!-- MEMORY_FIELDS\n{metadata}\n-->"
-    await service.viking_fs.write_file(uri, raw_content, ctx=ctx)
+    await service.vibe_fs.write_file(uri, raw_content, ctx=ctx)
     live_read = AsyncMock(return_value="live context")
     monkeypatch.setattr(service.mcps, "read_live_context", live_read)
 
@@ -215,7 +215,7 @@ async def test_read_memory_uses_visible_projection_and_raw_bypasses_it(
     live_read.assert_awaited_once()
 
 
-@pytest.mark.parametrize("uri", ["viking://temp/generated", "viking://queue/tasks"])
+@pytest.mark.parametrize("uri", ["vibe://temp/generated", "vibe://queue/tasks"])
 async def test_read_internal_scope_uri_returns_invalid_uri(client, uri: str):
     resp = await client.get("/api/v1/content/read", params={"uri": uri})
 
@@ -230,7 +230,7 @@ async def test_read_internal_scope_uri_returns_invalid_uri(client, uri: str):
 async def test_abstract_content(client_with_resource, service):
     client, uri = client_with_resource
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    await service.viking_fs.write_file(f"{uri}/.abstract.md", "---\n", ctx=ctx)
+    await service.vibe_fs.write_file(f"{uri}/.abstract.md", "---\n", ctx=ctx)
 
     resp = await client.get("/api/v1/content/abstract", params={"uri": uri})
     assert resp.status_code == 200
@@ -242,7 +242,7 @@ async def test_abstract_content(client_with_resource, service):
 async def test_overview_content(client_with_resource, service):
     client, uri = client_with_resource
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    await service.viking_fs.write_file(f"{uri}/.overview.md", "---\n", ctx=ctx)
+    await service.vibe_fs.write_file(f"{uri}/.overview.md", "---\n", ctx=ctx)
 
     resp = await client.get("/api/v1/content/overview", params={"uri": uri})
     assert resp.status_code == 200
@@ -253,9 +253,9 @@ async def test_overview_content(client_with_resource, service):
 
 async def test_listing_a_file_returns_one_entry(client, service):
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT)
-    file_uri = "viking://resources/directory-type-check/file.md"
-    await service.viking_fs.mkdir("viking://resources/directory-type-check", ctx=ctx)
-    await service.viking_fs.write_file(file_uri, "file content", ctx=ctx)
+    file_uri = "vibe://resources/directory-type-check/file.md"
+    await service.vibe_fs.mkdir("vibe://resources/directory-type-check", ctx=ctx)
+    await service.vibe_fs.write_file(file_uri, "file content", ctx=ctx)
 
     for endpoint, output in (("ls", "original"), ("tree", "agent")):
         response = await client.get(
@@ -277,7 +277,7 @@ async def test_listing_a_file_returns_one_entry(client, service):
 async def test_overview_missing_uri_returns_not_found(client):
     resp = await client.get(
         "/api/v1/content/overview",
-        params={"uri": "viking://resources/does-not-exist-for-overview"},
+        params={"uri": "vibe://resources/does-not-exist-for-overview"},
     )
     assert resp.status_code == 404
     body = resp.json()
@@ -290,8 +290,8 @@ async def test_directory_index_preserves_summaries_and_tags(client, service):
     from vibeking.storage.expr import PathScope
 
     ctx = RequestContext(user=service.user, role=Role.ROOT)
-    uri = "viking://resources/compile"
-    await service.viking_fs.mkdir(f"{uri}/child", ctx=ctx)
+    uri = "vibe://resources/compile"
+    await service.vibe_fs.mkdir(f"{uri}/child", ctx=ctx)
     seeded = await client.post(
         "/api/v1/content/ensure_directory_index",
         json={"uri": uri, "fallback_abstract": "Compile output"},
@@ -301,7 +301,7 @@ async def test_directory_index_preserves_summaries_and_tags(client, service):
     assert seeded.json()["result"]["indexed_levels"] == [0]
     await service.fs.write(f"{uri}/child/note.md", "Content", ctx=ctx, wait=True)
     await service.resources.wait_processed()
-    original = await service.viking_fs.read_file(f"{uri}/.abstract.md", ctx=ctx)
+    original = await service.vibe_fs.read_file(f"{uri}/.abstract.md", ctx=ctx)
     await service.fs.set_tags(uri, ["team=search"], mode="append", recursive=False, ctx=ctx)
     tagging = await service.fs.ensure_compile_target(uri, ctx)
     await get_task_tracker().wait(
@@ -313,9 +313,9 @@ async def test_directory_index_preserves_summaries_and_tags(client, service):
     )
     assert repeated.status_code == 200, repeated.text
     assert repeated.json()["result"]["created_abstract"] is False
-    assert await service.viking_fs.read_file(f"{uri}/.abstract.md", ctx=ctx) == original
+    assert await service.vibe_fs.read_file(f"{uri}/.abstract.md", ctx=ctx) == original
     assert await service.fs.read(f"{uri}/child/note.md", ctx) == "Content"
-    records = await service.vikingdb_manager.filter(
+    records = await service.vectordb_manager.filter(
         filter=PathScope("uri", uri), output_fields=["uri", "level", "search_tags"], ctx=ctx
     )
     root_records = [record for record in records if record["uri"] == uri and record["level"] < 2]
@@ -333,7 +333,7 @@ async def test_directory_index_preserves_summaries_and_tags(client, service):
 
 async def test_tagged_output_snapshots_writes(client, service):
     ctx = RequestContext(user=service.user, role=Role.ROOT)
-    parent = "viking://resources/tagged-output-parent"
+    parent = "vibe://resources/tagged-output-parent"
     output = f"{parent}/output"
     tagging = await service.fs.ensure_compile_target(output, ctx)
     await get_task_tracker().wait(
@@ -346,14 +346,14 @@ async def test_tagged_output_snapshots_writes(client, service):
     history = await service.fs.file_versions(uri, ctx, limit=10)
     from vibeking.storage.expr import Eq
 
-    tagged = await service.vikingdb_manager.filter(
+    tagged = await service.vectordb_manager.filter(
         filter=Eq("search_tags", "compile_target=true"),
         output_fields=["uri", "level", "search_tags"],
         ctx=ctx,
     )
     assert all(record["uri"].startswith(output) for record in tagged), tagged
     assert len(history["versions"]) == 1
-    assert await service.viking_fs.show(history["versions"][0]["oid"], path=uri, ctx=ctx) == (
+    assert await service.vibe_fs.show(history["versions"][0]["oid"], path=uri, ctx=ctx) == (
         b"tagged output"
     )
 
@@ -405,7 +405,7 @@ async def test_reindex_uses_request_tenant_for_exists(client_with_resource, app,
 async def test_content_rebuild_endpoint_removed(client):
     response = await client.post(
         "/api/v1/content/rebuild",
-        json={"uri": "viking://resources/demo", "mode": "vectors_only"},
+        json={"uri": "vibe://resources/demo", "mode": "vectors_only"},
     )
     assert response.status_code == 404
 
@@ -413,6 +413,6 @@ async def test_content_rebuild_endpoint_removed(client):
 async def test_maintenance_reindex_endpoint_removed(client):
     response = await client.post(
         "/api/v1/maintenance/reindex",
-        json={"uri": "viking://resources/demo", "wait": True},
+        json={"uri": "vibe://resources/demo", "wait": True},
     )
     assert response.status_code == 404

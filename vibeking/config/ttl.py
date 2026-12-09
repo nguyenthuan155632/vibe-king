@@ -92,7 +92,7 @@ def validate_ttl_root(uri: str, *, allow_peer_scope: bool = False) -> None:
     if (
         kind is None
         or (not peer_scope and len(parts) != TTL_ROOT_DEPTH[kind])
-        or uri != "viking://" + "/".join(parts)
+        or uri != "vibe://" + "/".join(parts)
         or validate_identifier_part(parts[1], "user_id")
         or (
             kind == TTLIndexType.PEER_EVENTS

@@ -1,4 +1,4 @@
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 
 export type LiveMountStatus =
   | 'VALID'
@@ -90,7 +90,7 @@ export type LiveMountIndex = {
 }
 
 export type LoadedDirectory = {
-  entries: VikingFsEntry[]
+  entries: VibeFsEntry[]
   hasMore: boolean
   nextOffset: number
 }

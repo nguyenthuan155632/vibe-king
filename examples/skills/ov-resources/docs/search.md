@@ -11,7 +11,7 @@ Performs hierarchical vector similarity search without session context. Best for
 ov find "how to handle API rate limits"
 
 # Search within specific URI scope
-ov find "authentication flow" --uri "viking://resources/my-project"
+ov find "authentication flow" --uri "vibe://resources/my-project"
 
 # Limit results and set relevance threshold
 ov find "error handling" --node-limit 5 --threshold 0.3
@@ -78,7 +78,7 @@ Results are grouped by `context_type`:
   "memories": [],
   "resources": [
     {
-      "uri": "viking://resources/docs/auth.md",
+      "uri": "vibe://resources/docs/auth.md",
       "context_type": "resource",
       "level": 2,
       "score": 0.95,
@@ -102,27 +102,27 @@ Results are grouped by `context_type`:
 
 ```bash
 # Search only resources
-ov find "authentication" --uri "viking://resources"
+ov find "authentication" --uri "vibe://resources"
 
 # Search only memories
-ov find "preferences" --uri "viking://~/memories"
+ov find "preferences" --uri "vibe://~/memories"
 
 # Search only skills
-ov find "web search" --uri "viking://~/skills"
+ov find "web search" --uri "vibe://~/skills"
 
 # Search specific project
-ov find "API endpoints" --uri "viking://resources/my-project"
+ov find "API endpoints" --uri "vibe://resources/my-project"
 ```
 
 ## Combining Search with Browse
 
 ```bash
 # Step 1: Semantic search to find relevant directories
-ov find "authentication" --uri "viking://resources/project-A"
+ov find "authentication" --uri "vibe://resources/project-A"
 
 # Step 2: Get overview for context
-ov overview viking://resources/project-A/backend
+ov overview vibe://resources/project-A/backend
 
 # Step 3: Read specific content
-ov read viking://resources/project-A/backend/auth.md
+ov read vibe://resources/project-A/backend/auth.md
 ```

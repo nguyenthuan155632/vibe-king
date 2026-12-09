@@ -22,7 +22,7 @@ def fs_ctx_from_agfs_path(path: str) -> Dict[str, str]:
     """Derive a stable FsContext from an absolute AGFS path.
 
     `/local/{account_id}/...` paths use their path-scoped account to match
-    VikingFS URI conversion. Plugin/system paths do not encode a tenant, so
+    VibeFS URI conversion. Plugin/system paths do not encode a tenant, so
     they use the reserved system account key instead of running without ctx.
     """
     parts = path.strip("/").split("/")

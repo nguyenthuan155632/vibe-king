@@ -89,7 +89,7 @@ class AudioParser(BaseParser):
         audio_bytes = file_path.read_bytes()
         ext = file_path.suffix
 
-        from vibeking_cli.utils.uri import VikingURI
+        from vibeking_cli.utils.uri import VibeURI
 
         # Resolve the resource name from the caller's resource_name / source_name
         # (falling back to the temp file name) so the filename, URI and title
@@ -97,7 +97,7 @@ class AudioParser(BaseParser):
         display_stem, stem, original_filename = resolve_media_names(file_path, ext, **kwargs)
         # Root directory name: filename stem + _ + extension (without dot)
         ext_no_dot = ext[1:] if ext else ""
-        root_dir_name = VikingURI.sanitize_segment(f"{stem}_{ext_no_dot}")
+        root_dir_name = VibeURI.sanitize_segment(f"{stem}_{ext_no_dot}")
         # 1.2 Validate audio file using magic bytes
         # Define magic bytes for supported audio formats
         audio_magic_bytes = {
@@ -127,7 +127,7 @@ class AudioParser(BaseParser):
 
         writer = await create_parse_artifact_writer(
             kwargs.get("parse_output_store"),
-            viking_fs=self._get_viking_fs() if kwargs.get("parse_output_store") is None else None,
+            vibe_fs=self._get_vibe_fs() if kwargs.get("parse_output_store") is None else None,
         )
         try:
             await writer.mkdir(root_dir_name)

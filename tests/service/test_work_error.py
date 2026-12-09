@@ -23,7 +23,7 @@ def test_make_work_error_omits_empty_optional_fields():
 
 
 def test_serialize_masks_and_truncates_message_and_preserves_uri_brief():
-    uri = "viking://resources/project/page.md"
+    uri = "vibe://resources/project/page.md"
     detail = "x" * 700
     error = make_work_error("Provider rejected sk-example: " + detail, uri, "embedding_failed")
     assert serialize_work_errors([error]) == [
@@ -46,7 +46,7 @@ def test_queue_result_projects_mixed_entries():
             "legacy string",
             {
                 "message": "m",
-                "uri": "viking://resources/r",
+                "uri": "vibe://resources/r",
                 "err_brief": "b",
                 "code": "UNAUTHENTICATED",
                 "internal": "x",
@@ -59,7 +59,7 @@ def test_queue_result_projects_mixed_entries():
         {"message": "legacy string"},
         {
             "message": "m",
-            "uri": "viking://resources/r",
+            "uri": "vibe://resources/r",
             "err_brief": "b",
             "code": "UNAUTHENTICATED",
         },
@@ -93,7 +93,7 @@ def test_queue_result_projects_mixed_entries():
         queue_name="Embedding",
         state=WorkState.FAILED,
         error="auth failed",
-        errors=[make_work_error("auth failed", uri="viking://resources/r", code="UNAUTHENTICATED")],
+        errors=[make_work_error("auth failed", uri="vibe://resources/r", code="UNAUTHENTICATED")],
     )
     assert finalize_task(task, [work]) is True
     assert task.status is TaskStatus.FAILED

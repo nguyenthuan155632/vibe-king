@@ -13,7 +13,7 @@ class IOType(Enum):
     """IO operation type."""
 
     FS = "fs"
-    VIKINGDB = "vikingdb"
+    VECTORDB = "vectordb"
 
 
 class FSOperation(Enum):
@@ -31,8 +31,8 @@ class FSOperation(Enum):
     GLOB = "glob"
 
 
-class VikingDBOperation(Enum):
-    """VikingDB operations."""
+class VectorDBOperation(Enum):
+    """VectorDB operations."""
 
     INSERT = "insert"
     UPDATE = "update"
@@ -53,7 +53,7 @@ class AGFSCallRecord:
     """
     Record of a single AGFS client call.
 
-    Used when recording VikingFS operations that may involve multiple AGFS calls.
+    Used when recording VibeFS operations that may involve multiple AGFS calls.
     """
 
     operation: str
@@ -71,14 +71,14 @@ class IORecord:
 
     Attributes:
         timestamp: ISO format timestamp
-        io_type: IO type (fs or vikingdb)
+        io_type: IO type (fs or vectordb)
         operation: Operation name
         request: Request parameters
         response: Response data (serialized)
         latency_ms: Latency in milliseconds
         success: Whether operation succeeded
         error: Error message if failed
-        agfs_calls: List of AGFS calls made during this operation (for VikingFS operations)
+        agfs_calls: List of AGFS calls made during this operation (for VibeFS operations)
     """
 
     timestamp: str
@@ -141,7 +141,7 @@ class IORecord:
 __all__ = [
     "IOType",
     "FSOperation",
-    "VikingDBOperation",
+    "VectorDBOperation",
     "AGFSCallRecord",
     "IORecord",
 ]

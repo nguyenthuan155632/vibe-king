@@ -36,7 +36,7 @@ class TestResolveOperations:
         return MemoryTypeSchema(
             memory_type="events",
             description="event memory",
-            directory="viking://user/{{ user_space }}/memories/events",
+            directory="vibe://user/{{ user_space }}/memories/events",
             filename_template="{{ event_name }}.md",
             operation_mode="add_only",
             fields=[
@@ -58,11 +58,11 @@ class TestResolveOperations:
         schema = self._event_schema()
         page_id_map = PageIdMap()
         for index in range(4):
-            page_id_map.get_page_id(f"viking://user/alice/memories/filler-{index}.md")
-        profile_uri = "viking://user/alice/memories/profile.md"
+            page_id_map.get_page_id(f"vibe://user/alice/memories/filler-{index}.md")
+        profile_uri = "vibe://user/alice/memories/profile.md"
         assert page_id_map.get_page_id(profile_uri) == 5
         profile = MemoryFile(uri=profile_uri, memory_type="profile", content="profile")
-        event_uri = "viking://user/alice/memories/events/2026/08/27/demo.md"
+        event_uri = "vibe://user/alice/memories/events/2026/08/27/demo.md"
 
         context_provider = Mock()
         context_provider.get_memory_schemas.return_value = [schema]
@@ -74,7 +74,7 @@ class TestResolveOperations:
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -95,7 +95,7 @@ class TestResolveOperations:
     async def test_event_unknown_low_page_id_is_normalized_and_written(self):
         schema = self._event_schema()
         page_id_map = PageIdMap()
-        event_uri = "viking://user/alice/memories/events/2026/08/27/demo.md"
+        event_uri = "vibe://user/alice/memories/events/2026/08/27/demo.md"
         context_provider = Mock()
         context_provider.get_memory_schemas.return_value = [schema]
         context_provider.read_file_contents = {}
@@ -106,7 +106,7 @@ class TestResolveOperations:
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -125,18 +125,18 @@ class TestResolveOperations:
     async def test_existing_page_id_from_other_memory_type_is_rejected(self):
         schema = MemoryTypeSchema(
             memory_type="entities",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ name }}.md",
             fields=[],
         )
-        profile_uri = "viking://user/alice/memories/profile.md"
+        profile_uri = "vibe://user/alice/memories/profile.md"
         profile = MemoryFile(uri=profile_uri, memory_type="profile", content="profile")
         page_id_map = PageIdMap()
         assert page_id_map.get_page_id(profile_uri) == 1
         context_provider = Mock()
         profile_schema = MemoryTypeSchema(
             memory_type="profile",
-            directory="viking://user/{{ user_space }}/memories",
+            directory="vibe://user/{{ user_space }}/memories",
             filename_template="profile.md",
             fields=[],
         )
@@ -147,15 +147,15 @@ class TestResolveOperations:
         isolation_handler.fill_identity_fields.side_effect = lambda item, **kwargs: item
         isolation_handler.render_schema_directories.side_effect = lambda current_schema: [
             (
-                "viking://user/alice/memories/entities"
+                "vibe://user/alice/memories/entities"
                 if current_schema.memory_type == "entities"
-                else "viking://user/alice/memories"
+                else "vibe://user/alice/memories"
             )
         ]
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -176,19 +176,19 @@ class TestResolveOperations:
     async def test_type_mismatched_page_id_is_rejected_from_links_and_replacements(self):
         entity_schema = MemoryTypeSchema(
             memory_type="entities",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ name }}.md",
             fields=[],
         )
         experience_schema = MemoryTypeSchema(
             memory_type="experiences",
-            directory="viking://user/{{ user_space }}/memories/experiences",
+            directory="vibe://user/{{ user_space }}/memories/experiences",
             filename_template="{{ experience_name }}.md",
             fields=[],
         )
-        profile_uri = "viking://user/alice/memories/profile.md"
-        old_entity_uri = "viking://user/alice/memories/entities/old-project.md"
-        experience_uri = "viking://user/alice/memories/experiences/trip.md"
+        profile_uri = "vibe://user/alice/memories/profile.md"
+        old_entity_uri = "vibe://user/alice/memories/entities/old-project.md"
+        experience_uri = "vibe://user/alice/memories/experiences/trip.md"
         page_id_map = PageIdMap()
         assert page_id_map.get_page_id(profile_uri) == 1
         assert page_id_map.get_page_id(old_entity_uri) == 2
@@ -213,7 +213,7 @@ class TestResolveOperations:
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -247,11 +247,11 @@ class TestResolveOperations:
     async def test_existing_page_id_uses_path_when_metadata_is_dirty(self):
         schema = MemoryTypeSchema(
             memory_type="profile",
-            directory="viking://user/{{ user_space }}/memories",
+            directory="vibe://user/{{ user_space }}/memories",
             filename_template="profile.md",
             fields=[],
         )
-        profile_uri = "viking://user/alice/memories/profile.md"
+        profile_uri = "vibe://user/alice/memories/profile.md"
         dirty_profile = MemoryFile(
             uri=profile_uri,
             memory_type="events",
@@ -265,11 +265,11 @@ class TestResolveOperations:
         isolation_handler = Mock()
         isolation_handler.get_read_scope.return_value = None
         isolation_handler.fill_identity_fields.side_effect = lambda item, **kwargs: item
-        isolation_handler.render_schema_directories.return_value = ["viking://user/alice/memories"]
+        isolation_handler.render_schema_directories.return_value = ["vibe://user/alice/memories"]
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -286,13 +286,13 @@ class TestResolveOperations:
     async def test_add_only_resolution_never_reuses_existing_page(self):
         schema = MemoryTypeSchema(
             memory_type="trajectories",
-            directory="viking://user/{{ user_space }}/memories/trajectories",
+            directory="vibe://user/{{ user_space }}/memories/trajectories",
             filename_template="{{ trajectory_name }}.md",
             operation_mode="add_only",
             fields=[],
         )
-        trajectory_uri = "viking://user/alice/memories/trajectories/demo.md"
-        old_uri = "viking://user/alice/memories/trajectories/old.md"
+        trajectory_uri = "vibe://user/alice/memories/trajectories/demo.md"
+        old_uri = "vibe://user/alice/memories/trajectories/old.md"
         page_id_map = PageIdMap()
         old_page_id = page_id_map.get_page_id(old_uri)
         context_provider = Mock()
@@ -307,7 +307,7 @@ class TestResolveOperations:
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -328,20 +328,20 @@ class TestResolveOperations:
         event_schema = self._event_schema()
         profile_schema = MemoryTypeSchema(
             memory_type="profile",
-            directory="viking://user/{{ user_space }}/memories",
+            directory="vibe://user/{{ user_space }}/memories",
             filename_template="profile.md",
             fields=[],
         )
         entity_schema = MemoryTypeSchema(
             memory_type="entities",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ name }}.md",
             fields=[],
         )
         uris = {
-            "events": "viking://user/alice/memories/events/demo.md",
-            "profile": "viking://user/alice/memories/profile.md",
-            "entities": "viking://user/alice/memories/entities/target.md",
+            "events": "vibe://user/alice/memories/events/demo.md",
+            "profile": "vibe://user/alice/memories/profile.md",
+            "entities": "vibe://user/alice/memories/entities/target.md",
         }
         context_provider = Mock()
         context_provider.get_memory_schemas.return_value = [
@@ -359,7 +359,7 @@ class TestResolveOperations:
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -391,13 +391,13 @@ class TestResolveOperations:
     async def test_duplicate_non_event_page_ids_are_normalized(self):
         profile_schema = MemoryTypeSchema(
             memory_type="profile",
-            directory="viking://user/{{ user_space }}/memories",
+            directory="vibe://user/{{ user_space }}/memories",
             filename_template="profile.md",
             fields=[],
         )
         entity_schema = MemoryTypeSchema(
             memory_type="entities",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ name }}.md",
             fields=[],
         )
@@ -409,15 +409,15 @@ class TestResolveOperations:
         isolation_handler.fill_identity_fields.side_effect = lambda item, **kwargs: item
         isolation_handler.calculate_memory_uris.side_effect = lambda **kwargs: [
             (
-                "viking://user/alice/memories/profile.md"
+                "vibe://user/alice/memories/profile.md"
                 if kwargs["memory_type_schema"].memory_type == "profile"
-                else f"viking://user/alice/memories/entities/{kwargs['operation'].memory_fields['name']}.md"
+                else f"vibe://user/alice/memories/entities/{kwargs['operation'].memory_fields['name']}.md"
             )
         ]
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -445,17 +445,17 @@ class TestResolveOperations:
     async def test_resolve_delete_replacement(self, case, replacement_id):
         profile_schema = MemoryTypeSchema(
             memory_type="profile",
-            directory="viking://user/{{ user_space }}/memories",
+            directory="vibe://user/{{ user_space }}/memories",
             filename_template="profile.md",
             fields=[],
         )
         entity_schema = MemoryTypeSchema(
             memory_type="entities",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ name }}.md",
             fields=[],
         )
-        deleted_uri = "viking://user/alice/memories/entities/deleted.md"
+        deleted_uri = "vibe://user/alice/memories/entities/deleted.md"
         deleted_file = MemoryFile(uri=deleted_uri, memory_type="entities", content="deleted")
         page_id_map = PageIdMap()
         assert page_id_map.get_page_id(deleted_uri) == 1
@@ -468,11 +468,11 @@ class TestResolveOperations:
         target = (
             deleted_uri
             if case == "alias"
-            else "viking://user/alice/memories/entities/replacement.md"
+            else "vibe://user/alice/memories/entities/replacement.md"
         )
         isolation_handler.calculate_memory_uris.side_effect = lambda **kwargs: [
             (
-                "viking://user/alice/memories/profile.md"
+                "vibe://user/alice/memories/profile.md"
                 if kwargs["memory_type_schema"].memory_type == "profile"
                 else target
             )
@@ -480,7 +480,7 @@ class TestResolveOperations:
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -505,7 +505,7 @@ class TestResolveOperations:
         schema = MemoryTypeSchema(
             memory_type="entities",
             description="entity memory",
-            directory="viking://user/{{ user_space }}/memories/entities",
+            directory="vibe://user/{{ user_space }}/memories/entities",
             filename_template="{{ name }}.md",
             fields=[
                 MemoryField(name="name", field_type=FieldType.STRING, merge_op=MergeOp.IMMUTABLE),
@@ -514,7 +514,7 @@ class TestResolveOperations:
                 MemoryField(name="content", field_type=FieldType.STRING, merge_op=MergeOp.PATCH),
             ],
         )
-        existing_uri = "viking://user/alice/memories/entities/Melanie.md"
+        existing_uri = "vibe://user/alice/memories/entities/Melanie.md"
         old_file = MemoryFile(
             uri=existing_uri,
             content="old content",
@@ -533,7 +533,7 @@ class TestResolveOperations:
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -568,7 +568,7 @@ class TestResolveOperations:
                 MemoryField(name="count", field_type=FieldType.INT64, merge_op=MergeOp.SUM),
             ],
         )
-        existing_uri = "viking://user/alice/memories/entities/Melanie.md"
+        existing_uri = "vibe://user/alice/memories/entities/Melanie.md"
         old_file = MemoryFile(
             uri=existing_uri,
             content="old content",
@@ -586,7 +586,7 @@ class TestResolveOperations:
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -604,14 +604,14 @@ class TestResolveOperations:
         assert operation.memory_fields["count"] == 3
 
     def test_unresolved_page_ids_are_ignored(self):
-        loop = ExtractLoop(vlm=Mock(model="test-model"), viking_fs=Mock(), context_provider=Mock())
+        loop = ExtractLoop(vlm=Mock(model="test-model"), vibe_fs=Mock(), context_provider=Mock())
         loop._extract_context = Mock()
         loop._extract_context.page_id_map = Mock()
         loop._extract_context.page_id_map._id_to_uri = {
-            100: "viking://user/user_sample_0/memories/trajectories/a.md"
+            100: "vibe://user/user_sample_0/memories/trajectories/a.md"
         }
         loop._extract_context.page_id_map.resolve.side_effect = lambda page_id: {
-            100: "viking://user/user_sample_0/memories/trajectories/a.md"
+            100: "vibe://user/user_sample_0/memories/trajectories/a.md"
         }.get(page_id)
         loop._extract_context.page_id_map.register_new_page_id = Mock()
 
@@ -640,7 +640,7 @@ class TestResolveLinksMultiUri:
     def test_normalize_operation_links_drops_collision_with_existing_page(self):
         page_id_map = PageIdMap()
         for index in range(5):
-            page_id_map.get_page_id(f"viking://user/alice/memories/existing-{index}.md")
+            page_id_map.get_page_id(f"vibe://user/alice/memories/existing-{index}.md")
         links = [WikiLink(f=5, t=7, match_text="ambiguous")]
 
         normalized = ExtractLoop._normalize_operation_links(
@@ -652,7 +652,7 @@ class TestResolveLinksMultiUri:
         assert normalized == []
 
     def test_shared_page_id_pairs_matching_user_uris_only(self):
-        loop = ExtractLoop(vlm=Mock(model="test-model"), viking_fs=Mock(), context_provider=Mock())
+        loop = ExtractLoop(vlm=Mock(model="test-model"), vibe_fs=Mock(), context_provider=Mock())
         loop._extract_context = Mock()
         loop._extract_context.page_id_map = Mock()
         loop._extract_context.page_id_map._id_to_uri = {}
@@ -665,8 +665,8 @@ class TestResolveLinksMultiUri:
                 memory_fields={},
                 memory_type="experiences",
                 uris=[
-                    "viking://user/a/memories/experiences/source.md",
-                    "viking://user/b/memories/experiences/source.md",
+                    "vibe://user/a/memories/experiences/source.md",
+                    "vibe://user/b/memories/experiences/source.md",
                 ],
                 page_id=100,
             ),
@@ -674,8 +674,8 @@ class TestResolveLinksMultiUri:
                 memory_fields={},
                 memory_type="experiences",
                 uris=[
-                    "viking://user/a/memories/experiences/target.md",
-                    "viking://user/b/memories/experiences/target.md",
+                    "vibe://user/a/memories/experiences/target.md",
+                    "vibe://user/b/memories/experiences/target.md",
                 ],
                 page_id=101,
             ),
@@ -685,17 +685,17 @@ class TestResolveLinksMultiUri:
 
         assert {(link.from_uri, link.to_uri) for link in resolved} == {
             (
-                "viking://user/a/memories/experiences/source.md",
-                "viking://user/a/memories/experiences/target.md",
+                "vibe://user/a/memories/experiences/source.md",
+                "vibe://user/a/memories/experiences/target.md",
             ),
             (
-                "viking://user/b/memories/experiences/source.md",
-                "viking://user/b/memories/experiences/target.md",
+                "vibe://user/b/memories/experiences/source.md",
+                "vibe://user/b/memories/experiences/target.md",
             ),
         }
 
     def test_shared_page_id_self_link_is_ignored(self):
-        loop = ExtractLoop(vlm=Mock(model="test-model"), viking_fs=Mock(), context_provider=Mock())
+        loop = ExtractLoop(vlm=Mock(model="test-model"), vibe_fs=Mock(), context_provider=Mock())
         loop._extract_context = Mock()
         loop._extract_context.page_id_map = Mock()
         loop._extract_context.page_id_map._id_to_uri = {}
@@ -707,8 +707,8 @@ class TestResolveLinksMultiUri:
                 memory_fields={},
                 memory_type="experiences",
                 uris=[
-                    "viking://user/a/memories/experiences/source.md",
-                    "viking://user/b/memories/experiences/source.md",
+                    "vibe://user/a/memories/experiences/source.md",
+                    "vibe://user/b/memories/experiences/source.md",
                 ],
                 page_id=100,
             )
@@ -722,7 +722,7 @@ class TestResolutionRepair:
     def _loop(ctx=None):
         return ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=Mock(),
             isolation_handler=Mock(),
             ctx=ctx,
@@ -871,14 +871,14 @@ class TestResolutionRepair:
         )
         profile_schema = MemoryTypeSchema(
             memory_type="profile",
-            directory="viking://user/{{ user_space }}/memories",
+            directory="vibe://user/{{ user_space }}/memories",
             filename_template="profile.md",
             fields=[
                 MemoryField(name="summary", field_type=FieldType.STRING, merge_op=MergeOp.REPLACE)
             ],
         )
-        event_uri = "viking://user/alice/memories/events/2026/08/27/demo.md"
-        profile_uri = "viking://user/alice/memories/profile.md"
+        event_uri = "vibe://user/alice/memories/events/2026/08/27/demo.md"
+        profile_uri = "vibe://user/alice/memories/profile.md"
         context_provider = Mock()
         context_provider.get_memory_schemas.return_value = [schema, profile_schema]
         context_provider.get_output_language.return_value = "zh-CN"
@@ -959,7 +959,7 @@ class TestResolutionRepair:
         vlm.get_completion_async = AsyncMock(side_effect=responses)
         loop = ExtractLoop(
             vlm=vlm,
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
             ctx=SimpleNamespace(user=SimpleNamespace(user_id="alice")),
@@ -1009,7 +1009,7 @@ class TestResolutionRepair:
         original_profile = ResolvedOperation(
             memory_fields={"summary": "original"},
             memory_type="profile",
-            uris=["viking://user/alice/memories/profile.md"],
+            uris=["vibe://user/alice/memories/profile.md"],
             page_id=1,
         )
         failed_event = ResolvedOperation(
@@ -1025,7 +1025,7 @@ class TestResolutionRepair:
         repaired_event = ResolvedOperation(
             memory_fields={"ranges": "0"},
             memory_type="events",
-            uris=["viking://user/alice/memories/events/demo.md"],
+            uris=["vibe://user/alice/memories/events/demo.md"],
             page_id=100,
         )
         hallucinated_profile = original_profile.model_copy(
@@ -1051,7 +1051,7 @@ class TestResolutionRepair:
         successful_event = ResolvedOperation(
             memory_fields={"event_name": "success", "ranges": "0", "summary": "success"},
             memory_type="events",
-            uris=["viking://user/alice/memories/events/success.md"],
+            uris=["vibe://user/alice/memories/events/success.md"],
             page_id=100,
         )
         failed_event = ResolvedOperation(
@@ -1121,19 +1121,19 @@ class TestResolutionRepair:
         )
         changed_id = failed_event.model_copy(
             update={
-                "uris": ["viking://user/alice/memories/events/changed.md"],
+                "uris": ["vibe://user/alice/memories/events/changed.md"],
                 "page_id": 102,
                 "resolution_skip": None,
             }
         )
         duplicate_a = failed_event.model_copy(
             update={
-                "uris": ["viking://user/alice/memories/events/a.md"],
+                "uris": ["vibe://user/alice/memories/events/a.md"],
                 "resolution_skip": None,
             }
         )
         duplicate_b = duplicate_a.model_copy(
-            update={"uris": ["viking://user/alice/memories/events/b.md"]}
+            update={"uris": ["vibe://user/alice/memories/events/b.md"]}
         )
         original = ResolvedOperations(
             upsert_operations=[failed_event],
@@ -1167,13 +1167,13 @@ class TestResolutionRepair:
         event_schema = TestResolveOperations._event_schema()
         profile_schema = MemoryTypeSchema(
             memory_type="profile",
-            directory="viking://user/{{ user_space }}/memories",
+            directory="vibe://user/{{ user_space }}/memories",
             filename_template="profile.md",
             fields=[
                 MemoryField(name="content", field_type=FieldType.STRING, merge_op=MergeOp.PATCH)
             ],
         )
-        profile_uri = "viking://user/alice/memories/profile.md"
+        profile_uri = "vibe://user/alice/memories/profile.md"
         context_provider = Mock()
         context_provider.get_memory_schemas.return_value = [event_schema, profile_schema]
         context_provider.get_output_language.return_value = "zh-CN"
@@ -1233,7 +1233,7 @@ class TestResolutionRepair:
         vlm.get_completion_async = AsyncMock(side_effect=responses)
         loop = ExtractLoop(
             vlm=vlm,
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
             max_iterations=1,
@@ -1289,12 +1289,12 @@ class TestPageIdInstruction:
         isolation_handler.get_read_scope.return_value = None
         isolation_handler.fill_identity_fields.side_effect = lambda item, role_scope=None: item
         isolation_handler.calculate_memory_uris.return_value = [
-            "viking://user/alice/memories/experiences/chat.md"
+            "vibe://user/alice/memories/experiences/chat.md"
         ]
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -1366,12 +1366,12 @@ class TestPageIdInstruction:
         isolation_handler.get_read_scope.return_value = None
         isolation_handler.fill_identity_fields.side_effect = lambda item, role_scope=None: item
         isolation_handler.calculate_memory_uris.return_value = [
-            "viking://user/alice/memories/experiences/chat.md"
+            "vibe://user/alice/memories/experiences/chat.md"
         ]
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -1416,7 +1416,7 @@ class TestFinalOperationsHydration:
     @pytest.mark.asyncio
     async def test_run_logs_final_operations_after_old_memory_file_is_hydrated(self):
         old_file = MemoryFile(
-            uri="viking://user/Caroline/memories/experiences/chat.md", content="old"
+            uri="vibe://user/Caroline/memories/experiences/chat.md", content="old"
         )
 
         context_provider = Mock()
@@ -1439,7 +1439,7 @@ class TestFinalOperationsHydration:
 
         loop = ExtractLoop(
             vlm=Mock(model="test-model"),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=context_provider,
             isolation_handler=isolation_handler,
         )
@@ -1490,7 +1490,7 @@ class TestExtractionMaxOutputTokens:
     def _loop(self, *, vlm_max_tokens, per_loop=None):
         loop = ExtractLoop(
             vlm=Mock(model="test-model", max_tokens=vlm_max_tokens),
-            viking_fs=Mock(),
+            vibe_fs=Mock(),
             context_provider=Mock(),
             isolation_handler=Mock(),
             max_output_tokens=per_loop,

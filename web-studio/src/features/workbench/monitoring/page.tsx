@@ -48,7 +48,7 @@ type MonitoringOverview = {
 const MONITOR_TYPES = [
   ['overview', LayoutDashboardIcon],
   ['queue', ListTodoIcon],
-  ['vikingdb', DatabaseIcon],
+  ['vectordb', DatabaseIcon],
   ['models', CpuIcon],
   ['filesystem', HardDriveIcon],
   ['lock', LockKeyholeIcon],

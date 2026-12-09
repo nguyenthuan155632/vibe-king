@@ -38,9 +38,9 @@ async def test_ttl_runtime_wiring_selects_configured_cache_runtime(monkeypatch):
     from vibeking.ttl import wiring
 
     cache_runtime = Mock()
-    viking_fs = Mock()
+    vibe_fs = Mock()
     service = SimpleNamespace(
-        _viking_fs=viking_fs,
+        _vibe_fs=vibe_fs,
         _privacy_config_service=SimpleNamespace(data_policies=Mock()),
         _compile_service=SimpleNamespace(lifecycle=SimpleNamespace(resolve_groups=None)),
         _compile_scheduler=None,
@@ -54,7 +54,7 @@ async def test_ttl_runtime_wiring_selects_configured_cache_runtime(monkeypatch):
         _ttl_adapter=None,
         cache_runtime=Mock(return_value=cache_runtime),
         runtime_config_manager=object(),
-        viking_fs=viking_fs,
+        vibe_fs=vibe_fs,
     )
     manager = SimpleNamespace(get_user_group_ids=Mock(), bind_data_policy_service=Mock())
     monkeypatch.setattr(wiring, "_adapter", None)

@@ -77,7 +77,7 @@ import { cn } from '#/shared/lib/utils'
 import { isOvClientError } from '#/shared/api/ov-client'
 import { AddResourceForm } from '#/features/workbench/resources/components/add-resource-page'
 import { ResourceUploadProvider } from '#/features/workbench/resources/hooks/use-resource-upload'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 
 import { LiveContextInspector } from './components/live-context'
 import { LiveMountStatusBadge } from './components/mount-status'
@@ -114,11 +114,11 @@ import type { SchemaFormObject } from './lib/schema'
 import {
   defaultCopyTargetUri,
   isWithinRoot,
-  joinVikingUri,
+  joinVibeUri,
   LIVE_CONTEXT_EXTENSION,
-  nameFromVikingUri,
-  normalizeVikingUri,
-  parentVikingUri,
+  nameFromVibeUri,
+  normalizeVibeUri,
+  parentVibeUri,
   resolveMountNodeUri,
   toggleExpandedUri,
 } from './lib/uri'
@@ -136,7 +136,7 @@ type ActionKind = 'copy' | 'file' | 'mkdir' | 'mount' | 'move' | 'rename'
 type ActionState = {
   kind: ActionKind
   parentUri?: string
-  source?: VikingFsEntry
+  source?: VibeFsEntry
 } | null
 
 export function ArrangerRoute() {
@@ -167,7 +167,7 @@ function ArrangerWorkbench() {
   )
   const rootUri = useMemo(() => {
     try {
-      return search.uri ? normalizeVikingUri(search.uri) : ''
+      return search.uri ? normalizeVibeUri(search.uri) : ''
     } catch {
       return ''
     }
@@ -219,7 +219,7 @@ function ArrangerWorkbench() {
     })),
   })
   const entries = useMemo(() => {
-    const values = new Map<string, VikingFsEntry>()
+    const values = new Map<string, VibeFsEntry>()
     for (const query of directoryQueries) {
       for (const entry of query.data?.entries || []) {
         values.set(entry.uri, entry)
@@ -267,7 +267,7 @@ function ArrangerWorkbench() {
   }, [identityScopeKey, queryClient, rootUri])
 
   const choose = useCallback(
-    (entry: VikingFsEntry) => {
+    (entry: VibeFsEntry) => {
       void navigate({
         search: (previous) => ({ ...previous, selected: entry.uri }),
         replace: true,
@@ -282,7 +282,7 @@ function ArrangerWorkbench() {
 
   const submitPath = () => {
     try {
-      const uri = normalizeVikingUri(pathDraft)
+      const uri = normalizeVibeUri(pathDraft)
       setPathHistory({
         scope: identityScopeKey,
         paths: rememberPath(identityScopeKey, uri, recentPaths),
@@ -315,7 +315,7 @@ function ArrangerWorkbench() {
       ? selected
       : entries.find(
           (entry) =>
-            normalizeVikingUri(entry.uri) === parentVikingUri(selected.uri),
+            normalizeVibeUri(entry.uri) === parentVibeUri(selected.uri),
         )
     : rootEntry
   const createParent = selectedDirectory?.uri || rootUri
@@ -637,11 +637,11 @@ function ArrangerWorkbench() {
                       : true,
                   ),
                 )
-                let parent = parentVikingUri(entryUri)
+                let parent = parentVibeUri(entryUri)
                 while (isWithinRoot(parent, rootUri)) {
                   next.add(parent)
                   if (parent === rootUri) break
-                  parent = parentVikingUri(parent)
+                  parent = parentVibeUri(parent)
                 }
                 if (action.source?.isDir) next.add(entryUri)
                 return next
@@ -710,28 +710,28 @@ function ContextTree({
   root,
   selectedUri,
 }: {
-  entries: VikingFsEntry[]
+  entries: VibeFsEntry[]
   expanded: Set<string>
   liveIndex: LiveMountIndex
   directoriesWithMore: Set<string>
   onLoadMore: (uri: string) => void
-  onSelect: (entry: VikingFsEntry) => void
+  onSelect: (entry: VibeFsEntry) => void
   onToggle: (uri: string) => void
-  root: VikingFsEntry
+  root: VibeFsEntry
   selectedUri?: string
 }) {
   const { t } = useTranslation('arranger')
   const children = useMemo(() => {
-    const grouped = new Map<string, VikingFsEntry[]>()
+    const grouped = new Map<string, VibeFsEntry[]>()
     for (const entry of entries) {
-      const parent = parentVikingUri(entry.uri)
+      const parent = parentVibeUri(entry.uri)
       grouped.set(parent, [...(grouped.get(parent) || []), entry])
     }
     return grouped
   }, [entries])
 
-  const renderEntry = (entry: VikingFsEntry, depth: number) => {
-    const liveMount = liveIndex.mounts.get(normalizeVikingUri(entry.uri))
+  const renderEntry = (entry: VibeFsEntry, depth: number) => {
+    const liveMount = liveIndex.mounts.get(normalizeVibeUri(entry.uri))
     return (
       <div key={entry.uri}>
         <div
@@ -788,7 +788,7 @@ function ContextTree({
         </div>
         {entry.isDir && expanded.has(entry.uri) && (
           <>
-            {(children.get(normalizeVikingUri(entry.uri)) || []).map((child) =>
+            {(children.get(normalizeVibeUri(entry.uri)) || []).map((child) =>
               renderEntry(child, depth + 1),
             )}
             {directoriesWithMore.has(entry.uri) && (
@@ -821,7 +821,7 @@ function ResourceInspector({
   onSaved,
 }: {
   catalog?: McpCatalog
-  entry: VikingFsEntry
+  entry: VibeFsEntry
   isRoot: boolean
   liveMount?: LiveContextMount
   mountsComplete: boolean
@@ -996,7 +996,7 @@ function TextInspector({
   onSaved,
 }: {
   catalog?: McpCatalog
-  entry: VikingFsEntry
+  entry: VibeFsEntry
   liveMount?: LiveContextMount
   onSaved: () => Promise<void>
 }) {
@@ -1252,7 +1252,7 @@ function ActionDialog({
     action.kind === 'copy' && action.source
       ? defaultCopyTargetUri(action.source.uri, action.source.isDir)
       : action.kind === 'move' && action.source
-        ? parentVikingUri(action.source.uri)
+        ? parentVibeUri(action.source.uri)
         : defaultParent,
   )
   const [toolUri, setToolUri] = useState('')
@@ -1340,8 +1340,8 @@ function ActionDialog({
     initializedMountRef.current = source.uri
     setName(source.name)
     setToolUri(mount.tool_uri)
-    setServerUri(parentVikingUri(mount.tool_uri))
-    setTitle(mount.title || nameFromVikingUri(source.uri))
+    setServerUri(parentVibeUri(mount.tool_uri))
+    setTitle(mount.title || nameFromVibeUri(source.uri))
     setDescription(mount.description || '')
     setTimeoutValue(String(mount.timeout_seconds || 60))
     setTags((mount.tags || []).join(', '))
@@ -1379,13 +1379,13 @@ function ActionDialog({
     setError('')
     try {
       if (action.kind === 'mkdir') {
-        const uri = joinVikingUri(defaultParent, name)
+        const uri = joinVibeUri(defaultParent, name)
         await createDirectory(uri)
         await onComplete(uri)
         return
       }
       if (action.kind === 'file') {
-        const uri = joinVikingUri(defaultParent, name)
+        const uri = joinVibeUri(defaultParent, name)
         await createText(uri)
         await onComplete(uri)
         return
@@ -1418,7 +1418,7 @@ function ActionDialog({
         }
         if (
           action.source &&
-          input.node_uri !== normalizeVikingUri(action.source.uri)
+          input.node_uri !== normalizeVibeUri(action.source.uri)
         ) {
           await relocateResource({
             mount: input,
@@ -1438,8 +1438,8 @@ function ActionDialog({
       if (action.kind === 'move' || action.kind === 'rename') {
         const uri =
           action.kind === 'rename'
-            ? joinVikingUri(parentVikingUri(action.source.uri), name)
-            : joinVikingUri(target, action.source.name)
+            ? joinVibeUri(parentVibeUri(action.source.uri), name)
+            : joinVibeUri(target, action.source.name)
         await relocateResource({ rootUri, source: action.source, target: uri })
         await onComplete(uri)
         return
@@ -1448,9 +1448,9 @@ function ActionDialog({
         kind: 'copy',
         rootUri,
         source: action.source,
-        target: normalizeVikingUri(target),
+        target: normalizeVibeUri(target),
       })
-      await onComplete(normalizeVikingUri(target))
+      await onComplete(normalizeVibeUri(target))
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught))
       if (caught instanceof RelocationError) {

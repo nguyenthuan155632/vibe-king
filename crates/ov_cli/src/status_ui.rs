@@ -104,7 +104,7 @@ pub(crate) fn render_status(
     lines.push(component_header_line());
     for component in [
         "queue",
-        "vikingdb",
+        "vectordb",
         "models",
         "lock",
         "retrieval",
@@ -338,7 +338,7 @@ fn component_line(
     let health = component_health(payload, component);
     let summary = match component {
         "queue" => queue_component_summary(queue),
-        "vikingdb" => vikingdb_summary(component_status(payload, component)),
+        "vectordb" => vectordb_summary(component_status(payload, component)),
         "models" => models_component_summary(models),
         "lock" => lock_summary(component_status(payload, component)),
         "retrieval" => retrieval_summary(component_status(payload, component)),
@@ -491,7 +491,7 @@ fn first_model_after_heading(status: &str, heading: &str) -> Option<String> {
     })
 }
 
-fn vikingdb_summary(status: Option<&str>) -> String {
+fn vectordb_summary(status: Option<&str>) -> String {
     let Some(status) = status else {
         return "unknown".to_string();
     };
@@ -679,8 +679,8 @@ mod tests {
         |     TOTAL      |   64    |      9      |   3933    |    0     |   0    | 4006  |\n\
         +----------------+---------+-------------+-----------+----------+--------+-------+"
                 },
-                "vikingdb": {
-                    "name": "vikingdb",
+                "vectordb": {
+                    "name": "vectordb",
                     "is_healthy": true,
                     "has_errors": false,
                     "status": "\
@@ -763,7 +763,7 @@ mod tests {
         assert!(rendered.contains("Embedding     doubao-embedding-vision-251215"));
         assert!(rendered.contains("Components"));
         assert!(rendered.contains("queue          healthy    64 pending, 9 running, 0 errors"));
-        assert!(rendered.contains("vikingdb       healthy    1 collection, 6877 vectors"));
+        assert!(rendered.contains("vectordb       healthy    1 collection, 6877 vectors"));
         assert!(rendered.contains("Details"));
         assert!(rendered.contains("ov status --verbose       Show full component tables"));
     }

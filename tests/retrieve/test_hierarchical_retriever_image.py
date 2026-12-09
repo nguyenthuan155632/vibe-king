@@ -25,14 +25,14 @@ class FakeProxy:
         self.captured.update(kwargs)
         return [
             {
-                "uri": "viking://resources/photos/cat.png",
+                "uri": "vibe://resources/photos/cat.png",
                 "context_type": "resource",
                 "level": 2,
                 "_score": 0.9,
                 "abstract": "cat",
             },
             {
-                "uri": "viking://resources/docs/cat.md",
+                "uri": "vibe://resources/docs/cat.md",
                 "context_type": "resource",
                 "level": 2,
                 "_score": 0.8,
@@ -66,7 +66,7 @@ def _ctx():
 @pytest.mark.asyncio
 async def test_image_query_uses_multimodal_input_without_filtering_non_images(monkeypatch):
     monkeypatch.setattr(
-        "vibeking.retrieve.hierarchical_retriever.VikingDBManagerProxy",
+        "vibeking.retrieve.hierarchical_retriever.VectorDBManagerProxy",
         FakeProxy,
     )
     embedder = MultimodalEmbedder()
@@ -88,8 +88,8 @@ async def test_image_query_uses_multimodal_input_without_filtering_non_images(mo
 
     assert embedder.seen == query_input
     assert [ctx.uri for ctx in result.matched_contexts] == [
-        "viking://resources/photos/cat.png",
-        "viking://resources/docs/cat.md",
+        "vibe://resources/photos/cat.png",
+        "vibe://resources/docs/cat.md",
     ]
     assert FakeProxy.captured["context_type"] == "resource"
     assert FakeProxy.captured["level"] == [2]
@@ -99,7 +99,7 @@ async def test_image_query_uses_multimodal_input_without_filtering_non_images(mo
 @pytest.mark.asyncio
 async def test_image_query_requires_multimodal_embedder(monkeypatch):
     monkeypatch.setattr(
-        "vibeking.retrieve.hierarchical_retriever.VikingDBManagerProxy",
+        "vibeking.retrieve.hierarchical_retriever.VectorDBManagerProxy",
         FakeProxy,
     )
     retriever = HierarchicalRetriever(storage=object(), embedder=TextOnlyEmbedder())
@@ -153,7 +153,7 @@ async def account_embedding_provider(monkeypatch):
 
     monkeypatch.setattr(EmbeddingConfig, "get_embedder", create)
     monkeypatch.setattr(
-        "vibeking.retrieve.hierarchical_retriever.VikingDBManagerProxy",
+        "vibeking.retrieve.hierarchical_retriever.VectorDBManagerProxy",
         FakeProxy,
     )
     base = VibeKingConfig.from_dict(
@@ -201,7 +201,7 @@ async def test_image_query_capability_follows_account_embedding_config(
     query = _image_query()
     result = await retriever.retrieve(query, ctx=_ctx(), limit=1)
     assert clients[-1].seen == query.embedding_input
-    assert [hit.uri for hit in result.matched_contexts] == ["viking://resources/photos/cat.png"]
+    assert [hit.uri for hit in result.matched_contexts] == ["vibe://resources/photos/cat.png"]
 
     await manager.patch_account(
         "acc",

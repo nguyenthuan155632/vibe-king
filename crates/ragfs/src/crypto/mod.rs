@@ -268,7 +268,7 @@ mod tests {
         }
         let got = hkdf_sha256(&root, b"tenant-7");
         let expected =
-            hex_to_vec("a5447823b691e80727c6bf913bd3ac051f32c36ad387f39bf062f81c68307ae4");
+            hex_to_vec("5a2f8b311839a8ce09f0cfc6bb6788e19c4f30b91e135bb3536574f0fdc37e4d");
         assert_eq!(
             &got[..],
             &expected[..],
@@ -283,8 +283,8 @@ mod tests {
             *b = i as u8;
         }
         let envelope = hex_to_vec(
-            "4f56453101010030000c000c8b657147aa0adcb942c4bf88cfa642f5c510fa79bcd6a6e8f4eb5d1b697e\
-             5966305be43086704e128b6a8408535ee4d3222222222222222222222222111111111111111111111111\
+            "4f56453101010030000c000c68d57f691d5b4326f00e7924cd7f6b2f8b5a801550183bd509d5a6c1cec8\
+             fc7530a9782db32f49df22c019713107f6f2222222222222222222222222111111111111111111111111\
              c42d408a1d21e8707cbd617acc62cb9b75dffea1ef5e7889163d970d13a8622cd4d31cddc163f4736556\
              c0180cbfb5",
         );

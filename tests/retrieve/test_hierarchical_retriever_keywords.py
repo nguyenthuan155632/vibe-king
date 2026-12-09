@@ -30,7 +30,7 @@ class KeywordStorage:
         self.calls.append({"ctx": ctx, **kwargs})
         return [
             {
-                "uri": "viking://resources/oauth.md",
+                "uri": "vibe://resources/oauth.md",
                 "context_type": "resource",
                 "level": 2,
                 "abstract": "OAuth token",
@@ -57,7 +57,7 @@ async def test_keywords_quick_search_skips_embedding_and_uses_keyword_recall():
     )
 
     assert [(item.uri, item.score) for item in result.matched_contexts] == [
-        ("viking://resources/oauth.md", 3.5)
+        ("vibe://resources/oauth.md", 3.5)
     ]
     assert storage.calls[0]["query"] == "OAuth token"
     assert storage.calls[0]["limit"] == 5
@@ -78,7 +78,7 @@ async def test_keywords_thinking_search_uses_global_keyword_recall_and_rerank():
     )
 
     assert [(item.uri, item.score) for item in result.matched_contexts] == [
-        ("viking://resources/oauth.md", 0.9)
+        ("vibe://resources/oauth.md", 0.9)
     ]
     assert len(storage.calls) == 1
     assert storage.calls[0]["query"] == "OAuth token"

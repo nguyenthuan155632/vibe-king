@@ -255,16 +255,16 @@ async def test_content_write_historic_batch_recovers_all_exact_write_targets():
     agfs = client(HandoffRecoveryRequired("provider_changed"))
     fs = SimpleNamespace(
         _async_agfs=agfs,
-        _uri_to_path=lambda uri, ctx: uri.replace("viking://", f"/local/{ctx.account_id}/"),
+        _uri_to_path=lambda uri, ctx: uri.replace("vibe://", f"/local/{ctx.account_id}/"),
     )
     msg = SimpleNamespace(
         refresh={
             "kind": "batch",
-            "refresh_kinds": {"viking://resources/a.md": "resource"},
-            "resource_plans": [{"plan": {"root_uri": "viking://resources/b.md"}}],
+            "refresh_kinds": {"vibe://resources/a.md": "resource"},
+            "resource_plans": [{"plan": {"root_uri": "vibe://resources/b.md"}}],
         },
-        result={"deleted": ["viking://resources/c.md"]},
-        resource_id="viking://resources",
+        result={"deleted": ["vibe://resources/c.md"]},
+        resource_id="vibe://resources",
         lock_handoff={"lock_paths": ["/local/tenant/resources/.exact.ovlock.a.md.123"]},
     )
     await ContentWriteProcessor(fs)._load_lock(msg, CTX)
@@ -287,7 +287,7 @@ async def test_semantic_failed_migration_requeue_does_not_ack_original(monkeypat
     processor._cleanup_local_artifact = AsyncMock()
     with pytest.raises(RuntimeError, match="disk full"):
         await processor._requeue_semantic_msg_after_error(
-            SemanticMsg(uri="viking://resources/tree", context_type="resource"),
+            SemanticMsg(uri="vibe://resources/tree", context_type="resource"),
             HandoffRecoveryBlocked("busy"),
             work=work,
         )
@@ -336,7 +336,7 @@ async def test_semantic_recovery_exhaustion_settles_failure_without_requeue():
     processor._cleanup_local_artifact = AsyncMock()
     work = SimpleNamespace(reenqueue_after_error=AsyncMock())
     msg = SemanticMsg(
-        uri="viking://resources/tree",
+        uri="vibe://resources/tree",
         context_type="resource",
         lock_handoff_retry=HANDOFF_RECOVERY_MAX_RETRIES,
     )

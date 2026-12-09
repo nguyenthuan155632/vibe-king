@@ -8,7 +8,7 @@
       "tool_use_id": "read-1",
       "tool_name": "read",
       "mcp_server_name": "user-vibeking",
-      "tool_input": "{\"uris\":\"viking://~/memories/x.md\"}",
+      "tool_input": "{\"uris\":\"vibe://~/memories/x.md\"}",
       "result_json": "{}"
     }
   },

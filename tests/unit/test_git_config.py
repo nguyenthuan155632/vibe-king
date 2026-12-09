@@ -28,8 +28,8 @@ class TestGitConfigDefaults:
         assert cfg.enabled is True
         assert cfg.backend == "local"
         assert cfg.default_branch == "main"
-        assert cfg.author_name == "viking-bot"
-        assert cfg.author_email == "bot@viking.local"
+        assert cfg.author_name == "vibe-bot"
+        assert cfg.author_email == "bot@vibe.local"
 
     def test_local_subconfig_defaults(self):
         cfg = GitConfig()
@@ -148,8 +148,8 @@ class TestGitConfigOnVibeKingConfig:
                 "enabled": True,
                 "backend": "local",
                 "default_branch": "main",
-                "author_name": "viking-bot",
-                "author_email": "bot@viking.local",
+                "author_name": "vibe-bot",
+                "author_email": "bot@vibe.local",
                 "local": {"base_dir": str(tmp_path / "git")},
             },
         }

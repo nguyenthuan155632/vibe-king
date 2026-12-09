@@ -18,7 +18,7 @@ const APPROVES = new Set(["Stop", "PreCompact", "SessionEnd", "SubagentStop"]);
 const CAPTURES = new Set(["turnEnd", "compactSoon", "end"]);
 // What the recall core reports when it has no block.
 const EMPTY_RECALL = new Set(["disabled", "no_results", "filtered_out", "request_rejected", "error"]);
-const URI_RE = /viking:\/\/[^\s<>"')\]]+/g;
+const URI_RE = /vibe:\/\/[^\s<>"')\]]+/g;
 const OWN_BLOCKS = /<vibeking-context source="(?:session-start|session-history)">[\s\S]*?<\/vibeking-context>/g;
 
 const safeName = (id) => String(id).replace(/[^a-zA-Z0-9_-]/g, "_");

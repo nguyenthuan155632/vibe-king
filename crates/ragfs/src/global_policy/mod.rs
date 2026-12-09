@@ -1,6 +1,6 @@
 //! Strict parser and evaluator for user-controlled GLOBAL access policies.
 //!
-//! A policy document lives at `viking://user/{user_id}/GLOBAL_POLICY.md`.
+//! A policy document lives at `vibe://user/{user_id}/GLOBAL_POLICY.md`.
 //! This module only interprets the document; it does not resolve identities,
 //! grant operations, or change existing authorization behavior. Snapshots are
 //! loaded once, and callers own reuse, expiry and eviction.

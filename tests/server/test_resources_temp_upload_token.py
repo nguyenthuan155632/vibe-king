@@ -63,8 +63,8 @@ async def test_token_upload_auto_ingests_and_returns_result(
     from vibeking.server.models import ERROR_CODE_TO_HTTP_STATUS
     from vibeking.server.routers.resources import router
     from vibeking.storage.acl import AclManager, AclSpec
-    from vibeking.storage.viking_fs import VikingFS
-    from vibeking.storage.viking_vector_index_backend import VikingVectorIndexBackend
+    from vibeking.storage.vibe_fs import VibeFS
+    from vibeking.storage.vibe_vector_index_backend import VibeVectorIndexBackend
     from vibeking_cli.exceptions import VibeKingError
     from vibeking_cli.session.user_id import UserIdentifier
 
@@ -83,14 +83,14 @@ async def test_token_upload_auto_ingests_and_returns_result(
         )
 
     acl_manager = AclManager(
-        context_store=Mock(spec=VikingVectorIndexBackend),
+        context_store=Mock(spec=VibeVectorIndexBackend),
         runtime_config=Mock(get_account=AsyncMock(return_value=None)),
     )
     acl_manager.set_principal_directory(manager)
-    fs = VikingFS(agfs=Mock(), acl_manager=acl_manager)
+    fs = VibeFS(agfs=Mock(), acl_manager=acl_manager)
     await manager.register_user("acct", "bob", Role.USER)
     acl = AclSpec(acl_mode="restricted", entries=[{"principal": "user:bob", "level": "read"}])
-    target = "viking://resources/hello.md"
+    target = "vibe://resources/hello.md"
     imported = []
 
     async def ingest(*, path, ctx, acl, to, **_kwargs):

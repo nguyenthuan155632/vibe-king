@@ -5,7 +5,7 @@ from .filesystem_observer import FilesystemObserver
 from .models_observer import ModelsObserver
 from .queue_observer import QueueObserver
 from .retrieval_observer import RetrievalObserver
-from .vikingdb_observer import VikingDBObserver
+from .vectordb_observer import VectorDBObserver
 
 __all__ = [
     "BaseObserver",
@@ -13,5 +13,5 @@ __all__ = [
     "ModelsObserver",
     "QueueObserver",
     "RetrievalObserver",
-    "VikingDBObserver",
+    "VectorDBObserver",
 ]

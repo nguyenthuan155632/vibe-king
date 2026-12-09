@@ -1,10 +1,10 @@
-// Pure helpers: which viking:// URIs a recall block or a tool call names, which
+// Pure helpers: which vibe:// URIs a recall block or a tool call names, which
 // tool calls are VibeKing lookups, and what one answer consulted.
 
 import type { Lookup, Turn } from "./types";
 
-// A viking:// URI stops at whitespace, quotes, brackets or CJK punctuation.
-const URI = /viking:\/\/(?:~|[A-Za-z][\w.-]*)(?:\/[^\s"'<>)\]`,，。；：！？、（）《》“”]*)?/g;
+// A vibe:// URI stops at whitespace, quotes, brackets or CJK punctuation.
+const URI = /vibe:\/\/(?:~|[A-Za-z][\w.-]*)(?:\/[^\s"'<>)\]`,，。；：！？、（）《》“”]*)?/g;
 
 // Top-level directories: a URI ending in one of them is a directory, not a source.
 const DIRS = new Set(["resources", "user", "agent", "session", "memories", "skills", "peers"]);
@@ -12,7 +12,7 @@ const DIRS = new Set(["resources", "user", "agent", "session", "memories", "skil
 // A URI that names something an answer could draw on, not a scope or directory.
 export function isSource(uri: string): boolean {
   if (uri.endsWith("/")) return false;
-  const parts = uri.slice("viking://".length).split("/").filter(Boolean);
+  const parts = uri.slice("vibe://".length).split("/").filter(Boolean);
   return parts.length >= 2 && !DIRS.has(parts.at(-1) ?? "");
 }
 
@@ -23,7 +23,7 @@ export function urisIn(text: string): string[] {
   const found: string[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
-    const whole = /^(\s*)(viking:\/\/\S+)\s*$/.exec(line);
+    const whole = /^(\s*)(vibe:\/\/\S+)\s*$/.exec(line);
     const next = lines[i + 1] ?? "";
     if (whole && !/\.\w{1,5}$/.test(whole[2] ?? "")) {
       const tail = new RegExp(`^${whole[1]}(\\S+\\.\\w{1,5})\\s*$`).exec(next);
@@ -41,7 +41,7 @@ export function urisIn(text: string): string[] {
 export type Recalled = { uri: string; score: number };
 
 // What auto-recall injected for a prompt: <memory uri score> items, or the
-// digest form's "- summary source: viking://..." lines.
+// digest form's "- summary source: vibe://..." lines.
 export function parseRecall(text: string): Recalled[] {
   const items: Recalled[] = [];
   for (const m of text.matchAll(/<memory\s([^>]*?)\/?>/g)) {
@@ -118,11 +118,11 @@ export type Group = "prefs" | "history" | "work" | "docs" | "skill";
 
 // What a source is to the person, from where it lives.
 export function groupOf(uri: string): Group {
-  if (/^viking:\/\/user\/[^/]+\/memories\/(preferences|profile|identity|soul)/.test(uri))
+  if (/^vibe:\/\/user\/[^/]+\/memories\/(preferences|profile|identity|soul)/.test(uri))
     return "prefs";
   if (/\/memories\/events\//.test(uri)) return "history";
   if (/\/skills?\//.test(uri)) return "skill";
-  if (/^viking:\/\/user\/[^/]+\/(memories|peers)\//.test(uri)) return "work";
+  if (/^vibe:\/\/user\/[^/]+\/(memories|peers)\//.test(uri)) return "work";
   return "docs";
 }
 

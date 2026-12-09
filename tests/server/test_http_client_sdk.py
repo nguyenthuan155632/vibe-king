@@ -57,7 +57,7 @@ async def test_sdk_add_resource(http_client, tmp_path):
     f.write_text(SAMPLE_MD_CONTENT)
 
     result = await client.add_resource(path=str(f), wait=True)
-    assert result["root_uri"].startswith("viking://resources/")
+    assert result["root_uri"].startswith("vibe://resources/")
     creator = RequestContext(
         user=UserIdentifier("sdk_test_account", "sdk_test_user"),
         role=Role.ADMIN,
@@ -102,7 +102,7 @@ description: SDK localhost upload test
     )
 
     result = await client.add_skill(data=str(f), wait=True)
-    root = "viking://user/sdk_test_user/skills/sdk-skill"
+    root = "vibe://user/sdk_test_user/skills/sdk-skill"
     assert result["root_uri"] == result["uri"] == root
     assert "# SDK Skill" in await client.read(f"{root}/SKILL.md")
 
@@ -112,7 +112,7 @@ async def test_sdk_import_ovpack_from_local_file(http_client, tmp_path):
     f = tmp_path / "sdk_import.ovpack"
     f.write_bytes(build_ovpack_bytes())
 
-    parent = "viking://resources/imported"
+    parent = "vibe://resources/imported"
     uri = await client.import_ovpack(str(f), parent=parent)
     assert uri == f"{parent}/pkg"
     assert await client.read(f"{uri}/content.md") == "# Demo\n"
@@ -129,20 +129,20 @@ async def test_sdk_import_ovpack_from_local_file(http_client, tmp_path):
 
 async def test_sdk_mkdir_and_ls(http_client):
     client, _ = http_client
-    uri = "viking://resources/sdk_dir"
+    uri = "vibe://resources/sdk_dir"
     nested = f"{uri}/nested"
 
     await client.mkdir(uri)
     await client.mkdir(nested)
 
     assert await client.abstract(uri) == "# sdk_dir"
-    assert uri in {entry["uri"] for entry in await client.ls("viking://resources")}
+    assert uri in {entry["uri"] for entry in await client.ls("vibe://resources")}
     assert nested in {entry["uri"] for entry in await client.tree(uri)}
 
 
 async def test_sdk_mkdir_with_description_sets_abstract(http_client):
     client, _ = http_client
-    uri = "viking://resources/sdk_dir_desc/"
+    uri = "vibe://resources/sdk_dir_desc/"
     description = "SDK directory description"
 
     await client.mkdir(uri, description=description)
@@ -213,7 +213,7 @@ async def test_sdk_batch_add_messages_and_commit_keep_recent_count(http_client):
                     {"type": "text", "text": "Batch answer"},
                     {
                         "type": "context",
-                        "uri": "viking://resources/sdk-doc",
+                        "uri": "vibe://resources/sdk-doc",
                         "context_type": "resource",
                         "abstract": "SDK doc abstract",
                     },
@@ -259,19 +259,19 @@ async def test_sdk_batch_add_messages_and_commit_keep_recent_count(http_client):
 
 async def test_sdk_find_and_search_use_tags(http_client):
     client, _ = http_client
-    tagged = "viking://resources/tagged.md"
-    untagged = "viking://resources/untagged.md"
+    tagged = "vibe://resources/tagged.md"
+    untagged = "vibe://resources/untagged.md"
     for uri in (tagged, untagged):
         await client.write(uri, "Searchable rollback documentation.", mode="create", wait=True)
 
     await client.set_tags(tagged, ["team=search"])
     for retrieve in (client.find, client.search):
-        baseline = await retrieve("rollback", target_uri="viking://resources", options={"level": 2})
+        baseline = await retrieve("rollback", target_uri="vibe://resources", options={"level": 2})
         assert {hit["uri"] for hit in baseline["resources"]} == {tagged, untagged}
 
         result = await retrieve(
             "rollback",
-            target_uri="viking://resources",
+            target_uri="vibe://resources",
             options={"level": 2, "tags": ["team=search"], "telemetry": True},
         )
         assert [hit["uri"] for hit in result["resources"]] == [tagged]
@@ -281,7 +281,7 @@ async def test_sdk_find_and_search_use_tags(http_client):
 
 async def test_sdk_search_time_filters_use_requested_field_and_default_updated_at(http_client):
     client, svc = http_client
-    target = "viking://resources/email"
+    target = "vibe://resources/email"
     new, updated, old = (f"{target}/{name}.md" for name in ("new", "updated", "old"))
     now = datetime.now(timezone.utc)
     recent = format_iso8601(now - timedelta(hours=1))
@@ -289,14 +289,14 @@ async def test_sdk_search_time_filters_use_requested_field_and_default_updated_a
     ctx = RequestContext(
         user=UserIdentifier("sdk_test_account", "sdk_test_user"), role=Role(Role.ADMIN)
     )
-    embedder = svc.viking_fs.query_embedder
+    embedder = svc.vibe_fs.query_embedder
     vector = embedder.embed("invoice").dense_vector
     for uri, created, modified in (
         (new, recent, recent),
         (updated, stale, recent),
         (old, stale, stale),
     ):
-        await svc.vikingdb_manager.upsert(
+        await svc.vectordb_manager.upsert(
             {
                 "uri": uri,
                 "parent_uri": target,
@@ -348,5 +348,5 @@ async def test_sdk_full_workflow(http_client, tmp_path):
         await client.read(file_uri)
     queue_status = await client.wait_processed()
     assert queue_status["Embedding"]["error_count"] == 0
-    found = await client.find("sample", target_uri="viking://resources", options={"level": 2})
+    found = await client.find("sample", target_uri="vibe://resources", options={"level": 2})
     assert file_uri not in {hit["uri"] for hit in found["resources"]}

@@ -61,7 +61,7 @@ class _FakePathLock:
         self.handoff_calls.append(lease.id)
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(self):
         self.write_file = AsyncMock()
         self.write_file_bytes = AsyncMock()
@@ -77,13 +77,13 @@ class _FakeVikingFS:
 
 @pytest.mark.asyncio
 async def test_content_write_stat_skips_directory_vector_count(ctx):
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     fake_fs.stat = AsyncMock(return_value={"isDir": True})
-    coordinator = ContentWriteCoordinator(viking_fs=fake_fs)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_fs)
 
-    assert await coordinator._safe_stat("viking://resources/demo", ctx=ctx) == {"isDir": True}
+    assert await coordinator._safe_stat("vibe://resources/demo", ctx=ctx) == {"isDir": True}
     fake_fs.stat.assert_awaited_once_with(
-        "viking://resources/demo",
+        "vibe://resources/demo",
         ctx=ctx,
         skip_count=True,
     )
@@ -92,7 +92,7 @@ async def test_content_write_stat_skips_directory_vector_count(ctx):
 def _sidecar(level=ContextLevel.ABSTRACT, body="Original body."):
     return render_abstract_overview(
         level,
-        "viking://resources/demo",
+        "vibe://resources/demo",
         body,
         {
             "generated_by": {"component": "test", "trigger": "test"},
@@ -113,11 +113,11 @@ def ctx():
 
 @pytest.mark.asyncio
 async def test_semantic_message_carries_file_md5_and_old_abstract(monkeypatch, ctx):
-    file_uri = "viking://resources/demo.py"
+    file_uri = "vibe://resources/demo.py"
     queue = SimpleNamespace(enqueue=AsyncMock(return_value="enqueued"))
     manager = SimpleNamespace(SEMANTIC="Semantic", get_queue=lambda *args, **kwargs: queue)
     monkeypatch.setattr("vibeking.utils.summarizer.get_queue_manager", lambda: manager)
-    coordinator = ContentWriteCoordinator(viking_fs=_FakeVikingFS())
+    coordinator = ContentWriteCoordinator(vibe_fs=_FakeVibeFS())
 
     await coordinator._execute_batch_refresh_payload(
         {
@@ -134,16 +134,16 @@ async def test_semantic_message_carries_file_md5_and_old_abstract(monkeypatch, c
 
 
 @pytest.mark.asyncio
-async def test_old_abstract_lookup_uses_viking_fs_vector_store_when_not_injected(ctx):
-    file_uri = "viking://agent/skills/demo/SKILL.md"
+async def test_old_abstract_lookup_uses_vibe_fs_vector_store_when_not_injected(ctx):
+    file_uri = "vibe://agent/skills/demo/SKILL.md"
 
     class _VectorStore:
         async def get_l2_diff_records_by_uris(self, uris, *, ctx):
             return {file_uri: {"abstract": "skill summary"}}
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     fake_fs._get_vector_store = lambda: _VectorStore()
-    coordinator = ContentWriteCoordinator(viking_fs=fake_fs)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_fs)
 
     assert await coordinator._load_file_abstracts([file_uri], ctx=ctx) == {
         file_uri: "skill summary"
@@ -155,9 +155,9 @@ async def test_prepare_inline_resource_plan_reuses_locked_facts_and_preloaded_in
     monkeypatch, ctx
 ):
     """Single and batch adapters share one file-scoped RNFV plan builder."""
-    uri = "viking://resources/demo.md"
-    fake_fs = _FakeVikingFS()
-    coordinator = ContentWriteCoordinator(viking_fs=fake_fs)
+    uri = "vibe://resources/demo.md"
+    fake_fs = _FakeVibeFS()
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_fs)
     vector_store = object()
     captured = {}
     existing_record = SimpleNamespace(
@@ -200,11 +200,11 @@ async def test_prepare_inline_resource_plan_reuses_locked_facts_and_preloaded_in
 
 
 def test_write_result_keeps_content_updated_compatibility_field():
-    coordinator = ContentWriteCoordinator(viking_fs=_FakeVikingFS())
+    coordinator = ContentWriteCoordinator(vibe_fs=_FakeVibeFS())
 
     result = coordinator._build_write_result(
-        uri="viking://resources/demo.md",
-        root_uri="viking://resources",
+        uri="vibe://resources/demo.md",
+        root_uri="vibe://resources",
         context_type="resource",
         mode="replace",
         written_bytes=7,
@@ -218,7 +218,7 @@ def test_write_result_keeps_content_updated_compatibility_field():
 
 @pytest.mark.asyncio
 async def test_missing_generated_sidecar_is_rejected_after_exact_lock(monkeypatch, ctx):
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     events = []
     original_acquire = fake_fs._async_agfs.pathlock_acquire_exact
 
@@ -227,14 +227,14 @@ async def test_missing_generated_sidecar_is_rejected_after_exact_lock(monkeypatc
         return await original_acquire(path)
 
     fake_fs._async_agfs.pathlock_acquire_exact = _acquire
-    coordinator = ContentWriteCoordinator(viking_fs=fake_fs)
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_fs)
     coordinator._classify_locked_write_target = AsyncMock(
         side_effect=InvalidArgumentError("cannot create generated abstract overview directly")
     )
 
     with pytest.raises(InvalidArgumentError, match="cannot create generated"):
         await coordinator.write(
-            uri="viking://resources/demo/.abstract.md",
+            uri="vibe://resources/demo/.abstract.md",
             content="manual body",
             mode="replace",
             ctx=ctx,
@@ -246,13 +246,13 @@ async def test_missing_generated_sidecar_is_rejected_after_exact_lock(monkeypatc
 
 @pytest.mark.asyncio
 async def test_managed_template_is_validated_before_single_write(ctx):
-    fake_fs = _FakeVikingFS()
-    coordinator = ContentWriteCoordinator(viking_fs=fake_fs)
+    fake_fs = _FakeVibeFS()
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_fs)
     coordinator._write_file_only = AsyncMock()
 
     with pytest.raises(InvalidArgumentError, match="complete deployment template"):
         await coordinator._write(
-            uri="viking://system/memory/memory_templates/custom/profile.yaml",
+            uri="vibe://system/memory/memory_templates/custom/profile.yaml",
             content="memory_type: profile\ndescription: Partial\n",
             mode="replace",
             ctx=ctx,
@@ -264,15 +264,15 @@ async def test_managed_template_is_validated_before_single_write(ctx):
 
 @pytest.mark.asyncio
 async def test_managed_template_single_write_replaces_server_timestamp(ctx):
-    fake_fs = _FakeVikingFS()
-    coordinator = ContentWriteCoordinator(viking_fs=fake_fs)
+    fake_fs = _FakeVibeFS()
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_fs)
     coordinator._write_file_only = AsyncMock(return_value={"semantic_status": "skipped"})
     data = memory_template_data(get_default_registry().get("profile"))
     data["description"] += "\nAccount instructions."
     data["_updated_at"] = "forged"
 
     await coordinator._write(
-        uri="viking://system/memory/memory_templates/custom/profile.yaml",
+        uri="vibe://system/memory/memory_templates/custom/profile.yaml",
         content=yaml.safe_dump(data),
         mode="replace",
         ctx=ctx,
@@ -285,9 +285,9 @@ async def test_managed_template_single_write_replaces_server_timestamp(ctx):
 
 @pytest.mark.asyncio
 async def test_managed_template_batch_is_preflighted_before_any_lock(ctx):
-    fake_fs = _FakeVikingFS()
-    coordinator = ContentWriteCoordinator(viking_fs=fake_fs)
-    root = "viking://system/memory/memory_templates/custom"
+    fake_fs = _FakeVibeFS()
+    coordinator = ContentWriteCoordinator(vibe_fs=fake_fs)
+    root = "vibe://system/memory/memory_templates/custom"
     coordinator._validate_batch_root = AsyncMock()
     coordinator._normalize_batch_operations = AsyncMock(
         return_value=[
@@ -314,8 +314,8 @@ async def test_managed_template_batch_is_preflighted_before_any_lock(ctx):
 
 @pytest.mark.asyncio
 async def test_new_memory_file_renders_from_replace_mode_and_explicit_new_file_state(ctx):
-    uri = "viking://user/account-1/memories/new.md"
-    coordinator = ContentWriteCoordinator(viking_fs=_FakeVikingFS())
+    uri = "vibe://user/account-1/memories/new.md"
+    coordinator = ContentWriteCoordinator(vibe_fs=_FakeVibeFS())
 
     rendered = await coordinator._render_final_bytes(
         uri,

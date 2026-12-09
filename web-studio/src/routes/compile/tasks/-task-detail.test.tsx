@@ -52,12 +52,12 @@ const DetailPage = Route.options.component as ComponentType & {
   preload?: () => Promise<void>
 }
 const taskKey = ['compile-task', 'connection-a', 'cmp-1']
-const outputUri = 'viking://resources/output'
+const outputUri = 'vibe://resources/output'
 const outputKeys = [
-  ['viking-fs-ls', `${outputUri}/`, {}],
-  ['viking-fs-tree', 'viking://resources/', {}],
-  ['viking-fs-stat', outputUri],
-  ['viking-file-read', `${outputUri}/index.md`, '', {}],
+  ['vibe-fs-ls', `${outputUri}/`, {}],
+  ['vibe-fs-tree', 'vibe://resources/', {}],
+  ['vibe-fs-stat', outputUri],
+  ['vibe-file-read', `${outputUri}/index.md`, '', {}],
   ['dir-picker', 'connection-a', outputUri],
 ]
 const unrelatedKeys = [
@@ -73,9 +73,9 @@ function task(status: 'running' | 'completed'): CompileApi.CompileTask {
     status,
     meta: {
       request: {
-        from: ['viking://resources/input'],
+        from: ['vibe://resources/input'],
         to: outputUri,
-        skill: 'viking://system/compile/example-skills/llm-wiki',
+        skill: 'vibe://system/compile/example-skills/llm-wiki',
       },
     },
   }

@@ -13,7 +13,7 @@ from typing import Optional
 from fastapi import APIRouter, Body, Depends, Path, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.resource import watch_manager as wm_mod
 from vibeking.resource.watch_manager import WatchManager, WatchTask
 from vibeking.resource.watch_pagination import DEFAULT_WATCH_PAGE_SIZE, MAX_WATCH_PAGE_SIZE
@@ -120,7 +120,7 @@ async def _resolve_task(
     if not task_id and not to_uri:
         raise InvalidArgumentError("Either {task_id} or ?to_uri= is required")
     if to_uri:
-        to_uri = validate_request_viking_uri(to_uri, ctx, field_name="to_uri")
+        to_uri = validate_request_vibe_uri(to_uri, ctx, field_name="to_uri")
 
     wm = _wm()
     account_id, user_id, role = _identity(ctx)
@@ -177,7 +177,7 @@ async def list_or_get_watch(
     if to_uri:
         if limit is not None or cursor is not None:
             raise InvalidArgumentError("Pagination cannot be combined with to_uri lookup")
-        to_uri = validate_request_viking_uri(to_uri, _ctx, field_name="to_uri")
+        to_uri = validate_request_vibe_uri(to_uri, _ctx, field_name="to_uri")
         task = await wm.get_task_by_uri(to_uri, account_id, user_id, role)
         if task is None or (active_only and not task.is_active):
             raise NotFoundError(to_uri, "watch_task")

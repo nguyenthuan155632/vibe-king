@@ -28,7 +28,7 @@ _LATIN_WORD_RE = re.compile(
 # Bare import paths are machine tokens too: repeated .com domains otherwise
 # count as the Portuguese stopword "com" in code skeletons.
 _URI_LANGUAGE_NOISE_RE = re.compile(
-    r"\b(?:(?:viking|https?)://|(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}/)"
+    r"\b(?:(?:vibe|https?)://|(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}/)"
     r"[^\s<>\]\)\"'`]+"
 )
 

@@ -171,7 +171,7 @@ class InMemoryAGFS:
         return self.ls(path)
 
 
-class InMemoryVikingFS:
+class InMemoryVibeFS:
     def __init__(self, files: dict[str, str]):
         self.files = files
         self.writes = []
@@ -185,7 +185,7 @@ class InMemoryVikingFS:
             user = getattr(ctx, "user", None)
             account_id = getattr(user, "account_id", None)
         account_id = account_id or "default"
-        return f"/local/{account_id}/{uri.removeprefix('viking://').strip('/')}"
+        return f"/local/{account_id}/{uri.removeprefix('vibe://').strip('/')}"
 
     async def ls(self, uri: str, output: str = "original", ctx=None):
         assert output == "original"

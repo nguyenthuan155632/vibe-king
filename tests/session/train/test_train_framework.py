@@ -60,7 +60,7 @@ def _case() -> Case:
     )
 
 
-class DummyVikingFS:
+class DummyVibeFS:
     def __init__(self):
         self.reloads = 0
         self.version = 1
@@ -92,22 +92,22 @@ class DummyVikingFS:
 
     def _uri_to_path(self, uri: str, ctx=None) -> str:
         account_id = getattr(ctx, "account_id", "default")
-        return f"/local/{account_id}/{uri.removeprefix('viking://').strip('/')}"
+        return f"/local/{account_id}/{uri.removeprefix('vibe://').strip('/')}"
 
 
-def _policy_set(*, version: int = 1, viking_fs: DummyVikingFS | None = None) -> ExperienceSet:
+def _policy_set(*, version: int = 1, vibe_fs: DummyVibeFS | None = None) -> ExperienceSet:
     return ExperienceSet(
-        root_uri="viking://user/u/memories/experiences",
+        root_uri="vibe://user/u/memories/experiences",
         policies=[
             Experience(
                 name="booking_duplicate_handling",
-                uri="viking://user/u/memories/experiences/booking_duplicate_handling.md",
+                uri="vibe://user/u/memories/experiences/booking_duplicate_handling.md",
                 version=version,
                 status="production",
                 content="## Situation\n- Duplicate booking handling",
             )
         ],
-        viking_fs=viking_fs or DummyVikingFS(),
+        vibe_fs=vibe_fs or DummyVibeFS(),
         request_context=fake_request_context(),
     )
 
@@ -180,7 +180,7 @@ class DummyAnalyzer:
             trajectories=[
                 Trajectory(
                     name=rollout.case.task_signature,
-                    uri=f"viking://user/u/memories/trajectories/{rollout.case.name}.md",
+                    uri=f"vibe://user/u/memories/trajectories/{rollout.case.name}.md",
                     content="trajectory content",
                     outcome="success",
                     retrieval_anchor="Stage: final; Capability: duplicate booking handling",
@@ -256,11 +256,11 @@ class DummyUpdater:
                 for p in policy_set.policies
             ],
             metadata=dict(policy_set.metadata),
-            viking_fs=policy_set.viking_fs,
+            vibe_fs=policy_set.vibe_fs,
             request_context=policy_set.request_context,
         )
-        if hasattr(policy_set.viking_fs, "version") and updated.policies:
-            policy_set.viking_fs.version = updated.policies[0].version
+        if hasattr(policy_set.vibe_fs, "version") and updated.policies:
+            policy_set.vibe_fs.version = updated.policies[0].version
         return PolicyApplyResult(
             updated_policy_set=updated,
             written_uris=[p.uri for p in updated.policies],
@@ -339,12 +339,12 @@ async def test_default_policy_optimization_pipeline_runs_one_batch():
     assert result.plan.metadata == {"gradient_count": 1}
     assert result.apply_result.updated_policy_set.policies[0].version == 2
     assert result.apply_result.written_uris == [
-        "viking://user/u/memories/experiences/booking_duplicate_handling.md"
+        "vibe://user/u/memories/experiences/booking_duplicate_handling.md"
     ]
     assert DummyUpdater.last_instance is not None
     assert len(DummyUpdater.last_instance.transaction_handles) == 1
     assert DummyUpdater.last_instance.transaction_handles[0] is not None
-    assert initial_policy_set.viking_fs.reloads == 1
+    assert initial_policy_set.vibe_fs.reloads == 1
     assert len(result.epochs) == 1
     assert result.epochs[0].epoch == 0
     assert result.epochs[0].policy_snapshot_ids == ["snapshot-1"]
@@ -668,7 +668,7 @@ async def test_policy_optimization_pipeline_trains_from_external_rollouts_withou
     assert result.plan.metadata == {"gradient_count": 1}
     assert result.apply_result.updated_policy_set.policies[0].version == 2
     assert result.apply_result.written_uris == [
-        "viking://user/u/memories/experiences/booking_duplicate_handling.md"
+        "vibe://user/u/memories/experiences/booking_duplicate_handling.md"
     ]
     assert result.metadata["source"] == "external_rollouts"
     assert result.metadata["rollout_count"] == 1
@@ -774,7 +774,7 @@ async def test_streaming_policy_trainer_scopes_concurrent_submit_results_by_sour
                 trajectories=[
                     Trajectory(
                         name=rollout.case.name,
-                        uri=f"viking://user/u/memories/trajectories/{rollout.case.name}.md",
+                        uri=f"vibe://user/u/memories/trajectories/{rollout.case.name}.md",
                         content=f"trajectory {rollout.case.name}",
                         outcome="success",
                         retrieval_anchor="",
@@ -848,7 +848,7 @@ async def test_streaming_policy_trainer_scopes_concurrent_submit_results_by_sour
         )
 
     policy_set = _policy_set()
-    policy_set.viking_fs._async_agfs = SimpleNamespace(
+    policy_set.vibe_fs._async_agfs = SimpleNamespace(
         pathlock_acquire_tree=AsyncMock(return_value="lease"),
         pathlock_release=AsyncMock(),
     )
@@ -887,9 +887,9 @@ async def test_streaming_policy_trainer_scopes_concurrent_submit_results_by_sour
     assert [item.target_name for item in second.plan.items] == ["case_b"]
     assert first.apply_result.written_uris == []
     assert first.apply_result.errors == [
-        "viking://user/u/memories/experiences/case_a.md: write failed"
+        "vibe://user/u/memories/experiences/case_a.md: write failed"
     ]
-    assert second.apply_result.written_uris == ["viking://user/u/memories/experiences/case_b.md"]
+    assert second.apply_result.written_uris == ["vibe://user/u/memories/experiences/case_b.md"]
     assert second.apply_result.errors == []
 
     assert await trainer.close() is None
@@ -938,7 +938,7 @@ async def test_streaming_policy_trainer_finalizes_snapshot_before_next_flush_wri
         snapshots.append(("second", list(writes), list(result.apply_result.written_uris)))
 
     def gradient(name: str) -> DummyGradient:
-        uri = f"viking://user/u/memories/experiences/{name}.md"
+        uri = f"vibe://user/u/memories/experiences/{name}.md"
         return DummyGradient(
             target_name=name,
             target_uri=uri,
@@ -957,7 +957,7 @@ async def test_streaming_policy_trainer_finalizes_snapshot_before_next_flush_wri
     )
     await asyncio.sleep(0)
 
-    assert writes == ["viking://user/u/memories/experiences/exp_a.md"]
+    assert writes == ["vibe://user/u/memories/experiences/exp_a.md"]
 
     release_first_finalizer.set()
     await asyncio.gather(first_task, second_task)
@@ -965,16 +965,16 @@ async def test_streaming_policy_trainer_finalizes_snapshot_before_next_flush_wri
     assert snapshots == [
         (
             "first",
-            ["viking://user/u/memories/experiences/exp_a.md"],
-            ["viking://user/u/memories/experiences/exp_a.md"],
+            ["vibe://user/u/memories/experiences/exp_a.md"],
+            ["vibe://user/u/memories/experiences/exp_a.md"],
         ),
         (
             "second",
             [
-                "viking://user/u/memories/experiences/exp_a.md",
-                "viking://user/u/memories/experiences/exp_b.md",
+                "vibe://user/u/memories/experiences/exp_a.md",
+                "vibe://user/u/memories/experiences/exp_b.md",
             ],
-            ["viking://user/u/memories/experiences/exp_b.md"],
+            ["vibe://user/u/memories/experiences/exp_b.md"],
         ),
     ]
 
@@ -1239,7 +1239,7 @@ class FakeSessionCommitClient:
         self.committed_sessions.append((session_id, keep_recent_count, telemetry))
         return {
             "task_id": f"task-{session_id}",
-            "archive_uri": f"viking://user/default/sessions/{session_id}/history/archive_001",
+            "archive_uri": f"vibe://user/default/sessions/{session_id}/history/archive_001",
             "trace_id": f"trace-{session_id}",
         }
 
@@ -1724,7 +1724,7 @@ def test_rollout_artifact_event_recorder_enriches_commit_result(tmp_path):
         session_id="session-1",
         stage="commit_session",
         task_id="commit-task-1",
-        archive_uri="viking://archive",
+        archive_uri="vibe://archive",
         trace_id="trace-1",
         telemetry_id="telemetry-1",
         task_status=None,
@@ -1750,7 +1750,7 @@ def test_rollout_artifact_event_recorder_enriches_commit_result(tmp_path):
     assert commit_result["artifact_state"] == "commit_submitted"
     assert commit_result["session_id"] == "session-1"
     assert status["artifact_state"] == "commit_submitted"
-    assert status["archive_uri"] == "viking://archive"
+    assert status["archive_uri"] == "vibe://archive"
     assert status["commit_path"] == str(commit_dir)
     rollout_index = index["case_groups"][0]["rollouts"][0]
     assert rollout_index["artifact_state"] == "commit_submitted"
@@ -1764,14 +1764,14 @@ async def test_rollout_artifact_recorder_writes_epoch_commit_artifacts_under_com
 
     class CommitArtifactClient:
         async def read(self, uri):
-            assert uri == "viking://archive/memory_diff.json"
+            assert uri == "vibe://archive/memory_diff.json"
             return json.dumps(
                 {
                     "operations": {
-                        "adds": [{"uri": "viking://memory/new.md", "after": "# New\nbody"}],
+                        "adds": [{"uri": "vibe://memory/new.md", "after": "# New\nbody"}],
                         "updates": [
                             {
-                                "uri": "viking://memory/old.md",
+                                "uri": "vibe://memory/old.md",
                                 "before": "# Old\nbody",
                                 "after": "# Old\nnew body",
                             }
@@ -1812,7 +1812,7 @@ async def test_rollout_artifact_recorder_writes_epoch_commit_artifacts_under_com
         commit_results=[
             {
                 "index": 0,
-                "archive_uri": "viking://archive",
+                "archive_uri": "vibe://archive",
                 "task_status": "completed",
                 "error": None,
             }
@@ -1838,8 +1838,8 @@ async def test_rollout_artifact_recorder_writes_epoch_commit_artifacts_under_com
     assert memory_diff_json["summary"]["total_adds"] == 1
     memory_diff_md = (commit_dir / "memory_diff.md").read_text()
     assert "--- /dev/null" in memory_diff_md
-    assert "+++ viking://memory/new.md" in memory_diff_md
-    assert "--- viking://memory/old.md" in memory_diff_md
+    assert "+++ vibe://memory/new.md" in memory_diff_md
+    assert "--- vibe://memory/old.md" in memory_diff_md
     assert "+new body" in memory_diff_md
 
     status = json.loads((train_dir / "status.json").read_text())

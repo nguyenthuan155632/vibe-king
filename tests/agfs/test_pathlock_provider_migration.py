@@ -32,7 +32,7 @@ from vibeking.storage.pathlock_recovery import adopt_or_reacquire
 from vibeking.storage.queuefs import queue_manager as manager_module
 from vibeking.storage.queuefs.queue_manager import QueueManager
 from vibeking.storage.queuefs.reindex_processor import ReindexProcessor
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking.utils.agfs_utils import RagfsBindingConfig, create_agfs_client
 from vibeking_cli.utils.config.agfs_config import AGFSConfig
 from vibeking_cli.utils.config.cache_config import CacheConfig
@@ -76,7 +76,7 @@ Path(sys.argv[2]).write_text(json.dumps(handoff))
     handoff = json.loads(handoff_file.read_text())
     assert handoff["handle_mode"] == "lock_path"
     coverage = handoff["covered_paths"]
-    old_files = {p: p.read_bytes() for p in (tmp_path / "viking").rglob(".exact.ovlock.*")}
+    old_files = {p: p.read_bytes() for p in (tmp_path / "vibe").rglob(".exact.ovlock.*")}
     assert len(old_files) == 2
     if historic:
         handoff.pop("handle_mode")
@@ -169,7 +169,7 @@ async def main():
         ("tree", "tree"), ("信贷.md", "exact")]
     for suffix, kind in targets:
         path = "/local/migration/resources/" + suffix
-        uri = "viking://resources/" + suffix
+        uri = "vibe://resources/" + suffix
         task = await tracker.create("reindex", resource_id=uri,
                                     account_id="migration", user_id="tester")
         if not contended or not expected:
@@ -257,7 +257,7 @@ async def test_sqlite_backlog_migrates_to_redis_and_is_consumed(
     assert producer.returncode == 0, producer.stderr
     expected = json.loads(manifest.read_text())
     by_uri = {item["uri"]: item for item in expected}
-    old_files = {p: p.read_bytes() for p in (tmp_path / "viking").rglob(".exact.ovlock.*")}
+    old_files = {p: p.read_bytes() for p in (tmp_path / "vibe").rglob(".exact.ovlock.*")}
     assert len(old_files) == 2
     # The previous writer has exited. Bootstrap against the same SQLite database,
     # immediately switching only the lock provider to Redis.
@@ -280,7 +280,7 @@ async def test_sqlite_backlog_migrates_to_redis_and_is_consumed(
     )
     client = create_agfs_client(config)
     agfs = AsyncAGFSClient(client)
-    fs = VikingFS(client)
+    fs = VibeFS(client)
     tracker = TaskTracker(PersistentTaskStore(client))
     manager = QueueManager(client)
     monkeypatch.setattr(tracker_module, "_instance", tracker)
@@ -427,7 +427,7 @@ async def test_two_queue_managers_recover_same_backlog_coverage(tmp_path, monkey
     by_task = {item["task_id"]: item for item in expected}
     assert len(by_task) == 2
     assert len({item["old_owner"] for item in expected}) == 1
-    old_files = {p: p.read_bytes() for p in (tmp_path / "viking").rglob(".exact.ovlock.*")}
+    old_files = {p: p.read_bytes() for p in (tmp_path / "vibe").rglob(".exact.ovlock.*")}
     assert len(old_files) == 1
     config = RagfsBindingConfig(
         agfs=AGFSConfig(
@@ -449,7 +449,7 @@ async def test_two_queue_managers_recover_same_backlog_coverage(tmp_path, monkey
     # Open both backends before processing: SQLite startup recovery must not
     # reclaim a delivery that the other consumer has already started.
     clients = [create_agfs_client(config) for _ in range(2)]
-    filesystems = [VikingFS(client) for client in clients]
+    filesystems = [VibeFS(client) for client in clients]
     managers = [QueueManager(client, max_concurrent_reindex=1) for client in clients]
     tracker = TaskTracker(PersistentTaskStore(clients[0]))
     monkeypatch.setattr(tracker_module, "_instance", tracker)
@@ -622,7 +622,7 @@ async def test_recovery_retry_exhaustion_fails_task_and_drains_queue(tmp_path, m
             service_name=f"exhausted-migration-{uuid.uuid4().hex}",
         )
     )
-    fs = VikingFS(client)
+    fs = VibeFS(client)
     agfs = fs._async_agfs
     tracker = TaskTracker(PersistentTaskStore(client))
     manager = QueueManager(client)

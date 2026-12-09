@@ -7,7 +7,7 @@ VibeKing parses and understands whole code repositories through the **Code Parse
 | Feature | Strategy | Description |
 |------|------|------|
 | **Parsing granularity** | File level | No chunking; each file is kept intact |
-| **Directory mapping** | 1:1 mapping | The local directory structure maps directly to Viking URI paths |
+| **Directory mapping** | 1:1 mapping | The local directory structure maps directly to Vibe URI paths |
 | **Processing mode** | Asynchronous | The Parser moves the files, the SemanticProcessor does the understanding |
 | **Metadata** | Extracted automatically | Extracts basic information such as language, dependencies, and symbol definitions |
 
@@ -24,21 +24,21 @@ A code repository is a special type of resource with the following notable chara
 
 Code repositories are mapped onto VibeKing's standard layered description system.
 
-### 1. Viking URI Mapping
+### 1. Vibe URI Mapping
 
 Suppose the user imports the `VibeKing` repository:
 
 ```python
 client.add_resource(
     "https://git.vibeking.invalid/vibe-king",
-    to="viking://resources/github/example-org/example-repo"
+    to="vibe://resources/github/example-org/example-repo"
 )
 ```
 
 The system generates the following normalized directory tree, which fully reflects deeply nested file paths:
 
 ```text
-viking://resources/github/example-org/example-repo/
+vibe://resources/github/example-org/example-repo/
 ├── .abstract.md        # L0: project-level abstract
 ├── .overview.md        # L1: project-level overview
 ├── docs/
@@ -81,7 +81,7 @@ In this directory tree, every directory level has an `.abstract.md` file and an 
    - **Excluded**: non-text formats such as video (.mp4, .mov, .avi, etc.) and audio (.mp3, .wav, .m4a, etc.) **are not processed**
 3. Hidden files in the repository can be ignored, such as the contents of the .git folder and of __pycache__ folders; `.gitignore` rules are also followed.
 4. Symbolic links in the repository should be ignored and their target paths recorded, rather than resolving the links directly.
-5. Subdirectories in the repository should be processed recursively, so that every directory containing code is mapped correctly to a Viking URI path.
+5. Subdirectories in the repository should be processed recursively, so that every directory containing code is mapped correctly to a Vibe URI path.
 
 ## Technical Implementation
 
@@ -100,12 +100,12 @@ In this directory tree, every directory level has an `.abstract.md` file and an 
 The parser follows the V5.0 asynchronous processing architecture:
 
 1.  **Physical transfer (Parser Phase)**:
-    *   Upload the fetched repository (after filtering) in full to the `viking://temp/{uuid}/` temporary directory.
+    *   Upload the fetched repository (after filtering) in full to the `vibe://temp/{uuid}/` temporary directory.
     *   **No** LLM calls are made in this phase, so that the `add_resource` API can return quickly.
     *   Only basic static analysis is performed (such as file type detection).
 
 2.  **Asynchronous understanding (Semantic Phase)**:
-    *   `TreeBuilder` moves the temporary directory to its final path (such as `viking://resources/...`).
+    *   `TreeBuilder` moves the temporary directory to its final path (such as `vibe://resources/...`).
     *   The system automatically generates a `SemanticMsg` and pushes it to the `SemanticQueue`.
     *   The background `SemanticProcessor` consumes the message, walks the directory tree, and asynchronously generates `.abstract.md` and `.overview.md` for each directory level.
 
@@ -115,14 +115,14 @@ The parser follows the V5.0 asynchronous processing architecture:
 # Import a code repository
 client.add_resource(
     "https://git.vibeking.invalid/vibe-king",
-    to="viking://resources/github/example-org/example-repo",
+    to="vibe://resources/github/example-org/example-repo",
     reason="Import the VibeKing source code as a reference"
 )
 
 # Search the code logic
 results = client.find(
     "How does VibeKing store vectors?",
-    target_uri="viking://resources/github/example-org/example-repo/VibeKing/docs/en/"
+    target_uri="vibe://resources/github/example-org/example-repo/VibeKing/docs/en/"
 )
 ```
 
@@ -154,5 +154,5 @@ The code parser implements the following filtering rules:
 ## Related Documentation
 
 *   [Context Types](docs/en/concepts/context-types.md)
-*   [Viking URI](docs/en/concepts/viking-uri.md)
+*   [Vibe URI](docs/en/concepts/vibe-uri.md)
 *   [Context Layers](docs/en/concepts/context-layers.md)

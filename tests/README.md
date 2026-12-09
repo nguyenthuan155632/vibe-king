@@ -134,7 +134,7 @@ Tests for the VibeKing HTTP server API and AsyncHTTPClient SDK.
 | `test_api_content.py` | Content endpoints | `read`, `abstract`, `overview` |
 | `test_api_search.py` | Search endpoints | `find` with target_uri/score_threshold, `search` with session, `grep` case-insensitive, `glob` |
 | `test_api_sessions.py` | Session endpoints | Create, list, get, delete session; add messages; compress; extract |
-| `test_api_observer.py` | Observer endpoints | Queue, VikingDB, VLM, system observer status |
+| `test_api_observer.py` | Observer endpoints | Queue, VectorDB, VLM, system observer status |
 | `test_error_scenarios.py` | Error handling | Invalid JSON, missing fields, not found, wrong content type, invalid URI format |
 | `test_http_client_sdk.py` | AsyncHTTPClient SDK E2E | Health, add resource, wait, ls, mkdir, tree, session lifecycle, find, full workflow (real HTTP server) |
 
@@ -151,7 +151,7 @@ Tests for session management (`Session` class).
 
 ### vectordb/
 
-Tests for the vector database layer (`VikingVectorIndex`).
+Tests for the vector database layer (`VibeVectorIndex`).
 
 | File | Description | Key Test Cases |
 |------|-------------|----------------|
@@ -169,10 +169,10 @@ Miscellaneous tests.
 
 | File | Description | Key Test Cases |
 |------|-------------|----------------|
-| `test_vikingdb_observer.py` | Database observer | State change notifications, observer registration/unregistration, event filtering |
+| `test_vectordb_observer.py` | Database observer | State change notifications, observer registration/unregistration, event filtering |
 | `test_config_validation.py` | Configuration validation | Config schema validation, required fields, type checking |
 | `test_debug_service.py` | Debug service | Debug endpoint tests, service diagnostics |
-| `test_mkdir.py` | VikingFS.mkdir() fix verification | mkdir calls agfs.mkdir, exist_ok=True skips existing, exist_ok=True creates missing, default creation, parent-before-target ordering |
+| `test_mkdir.py` | VibeFS.mkdir() fix verification | mkdir calls agfs.mkdir, exist_ok=True skips existing, exist_ok=True creates missing, default creation, parent-before-target ordering |
 | `test_port_check.py` | AGFS port check socket leak fix | Available port no leak, occupied port raises RuntimeError, occupied port no ResourceWarning |
 
 ### engine/

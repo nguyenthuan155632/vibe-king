@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Constants shared by runtime namespace policy and package build tooling."""
 
-SYSTEM_ROOT_URI = "viking://system"
+SYSTEM_ROOT_URI = "vibe://system"
 SYSTEM_COMPILE_ROOT = f"{SYSTEM_ROOT_URI}/compile"
 SYSTEM_COMPILE_GLOBAL_ROOT = f"{SYSTEM_COMPILE_ROOT}/global"
 SYSTEM_EXAMPLE_SKILLS_ROOT = f"{SYSTEM_COMPILE_ROOT}/example-skills"

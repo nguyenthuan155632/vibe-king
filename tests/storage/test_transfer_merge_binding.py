@@ -20,7 +20,7 @@ from vibeking.storage.collection_schemas import CollectionSchemas
 from vibeking.storage.queuefs.process_result import ProcessOutcome
 from vibeking.storage.vector_ids import vector_record_id
 from vibeking.storage.vectordb import engine as vectordb_engine
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking.utils.agfs_utils import RagfsBindingConfig, mount_agfs_backend
 from vibeking_cli.exceptions import InvalidArgumentError, PermissionDeniedError
 from vibeking_cli.session.user_id import UserIdentifier
@@ -42,7 +42,7 @@ def binding_fs(tmp_path):
     config = RagfsBindingConfig(agfs=AGFSConfig(path=str(tmp_path), backend="local"))
     client = client_type(None, config=config.to_binding_dict())
     mount_agfs_backend(client, config)
-    return VikingFS(agfs=client)
+    return VibeFS(agfs=client)
 
 
 def root_ctx():
@@ -90,7 +90,7 @@ async def test_transfer_uses_complete_directory_scan_and_legacy_file_reads(
 ):
     fs, backend = indexed_fs
     ctx = root_ctx()
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     source_file = source + "/a.md" if directory else source
     target_file = target + "/a.md" if directory else target
     await fs.write_file_bytes(source_file, b"new", ctx=ctx)
@@ -144,7 +144,7 @@ async def test_directory_transfer_skips_source_record_disappearing_before_fetch(
 ):
     fs, backend = indexed_fs
     ctx = root_ctx()
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     a, b = source + "/a.md", source + "/b.md"
     for uri in [a, b]:
         await fs.write_file_bytes(uri, b"new", ctx=ctx)
@@ -186,10 +186,10 @@ async def test_transfer_read_failure_preserves_files_and_indexes(
 ):
     fs, backend = indexed_fs
     ctx = root_ctx()
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     source_file = f"{source}/a.md" if directory else source
     target_file = f"{target}/a.md" if directory else target
-    keep = f"{target}/keep.md" if directory else "viking://resources/keep.md"
+    keep = f"{target}/keep.md" if directory else "vibe://resources/keep.md"
     files = {source_file: b"new", target_file: b"old", keep: b"keep"}
     for uri, content in files.items():
         await fs.write_file_bytes(uri, content, ctx=ctx)
@@ -252,10 +252,10 @@ async def test_transfer_ignores_concurrent_sibling_index_changes(
 ):
     fs, backend = indexed_fs
     ctx = root_ctx()
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     source_file = source + "/file.md" if directory else source
     target_file = target + "/file.md" if directory else target
-    sibling = "viking://resources/unrelated.md"
+    sibling = "vibe://resources/unrelated.md"
     await fs.write_file_bytes(source_file, b"new", ctx=ctx)
     await fs.write_file_bytes(target_file, b"old", ctx=ctx)
     await seed_vector(backend, source_file, "new")
@@ -310,7 +310,7 @@ async def test_transfer_preserves_legacy_independent_chunk_records(
 ):
     fs, backend = indexed_fs
     ctx = root_ctx()
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     source_file = source + "/file.md" if directory else source
     target_file = target + "/file.md" if directory else target
     await fs.write_file_bytes(source_file, b"new", ctx=ctx)
@@ -339,7 +339,7 @@ async def test_directory_transfer_reads_all_exact_entries_with_native_storage(
 ):
     fs, backend = indexed_fs
     ctx = root_ctx()
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     names = [f"file-{i:03d}.md" for i in range(205)] + ["literal.md#chunk_0001"]
     for name in names:
         await fs.write_file_bytes(f"{source}/{name}", b"new", ctx=ctx)
@@ -395,7 +395,7 @@ async def test_overwrite_preserves_target_acl_with_real_storage(
 ):
     fs, backend = indexed_fs
     ctx = root_ctx()
-    source, target = "viking://resources/source.txt", "viking://resources/target.txt"
+    source, target = "vibe://resources/source.txt", "vibe://resources/target.txt"
     await fs.write_file_bytes(source, b"new", ctx=ctx)
     await fs.write_file_bytes(target, b"old private", ctx=ctx)
     if indexed_source:
@@ -439,7 +439,7 @@ async def test_overwrite_preserves_target_acl_with_real_storage(
 async def test_chunk_only_copy_preserves_private_target_main_record(indexed_fs):
     fs, backend = indexed_fs
     ctx = root_ctx()
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     target_file = f"{target}/file.md"
     await fs.write_file_bytes(f"{source}/file.md", b"new", ctx=ctx)
     await fs.write_file_bytes(target_file, b"old", ctx=ctx)
@@ -484,7 +484,7 @@ async def test_transfer_preserves_literal_hash_filenames(
 ):
     fs, backend = indexed_fs
     ctx = root_ctx()
-    source_dir, target_dir = "viking://resources/source", "viking://resources/target"
+    source_dir, target_dir = "vibe://resources/source", "vibe://resources/target"
     source_file, target_file = f"{source_dir}/{filename}", f"{target_dir}/{filename}"
     await fs.write_file_bytes(source_file, b"new", ctx=ctx)
     await fs.write_file_bytes(target_file, b"old", ctx=ctx)
@@ -512,7 +512,7 @@ async def test_transfer_protects_chunk_shaped_target_file(
 ):
     fs, backend = indexed_fs
     ctx = root_ctx()
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     source_file = f"{source}/file.md" if directory else source
     target_file = f"{target}/file.md" if directory else target
     sibling = target_file + "#chunk_0001"
@@ -563,7 +563,7 @@ async def test_directory_merge_replaces_only_affected_file_vectors(
 ):
     fs, backend = indexed_fs
     ctx = root_ctx()
-    source, target = "viking://resources/source", "viking://resources/target"
+    source, target = "vibe://resources/source", "vibe://resources/target"
     for base, name, content in (
         (source, "indexed.txt", b"new"),
         (source, "unindexed.txt", b"new raw"),
@@ -653,14 +653,14 @@ async def test_directory_merge_replaces_only_affected_file_vectors(
 @pytest.mark.parametrize("kind", ["same_file", "child_directory", "ancestor_directory"])
 async def test_transfer_rejects_overlapping_backend_paths(binding_fs, operation, kind):
     fs, ctx = binding_fs, root_ctx()
-    file_uri = "viking://resources/source/file.txt"
+    file_uri = "vibe://resources/source/file.txt"
     await fs.write_file_bytes(file_uri, b"must survive", ctx=ctx)
     if kind == "same_file":
-        source, target = file_uri, "viking://resources//source/file.txt"
+        source, target = file_uri, "vibe://resources//source/file.txt"
     elif kind == "child_directory":
-        source, target = "viking://resources/source", "viking://resources//source/child"
+        source, target = "vibe://resources/source", "vibe://resources//source/child"
     else:
-        source, target = "viking://resources/source", "viking://resources/"
+        source, target = "vibe://resources/source", "vibe://resources/"
     kwargs = {"recursive": True} if operation == "cp" else {}
     with pytest.raises(InvalidArgumentError):
         await getattr(fs, operation)(source, target, ctx=ctx, **kwargs)
@@ -673,7 +673,7 @@ async def test_transfer_rejects_overlapping_backend_paths(binding_fs, operation,
 async def test_transfer_normalizes_uri_for_files_and_vectors(indexed_fs, operation, alias_side):
     fs, backend = indexed_fs
     ctx = root_ctx()
-    source, target = "viking://resources/source.txt", "viking://resources/target.txt"
+    source, target = "vibe://resources/source.txt", "vibe://resources/target.txt"
     await fs.write_file_bytes(source, b"new", ctx=ctx)
     await fs.write_file_bytes(target, b"old", ctx=ctx)
     await seed_vector(backend, source, "new")
@@ -713,15 +713,15 @@ async def test_directory_transfer_allows_sibling_lock_and_releases_own_locks(
 ):
     fs = binding_fs
     ctx = root_ctx()
-    source = "viking://resources/source"
-    target = "viking://resources/target"
+    source = "vibe://resources/source"
+    target = "vibe://resources/target"
     await fs.write_file_bytes(f"{source}/file.bin", b"\x00\xff", ctx=ctx)
     await fs.write_file_bytes(f"{source}/.hidden", b"hidden", ctx=ctx)
     await fs.mkdir(f"{source}/empty", ctx=ctx)
     if target_exists:
         await fs.write_file_bytes(f"{target}/file.bin", b"old", ctx=ctx)
         await fs.write_file_bytes(f"{target}/only.bin", b"keep", ctx=ctx)
-    sibling = fs._uri_to_path("viking://resources/sibling", ctx=ctx)
+    sibling = fs._uri_to_path("vibe://resources/sibling", ctx=ctx)
     sibling_lease = await fs._async_agfs.pathlock_acquire_tree(sibling)
     try:
         kwargs = {"recursive": True} if operation == "cp" else {}
@@ -744,8 +744,8 @@ async def test_directory_transfer_allows_sibling_lock_and_releases_own_locks(
 async def test_directory_transfer_holds_both_subtrees_through_vector_phase(binding_fs, operation):
     fs = binding_fs
     ctx = root_ctx()
-    source = "viking://resources/source"
-    target = "viking://resources/target"
+    source = "vibe://resources/source"
+    target = "vibe://resources/target"
     await fs.write_file_bytes(f"{source}/file.bin", b"new", ctx=ctx)
 
     class VectorBoundary:
@@ -765,7 +765,7 @@ async def test_directory_transfer_holds_both_subtrees_through_vector_phase(bindi
                 with pytest.raises(Exception, match="lock|timed out"):
                     await fs._async_agfs.pathlock_acquire_exact(fs._uri_to_path(uri, ctx=ctx))
             lease = await fs._async_agfs.pathlock_acquire_exact(
-                fs._uri_to_path("viking://resources/unrelated.txt", ctx=ctx)
+                fs._uri_to_path("vibe://resources/unrelated.txt", ctx=ctx)
             )
             await fs._async_agfs.pathlock_release(lease)
 
@@ -782,7 +782,7 @@ async def test_watch_persistence_overwrites_after_backup_removal_failure(binding
     await store.initialize()
     ctx = root_ctx()
     task = WatchTask.from_dict(
-        {"path": "https://example.com/doc", "to_uri": "viking://resources/doc"}
+        {"path": "https://example.com/doc", "to_uri": "vibe://resources/doc"}
     )
     await store.create_task(task)
     await store.patch_task(task.task_id, WatchPatch({"reason": "before"}), WatchAuthority())
@@ -834,7 +834,7 @@ async def test_sync_failure_preserves_staged_content(
     from vibeking.storage.queuefs.semantic_processor import SemanticProcessor
 
     fs, ctx = binding_fs, root_ctx()
-    source, target = "viking://temp/import", "viking://resources/target"
+    source, target = "vibe://temp/import", "vibe://resources/target"
     await fs.mkdir(source, ctx=ctx)
     await fs.mkdir(target, ctx=ctx)
     for name in source_files:
@@ -845,7 +845,7 @@ async def test_sync_failure_preserves_staged_content(
     await fs.write_file_bytes(sidecar, b"{}", ctx=ctx)
     error = OSError("injected storage failure")
     monkeypatch.setattr(fs, operation, AsyncMock(side_effect=error))
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_processor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_processor.get_vibe_fs", lambda: fs)
 
     with pytest.raises(OSError) as caught:
         if semantic:
@@ -862,7 +862,7 @@ async def test_sync_failure_preserves_staged_content(
 @pytest.mark.asyncio
 async def test_sync_requires_directory_before_applying_changes_and_cleaning_temp(binding_fs):
     fs, ctx = binding_fs, root_ctx()
-    source, target = "viking://temp/import", "viking://resources/target"
+    source, target = "vibe://temp/import", "vibe://resources/target"
     for name in ("added.md", "updated.md", "newdir/file.md"):
         await fs.write_file_bytes(f"{source}/{name}", b"new payload", ctx=ctx)
     for name in ("updated.md", "removed.md", "olddir/file.md"):
@@ -896,7 +896,7 @@ async def test_partial_source_sync_fails_task_without_replaying_moves(
     from vibeking.storage.queuefs.semantic_processor import SemanticProcessor
 
     fs, ctx = binding_fs, root_ctx()
-    source, target = "viking://temp/import", "viking://resources/target"
+    source, target = "vibe://temp/import", "vibe://resources/target"
     await fs.mkdir(target, ctx=ctx)
     for name in ("a.md", "z.md"):
         await fs.write_file_bytes(f"{source}/{name}", b"payload", ctx=ctx)
@@ -911,7 +911,7 @@ async def test_partial_source_sync_fails_task_without_replaying_moves(
         return await real_mv(src, dst, **kwargs)
 
     monkeypatch.setattr(fs, "mv", fail_second_move)
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_processor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_processor.get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_processor.SemanticLockScope.resolve",
         AsyncMock(return_value=SimpleNamespace(lock=None, close=AsyncMock())),

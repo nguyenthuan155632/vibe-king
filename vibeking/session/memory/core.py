@@ -42,7 +42,7 @@ class ExtractContextProvider(ABC):
 
         Args:
             ctx: RequestContext
-            viking_fs: VikingFS
+            vibe_fs: VibeFS
             transaction_handle: Transaction handle
             vlm: VLM instance
 

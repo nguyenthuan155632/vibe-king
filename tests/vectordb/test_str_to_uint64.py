@@ -28,7 +28,7 @@ def test_local_collection_round_trips_string_primary_keys():
         [
             {
                 "id": "部署-1",
-                "uri": "viking://resources/string-pk",
+                "uri": "vibe://resources/string-pk",
                 "vector": [1.0, 0.0, 0.0, 0.0],
             }
         ]
@@ -39,6 +39,6 @@ def test_local_collection_round_trips_string_primary_keys():
 
     assert inserted.ids == ["部署-1"]
     assert [(item.id, item.fields["uri"]) for item in fetched.items] == [
-        ("部署-1", "viking://resources/string-pk")
+        ("部署-1", "vibe://resources/string-pk")
     ]
     assert missing.ids_not_exist == ["部署-1"]

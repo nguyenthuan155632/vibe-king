@@ -22,7 +22,7 @@ const watch: WatchTask = {
   path: 'https://git.example.com/acme/repo',
   reason: 'Keep docs current',
   taskId: 'watch-1',
-  toUri: 'viking://resources/VibeKing',
+  toUri: 'vibe://resources/VibeKing',
   watchInterval: 1440,
 }
 

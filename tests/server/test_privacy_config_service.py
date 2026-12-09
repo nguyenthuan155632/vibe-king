@@ -21,7 +21,7 @@ from vibeking.privacy.skill_placeholder import placeholderize_skill_content_with
 from vibeking.privacy.validation import PRIVACY_MAX_FIELDS, SESSION_PRIVACY_MAX_FIELDS
 from vibeking.server.config import UserSettingsPatch
 from vibeking.server.identity import RequestContext, Role
-from vibeking.storage.viking_fs import LS_ALL_NODES, VikingFS
+from vibeking.storage.vibe_fs import LS_ALL_NODES, VibeFS
 from vibeking_cli.exceptions import AlreadyExistsError, InvalidArgumentError, NotFoundError
 from vibeking_cli.session.user_id import UserIdentifier
 
@@ -258,7 +258,7 @@ async def test_privacy_config_exists_propagates_storage_errors():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("read_method", ["read_file", "read_file_bytes"])
-async def test_viking_fs_read_propagates_storage_errors(read_method):
+async def test_vibe_fs_read_propagates_storage_errors(read_method):
     class FailingReadStorage:
         def stat(self, _path, **_kwargs):
             return {"isDir": False}
@@ -266,11 +266,11 @@ async def test_viking_fs_read_propagates_storage_errors(read_method):
         def read(self, _path, **_kwargs):
             raise RuntimeError("storage unavailable")
 
-    fs = VikingFS(FailingReadStorage())
+    fs = VibeFS(FailingReadStorage())
     ctx = RequestContext(user=UserIdentifier.the_default_user("privacy_read_error"), role=Role.ROOT)
 
     with pytest.raises(RuntimeError, match="storage unavailable"):
-        await getattr(fs, read_method)("viking://user/privacy/meta.json", ctx=ctx)
+        await getattr(fs, read_method)("vibe://user/privacy/meta.json", ctx=ctx)
 
 
 @pytest.mark.asyncio
@@ -281,7 +281,7 @@ async def test_skill_read_restores_placeholder(service, monkeypatch):
     from vibeking.server.user_config import patch_user_config
 
     await patch_user_config(
-        service.viking_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}})
+        service.vibe_fs, ctx, UserSettingsPatch.model_validate({"privacy": {"mode": "auto"}})
     )
     resolver = SimpleNamespace(
         get_vlm=AsyncMock(side_effect=AssertionError("Privacy must not resolve VLM"))
@@ -294,7 +294,7 @@ async def test_skill_read_restores_placeholder(service, monkeypatch):
         wait=False,
     )
     skill_file_uri = f"{canonical_user_root(ctx)}/skills/{name}/SKILL.md"
-    stored = await service.viking_fs.read_file(skill_file_uri, ctx=ctx)
+    stored = await service.vibe_fs.read_file(skill_file_uri, ctx=ctx)
     restored = await service.fs.read(skill_file_uri, ctx=ctx)
     assert SECRET not in stored
     assert "https://example.com" in stored
@@ -320,9 +320,9 @@ async def test_skill_default_read_preserves_references_and_raw_restores_credenti
         f"token={{{{ov_privacy:skill:read-boundary:token}}}}\nlocal={local}\nmanaged={reference}\n"
     )
     root = f"{canonical_user_root(ctx)}/skills/read-boundary"
-    await service.viking_fs.mkdir(root, exist_ok=True, ctx=ctx)
+    await service.vibe_fs.mkdir(root, exist_ok=True, ctx=ctx)
     uri = root + "/SKILL.md"
-    await service.viking_fs.write_file(uri, content, ctx=ctx)
+    await service.vibe_fs.write_file(uri, content, ctx=ctx)
     visible = await client.get("/api/v1/content/read", params={"uri": uri})
     assert visible.status_code == 200, visible.text
     assert visible.json()["result"] == content
@@ -356,7 +356,7 @@ async def test_read_preserves_empty_privacy_references(client, service, entrypoi
     expected_text = "\n".join(map(str, expected))
     if entrypoint == "skill":
         root = f"{canonical_user_root(ctx)}/skills/empty-values"
-        await service.viking_fs.mkdir(root, exist_ok=True, ctx=ctx)
+        await service.vibe_fs.mkdir(root, exist_ok=True, ctx=ctx)
         uri, content = root + "/SKILL.md", text
     else:
         session = await service.sessions.create(ctx, "empty-values")
@@ -369,7 +369,7 @@ async def test_read_preserves_empty_privacy_references(client, service, entrypoi
                 ]
             }
         )
-    await service.viking_fs.write_file(uri, content, ctx=ctx)
+    await service.vibe_fs.write_file(uri, content, ctx=ctx)
     response = await client.get("/api/v1/content/read", params={"uri": uri, "raw": True})
     assert response.status_code == 200, response.text
     restored = response.json()["result"]
@@ -419,8 +419,8 @@ async def test_skill_read_appends_notice_for_unreplaced_placeholders(service):
     await service.initialize_user_directories(ctx)
 
     skill_uri = f"{canonical_user_root(ctx)}/skills/partial-restore-skill"
-    await service.viking_fs.mkdir(skill_uri, exist_ok=True, ctx=ctx)
-    await service.viking_fs.write_file(
+    await service.vibe_fs.mkdir(skill_uri, exist_ok=True, ctx=ctx)
+    await service.vibe_fs.write_file(
         f"{skill_uri}/SKILL.md",
         (
             'api_key: "{{ov_privacy:skill:partial-restore-skill:api_key}}"\n'
@@ -579,7 +579,7 @@ async def test_credential_revision_is_persisted_and_changes_on_every_credential_
     assert await privacy.credential_revision(ctx) == stable
 
     # A second service over the same storage (another worker) shares it.
-    assert await UserPrivacyConfigService(service.viking_fs).credential_revision(ctx) == stable
+    assert await UserPrivacyConfigService(service.vibe_fs).credential_revision(ctx) == stable
 
 
 @pytest.mark.asyncio
@@ -588,8 +588,8 @@ async def test_second_service_instance_sees_new_revision_and_value_in_seal(servi
     from vibeking.privacy.seal import SealText, seal_texts
 
     ctx = await _user_ctx(service, "revision-workers")
-    first = UserPrivacyConfigService(service.viking_fs)
-    second = UserPrivacyConfigService(service.viking_fs)
+    first = UserPrivacyConfigService(service.vibe_fs)
+    second = UserPrivacyConfigService(service.vibe_fs)
     second_sanitizer = PrivacySanitizer(second)
     texts = [SealText("value worker-value-one and worker-value-two")]
 
@@ -609,7 +609,7 @@ async def test_concurrent_enrollment_from_two_service_instances_creates_one_entr
 
     ctx = await _user_ctx(service, "enroll-race")
     token = _token("Rk7Wq2Zp9Lm4")
-    instances = [UserPrivacyConfigService(service.viking_fs) for _ in range(2)]
+    instances = [UserPrivacyConfigService(service.vibe_fs) for _ in range(2)]
     results = await asyncio.gather(
         *(
             seal_texts(instance, None, ctx, [SealText(f"token {token}", enroll=True)])

@@ -61,8 +61,8 @@ from vibeking.storage.queuefs.external_task_processor import ExternalTaskProcess
 from vibeking.storage.queuefs.queue_manager import QueueManager, init_queue_manager
 from vibeking.storage.queuefs.reindex_processor import ReindexProcessor
 from vibeking.storage.queuefs.session_commit_processor import SessionCommitProcessor
-from vibeking.storage.viking_fs import VikingFS, init_viking_fs
-from vibeking.storage.vikingdb_manager import VikingDBManager
+from vibeking.storage.vibe_fs import VibeFS, init_vibe_fs
+from vibeking.storage.vectordb_manager import VectorDBManager
 from vibeking.system_assets.reconcile import AccountLister, SystemAssetReconciler
 from vibeking.system_assets.sync import SystemAssetSynchronizer
 from vibeking.utils.agfs_utils import (
@@ -128,8 +128,8 @@ class VibeKingService:
         # Infrastructure
         self._agfs_client: Optional[Any] = None
         self._queue_manager: Optional[QueueManager] = None
-        self._vikingdb_manager: Optional[VikingDBManager] = None
-        self._viking_fs: Optional[VikingFS] = None
+        self._vectordb_manager: Optional[VectorDBManager] = None
+        self._vibe_fs: Optional[VibeFS] = None
         self._embedder: Optional[Any] = None
         self._resource_processor: Optional[ResourceProcessor] = None
         self._skill_processor: Optional[SkillProcessor] = None
@@ -257,12 +257,12 @@ class VibeKingService:
         else:
             logger.info("RAGFS client not initialized; skipping queue manager")
 
-        # Initialize VikingDBManager with QueueManager
-        self._vikingdb_manager = VikingDBManager(
+        # Initialize VectorDBManager with QueueManager
+        self._vectordb_manager = VectorDBManager(
             vectordb_config=config.vectordb,
             queue_manager=self._queue_manager,
         )
-        self._vikingdb_manager.acl_manager = AclManager(self._vikingdb_manager)
+        self._vectordb_manager.acl_manager = AclManager(self._vectordb_manager)
 
         # PathLock has been moved to Rust ragfs; Python-layer LockManager is no longer needed.
         set_task_tracker(config.build_task_tracker(self._agfs_client, service_name=service_name))
@@ -352,8 +352,8 @@ class VibeKingService:
 
     async def release_account_vector_resources(self, account_id: str) -> None:
         """Release derived vector resources without deleting remote collections."""
-        if self._vikingdb_manager is not None:
-            await self._vikingdb_manager.release_account(account_id)
+        if self._vectordb_manager is not None:
+            await self._vectordb_manager.release_account(account_id)
         if self._embedding_provider is not None:
             await self._embedding_provider.invalidate(account_id)
 
@@ -429,15 +429,15 @@ class VibeKingService:
         )
         await manager.initialize()
         self._runtime_config_manager = manager
-        if self._vikingdb_manager is None or self._vikingdb_manager.acl_manager is None:
+        if self._vectordb_manager is None or self._vectordb_manager.acl_manager is None:
             raise NotInitializedError("ACL")
-        self._vikingdb_manager.acl_manager.set_runtime_config_manager(manager)
+        self._vectordb_manager.acl_manager.set_runtime_config_manager(manager)
         self._vector_config_resolver = AccountVectorConfigResolver(manager)
         self._embedding_provider = AccountEmbeddingProvider(
             self._vector_config_resolver,
             manager,
         )
-        self._vikingdb_manager.set_vector_config_resolver(self._vector_config_resolver)
+        self._vectordb_manager.set_vector_config_resolver(self._vector_config_resolver)
         # Release the account's derived VectorDB backend when its config
         # publication is evicted (idle TTL) or deleted, so a cold account does
         # not keep its adapter/collection handles alive until process exit and a
@@ -453,7 +453,7 @@ class VibeKingService:
             self._queue_manager.set_runtime_config_manager(manager)
             self._queue_manager.set_vlm_resolver(self._vlm_resolver)
             self._queue_manager.setup_standard_queues(
-                self._vikingdb_manager,
+                self._vectordb_manager,
                 start=False,
                 embedding_provider=self._embedding_provider,
             )
@@ -494,9 +494,9 @@ class VibeKingService:
         return self._agfs_client
 
     @property
-    def viking_fs(self) -> Optional[VikingFS]:
-        """Get VikingFS instance."""
-        return self._viking_fs
+    def vibe_fs(self) -> Optional[VibeFS]:
+        """Get VibeFS instance."""
+        return self._vibe_fs
 
     def cache_runtime(self, instance: str) -> Any:
         """Return the initialized named RAGFS CacheRuntime."""
@@ -505,9 +505,9 @@ class VibeKingService:
         return self._agfs_client.cache_runtime(instance)
 
     @property
-    def vikingdb_manager(self) -> Optional[VikingDBManager]:
-        """Get VikingDBManager instance."""
-        return self._vikingdb_manager
+    def vectordb_manager(self) -> Optional[VectorDBManager]:
+        """Get VectorDBManager instance."""
+        return self._vectordb_manager
 
     @property
     def session_compressor(self) -> Optional["SessionCompressorV3"]:
@@ -651,7 +651,7 @@ class VibeKingService:
             set_ttl_adapter(self._ttl_adapter)
             if self._ttl_adapter is not None:
                 self._ttl_adapter.bind_runtime(self, manager)
-                install_ttl_hook(self._viking_fs, self._ttl_adapter)
+                install_ttl_hook(self._vibe_fs, self._ttl_adapter)
 
     def detach_runtime(self) -> None:
         """Remove host callbacks after draining, before their owners close."""
@@ -663,8 +663,8 @@ class VibeKingService:
             self._compile_service.lifecycle.creation_guard = None
         if self._compile_scheduler is not None:
             self._compile_scheduler.set_identity_resolver(None, None)
-        if self._viking_fs is not None:
-            self._viking_fs.set_deletion_guard(None)
+        if self._vibe_fs is not None:
+            self._vibe_fs.set_deletion_guard(None)
             if self._privacy_config_service is not None:
                 self._privacy_config_service.data_policies.bind_account_store(None)
         get_task_tracker().set_deletion_guard(None)
@@ -708,28 +708,28 @@ class VibeKingService:
         else:
             logger.info("Encryption module not enabled")
 
-        # Initialize VikingFS and VikingDB with recorder if enabled
+        # Initialize VibeFS and VectorDB with recorder if enabled
         enable_recorder = os.environ.get(VIBEKING_ENABLE_RECORDER_ENV, "").lower() == "true"
 
         await self._init_runtime_config_manager()
 
         # Create context collection
-        if self._vikingdb_manager is None:
-            raise RuntimeError("VikingDBManager not initialized")
+        if self._vectordb_manager is None:
+            raise RuntimeError("VectorDBManager not initialized")
         if self._config.storage.vectordb is not None and any(
             getattr(self._config.embedding, mode) is not None
             for mode in ("dense", "sparse", "hybrid")
         ):
-            await init_context_collection(self._vikingdb_manager)
+            await init_context_collection(self._vectordb_manager)
 
         if self._vlm_resolver is None:
             raise RuntimeError("VLM resolver not initialized")
-        self._viking_fs = init_viking_fs(
+        self._vibe_fs = init_vibe_fs(
             agfs=self._agfs_client,
             query_embedder=None,
             rerank_config=config.rerank,
-            vector_store=self._vikingdb_manager,
-            acl_manager=self._vikingdb_manager.acl_manager,
+            vector_store=self._vectordb_manager,
+            acl_manager=self._vectordb_manager.acl_manager,
             retrieval_config=config.retrieval,
             grep_config=config.grep,
             glob_config=config.glob,
@@ -740,21 +740,21 @@ class VibeKingService:
             vector_config_resolver=self._vector_config_resolver,
         )
         if enable_recorder:
-            logger.info("VikingFS IO Recorder enabled")
+            logger.info("VibeFS IO Recorder enabled")
         self._resource_processor = ResourceProcessor(
-            vikingdb=self._vikingdb_manager,
+            vectordb=self._vectordb_manager,
             runtime_config_manager=self._runtime_config_manager,
             vlm_resolver=self._vlm_resolver,
         )
 
         # Initialize directories
         system_asset_synchronizer = SystemAssetSynchronizer(
-            viking_fs=self._viking_fs,
+            vibe_fs=self._vibe_fs,
         )
         self._system_asset_synchronizer = system_asset_synchronizer
         directory_initializer = DirectoryInitializer(
-            vikingdb=self._vikingdb_manager,
-            viking_fs=self._viking_fs,
+            vectordb=self._vectordb_manager,
+            vibe_fs=self._vibe_fs,
             system_asset_synchronizer=system_asset_synchronizer,
             user_config_defaults=self.user_config_defaults,
         )
@@ -763,8 +763,8 @@ class VibeKingService:
             default_ctx = RequestContext(user=self._user, role=Role.ROOT)
             # The vector collection can be pre-created externally. Existing resource
             # metadata distinguishes a workspace restart from initial provisioning.
-            new_workspace = not await self._viking_fs.exists(
-                "viking://resources/.abstract.md", ctx=default_ctx
+            new_workspace = not await self._vibe_fs.exists(
+                "vibe://resources/.abstract.md", ctx=default_ctx
             )
             source_type = "create_collection" if new_workspace else "workspace_init"
             with bind_dashboard_token_source_type(source_type):
@@ -780,21 +780,21 @@ class VibeKingService:
                 account_count,
                 user_count,
             )
-        self._privacy_config_service = UserPrivacyConfigService(self._viking_fs)
-        self._viking_fs.set_data_policy_service(self._privacy_config_service.data_policies)
+        self._privacy_config_service = UserPrivacyConfigService(self._vibe_fs)
+        self._vibe_fs.set_data_policy_service(self._privacy_config_service.data_policies)
         self._privacy_sanitizer = PrivacySanitizer(self._privacy_config_service)
-        self._viking_fs.set_privacy_sanitizer(self._privacy_sanitizer)
+        self._vibe_fs.set_privacy_sanitizer(self._privacy_sanitizer)
         self._resource_processor.set_privacy_sanitizer(self._privacy_sanitizer)
 
         # Initialize processors
         self._skill_processor = SkillProcessor(
-            vikingdb=self._vikingdb_manager,
+            vectordb=self._vectordb_manager,
             privacy_config_service=self._privacy_config_service,
             privacy_sanitizer=self._privacy_sanitizer,
             vlm_resolver=self._vlm_resolver,
         )
         self._session_compressor = create_session_compressor(
-            vikingdb=self._vikingdb_manager,
+            vectordb=self._vectordb_manager,
             skill_processor=self._skill_processor,
             vlm_resolver=self._vlm_resolver,
             runtime_config_manager=self._runtime_config_manager,
@@ -802,9 +802,9 @@ class VibeKingService:
 
         self._watch_manager = WatchManager(
             self._config.storage.build_watch_store(
-                service_name=self._config.service_name, viking_fs=self._viking_fs
+                service_name=self._config.service_name, vibe_fs=self._vibe_fs
             ),
-            viking_fs=self._viking_fs,
+            vibe_fs=self._vibe_fs,
             resource_service=self._resource_service,
             runtime_config_manager=self._runtime_config_manager,
         )
@@ -816,8 +816,8 @@ class VibeKingService:
 
         # Wire up sub-services
         self._fs_service.set_dependencies(
-            viking_fs=self._viking_fs,
-            vikingdb=self._vikingdb_manager,
+            vibe_fs=self._vibe_fs,
+            vectordb=self._vectordb_manager,
             privacy_config_service=self._privacy_config_service,
             privacy_sanitizer=self._privacy_sanitizer,
             watch_manager=self._watch_manager,
@@ -826,15 +826,15 @@ class VibeKingService:
             else None,
         )
         self._pack_service.set_dependencies(
-            viking_fs=self._viking_fs,
-            vector_store=self._vikingdb_manager,
+            vibe_fs=self._vibe_fs,
+            vector_store=self._vectordb_manager,
             vector_config_resolver=self._vector_config_resolver,
         )
         get_task_tracker().pack_artifact_cleanup = self._pack_tasks.cleanup_expired
-        self._search_service.set_viking_fs(self._viking_fs)
+        self._search_service.set_vibe_fs(self._vibe_fs)
         self._resource_service.set_dependencies(
-            vikingdb=self._vikingdb_manager,
-            viking_fs=self._viking_fs,
+            vectordb=self._vectordb_manager,
+            vibe_fs=self._vibe_fs,
             resource_processor=self._resource_processor,
             skill_processor=self._skill_processor,
             watch_manager=self._watch_manager,
@@ -843,16 +843,16 @@ class VibeKingService:
         )
         self._external_task_service.register(self._resource_service._connector)
         self._session_service.set_dependencies(
-            vikingdb=self._vikingdb_manager,
-            viking_fs=self._viking_fs,
+            vectordb=self._vectordb_manager,
+            vibe_fs=self._vibe_fs,
             session_compressor=self._session_compressor,
             vlm_resolver=self._vlm_resolver,
             privacy_config_service=self._privacy_config_service,
             privacy_sanitizer=self._privacy_sanitizer,
         )
         self._resource_memory_link_service.set_dependencies(
-            vikingdb=self._vikingdb_manager,
-            viking_fs=self._viking_fs,
+            vectordb=self._vectordb_manager,
+            vibe_fs=self._vibe_fs,
             session_service=self._session_service,
         )
         try:
@@ -872,18 +872,18 @@ class VibeKingService:
         else:
             self._session_auto_commit_scheduler = None
         self._debug_service.set_dependencies(
-            vikingdb=self._vikingdb_manager,
+            vectordb=self._vectordb_manager,
             config=self._config,
             agfs_client=self._agfs_client,
             embedding_provider=self._embedding_provider,
             vlm_resolver=self._vlm_resolver,
         )
         self._agent_evolution_service.set_dependencies(
-            vikingdb=self._vikingdb_manager,
-            viking_fs=self._viking_fs,
+            vectordb=self._vectordb_manager,
+            vibe_fs=self._vibe_fs,
         )
         self._compile_service.configure_memory_runner(
-            vikingdb=self._vikingdb_manager,
+            vectordb=self._vectordb_manager,
             runtime_config_manager=self._runtime_config_manager,
             vlm_resolver=self._vlm_resolver,
         )
@@ -898,7 +898,7 @@ class VibeKingService:
         if config.rules.archived_cleanup_enabled:
             self._rule_cleanup_scheduler = RuleCleanupScheduler(
                 self._rule_service,
-                self._viking_fs,
+                self._vibe_fs,
                 config.rules,
             )
         else:
@@ -914,7 +914,7 @@ class VibeKingService:
         else:
             compile_store = CompileStateStore(self._agfs_client)
             self.compile_config_cleanup = compile_store.delete_config
-        compile_lifecycle = CompileLifecycle(compile_store, self._viking_fs)
+        compile_lifecycle = CompileLifecycle(compile_store, self._vibe_fs)
         self._compile_service.configure_lifecycle(compile_lifecycle)
         get_task_tracker().compile_history_cleanup = compile_lifecycle.delete_expired
         if compile_config.scheduler_enabled:
@@ -938,13 +938,13 @@ class VibeKingService:
                     dequeue_handler=AddResourceProcessor(
                         self._resource_service,
                         queue_name,
-                        self._viking_fs,
+                        self._vibe_fs,
                     ),
                     allow_create=True,
                 )
             self._queue_manager.get_queue(
                 self._queue_manager.REINDEX,
-                dequeue_handler=ReindexProcessor(self._viking_fs),
+                dequeue_handler=ReindexProcessor(self._vibe_fs),
                 allow_create=True,
             )
             self._queue_manager.get_queue(
@@ -954,7 +954,7 @@ class VibeKingService:
             )
             self._queue_manager.get_queue(
                 self._queue_manager.CONTENT_WRITE,
-                dequeue_handler=ContentWriteProcessor(self._viking_fs, self._vikingdb_manager),
+                dequeue_handler=ContentWriteProcessor(self._vibe_fs, self._vectordb_manager),
                 allow_create=True,
             )
             self._queue_manager.get_queue(
@@ -1043,10 +1043,10 @@ class VibeKingService:
                 if ttl_expiry_enabled:
                     self._ttl_adapter.install_expiry(self._expiry_runtime.scheduler)
                 if snapshot_expiry_enabled:
-                    if self._viking_fs is None:
-                        raise RuntimeError("Snapshot GC requires an initialized VikingFS")
-                    reporter = self._expiry_runtime.install_snapshot_gc(self._viking_fs._async_agfs)
-                    self._viking_fs.set_snapshot_gc_reporter(reporter)
+                    if self._vibe_fs is None:
+                        raise RuntimeError("Snapshot GC requires an initialized VibeFS")
+                    reporter = self._expiry_runtime.install_snapshot_gc(self._vibe_fs._async_agfs)
+                    self._vibe_fs.set_snapshot_gc_reporter(reporter)
                 await self._expiry_runtime.start_storage()
             except Exception:
                 await self._stop_expiry()
@@ -1160,8 +1160,8 @@ class VibeKingService:
                 raise
         else:
             self._session_service.set_session_expiry_adapter(None)
-            if self._viking_fs is not None:
-                self._viking_fs.set_snapshot_gc_reporter(None)
+            if self._vibe_fs is not None:
+                self._vibe_fs.set_snapshot_gc_reporter(None)
             self._expiry_runtime = None
             logger.info("Expiry stopped")
 
@@ -1209,8 +1209,8 @@ class VibeKingService:
         await self._stop_expiry()
         if get_ttl_adapter() is ttl_adapter:
             set_ttl_adapter(None)
-        if ttl_adapter is not None and self._viking_fs is not None:
-            self._viking_fs.set_post_write_hook(None)
+        if ttl_adapter is not None and self._vibe_fs is not None:
+            self._vibe_fs.set_post_write_hook(None)
         self._ttl_adapter = None
 
         # Queue workers and scheduled producers persist their final Task/Work
@@ -1271,17 +1271,17 @@ class VibeKingService:
         self._config.vlm.close()
         await asyncio.sleep(0)
 
-        if self._vikingdb_manager:
-            self._vikingdb_manager.mark_closing()
+        if self._vectordb_manager:
+            self._vectordb_manager.mark_closing()
 
         embedding_provider = getattr(self, "_embedding_provider", None)
         if embedding_provider:
             await embedding_provider.close()
             self._embedding_provider = None
 
-        if self._vikingdb_manager:
-            await self._vikingdb_manager.close()
-            self._vikingdb_manager = None
+        if self._vectordb_manager:
+            await self._vectordb_manager.close()
+            self._vectordb_manager = None
         self._vector_config_resolver = None
 
         if self._agfs_client:
@@ -1297,7 +1297,7 @@ class VibeKingService:
             self._embedder = None
             await asyncio.sleep(0)
 
-        self._viking_fs = None
+        self._vibe_fs = None
         self._resource_processor = None
         self._skill_processor = None
         self._session_compressor = None
@@ -1368,14 +1368,14 @@ class VibeKingService:
         """Check filesystem/vector-index consistency for a URI subtree."""
         if not self._initialized:
             await self.initialize()
-        if not self._viking_fs:
-            raise NotInitializedError("VikingFS")
+        if not self._vibe_fs:
+            raise NotInitializedError("VibeFS")
 
         effective_ctx = ctx or RequestContext(user=self.user, role=Role.ROOT)
-        stat = await self._viking_fs.stat(uri, ctx=effective_ctx, skip_count=True)
+        stat = await self._vibe_fs.stat(uri, ctx=effective_ctx, skip_count=True)
         if not stat.get("isDir", False):
             raise InvalidArgumentError("Consistency check only supports directory URIs.")
-        entries = await self._viking_fs.tree(
+        entries = await self._vibe_fs.tree(
             uri,
             show_all_hidden=True,
             node_limit=None,
@@ -1383,8 +1383,8 @@ class VibeKingService:
             ctx=effective_ctx,
         )
         report = await check_index_consistency(
-            self._viking_fs,
-            self._vikingdb_manager,
+            self._vibe_fs,
+            self._vectordb_manager,
             uri,
             entries,
             effective_ctx,
@@ -1407,10 +1407,10 @@ class VibeKingService:
     async def account_workspace_lock(self, ctx: RequestContext):
         """Hold one Tree lease for all account-scoped provisioning writes."""
         self._ensure_initialized()
-        if not self._viking_fs:
-            raise NotInitializedError("VikingFS")
-        agfs = self._viking_fs._async_agfs
-        path = self._viking_fs._uri_to_path("viking://", ctx=ctx)
+        if not self._vibe_fs:
+            raise NotInitializedError("VibeFS")
+        agfs = self._vibe_fs._async_agfs
+        path = self._vibe_fs._uri_to_path("vibe://", ctx=ctx)
         guard = PathLockGuard(agfs)
         try:
             try:
@@ -1420,7 +1420,7 @@ class VibeKingService:
             except LockAcquisitionError as exc:
                 raise ResourceBusyError(
                     f"Account workspace is busy and cannot be initialized now: {ctx.account_id}",
-                    uri="viking://",
+                    uri="vibe://",
                 ) from exc
             yield lease
         finally:
@@ -1449,12 +1449,12 @@ class VibeKingService:
     async def reconcile_system_assets(self, account_lister: AccountLister) -> int:
         """Synchronize packaged system assets for every active account."""
         self._ensure_initialized()
-        if not self._system_asset_synchronizer or not self._viking_fs:
+        if not self._system_asset_synchronizer or not self._vibe_fs:
             return 0
         return await SystemAssetReconciler(
             self._system_asset_synchronizer,
             account_lister,
-            self._viking_fs._async_agfs,
+            self._vibe_fs._async_agfs,
             user_id=self._config.default_user or self._user.user_id,
             skip_account_ids={self._user.account_id},
         ).sync_if_changed()
@@ -1464,9 +1464,9 @@ class VibeKingService:
         self._ensure_initialized()
         if not self._directory_initializer:
             return 0
-        agfs = self._viking_fs._async_agfs
+        agfs = self._vibe_fs._async_agfs
         uri = canonical_user_root(ctx)
-        path = self._viking_fs._uri_to_path(uri, ctx=ctx)
+        path = self._vibe_fs._uri_to_path(uri, ctx=ctx)
         guard = PathLockGuard(agfs)
         try:
             try:

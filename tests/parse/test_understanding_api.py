@@ -102,7 +102,7 @@ async def test_parse_uses_downloaded_file_and_resolved_extension(
     monkeypatch.setattr(
         api,
         "_unpack_zip_to_temp_dir",
-        lambda **_: _return("viking://temp/result"),
+        lambda **_: _return("vibe://temp/result"),
     )
 
     for prefix in ("tmpABC", "tmpXYZ"):

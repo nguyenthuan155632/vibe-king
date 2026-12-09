@@ -78,7 +78,7 @@ from vibeking.storage.queuefs.semantic_ops.directory_refresh import (
 )
 from vibeking.storage.queuefs.semantic_queue import is_semantic_msg_stale
 from vibeking.storage.queuefs.semantic_work import SemanticMessageWork, SkillSemanticMessageWork
-from vibeking.storage.viking_fs import SyncDiff, get_viking_fs
+from vibeking.storage.vibe_fs import SyncDiff, get_vibe_fs
 from vibeking.telemetry import (
     bind_telemetry,
     bind_telemetry_stage,
@@ -88,7 +88,7 @@ from vibeking.utils.circuit_breaker import CircuitBreaker, CircuitBreakerOpen
 from vibeking.utils.ingest_options import IngestOptions
 from vibeking_cli.exceptions import VibeKingError, UnavailableError
 from vibeking_cli.session.user_id import UserIdentifier
-from vibeking_cli.utils import VikingURI
+from vibeking_cli.utils import VibeURI
 from vibeking_cli.utils.config import get_vibeking_config
 from vibeking_cli.utils.logger import get_logger
 
@@ -395,7 +395,7 @@ class SemanticProcessor(DequeueHandlerBase):
         Reusing the consumed handoff would require acquiring an unrelated lock,
         which conflicts with an update request still waiting under its outer lease.
         """
-        agfs = get_viking_fs()._async_agfs
+        agfs = get_vibe_fs()._async_agfs
         lock_guard = PathLockGuard(agfs, scope.lock)
         handoff = await lock_guard.to_handoff()
         msg.lock_handoff = handoff
@@ -455,11 +455,11 @@ class SemanticProcessor(DequeueHandlerBase):
             return
         if not msg.propagate_to_parent:
             return
-        parent = VikingURI(uri).parent
+        parent = VibeURI(uri).parent
         if parent is None:
             return
         parent_uri = parent.uri
-        if parent_uri in {"viking://", "viking://user", "viking://agent"}:
+        if parent_uri in {"vibe://", "vibe://user", "vibe://agent"}:
             return
         classification = classify_uri(parent_uri)
         if msg.context_type == "memory" and (
@@ -566,14 +566,14 @@ class SemanticProcessor(DequeueHandlerBase):
             execute_started_at = time.perf_counter()
             if msg.queue_enqueued_at > 0:
                 queue_wait_ms = max((time.time() - msg.queue_enqueued_at) * 1000.0, 0.0)
-            if VikingURI(msg.uri).parent is None:
+            if VibeURI(msg.uri).parent is None:
                 logger.info(
                     "Skipping semantic generation for root URI: %s", safe_uri_for_log(str(msg.uri))
                 )
                 await self._cleanup_local_artifact(msg)
                 return ProcessResult.success()
             if msg.coalesce_key and await is_semantic_msg_stale(
-                msg, agfs=get_viking_fs()._async_agfs
+                msg, agfs=get_vibe_fs()._async_agfs
             ):
                 live_file_changes = {
                     kind: list(msg.changes.get(kind, []))
@@ -651,10 +651,10 @@ class SemanticProcessor(DequeueHandlerBase):
                     # Settle queued ownership before acknowledging skipped work.
                     # Confirm a miss against the backend: another instance may
                     # have committed the root after this process cached a miss.
-                    viking_fs = get_viking_fs()
-                    root_exists = await viking_fs.exists(
+                    vibe_fs = get_vibe_fs()
+                    root_exists = await vibe_fs.exists(
                         msg.uri, ctx=current_ctx
-                    ) or await viking_fs.exists(msg.uri, ctx=current_ctx, bypass_cache=True)
+                    ) or await vibe_fs.exists(msg.uri, ctx=current_ctx, bypass_cache=True)
                     if not root_exists:
                         logger.info(
                             "Skipping semantic message for missing root: uri=%s",
@@ -734,9 +734,9 @@ class SemanticProcessor(DequeueHandlerBase):
                             target_uri = msg.target_uri
                             run_uri = msg.uri
                             changes = msg.changes
-                            viking_fs = get_viking_fs()
+                            vibe_fs = get_vibe_fs()
                             if msg.target_uri:
-                                target_exists = await viking_fs.exists(
+                                target_exists = await vibe_fs.exists(
                                     msg.target_uri, ctx=current_ctx
                                 )
                                 if msg.uri != msg.target_uri:
@@ -1000,7 +1000,7 @@ class SemanticProcessor(DequeueHandlerBase):
     async def _release_cancelled_semantic_lock(self, msg: SemanticMsg) -> None:
         """Abandon msg's local handoff; return None or propagate cleanup errors."""
         if msg.lock_handoff is not None:
-            lock_guard = PathLockGuard(get_viking_fs()._async_agfs)
+            lock_guard = PathLockGuard(get_vibe_fs()._async_agfs)
             await lock_guard.abandon(msg.lock_handoff)
 
     async def _resolve_skill_semantic_lock(
@@ -1013,16 +1013,16 @@ class SemanticProcessor(DequeueHandlerBase):
 
         async def acquire():
             nonlocal scope
-            viking_fs = get_viking_fs()
+            vibe_fs = get_vibe_fs()
             scope = await SemanticLockScope.resolve(
                 msg.lock_handoff,
                 caller_lock=caller_lock,
                 ctx=ctx,
-                fallback_path_factory=lambda: viking_fs._uri_to_path(msg.uri, ctx=ctx),
+                fallback_path_factory=lambda: vibe_fs._uri_to_path(msg.uri, ctx=ctx),
             )
-            if scope.lock is None and await viking_fs.exists(msg.uri, ctx=ctx):
-                lease = await viking_fs._async_agfs.pathlock_acquire_tree(
-                    viking_fs._uri_to_path(msg.uri, ctx=ctx)
+            if scope.lock is None and await vibe_fs.exists(msg.uri, ctx=ctx):
+                lease = await vibe_fs._async_agfs.pathlock_acquire_tree(
+                    vibe_fs._uri_to_path(msg.uri, ctx=ctx)
                 )
                 scope = SemanticLockScope(lease, _owned=True)
             return scope
@@ -1046,23 +1046,23 @@ class SemanticProcessor(DequeueHandlerBase):
         file_change_status: Optional[Dict[str, bool]] = None,
         lock: Optional[Dict[str, Any]] = None,
     ) -> SyncDiff:
-        """Merge a temp/staging source tree into the target via VikingFS.sync_tree.
+        """Merge a temp/staging source tree into the target via VibeFS.sync_tree.
 
         The pure filesystem diff-and-move is delegated to
-        :py:meth:`VikingFS.sync_tree`; this wrapper carries over parser
+        :py:meth:`VibeFS.sync_tree`; this wrapper carries over parser
         sidecars (``.image_mappings.json``) and rewrites markdown image
         references once the visible files have been moved into place.
         Hidden entries are skipped by ``sync_tree``, which is why the
         sidecar handling lives here rather than in the FS layer.
         """
-        viking_fs = get_viking_fs()
-        if not await viking_fs.exists(root_uri, ctx=ctx):
+        vibe_fs = get_vibe_fs()
+        if not await vibe_fs.exists(root_uri, ctx=ctx):
             raise FileNotFoundError(
                 f"Semantic source no longer exists; refusing to sync into {target_uri}: {root_uri}"
             )
 
-        target_exists = await viking_fs.exists(target_uri, ctx=ctx)
-        diff = await viking_fs.sync_tree(
+        target_exists = await vibe_fs.exists(target_uri, ctx=ctx)
+        diff = await vibe_fs.sync_tree(
             root_uri,
             target_uri,
             ctx=ctx,
@@ -1082,7 +1082,7 @@ class SemanticProcessor(DequeueHandlerBase):
         # before the temp tree is deleted below.
         await self._rewrite_target_image_uris(root_uri, target_uri, ctx=ctx, lock=lock)
         try:
-            await viking_fs.delete_temp(root_uri, ctx=ctx)
+            await vibe_fs.delete_temp(root_uri, ctx=ctx)
         except Exception as e:
             logger.error(
                 "Failed to delete root directory %s: %s",
@@ -1110,14 +1110,14 @@ class SemanticProcessor(DequeueHandlerBase):
         :func:`rewrite_image_uris` can resolve local image paths against the
         images that were synced into the final target.
         """
-        viking_fs = get_viking_fs()
+        vibe_fs = get_vibe_fs()
         root_prefix = root_uri.rstrip("/")
         target_prefix = target_uri.rstrip("/")
         mapping_name = IMAGE_MAPPINGS_FILENAME
 
         if root_prefix != target_prefix:
             try:
-                glob_result = await viking_fs.glob("**/*.md", uri=target_prefix, ctx=ctx)
+                glob_result = await vibe_fs.glob("**/*.md", uri=target_prefix, ctx=ctx)
                 target_md_uris = glob_result.get("matches", [])
             except Exception:
                 target_md_uris = []
@@ -1145,17 +1145,17 @@ class SemanticProcessor(DequeueHandlerBase):
                     else f"{target_prefix}/{mapping_name}"
                 )
                 try:
-                    await viking_fs.stat(target_mapping, ctx=ctx, skip_count=True)
+                    await vibe_fs.stat(target_mapping, ctx=ctx, skip_count=True)
                     continue  # already carried over
                 except Exception:
                     pass
                 try:
-                    mapping_content = await viking_fs.read_file(src_mapping, ctx=ctx)
+                    mapping_content = await vibe_fs.read_file(src_mapping, ctx=ctx)
                 except Exception:
                     continue  # no sidecar at this level
                 try:
                     # TODO: This must be optimized once pathlock is pushed down into ragfs.
-                    await viking_fs.write_file(
+                    await vibe_fs.write_file(
                         target_mapping,
                         mapping_content,
                         ctx=ctx,
@@ -1184,13 +1184,13 @@ class SemanticProcessor(DequeueHandlerBase):
         materialize_content: bool = False,
     ) -> Dict[str, Any]:
         """Generate summary for a single text file (code, documentation, or other text)."""
-        viking_fs = get_viking_fs()
+        vibe_fs = get_vibe_fs()
         active_ctx = ctx or self._default_ctx
 
         content = (
             file_content
             if file_content is not None
-            else await viking_fs.read_file(file_path, ctx=active_ctx)
+            else await vibe_fs.read_file(file_path, ctx=active_ctx)
         )
         if isinstance(content, bytes):
             from vibeking.utils.embedding_utils import _decode_text_bytes
@@ -1252,9 +1252,9 @@ class SemanticProcessor(DequeueHandlerBase):
         if live_context is not None:
             tool_uri = live_context["tool_uri"]
             for tools_prefix in (
-                "viking://agent/tools/",
-                f"viking://user/{active_ctx.user.user_id}/tools/",
-                "viking://~/tools/",
+                "vibe://agent/tools/",
+                f"vibe://user/{active_ctx.user.user_id}/tools/",
+                "vibe://~/tools/",
             ):
                 if tool_uri.startswith(tools_prefix):
                     tool_uri = tool_uri[len(tools_prefix) :]
@@ -1339,7 +1339,7 @@ class SemanticProcessor(DequeueHandlerBase):
                 prefix = (
                     file_content[:MPEG_TS_PROBE_BYTES]
                     if file_content is not None
-                    else await get_viking_fs().read(
+                    else await get_vibe_fs().read(
                         file_path,
                         offset=0,
                         size=MPEG_TS_PROBE_BYTES,
@@ -1404,7 +1404,7 @@ class SemanticProcessor(DequeueHandlerBase):
         )
 
         raw = (
-            await read_sidecar_if_exists(get_viking_fs(), f"{dir_uri}/.abstract.md", ctx)
+            await read_sidecar_if_exists(get_vibe_fs(), f"{dir_uri}/.abstract.md", ctx)
             if existing_raw is None
             else existing_raw.get(ContextLevel.ABSTRACT)
         )
@@ -1458,7 +1458,7 @@ class SemanticProcessor(DequeueHandlerBase):
                     continue
                 file_uri = f"{dir_uri}/{name}"
                 try:
-                    raw = await get_viking_fs().read_file(file_uri, ctx=ctx)
+                    raw = await get_vibe_fs().read_file(file_uri, ctx=ctx)
                 except Exception as exc:
                     if not is_not_found_error(exc):
                         raise
@@ -1532,7 +1532,7 @@ class SemanticProcessor(DequeueHandlerBase):
         from vibeking.utils.skill_processor import SkillProcessor
 
         if skill_content is None:
-            skill_content = await get_viking_fs().read_file(f"{uri}/SKILL.md", ctx=ctx)
+            skill_content = await get_vibe_fs().read_file(f"{uri}/SKILL.md", ctx=ctx)
         if isinstance(skill_content, bytes):
             skill_content = skill_content.decode("utf-8")
         definition = SkillLoader.parse(skill_content)
@@ -1599,8 +1599,8 @@ class SemanticProcessor(DequeueHandlerBase):
         """Load existing summaries from the files' L2 index records."""
         if not file_paths:
             return {}
-        viking_fs = get_viking_fs()
-        vector_store = viking_fs._get_vector_store()
+        vibe_fs = get_vibe_fs()
+        vector_store = vibe_fs._get_vector_store()
         if vector_store is None:
             return {}
         active_ctx = ctx or self._default_ctx

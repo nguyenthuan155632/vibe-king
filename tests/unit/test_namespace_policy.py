@@ -17,12 +17,12 @@ from vibeking.core.namespace_policy import (
     namespace_policy_for_uri,
 )
 from vibeking.server.identity import RequestContext, Role
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.session.user_id import UserIdentifier
 
 
 def test_system_namespace_uses_file_only_policy():
-    policy = namespace_policy_for_uri("viking://system/compile/example-skills/demo")
+    policy = namespace_policy_for_uri("vibe://system/compile/example-skills/demo")
 
     assert policy.processing_mode is NamespaceProcessingMode.FILE_ONLY
     assert policy.supports_acl is False
@@ -33,9 +33,9 @@ def test_system_namespace_uses_file_only_policy():
 @pytest.mark.parametrize(
     "uri",
     [
-        "viking://resources/project",
-        "viking://user/alice/memories/preferences",
-        "viking://agent/skills/demo",
+        "vibe://resources/project",
+        "vibe://user/alice/memories/preferences",
+        "vibe://agent/skills/demo",
     ],
 )
 def test_existing_namespaces_keep_indexed_policy(uri: str):
@@ -48,27 +48,27 @@ def test_existing_namespaces_keep_indexed_policy(uri: str):
 
 
 def test_system_uri_detection_matches_complete_path_segments():
-    assert is_system_uri("viking://system")
-    assert is_system_uri("viking://system/")
-    assert is_system_uri("viking://system/memory?level=1")
-    assert not is_system_uri("viking://resources/system")
-    assert not is_system_uri("viking://systematic")
-    assert not is_system_uri("viking://resources/system-foo")
+    assert is_system_uri("vibe://system")
+    assert is_system_uri("vibe://system/")
+    assert is_system_uri("vibe://system/memory?level=1")
+    assert not is_system_uri("vibe://resources/system")
+    assert not is_system_uri("vibe://systematic")
+    assert not is_system_uri("vibe://resources/system-foo")
 
 
 def test_fixed_and_official_system_roots_are_explicit():
-    assert "viking://system" in SYSTEM_FIXED_DIRECTORIES
+    assert "vibe://system" in SYSTEM_FIXED_DIRECTORIES
     assert SYSTEM_MEMORY_CUSTOM_ROOT in SYSTEM_FIXED_DIRECTORIES
     assert SYSTEM_OFFICIAL_ASSET_ROOTS == {
-        "viking://system/compile/example-skills",
-        "viking://system/memory/memory_templates/builtin",
-        "viking://system/semantic/templates/builtin",
+        "vibe://system/compile/example-skills",
+        "vibe://system/memory/memory_templates/builtin",
+        "vibe://system/semantic/templates/builtin",
     }
-    assert is_system_fixed_directory_uri("viking://system/memory/memory_templates/custom/")
+    assert is_system_fixed_directory_uri("vibe://system/memory/memory_templates/custom/")
     assert not is_system_fixed_directory_uri(
-        "viking://system/memory/memory_templates/custom/team.yaml"
+        "vibe://system/memory/memory_templates/custom/team.yaml"
     )
-    assert not is_system_fixed_directory_uri("viking://system/memory-templates")
+    assert not is_system_fixed_directory_uri("vibe://system/memory-templates")
 
 
 def test_custom_asset_detection_excludes_fixed_custom_root():
@@ -76,13 +76,13 @@ def test_custom_asset_detection_excludes_fixed_custom_root():
     assert is_system_custom_asset_uri(f"{SYSTEM_MEMORY_CUSTOM_ROOT}/team.yaml")
     assert is_system_custom_asset_uri(f"{SYSTEM_MEMORY_CUSTOM_ROOT}/nested/team.yaml")
     assert not is_system_custom_asset_uri(
-        "viking://system/memory/memory_templates/customized/team.yaml"
+        "vibe://system/memory/memory_templates/customized/team.yaml"
     )
 
 
 def test_system_uri_storage_mapping_is_isolated_by_account():
-    fs = VikingFS(agfs=SimpleNamespace())
-    uri = "viking://system/memory/memory_templates/custom/team.yaml"
+    fs = VibeFS(agfs=SimpleNamespace())
+    uri = "vibe://system/memory/memory_templates/custom/team.yaml"
 
     for account_id in ("account-a", "account-b"):
         ctx = RequestContext(

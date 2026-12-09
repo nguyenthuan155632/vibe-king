@@ -28,7 +28,7 @@ Guide an agent to correctly invoke `ov skills` subcommands for skill lifecycle o
 |---|---|---|
 | `subcommand` | yes | One of `list` (alias `ls`), `find`, `add`, `show`, `update`, `remove` (aliases `rm`, `delete`), `validate` |
 | `argument` | conditional | Skill name(s) for `show`/`update`/`remove`, query string for `find`, source path/URL or raw SKILL.md text for `add`, local path for `validate` |
-| `root` | no | Skill root URI passed with `-p`: `viking://~/skills` (private) or `viking://agent/skills` (shared with the account). `add` defaults to the private root; `list`/`find` search both roots; `show`/`update`/`remove` resolve a name to the private copy first, then the shared one |
+| `root` | no | Skill root URI passed with `-p`: `vibe://~/skills` (private) or `vibe://agent/skills` (shared with the account). `add` defaults to the private root; `list`/`find` search both roots; `show`/`update`/`remove` resolve a name to the private copy first, then the shared one |
 | `level` | no | `-L`/`--level` for `show`/`find`: `0` (abstract), `1` (overview), `2` (full SKILL.md) |
 
 ## Workflow

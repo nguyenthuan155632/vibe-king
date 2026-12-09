@@ -13,8 +13,8 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useVikingFsList } from '#/features/workbench/resources/hooks/viking-fm'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import { useVibeFsList } from '#/features/workbench/resources/hooks/vibe-fm'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 import { cn } from '#/shared/lib/utils'
 import { Button } from '#/shared/ui/button'
 
@@ -156,13 +156,13 @@ export function ContextTree({
   currentUri: string
   expandedKeys: Set<string>
   onExpandedKeysChange: (next: Set<string>) => void
-  onSelectDirectory: (entry: VikingFsEntry) => void
-  onSelectFile: (entry: VikingFsEntry) => void
+  onSelectDirectory: (entry: VibeFsEntry) => void
+  onSelectFile: (entry: VibeFsEntry) => void
   selectedFileUri?: string | null
   rootUri?: string
 }) {
   const { t } = useTranslation('filesystem')
-  const rootQuery = useVikingFsList(rootUri, {
+  const rootQuery = useVibeFsList(rootUri, {
     output: 'agent',
     showAllHidden: true,
     nodeLimit: 200,
@@ -267,12 +267,12 @@ export function ContextTreeNode({
   selectedFileUri,
 }: {
   currentUri: string
-  entry: VikingFsEntry
+  entry: VibeFsEntry
   expandedKeys: Set<string>
   level: number
   onExpandedKeysChange: (next: Set<string>) => void
-  onSelectDirectory: (entry: VikingFsEntry) => void
-  onSelectFile: (entry: VikingFsEntry) => void
+  onSelectDirectory: (entry: VibeFsEntry) => void
+  onSelectFile: (entry: VibeFsEntry) => void
   selectedFileUri?: string | null
 }) {
   const { t } = useTranslation('filesystem')
@@ -289,7 +289,7 @@ export function ContextTreeNode({
       })
     : ''
   const shouldLoadChildren = entry.isDir && isOpen
-  const listQuery = useVikingFsList(
+  const listQuery = useVibeFsList(
     entry.uri,
     {
       output: 'agent',

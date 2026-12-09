@@ -17,7 +17,7 @@ RESOURCE_REF_SOURCE_SESSION_COMMIT = "session.commit"
 _RESOURCE_URI_PATH_CHARS = r"[^\s<>\]\)\"'，。；：！？、,;:!?（）【】《》]+"
 _RESOURCE_URI_BOUNDARY = r"(?=$|[\s<>\]\)\"'，。；：！？、,;:!?.（）【】《》])"
 _RESOURCE_URI_PATTERN = (
-    r"viking://(?:"
+    r"vibe://(?:"
     rf"resources(?:/{_RESOURCE_URI_PATH_CHARS})?"
     r"|user/[^/\s<>\]\)\"']+/(?:"
     rf"resources(?:/{_RESOURCE_URI_PATH_CHARS})?"

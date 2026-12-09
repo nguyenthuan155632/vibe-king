@@ -305,7 +305,7 @@ def validate_manifest_root_matches_zip(manifest: dict[str, Any], base_name: str)
         )
 
     root_uri = manifest_root_uri(manifest)
-    if root_uri and root_uri != "viking://" and uri_leaf_name(root_uri) != root_name:
+    if root_uri and root_uri != "vibe://" and uri_leaf_name(root_uri) != root_name:
         raise InvalidArgumentError(
             "ovpack manifest root name does not match root uri",
             details={"manifest_root_name": root_name, "root_uri": root_uri},
@@ -337,10 +337,10 @@ def manifest_entry_target_uri(
 ) -> str:
     """Map one validated manifest entry to its canonical restore target URI."""
     parts = rel_path.split("/") if rel_path else []
-    if root_uri != "viking://" or not parts or parts[0] != "user":
+    if root_uri != "vibe://" or not parts or parts[0] != "user":
         return join_uri(root_uri, rel_path)
     if len(parts) == 1:
-        return "viking://user"
+        return "vibe://user"
 
     user_id = entry.get("user_id")
     if not isinstance(user_id, str) or not user_id:
@@ -349,7 +349,7 @@ def manifest_entry_target_uri(
             details={"path": rel_path},
         )
     suffix = "/".join(parts[2:])
-    user_root = f"viking://user/{user_id}"
+    user_root = f"vibe://user/{user_id}"
     return join_uri(user_root, suffix) if suffix else user_root
 
 

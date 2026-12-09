@@ -12,7 +12,7 @@ from vibeking_cli.retrieve.types import (
 
 
 def test_to_dict_with_provenance_preserves_the_regular_result():
-    uri = "viking://resources/docs/arch.md"
+    uri = "vibe://resources/docs/arch.md"
     hit = MatchedContext(
         uri=uri,
         context_type=ContextType.RESOURCE,
@@ -22,7 +22,7 @@ def test_to_dict_with_provenance_preserves_the_regular_result():
         match_reason="semantic_match",
     )
     query = TypedQuery(query="architecture", context_type=ContextType.RESOURCE, intent="")
-    directories = ["viking://resources/docs"]
+    directories = ["vibe://resources/docs"]
     result = FindResult(
         memories=[],
         resources=[hit],
@@ -60,17 +60,17 @@ def test_provenance_without_query_results():
 
 
 def test_result_serializes_public_fields_and_round_trips_tags():
-    uri = "viking://resources/docs/arch.md"
+    uri = "vibe://resources/docs/arch.md"
     hit = MatchedContext(
         uri=uri,
         context_type=ContextType.RESOURCE,
         level=2,
         abstract="Architecture doc",
         score=0.5,
-        search_tags=["default", "team=infra", "bad=", "project=viking"],
+        search_tags=["default", "team=infra", "bad=", "project=vibe"],
     )
     untagged = MatchedContext(
-        uri="viking://resources/docs/readme.md", context_type=ContextType.RESOURCE
+        uri="vibe://resources/docs/readme.md", context_type=ContextType.RESOURCE
     )
     result = FindResult(memories=[], resources=[hit, untagged], skills=[]).to_dict()
 
@@ -80,11 +80,11 @@ def test_result_serializes_public_fields_and_round_trips_tags():
         "level": 2,
         "abstract": "Architecture doc",
         "score": 0.5,
-        "tags": ["team=infra", "project=viking"],
+        "tags": ["team=infra", "project=vibe"],
     }
     assert result["resources"][1]["tags"] == []
     restored = FindResult.from_dict(result)
     assert [item.search_tags for item in restored.resources] == [
-        ["team=infra", "project=viking"],
+        ["team=infra", "project=vibe"],
         [],
     ]

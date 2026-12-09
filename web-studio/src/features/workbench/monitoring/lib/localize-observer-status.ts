@@ -78,7 +78,7 @@ const statusTextKeys = {
   'No retrieval queries recorded.': 'detail.statusText.retrievalUnavailable',
   'Not initialized': 'detail.statusText.notInitialized',
   'Rerank Models:': 'detail.statusText.rerankModels',
-  'VikingDB manager not initialized.': 'detail.statusText.vikingdbUnavailable',
+  'VectorDB manager not initialized.': 'detail.statusText.vectordbUnavailable',
   'VLM Models:': 'detail.statusText.vlmModels',
 } as const
 

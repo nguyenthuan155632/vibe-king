@@ -50,17 +50,17 @@ logger = get_logger(__name__)
 class ToolOutputExternalizer:
     """Offload oversized tool outputs and restore them for extraction."""
 
-    def __init__(self, viking_fs: Any, session_uri: str, session_id: str, ctx: Any):
-        self._viking_fs = viking_fs
+    def __init__(self, vibe_fs: Any, session_uri: str, session_id: str, ctx: Any):
+        self._vibe_fs = vibe_fs
         self._session_uri = session_uri
         self._session_id = session_id
         self._ctx = ctx
 
     def tool_result_store(self) -> Optional[ToolResultStore]:
-        if not self._viking_fs:
+        if not self._vibe_fs:
             return None
         return ToolResultStore(
-            self._viking_fs,
+            self._vibe_fs,
             self._session_uri,
             self._session_id,
             self._ctx,

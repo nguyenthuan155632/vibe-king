@@ -28,11 +28,11 @@ from vibeking.parse.parsers.upload_utils import (  # noqa: I001
     is_text_file,
     upload_directory,
 )
-from vibeking.utils.path_safety import sanitize_relative_viking_path
-from vibeking_cli.utils.uri import VikingURI
+from vibeking.utils.path_safety import sanitize_relative_vibe_path
+from vibeking_cli.utils.uri import VibeURI
 
 
-class MockVikingDB:
+class MockVectorDB:
     """Mock vector database for testing."""
 
     def __init__(self):
@@ -96,7 +96,7 @@ class TestLongFilenames:
         assert len(filename.encode("utf-8")) == 255
 
         # Test sanitization doesn't break at exact boundary
-        sanitized = sanitize_relative_viking_path(filename)
+        sanitized = sanitize_relative_vibe_path(filename)
         assert sanitized is not None
         assert len(sanitized) > 0
 
@@ -108,7 +108,7 @@ class TestLongFilenames:
 
         assert len(filename.encode("utf-8")) == 256
 
-        sanitized = sanitize_relative_viking_path(filename)
+        sanitized = sanitize_relative_vibe_path(filename)
         # Should be handled gracefully (truncated or rejected)
         assert sanitized is not None
 
@@ -120,7 +120,7 @@ class TestLongFilenames:
 
         assert len(filename.encode("utf-8")) > 400
 
-        sanitized = sanitize_relative_viking_path(filename)
+        sanitized = sanitize_relative_vibe_path(filename)
         assert sanitized is not None
         # Should handle or truncate appropriately
 
@@ -128,7 +128,7 @@ class TestLongFilenames:
         """Test filename composed entirely of special characters."""
         special_filename = "!@#$%^&*()_+-={}[]|\\:;\"'<>,.?/~`" + ".txt"
 
-        sanitized = sanitize_relative_viking_path(special_filename)
+        sanitized = sanitize_relative_vibe_path(special_filename)
         # Should sanitize dangerous characters while preserving valid ones
         assert sanitized is not None
         assert ".txt" in sanitized  # Extension should be preserved
@@ -144,7 +144,7 @@ class TestLongFilenames:
 
         for filename in dangerous_filenames:
             with pytest.raises(ValueError, match="Unsafe relative path rejected"):
-                sanitize_relative_viking_path(filename)
+                sanitize_relative_vibe_path(filename)
 
 
 class TestSearchByIdEdgeCases:
@@ -153,7 +153,7 @@ class TestSearchByIdEdgeCases:
     @pytest.mark.asyncio
     async def test_search_nonexistent_id(self):
         """Test searching for an ID that doesn't exist."""
-        mock_db = MockVikingDB()
+        mock_db = MockVectorDB()
         await mock_db.create_collection("test", {})
 
         result = await mock_db.search_by_id("test", "nonexistent_id")
@@ -162,7 +162,7 @@ class TestSearchByIdEdgeCases:
     @pytest.mark.asyncio
     async def test_search_after_delete(self):
         """Test searching for an ID after it has been deleted."""
-        mock_db = MockVikingDB()
+        mock_db = MockVectorDB()
         await mock_db.create_collection("test", {})
 
         # Insert document
@@ -182,7 +182,7 @@ class TestSearchByIdEdgeCases:
     @pytest.mark.asyncio
     async def test_search_with_empty_candidates(self):
         """Test search_by_id with empty candidate list."""
-        mock_db = MockVikingDB()
+        mock_db = MockVectorDB()
         await mock_db.create_collection("test", {})
 
         # Insert document
@@ -195,7 +195,7 @@ class TestSearchByIdEdgeCases:
     @pytest.mark.asyncio
     async def test_search_with_none_candidates(self):
         """Test search_by_id with None candidates (should search all)."""
-        mock_db = MockVikingDB()
+        mock_db = MockVectorDB()
         await mock_db.create_collection("test", {})
 
         # Insert document
@@ -209,7 +209,7 @@ class TestSearchByIdEdgeCases:
     @pytest.mark.asyncio
     async def test_search_nonexistent_collection(self):
         """Test searching in a collection that doesn't exist."""
-        mock_db = MockVikingDB()
+        mock_db = MockVectorDB()
 
         result = await mock_db.search_by_id("nonexistent", "doc1")
         assert result is None
@@ -222,7 +222,7 @@ class TestDuplicateFilenameHandling:
         """Test filenames that differ only in case."""
         filenames = ["TestFile.txt", "testfile.txt", "TESTFILE.TXT", "TestFile.TXT"]
 
-        sanitized_names = [sanitize_relative_viking_path(name) for name in filenames]
+        sanitized_names = [sanitize_relative_vibe_path(name) for name in filenames]
 
         # All should be valid but may be treated differently on case-insensitive systems
         for name in sanitized_names:
@@ -239,8 +239,8 @@ class TestDuplicateFilenameHandling:
         assert filename_nfc != filename_nfd
         assert unicodedata.normalize("NFC", filename_nfd) == filename_nfc
 
-        sanitized_nfc = sanitize_relative_viking_path(filename_nfc)
-        sanitized_nfd = sanitize_relative_viking_path(filename_nfd)
+        sanitized_nfc = sanitize_relative_vibe_path(filename_nfc)
+        sanitized_nfd = sanitize_relative_vibe_path(filename_nfd)
 
         assert sanitized_nfc is not None
         assert sanitized_nfd is not None
@@ -259,7 +259,7 @@ class TestConcurrentOperations:
         # Create 20 concurrent write tasks
         async def write_task(i):
             content = f"Content for file {i}"
-            uri = f"viking://concurrent/file_{i}.txt"
+            uri = f"vibe://concurrent/file_{i}.txt"
             await mock_fs.write_file_bytes(uri, content.encode("utf-8"))
 
         tasks = [write_task(i) for i in range(20)]
@@ -273,7 +273,7 @@ class TestConcurrentOperations:
     @pytest.mark.asyncio
     async def test_concurrent_search_while_writing(self):
         """Test 10 parallel searches while writing."""
-        mock_db = MockVikingDB()
+        mock_db = MockVectorDB()
         await mock_db.create_collection("concurrent", {})
 
         # Insert initial data
@@ -300,7 +300,7 @@ class TestConcurrentOperations:
     @pytest.mark.asyncio
     async def test_rapid_create_delete_cycles(self):
         """Test rapid create/delete cycles for race conditions."""
-        mock_db = MockVikingDB()
+        mock_db = MockVectorDB()
         await mock_db.create_collection("rapid", {})
 
         async def create_delete_cycle(doc_id):
@@ -332,7 +332,7 @@ class TestUnicodeEdgeCases:
         # Zero-width characters that might cause issues
         filename = "test\u200b\u200c\u200d\ufefffile.txt"  # ZWSP, ZWNJ, ZWJ, BOM
 
-        sanitized = sanitize_relative_viking_path(filename)
+        sanitized = sanitize_relative_vibe_path(filename)
         assert sanitized is not None
 
         # Zero-width characters should ideally be stripped
@@ -343,7 +343,7 @@ class TestUnicodeEdgeCases:
         # Arabic/Hebrew filename
         rtl_filename = "ملف_اختبار.txt"  # Arabic for "test file"
 
-        sanitized = sanitize_relative_viking_path(rtl_filename)
+        sanitized = sanitize_relative_vibe_path(rtl_filename)
         assert sanitized is not None
         assert len(sanitized) > 0
 
@@ -355,7 +355,7 @@ class TestUnicodeEdgeCases:
         # Base character + multiple combining marks
         filename = "e\u0301\u0302\u0303\u0304.txt"  # e + acute + circumflex + tilde + macron
 
-        sanitized = sanitize_relative_viking_path(filename)
+        sanitized = sanitize_relative_vibe_path(filename)
         assert sanitized is not None
         assert len(sanitized) > 0
 
@@ -364,7 +364,7 @@ class TestUnicodeEdgeCases:
         # Emoji that require surrogate pairs in UTF-16
         filename = "test🏴󠁧󠁢󠁥󠁮󠁧󠁿🧑‍💻👨‍👩‍👧‍👦.txt"  # Flag, person, family
 
-        sanitized = sanitize_relative_viking_path(filename)
+        sanitized = sanitize_relative_vibe_path(filename)
         assert sanitized is not None
         assert len(sanitized) > 0
 
@@ -404,18 +404,18 @@ class TestSecurityEdgeCases:
     def test_malformed_uri_handling(self):
         """Test handling of malformed URIs."""
         malformed_uris = [
-            "viking://",  # Empty path
-            "viking:///",  # Multiple slashes
-            "viking://\x00null",  # Null byte in URI
-            "viking://path with spaces",  # Unescaped spaces
-            "viking://../../../etc/passwd",  # Path traversal
+            "vibe://",  # Empty path
+            "vibe:///",  # Multiple slashes
+            "vibe://\x00null",  # Null byte in URI
+            "vibe://path with spaces",  # Unescaped spaces
+            "vibe://../../../etc/passwd",  # Path traversal
         ]
 
         for uri in malformed_uris:
             try:
-                viking_uri = VikingURI(uri)
+                vibe_uri = VibeURI(uri)
                 # Should either handle gracefully or raise appropriate exception
-                assert viking_uri is not None
+                assert vibe_uri is not None
             except (ValueError, Exception) as e:
                 # Appropriate exception handling is acceptable
                 assert isinstance(e, (ValueError, Exception))
@@ -484,7 +484,7 @@ class TestBoundaryConditions:
 
         # Should handle circular links without infinite recursion
         try:
-            result = await upload_directory(tmp_path, "viking://test/", MockFS())
+            result = await upload_directory(tmp_path, "vibe://test/", MockFS())
             # Should complete without hanging
             assert result is None or result is not None
         except Exception as e:
@@ -493,11 +493,11 @@ class TestBoundaryConditions:
 
 
 # Async utility function for upload_text_files
-async def upload_text_files(file_paths: List[str], target_uri: str, viking_fs):
-    """Upload multiple text files to VikingFS."""
+async def upload_text_files(file_paths: List[str], target_uri: str, vibe_fs):
+    """Upload multiple text files to VibeFS."""
     for file_path in file_paths:
         path = Path(file_path)
         if path.exists() and path.is_file():
             content = path.read_bytes()
             uri = f"{target_uri.rstrip('/')}/{path.name}"
-            await viking_fs.write_file_bytes(uri, content)
+            await vibe_fs.write_file_bytes(uri, content)

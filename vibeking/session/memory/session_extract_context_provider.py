@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 from pydantic import BaseModel, Field, create_model
 
 from vibeking.core.namespace import classify_uri
-from vibeking.core.uri_validation import validate_request_viking_uri
+from vibeking.core.uri_validation import validate_request_vibe_uri
 from vibeking.message.part import TextPart, ToolPart
 from vibeking.server.identity import RequestContext, ToolContext
 from vibeking.session.memory.core import ExtractContextProvider
@@ -46,7 +46,7 @@ from vibeking.session.memory.utils.uri import render_template
 from vibeking.session.memory.vision_message_normalizer import (
     replace_image_parts_with_descriptions,
 )
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking.telemetry import tracer
 from vibeking.utils.time_utils import parse_iso_datetime
 from vibeking_cli.exceptions import InvalidURIError, NotFoundError
@@ -80,7 +80,7 @@ class SessionExtractContextProvider(ExtractContextProvider):
         latest_archive_overview: str = "",
         isolation_handler: MemoryIsolationHandler = None,
         ctx: RequestContext = None,
-        viking_fs: VikingFS = None,
+        vibe_fs: VibeFS = None,
         transaction_handle=None,
         memory_registry: MemoryTypeRegistry | None = None,
         vlm_config: Optional["VLMHandle"] = None,
@@ -109,7 +109,7 @@ class SessionExtractContextProvider(ExtractContextProvider):
         self._eager_prefetch = config.memory.eager_prefetch if config.memory else False
         self._prefetch_search_topn = config.memory.prefetch_search_topn if config.memory else 5
         self._ctx = ctx
-        self._viking_fs = viking_fs
+        self._vibe_fs = vibe_fs
         self._transaction_handle = transaction_handle
         self._vlm_config = vlm_config
         self._link_enabled = config.memory.link_enabled if config.memory else False
@@ -263,11 +263,11 @@ class SessionExtractContextProvider(ExtractContextProvider):
             """
 
 ## Resource URI Handling
-- If the conversation contains a resource URI (`viking://resources/...`, `viking://user/{user_id}/resources/...`, or `viking://user/{user_id}/peers/{peer_id}/resources/...`) and the user says a durable fact, judgment, preference, or event about it, extract that memory into whichever enabled memory type its schema best fits.
-- Preserve resource references as markdown links in visible memory content when useful. Example: user said "The user saved a Ryoma Echizen photo viking://resources/images/ryoma" -> write "The user saved a [Ryoma Echizen photo](viking://resources/images/ryoma)".
+- If the conversation contains a resource URI (`vibe://resources/...`, `vibe://user/{user_id}/resources/...`, or `vibe://user/{user_id}/peers/{peer_id}/resources/...`) and the user says a durable fact, judgment, preference, or event about it, extract that memory into whichever enabled memory type its schema best fits.
+- Preserve resource references as markdown links in visible memory content when useful. Example: user said "The user saved a Ryoma Echizen photo vibe://resources/images/ryoma" -> write "The user saved a [Ryoma Echizen photo](vibe://resources/images/ryoma)".
 - For `## Resource Addition` blocks, use `User reason` as the user's intent and `Resource abstract` only as optional context. Do not copy raw fields such as `Resource URI`, `Added at`, `Resource abstract`, or `User reason` into visible memory content.
 - For `## Resource Deletion` blocks, update existing mutable memories that mention or depend on the deleted resource. Do not create a new event solely for this maintenance action.
-- Use descriptive link text such as `[Ryoma Echizen photo](viking://resources/...)`; avoid visible wording like `resource URI is` or `Resource URI`.
+- Use descriptive link text such as `[Ryoma Echizen photo](vibe://resources/...)`; avoid visible wording like `resource URI is` or `Resource URI`.
 - If the user already wrote a markdown link to a resource URI, keep the same resource link intent.
 - Do NOT claim you inspected, summarized, OCRed, or opened the resource file unless the conversation explicitly provides that fact.
 """
@@ -470,7 +470,7 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
     def create_tool_context(self, default_search_uris=[]):
         extract_context = self.get_extract_context()
         tool_ctx = ToolContext(
-            viking_fs=self._viking_fs,
+            vibe_fs=self._vibe_fs,
             request_ctx=self._ctx,
             transaction_handle=self._transaction_handle,
             default_search_uris=default_search_uris,
@@ -517,7 +517,7 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
             return []
         try:
             result = await search_tool.execute(
-                viking_fs=self._viking_fs,
+                vibe_fs=self._vibe_fs,
                 ctx=self.create_tool_context(search_uris or []),
                 query=query,
                 limit=limit,
@@ -624,7 +624,7 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
         if arguments.get("recursive"):
             return {"error": "Session memory directory listing is shallow"}
         try:
-            uri = validate_request_viking_uri(arguments.get("uri"), self._ctx).rstrip("/")
+            uri = validate_request_vibe_uri(arguments.get("uri"), self._ctx).rstrip("/")
         except InvalidURIError:
             return {"error": "Invalid memory directory URI"}
         if not any(
@@ -673,8 +673,8 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
 
     def _resolve_directory_merge(self, operation: DirectoryOperation) -> DirectoryOperation | None:
         try:
-            source = validate_request_viking_uri(operation.source_uri, self._ctx).rstrip("/")
-            target = validate_request_viking_uri(operation.target_uri, self._ctx).rstrip("/")
+            source = validate_request_vibe_uri(operation.source_uri, self._ctx).rstrip("/")
+            target = validate_request_vibe_uri(operation.target_uri, self._ctx).rstrip("/")
         except InvalidURIError:
             return None
         root = self._visible_directory_root(source)
@@ -905,7 +905,7 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
             if not isinstance(arguments, dict):
                 return {"error": "Read tool arguments must be an object"}
             try:
-                uri = validate_request_viking_uri(arguments.get("uri"), self._ctx)
+                uri = validate_request_vibe_uri(arguments.get("uri"), self._ctx)
             except InvalidURIError:
                 return {"error": "Invalid memory file URI"}
             if uri not in self._unread_directory_collisions():

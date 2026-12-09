@@ -18,7 +18,7 @@ from vibeking.core.namespace_policy import (
 from vibeking.pyagfs import AGFSAlreadyExistsError, AsyncAGFSClient
 from vibeking.server.identity import RequestContext
 from vibeking.storage.pathlock_transfer import PathLockGuard
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking.system_assets import SYSTEM_ASSETS_DIR
 from vibeking_cli.exceptions import NotFoundError
 
@@ -50,10 +50,10 @@ class SystemAssetSynchronizer:
 
     def __init__(
         self,
-        viking_fs: VikingFS,
+        vibe_fs: VibeFS,
         assets_dir: Path = SYSTEM_ASSETS_DIR,
     ):
-        self._viking_fs = viking_fs
+        self._vibe_fs = vibe_fs
         self._assets_dir = assets_dir
 
     @cached_property
@@ -91,15 +91,15 @@ class SystemAssetSynchronizer:
         """Use a new-account Tree lease, or serialize an existing-account update."""
         if lease_ref is not None:
             return await self.sync_under_lock(ctx, lease_ref=lease_ref)
-        async with system_asset_sync_lock(self._viking_fs._async_agfs):
+        async with system_asset_sync_lock(self._vibe_fs._async_agfs):
             return await self.sync_under_lock(ctx)
 
     async def sync_under_lock(self, ctx: RequestContext, *, lease_ref: Any = None) -> int:
         """Write only packaged assets under the caller's manifest or account Tree lock."""
-        agfs = self._viking_fs._async_agfs
-        fs_ctx = self._viking_fs._pathlock_fs_ctx(ctx, lease_ref)
+        agfs = self._vibe_fs._async_agfs
+        fs_ctx = self._vibe_fs._pathlock_fs_ctx(ctx, lease_ref)
         for uri in sorted(SYSTEM_FIXED_DIRECTORIES, key=lambda value: len(uri_parts(value))):
-            path = self._viking_fs._uri_to_path(uri, ctx=ctx)
+            path = self._vibe_fs._uri_to_path(uri, ctx=ctx)
             await agfs.ensure_parent_dirs(path, fs_ctx=fs_ctx)
             try:
                 await agfs.mkdir(path, fs_ctx=fs_ctx)
@@ -110,12 +110,12 @@ class SystemAssetSynchronizer:
             source_path, target_uri = asset
             expected = source_path.read_bytes()
             try:
-                current = await self._viking_fs.read_file_bytes(target_uri, ctx=ctx)
+                current = await self._vibe_fs.read_file_bytes(target_uri, ctx=ctx)
             except (FileNotFoundError, NotFoundError):
                 current = None
             if current == expected:
                 return None
-            return self._viking_fs._uri_to_path(target_uri, ctx=ctx), expected
+            return self._vibe_fs._uri_to_path(target_uri, ctx=ctx), expected
 
         # Finish every check before writing; failed workers settle before the
         # caller releases its manifest or account Tree lease.

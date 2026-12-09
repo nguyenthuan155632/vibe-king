@@ -149,11 +149,11 @@ async def test_vectorize_disambiguates_typescript_and_mpeg_ts(monkeypatch):
             "get_queue_manager",
             lambda: DummyQueueManager(queue),
         )
-        monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+        monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
         await embedding_utils.vectorize_file(
-            file_path=f"viking://user/default/resources/{filename}",
+            file_path=f"vibe://user/default/resources/{filename}",
             summary_dict={"name": filename, "summary": summary},
-            parent_uri="viking://user/default/resources",
+            parent_uri="vibe://user/default/resources",
             ctx=DummyReq(),
         )
         return queue, fs
@@ -189,16 +189,16 @@ async def test_vectorize_file_uses_summary_first(monkeypatch, text_source, summa
     )
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("raw content"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("raw content"))
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
         lambda: types.SimpleNamespace(embedding=cfg),
     )
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/test.md",
+        file_path="vibe://user/default/resources/test.md",
         summary_dict={"name": "test.md", "summary": summary},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -214,7 +214,7 @@ async def test_vectorize_file_threads_supplied_md5_without_reading_bytes(monkeyp
     queue = DummyQueue()
     fs = DummyFS("deployment guide")
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -224,9 +224,9 @@ async def test_vectorize_file_threads_supplied_md5_without_reading_bytes(monkeyp
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/demo.md",
+        file_path="vibe://user/default/resources/demo.md",
         summary_dict={"name": "demo.md", "summary": "deployment summary"},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
         file_md5="a" * 32,
     )
@@ -242,7 +242,7 @@ async def test_vectorize_file_uses_supplied_content_without_reading_file(monkeyp
     queue = DummyQueue()
     fs = DummyFS("remote content")
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -252,9 +252,9 @@ async def test_vectorize_file_uses_supplied_content_without_reading_file(monkeyp
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/a.py",
+        file_path="vibe://user/default/resources/a.py",
         summary_dict={"name": "a.py", "summary": ""},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
         file_content=b"print('local')",
     )
@@ -268,7 +268,7 @@ async def test_vectorize_file_omits_md5_when_not_supplied(monkeypatch):
     queue = DummyQueue()
     fs = DummyFS("deployment guide")
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -278,9 +278,9 @@ async def test_vectorize_file_omits_md5_when_not_supplied(monkeypatch):
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/demo.md",
+        file_path="vibe://user/default/resources/demo.md",
         summary_dict={"name": "demo.md", "summary": "deployment summary"},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -296,7 +296,7 @@ async def test_vectorize_image_downsamples_large_embedding_input(monkeypatch):
     original = _jpeg_bytes(80, 220)
     fs = DummyFS(original)
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -311,9 +311,9 @@ async def test_vectorize_image_downsamples_large_embedding_input(monkeypatch):
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://resources/docs/large.jpg",
+        file_path="vibe://resources/docs/large.jpg",
         summary_dict={"name": "large.jpg", "summary": "large image"},
-        parent_uri="viking://resources/docs",
+        parent_uri="vibe://resources/docs",
         ctx=DummyReq(),
     )
 
@@ -332,7 +332,7 @@ async def test_vectorize_image_uses_supplied_bytes_without_second_read(monkeypat
     original = _jpeg_bytes(20, 20)
     fs = DummyFS(b"must not be read")
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -343,9 +343,9 @@ async def test_vectorize_image_uses_supplied_bytes_without_second_read(monkeypat
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://resources/docs/image.jpg",
+        file_path="vibe://resources/docs/image.jpg",
         summary_dict={"name": "image.jpg", "summary": "image"},
-        parent_uri="viking://resources/docs",
+        parent_uri="vibe://resources/docs",
         ctx=DummyReq(),
         file_content=original,
     )
@@ -358,7 +358,7 @@ async def test_vectorize_file_propagates_enqueue_failure(monkeypatch):
     monkeypatch.setattr(
         embedding_utils, "get_queue_manager", lambda: DummyQueueManager(FailingQueue())
     )
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("content"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("content"))
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -368,9 +368,9 @@ async def test_vectorize_file_propagates_enqueue_failure(monkeypatch):
     )
     with pytest.raises(RuntimeError, match="queue unavailable"):
         await embedding_utils.vectorize_file(
-            "viking://user/default/resources/test.md",
+            "vibe://user/default/resources/test.md",
             {"name": "test.md", "summary": "summary"},
-            "viking://user/default/resources",
+            "vibe://user/default/resources",
             ctx=DummyReq(),
         )
 
@@ -383,7 +383,7 @@ async def test_vectorize_directory_propagates_enqueue_failures(monkeypatch):
 
     with pytest.raises(RuntimeError, match="queue unavailable"):
         await embedding_utils.vectorize_directory_meta(
-            "viking://user/default/resources",
+            "vibe://user/default/resources",
             abstract="abstract",
             overview="overview",
             ctx=DummyReq(),
@@ -396,7 +396,7 @@ async def test_vectorize_unknown_text_file_embeds_summary_without_reading_conten
     raw_makefile = "build:\n\tcargo build --locked\n"
     fs = DummyFS(raw_makefile)
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -406,9 +406,9 @@ async def test_vectorize_unknown_text_file_embeds_summary_without_reading_conten
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/Makefile",
+        file_path="vibe://user/default/resources/Makefile",
         summary_dict={"name": "Makefile", "summary": "VLM generated build file summary"},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -424,7 +424,7 @@ async def test_vectorize_unknown_text_file_without_summary_uses_bounded_content(
     queue = DummyQueue()
     fs = DummyFS("build:\n\tcargo build --release\n")
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -434,9 +434,9 @@ async def test_vectorize_unknown_text_file_without_summary_uses_bounded_content(
     )
 
     enqueued = await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/Makefile",
+        file_path="vibe://user/default/resources/Makefile",
         summary_dict={"name": "Makefile", "summary": ""},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -452,7 +452,7 @@ async def test_vectorize_unknown_text_file_without_summary_uses_bounded_content(
 async def test_vectorize_empty_content_skips_enqueue(monkeypatch):
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS(""))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS(""))
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -462,9 +462,9 @@ async def test_vectorize_empty_content_skips_enqueue(monkeypatch):
     )
 
     enqueued = await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/obsolete.md",
+        file_path="vibe://user/default/resources/obsolete.md",
         summary_dict={"name": "obsolete.md", "summary": ""},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -476,7 +476,7 @@ async def test_vectorize_empty_content_skips_enqueue(monkeypatch):
 async def test_vectorize_file_writes_search_tags_into_embedding_context(monkeypatch):
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("deployment guide"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("deployment guide"))
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -486,9 +486,9 @@ async def test_vectorize_file_writes_search_tags_into_embedding_context(monkeypa
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/demo.md",
+        file_path="vibe://user/default/resources/demo.md",
         summary_dict={"name": "demo.md", "summary": "deployment summary"},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
         ingest_options=IngestOptions.from_search_tags(["team=search", "env=test"]),
     )
@@ -502,7 +502,7 @@ async def test_vectorize_file_writes_search_tags_into_embedding_context(monkeypa
 async def test_vectorize_file_appends_search_tags_to_existing_record_tags(monkeypatch):
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("deployment guide"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("deployment guide"))
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -512,9 +512,9 @@ async def test_vectorize_file_appends_search_tags_to_existing_record_tags(monkey
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/demo.md",
+        file_path="vibe://user/default/resources/demo.md",
         summary_dict={"name": "demo.md", "summary": "deployment summary"},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
         ingest_options=IngestOptions.from_search_tags(
             ["env=prod", "team=search"],
@@ -532,7 +532,7 @@ async def test_vectorize_file_appends_search_tags_to_existing_record_tags(monkey
 async def test_vectorize_file_append_does_not_read_existing_tags(monkeypatch):
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("deployment guide"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("deployment guide"))
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -541,19 +541,19 @@ async def test_vectorize_file_append_does_not_read_existing_tags(monkeypatch):
         ),
     )
 
-    class DummyVikingDB:
+    class DummyVectorDB:
         async def filter(self, **_kwargs):
             raise AssertionError("vectorize must not read existing tags")
 
     monkeypatch.setattr(
         "vibeking.server.dependencies.get_service",
-        lambda: types.SimpleNamespace(vikingdb_manager=DummyVikingDB()),
+        lambda: types.SimpleNamespace(vectordb_manager=DummyVectorDB()),
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/demo.md",
+        file_path="vibe://user/default/resources/demo.md",
         summary_dict={"name": "demo.md", "summary": "deployment summary"},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
         ingest_options=IngestOptions.from_search_tags(
             ["env=prod", "team=search"],
@@ -569,10 +569,10 @@ async def test_vectorize_file_append_does_not_read_existing_tags(monkeypatch):
 async def test_vectorize_directory_meta_writes_search_tags_into_embedding_context(monkeypatch):
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("ignored"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("ignored"))
 
     await embedding_utils.vectorize_directory_meta(
-        uri="viking://user/default/resources/demo",
+        uri="vibe://user/default/resources/demo",
         abstract="demo abstract",
         overview="demo overview",
         ctx=DummyReq(),
@@ -588,10 +588,10 @@ async def test_vectorize_directory_meta_writes_search_tags_into_embedding_contex
 async def test_vectorize_directory_meta_appends_search_tags_by_level(monkeypatch):
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("ignored"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("ignored"))
 
     await embedding_utils.vectorize_directory_meta(
-        uri="viking://user/default/resources/demo",
+        uri="vibe://user/default/resources/demo",
         abstract="demo abstract",
         overview="demo overview",
         ctx=DummyReq(),
@@ -614,10 +614,10 @@ async def test_vectorize_directory_meta_appends_search_tags_by_level(monkeypatch
 async def test_vectorize_directory_meta_applies_merge_per_level(monkeypatch):
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("ignored"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("ignored"))
 
     await embedding_utils.vectorize_directory_meta(
-        uri="viking://user/default/resources/demo",
+        uri="vibe://user/default/resources/demo",
         abstract="demo abstract",
         overview="demo overview",
         ctx=DummyReq(),
@@ -634,10 +634,10 @@ async def test_vectorize_directory_meta_applies_merge_per_level(monkeypatch):
 async def test_vectorize_directory_meta_writes_per_level_source_md5(monkeypatch):
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("ignored"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("ignored"))
 
     await embedding_utils.vectorize_directory_meta(
-        uri="viking://user/default/resources/demo",
+        uri="vibe://user/default/resources/demo",
         abstract="demo abstract",
         overview="demo overview",
         ctx=DummyReq(),
@@ -659,9 +659,9 @@ async def test_vectorize_directory_meta_l1_abstract_is_overview(monkeypatch):
 
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("ignored"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("ignored"))
 
-    uri = "viking://user/default/resources/demo"
+    uri = "vibe://user/default/resources/demo"
     overview = "# Overview\n\n" + ("section detail. " * 50)
     metadata = {
         "source": {"kind": "http", "uri": "https://example.com/private.pdf"},
@@ -701,11 +701,11 @@ async def test_vectorize_directory_meta_l1_abstract_truncated(monkeypatch):
     """Oversized overviews are capped below the scalar byte limit."""
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("ignored"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("ignored"))
 
     oversized = "长" * 80_000
     await embedding_utils.vectorize_directory_meta(
-        uri="viking://user/default/resources/demo",
+        uri="vibe://user/default/resources/demo",
         abstract="demo abstract",
         overview=oversized,
         ctx=DummyReq(),
@@ -721,7 +721,7 @@ async def test_vectorize_unknown_text_content_only_reads_embedding_input(monkeyp
     queue = DummyQueue()
     fs = DummyFS("build:\n\tcargo build --locked\n".encode("gb18030"))
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -731,9 +731,9 @@ async def test_vectorize_unknown_text_content_only_reads_embedding_input(monkeyp
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/Makefile",
+        file_path="vibe://user/default/resources/Makefile",
         summary_dict={"name": "Makefile", "summary": ""},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -751,7 +751,7 @@ async def test_vectorize_unknown_file_ignores_summary_content_without_reread(mon
     raw_content = "build:\n\tcargo build --locked\n"
     fs = DummyFS("should not be read")
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -761,13 +761,13 @@ async def test_vectorize_unknown_file_ignores_summary_content_without_reread(mon
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/Makefile",
+        file_path="vibe://user/default/resources/Makefile",
         summary_dict={
             "name": "Makefile",
             "summary": "VLM generated build file summary",
             "content": raw_content,
         },
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -786,7 +786,7 @@ async def test_vectorize_unknown_binary_file_falls_back_to_summary(monkeypatch):
     binary_content = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01"
     fs = DummyFS(binary_content)
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -796,9 +796,9 @@ async def test_vectorize_unknown_binary_file_falls_back_to_summary(monkeypatch):
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/model.weights",
+        file_path="vibe://user/default/resources/model.weights",
         summary_dict={"name": "model.weights", "summary": summary},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -815,7 +815,7 @@ async def test_vectorize_text_summary_first_defers_full_content_read(monkeypatch
     queue = DummyQueue()
     fs = DummyFS("# README\nraw text for bm25\n")
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -825,9 +825,9 @@ async def test_vectorize_text_summary_first_defers_full_content_read(monkeypatch
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/README.md",
+        file_path="vibe://user/default/resources/README.md",
         summary_dict={"name": "README.md", "summary": "summary for embedding"},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -844,7 +844,7 @@ async def test_vectorize_image_file_enqueues_summary_and_image(monkeypatch):
     queue = DummyQueue()
     fs = DummyFS(b"\x89PNG\r\n\x1a\nimage")
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -854,9 +854,9 @@ async def test_vectorize_image_file_enqueues_summary_and_image(monkeypatch):
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/photo.png",
+        file_path="vibe://user/default/resources/photo.png",
         summary_dict={"name": "photo.png", "summary": "a cat on a sofa"},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -875,7 +875,7 @@ async def test_vectorize_svg_file_uses_summary_and_indexes_markup(monkeypatch):
     svg_content = '<svg xmlns="http://www.w3.org/2000/svg"><text>queue flow</text></svg>'
     fs = DummyFS(svg_content)
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -885,9 +885,9 @@ async def test_vectorize_svg_file_uses_summary_and_indexes_markup(monkeypatch):
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/diagram.svg",
+        file_path="vibe://user/default/resources/diagram.svg",
         summary_dict={"name": "diagram.svg", "summary": "queue processing diagram"},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -909,7 +909,7 @@ async def test_vectorize_image_file_falls_back_to_summary_when_image_unreadable(
     queue = DummyQueue()
     fs = UnreadableImageFS("")
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -919,9 +919,9 @@ async def test_vectorize_image_file_falls_back_to_summary_when_image_unreadable(
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/photo.png",
+        file_path="vibe://user/default/resources/photo.png",
         summary_dict={"name": "photo.png", "summary": "fallback summary"},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -936,7 +936,7 @@ async def test_vectorize_text_file_ignores_summary_content_without_reread(monkey
     raw_content = "# README\nraw text already read during summary\n"
     fs = DummyFS("should not be read")
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -946,13 +946,13 @@ async def test_vectorize_text_file_ignores_summary_content_without_reread(monkey
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/README.md",
+        file_path="vibe://user/default/resources/README.md",
         summary_dict={
             "name": "README.md",
             "summary": "summary for embedding",
             "content": raw_content,
         },
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -969,7 +969,7 @@ async def test_vectorize_content_only_reads_embedding_input(monkeypatch):
     queue = DummyQueue()
     fs = DummyFS("README content".encode("gb18030"))
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -979,9 +979,9 @@ async def test_vectorize_content_only_reads_embedding_input(monkeypatch):
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/README.md",
+        file_path="vibe://user/default/resources/README.md",
         summary_dict={"name": "README.md", "summary": "summary for embedding"},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -1007,7 +1007,7 @@ async def test_vectorize_file_bounds_content_before_enqueue(monkeypatch, content
     queue = DummyQueue()
     fs = DummyFS(content)
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -1016,9 +1016,9 @@ async def test_vectorize_file_bounds_content_before_enqueue(monkeypatch, content
         ),
     )
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/test.md",
+        file_path="vibe://user/default/resources/test.md",
         summary_dict={"name": "test.md", "summary": "short summary"},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -1030,13 +1030,13 @@ async def test_vectorize_file_bounds_content_before_enqueue(monkeypatch, content
 
 @pytest.mark.asyncio
 async def test_fulltext_content_is_bounded_before_enqueue(monkeypatch):
-    from vibeking.storage.viking_vector_index_backend import VIKINGDB_CONTENT_MAX_SIZE
+    from vibeking.storage.vibe_vector_index_backend import VECTORDB_CONTENT_MAX_SIZE
 
-    bounded_content = "中文" * (VIKINGDB_CONTENT_MAX_SIZE // 2)
+    bounded_content = "中文" * (VECTORDB_CONTENT_MAX_SIZE // 2)
     original = bounded_content + "尾部不应入队"
     queue, fs = DummyQueue(), DummyFS(original)
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -1046,9 +1046,9 @@ async def test_fulltext_content_is_bounded_before_enqueue(monkeypatch):
     )
     ctx = DummyReq()
     assert await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/test.md",
+        file_path="vibe://user/default/resources/test.md",
         summary_dict={"name": "test.md", "summary": "short embedding summary"},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=ctx,
         file_content=original.encode("utf-8"),
         materialize_content=True,
@@ -1062,7 +1062,7 @@ async def test_fulltext_content_is_bounded_before_enqueue(monkeypatch):
 async def test_index_resource_skips_session_namespace(monkeypatch):
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("ignored"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("ignored"))
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -1071,7 +1071,7 @@ async def test_index_resource_skips_session_namespace(monkeypatch):
         ),
     )
     await embedding_utils.index_resource(
-        uri="viking://user/default/sessions/sess_001/history/archive_001",
+        uri="vibe://user/default/sessions/sess_001/history/archive_001",
         ctx=DummyReq(),
     )
 
@@ -1097,7 +1097,7 @@ async def test_vectorize_file_truncates_oversized_abstract(monkeypatch):
     65535 bytes) and the resource is silently never vectorized."""
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("ignored"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("ignored"))
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -1107,9 +1107,9 @@ async def test_vectorize_file_truncates_oversized_abstract(monkeypatch):
     )
     oversized = "你" * 30_000  # 90,000 UTF-8 bytes
     await embedding_utils.vectorize_file(
-        file_path="viking://user/default/resources/big.md",
+        file_path="vibe://user/default/resources/big.md",
         summary_dict={"name": "big.md", "summary": oversized},
-        parent_uri="viking://user/default/resources",
+        parent_uri="vibe://user/default/resources",
         ctx=DummyReq(),
     )
 
@@ -1140,13 +1140,13 @@ async def test_empty_media_uses_filename_but_unknown_binary_skips(monkeypatch):
     )
     monkeypatch.setattr(
         embedding_utils,
-        "get_viking_fs",
+        "get_vibe_fs",
         lambda: DummyFS(b"media"),
     )
     await embedding_utils.vectorize_file(
-        file_path="viking://resources/media/meeting.mp3",
+        file_path="vibe://resources/media/meeting.mp3",
         summary_dict={"name": "meeting.mp3", "summary": ""},
-        parent_uri="viking://resources/media",
+        parent_uri="vibe://resources/media",
         ctx=DummyReq(),
     )
 
@@ -1161,13 +1161,13 @@ async def test_empty_media_uses_filename_but_unknown_binary_skips(monkeypatch):
     )
     monkeypatch.setattr(
         embedding_utils,
-        "get_viking_fs",
+        "get_vibe_fs",
         lambda: DummyFS(b"binary"),
     )
     await embedding_utils.vectorize_file(
-        file_path="viking://resources/media/archive.bin",
+        file_path="vibe://resources/media/archive.bin",
         summary_dict={"name": "archive.bin", "summary": ""},
-        parent_uri="viking://resources/media",
+        parent_uri="vibe://resources/media",
         ctx=DummyReq(),
     )
 
@@ -1180,10 +1180,10 @@ async def test_vectorize_directory_meta_truncates_oversized_abstract(monkeypatch
     cap the abstract scalar on every enqueued Context (abstract + overview)."""
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("ignored"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("ignored"))
     oversized = "你" * 30_000  # 90,000 UTF-8 bytes
     await embedding_utils.vectorize_directory_meta(
-        uri="viking://user/default/resources/dir",
+        uri="vibe://user/default/resources/dir",
         abstract=oversized,
         overview="overview text",
         ctx=DummyReq(),
@@ -1205,8 +1205,8 @@ async def test_skill_directory_body_frontmatter_is_not_parsed_twice(monkeypatch)
 
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("ignored"))
-    uri = "viking://agent/skills/demo"
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("ignored"))
+    uri = "vibe://agent/skills/demo"
     body = "---\nname: demo\ndescription: Tool instructions\n---\n\n# Parameters\nKeep this body."
     await embedding_utils.vectorize_directory_meta(
         uri, "name: demo", body, context_type="skill", ctx=DummyReq(), content_is_body=True
@@ -1232,7 +1232,7 @@ async def test_skill_directory_body_frontmatter_is_not_parsed_twice(monkeypatch)
 async def test_full_upsert_uses_resolved_search_tags_from_plan(monkeypatch):
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("body"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("body"))
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -1242,9 +1242,9 @@ async def test_full_upsert_uses_resolved_search_tags_from_plan(monkeypatch):
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://resources/repo/a.py",
+        file_path="vibe://resources/repo/a.py",
         summary_dict={"name": "a.py", "summary": "summary"},
-        parent_uri="viking://resources/repo",
+        parent_uri="vibe://resources/repo",
         ctx=DummyReq(),
         scalar_override={"search_tags": ["team=old", "lang=python", "team=new", "owner=alice"]},
         ingest_options=IngestOptions.from_search_tags(["team=new", "owner=alice"], mode="append"),
@@ -1266,7 +1266,7 @@ async def test_full_upsert_uses_resolved_search_tags_from_plan(monkeypatch):
 async def test_context_vectorization_defaults_to_merge_for_legacy_producers(monkeypatch):
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("body"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("body"))
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -1276,13 +1276,13 @@ async def test_context_vectorization_defaults_to_merge_for_legacy_producers(monk
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://resources/repo/a.py",
+        file_path="vibe://resources/repo/a.py",
         summary_dict={"name": "a.py", "summary": "summary"},
-        parent_uri="viking://resources/repo",
+        parent_uri="vibe://resources/repo",
         ctx=DummyReq(),
     )
     await embedding_utils.vectorize_directory_meta(
-        uri="viking://resources/repo",
+        uri="vibe://resources/repo",
         abstract="abstract",
         overview="overview",
         ctx=DummyReq(),
@@ -1296,7 +1296,7 @@ async def test_context_vectorization_defaults_to_merge_for_legacy_producers(monk
 async def test_planned_merge_does_not_copy_context_into_patch_seed(monkeypatch):
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("body"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("body"))
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -1306,9 +1306,9 @@ async def test_planned_merge_does_not_copy_context_into_patch_seed(monkeypatch):
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://resources/repo/a.py",
+        file_path="vibe://resources/repo/a.py",
         summary_dict={"name": "a.py", "summary": "large summary"},
-        parent_uri="viking://resources/repo",
+        parent_uri="vibe://resources/repo",
         ctx=DummyReq(),
         action="merge",
         field_patch=FieldPatch(
@@ -1340,7 +1340,7 @@ def test_semantic_processor_uses_merge_for_unplanned_vectorization():
 async def test_full_upsert_carries_existing_record_id_as_internal_override(monkeypatch):
     queue = DummyQueue()
     monkeypatch.setattr(embedding_utils, "get_queue_manager", lambda: DummyQueueManager(queue))
-    monkeypatch.setattr(embedding_utils, "get_viking_fs", lambda: DummyFS("body"))
+    monkeypatch.setattr(embedding_utils, "get_vibe_fs", lambda: DummyFS("body"))
     monkeypatch.setattr(
         embedding_utils,
         "get_vibeking_config",
@@ -1350,9 +1350,9 @@ async def test_full_upsert_carries_existing_record_id_as_internal_override(monke
     )
 
     await embedding_utils.vectorize_file(
-        file_path="viking://resources/repo/a.py",
+        file_path="vibe://resources/repo/a.py",
         summary_dict={"name": "a.py", "summary": "summary"},
-        parent_uri="viking://resources/repo",
+        parent_uri="vibe://resources/repo",
         ctx=DummyReq(),
         scalar_override={"_record_id": "id-from-vector-db"},
         action="upsert",

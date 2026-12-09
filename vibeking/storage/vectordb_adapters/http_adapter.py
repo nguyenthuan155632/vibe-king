@@ -10,11 +10,11 @@ from vibeking.storage.vectordb.collection.collection import Collection
 from vibeking.storage.vectordb.collection.http_collection import (
     HttpCollection,
     get_or_create_http_collection,
-    list_vikingdb_collections,
+    list_vectordb_collections,
 )
 
 from .base import (
-    VIKINGDB_TEXT_FIELD_BYTE_LIMIT,
+    VECTORDB_TEXT_FIELD_BYTE_LIMIT,
     CollectionAdapter,
     _normalize_collection_names,
     _parse_url,
@@ -25,7 +25,7 @@ class HttpCollectionAdapter(CollectionAdapter):
     """Adapter for remote HTTP vectordb project."""
 
     _DATA_BATCH_SIZE = 100
-    _TEXT_FIELD_BYTE_LIMIT = VIKINGDB_TEXT_FIELD_BYTE_LIMIT
+    _TEXT_FIELD_BYTE_LIMIT = VECTORDB_TEXT_FIELD_BYTE_LIMIT
 
     def __init__(
         self,
@@ -61,7 +61,7 @@ class HttpCollectionAdapter(CollectionAdapter):
         }
 
     def _remote_has_collection(self) -> bool:
-        raw = list_vikingdb_collections(
+        raw = list_vectordb_collections(
             host=self._host,
             port=self._port,
             project_name=self._project_name,

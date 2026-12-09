@@ -45,7 +45,7 @@ vi.mock(
     }) =>
       open ? (
         <div>
-          <button onClick={() => onSelect('viking://resources/project/')}>
+          <button onClick={() => onSelect('vibe://resources/project/')}>
             Select project
           </button>
           <button onClick={() => onOpenChange(false)}>Cancel selection</button>
@@ -103,13 +103,13 @@ it('browses for a destination and allows editing a new folder path', async () =>
   fireEvent.click(page.getAllByRole('button', { name: 'browse' })[1])
   fireEvent.click(page.getByText('Select project'))
   expect(page.getByTestId('destination').textContent).toBe(
-    'viking://resources/project',
+    'vibe://resources/project',
   )
   fireEvent.change(page.getByRole('textbox', { name: 'target *' }), {
-    target: { value: 'viking://resources/project/base-de-données' },
+    target: { value: 'vibe://resources/project/base-de-données' },
   })
   expect(page.getByTestId('destination').textContent).toBe(
-    'viking://resources/project/base-de-données',
+    'vibe://resources/project/base-de-données',
   )
   await waitFor(() => expect(page.getByText('targetNew')).toBeTruthy())
 })
@@ -120,36 +120,36 @@ it('does not describe permission failures as a new folder', async () => {
   )
   const page = mount()
   fireEvent.change(page.getByRole('textbox', { name: 'target *' }), {
-    target: { value: 'viking://resources/private' },
+    target: { value: 'vibe://resources/private' },
   })
   await waitFor(() => expect(page.getByRole('alert')).toBeTruthy())
   expect(page.queryByText('targetNew')).toBeNull()
 })
 
 it('edits multiple path rows and removes them independently', () => {
-  const page = mount('viking://resources/first')
+  const page = mount('vibe://resources/first')
   fireEvent.click(page.getByRole('button', { name: 'addSource' }))
   const inputs = page.getAllByRole('textbox', { name: 'sourceNumber' })
   expect(inputs).toHaveLength(2)
   fireEvent.change(inputs[1], {
-    target: { value: 'viking://resources/second' },
+    target: { value: 'vibe://resources/second' },
   })
   expect(page.getByTestId('sources').textContent).toBe(
-    'viking://resources/first\nviking://resources/second',
+    'vibe://resources/first\nvibe://resources/second',
   )
   fireEvent.click(page.getAllByRole('button', { name: 'removeSource' })[0])
   expect(page.getByTestId('sources').textContent).toBe(
-    'viking://resources/second',
+    'vibe://resources/second',
   )
 })
 
 it('appends browsed folders without duplicates and preserves paths on cancel', () => {
-  const page = mount('viking://user/alice/resources/notes')
+  const page = mount('vibe://user/alice/resources/notes')
   const browse = page.getAllByRole('button', { name: 'browse' })[0]
   fireEvent.click(browse)
   fireEvent.click(page.getByText('Select project'))
   const selected =
-    'viking://user/alice/resources/notes\nviking://resources/project'
+    'vibe://user/alice/resources/notes\nvibe://resources/project'
   expect(page.getByTestId('sources').textContent).toBe(selected)
   fireEvent.click(browse)
   fireEvent.click(page.getByText('Select project'))
@@ -160,9 +160,9 @@ it('appends browsed folders without duplicates and preserves paths on cancel', (
 })
 
 it('copies complete current paths without changing the form', async () => {
-  const uri = 'viking://resources/café/résumé'
+  const uri = 'vibe://resources/café/résumé'
   const page = mount(uri)
-  const destination = 'viking://resources/bibliothèque'
+  const destination = 'vibe://resources/bibliothèque'
   fireEvent.change(page.getByRole('textbox', { name: 'target *' }), {
     target: { value: destination },
   })
@@ -183,10 +183,10 @@ it('disables empty-path copy and reports clipboard failure without success', asy
   ).toBe(true)
   clipboard.copy.mockRejectedValue(new Error('Clipboard unavailable'))
   fireEvent.change(page.getByRole('textbox', { name: 'sourceNumber' }), {
-    target: { value: 'viking://resources/notes' },
+    target: { value: 'vibe://resources/notes' },
   })
   fireEvent.click(
-    page.getByRole('button', { name: 'copyPath viking://resources/notes' }),
+    page.getByRole('button', { name: 'copyPath vibe://resources/notes' }),
   )
   await waitFor(() =>
     expect(clipboard.error).toHaveBeenCalledWith('copyFailed'),

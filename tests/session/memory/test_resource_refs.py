@@ -19,7 +19,7 @@ from vibeking.session.memory.utils.resource_refs import (
 )
 @pytest.mark.parametrize("bare", [False, True])
 def test_resource_refs_preserve_literal_filenames(name, encoded, bare):
-    root = "viking://resources/source/"
+    root = "vibe://resources/source/"
     uri = root + name
     content = f"Source {uri}" if bare else f"[Source]({root}{encoded}#intro)"
     mf = MemoryFile(content=content, extra_fields={})
@@ -42,40 +42,40 @@ def test_resource_refs_preserve_literal_filenames(name, encoded, bare):
 def test_extract_resource_uris_stops_at_common_sentence_delimiters():
     cases = [
         (
-            "看了 viking://resources/images/foo.jpeg，觉得不错",
-            "viking://resources/images/foo.jpeg",
+            "看了 vibe://resources/images/foo.jpeg，觉得不错",
+            "vibe://resources/images/foo.jpeg",
         ),
         (
-            "看了 viking://resources/images/foo.jpeg。还看了别的",
-            "viking://resources/images/foo.jpeg",
+            "看了 vibe://resources/images/foo.jpeg。还看了别的",
+            "vibe://resources/images/foo.jpeg",
         ),
         (
-            "看了 viking://resources/images/foo.jpeg；然后记录",
-            "viking://resources/images/foo.jpeg",
+            "看了 vibe://resources/images/foo.jpeg；然后记录",
+            "vibe://resources/images/foo.jpeg",
         ),
         (
-            "看了 viking://resources/images/foo.jpeg！真的好",
-            "viking://resources/images/foo.jpeg",
+            "看了 vibe://resources/images/foo.jpeg！真的好",
+            "vibe://resources/images/foo.jpeg",
         ),
         (
-            "看了 viking://resources/images/foo.jpeg？真的好",
-            "viking://resources/images/foo.jpeg",
+            "看了 vibe://resources/images/foo.jpeg？真的好",
+            "vibe://resources/images/foo.jpeg",
         ),
         (
-            "看了 viking://resources/images/foo.jpeg、还有别的",
-            "viking://resources/images/foo.jpeg",
+            "看了 vibe://resources/images/foo.jpeg、还有别的",
+            "vibe://resources/images/foo.jpeg",
         ),
         (
-            "看了 viking://resources/images/foo.jpeg）然后记录",
-            "viking://resources/images/foo.jpeg",
+            "看了 vibe://resources/images/foo.jpeg）然后记录",
+            "vibe://resources/images/foo.jpeg",
         ),
         (
-            "看了 viking://resources/images/foo.jpeg（临时上传）",
-            "viking://resources/images/foo.jpeg",
+            "看了 vibe://resources/images/foo.jpeg（临时上传）",
+            "vibe://resources/images/foo.jpeg",
         ),
         (
-            "read viking://resources/images/foo.jpeg, then commented",
-            "viking://resources/images/foo.jpeg",
+            "read vibe://resources/images/foo.jpeg, then commented",
+            "vibe://resources/images/foo.jpeg",
         ),
     ]
 
@@ -85,12 +85,12 @@ def test_extract_resource_uris_stops_at_common_sentence_delimiters():
 
 def test_extract_resource_uris_does_not_match_resource_prefix_words():
     cases = [
-        "viking://resources2/images/foo",
-        "viking://resources-old/images/foo",
-        "viking://user/alice/resources2/images/foo",
-        "viking://user/alice/resources-old/images/foo",
-        "viking://user/alice/peers/bob/resources2/images/foo",
-        "viking://user/alice/peers/bob/resources-old/images/foo",
+        "vibe://resources2/images/foo",
+        "vibe://resources-old/images/foo",
+        "vibe://user/alice/resources2/images/foo",
+        "vibe://user/alice/resources-old/images/foo",
+        "vibe://user/alice/peers/bob/resources2/images/foo",
+        "vibe://user/alice/peers/bob/resources-old/images/foo",
     ]
 
     for content in cases:
@@ -99,7 +99,7 @@ def test_extract_resource_uris_does_not_match_resource_prefix_words():
 
 
 def test_sync_memory_resource_refs_keeps_bare_uri_clean_before_chinese_punctuation():
-    resource_uri = "viking://resources/images/2026/06/12/yueqian_jpeg"
+    resource_uri = "vibe://resources/images/2026/06/12/yueqian_jpeg"
     mf = MemoryFile(
         content=(
             f"昨天晚上我看了 {resource_uri}，这张图是越前龙马的照片。"
@@ -127,49 +127,49 @@ def test_sync_memory_resource_refs_keeps_bare_uri_clean_before_chinese_punctuati
     ("content", "expected"),
     [
         (
-            "## Notes\n- saved at viking://resources/a\n- other",
-            "## Notes\n- [saved at](viking://resources/a)\n- other",
+            "## Notes\n- saved at vibe://resources/a\n- other",
+            "## Notes\n- [saved at](vibe://resources/a)\n- other",
         ),
-        ("# Title viking://resources/a", "# [Title](viking://resources/a)"),
+        ("# Title vibe://resources/a", "# [Title](vibe://resources/a)"),
         (
-            "> quote viking://resources/a",
-            "> [quote](viking://resources/a)",
-        ),
-        (
-            "| col | viking://resources/a |",
-            "| col | viking://resources/a |",
+            "> quote vibe://resources/a",
+            "> [quote](vibe://resources/a)",
         ),
         (
-            "| A \\| B viking://resources/a |",
-            "| [A \\| B](viking://resources/a) |",
+            "| col | vibe://resources/a |",
+            "| col | vibe://resources/a |",
         ),
         (
-            "fallback A | use B viking://resources/a",
-            "[fallback A | use B](viking://resources/a)",
+            "| A \\| B vibe://resources/a |",
+            "| [A \\| B](vibe://resources/a) |",
         ),
         (
-            "- handoff viking://resources/a（temp_upload 通道）",
-            "- [handoff](viking://resources/a)（temp_upload 通道）",
+            "fallback A | use B vibe://resources/a",
+            "[fallback A | use B](vibe://resources/a)",
         ),
         (
-            "> 2. [x] handoff viking://resources/a",
-            "> 2. [x] [handoff](viking://resources/a)",
+            "- handoff vibe://resources/a（temp_upload 通道）",
+            "- [handoff](vibe://resources/a)（temp_upload 通道）",
         ),
         (
-            "#5 release viking://resources/a",
-            "[#5 release](viking://resources/a)",
+            "> 2. [x] handoff vibe://resources/a",
+            "> 2. [x] [handoff](vibe://resources/a)",
         ),
         (
-            "-42 release viking://resources/a",
-            "[-42 release](viking://resources/a)",
+            "#5 release vibe://resources/a",
+            "[#5 release](vibe://resources/a)",
         ),
         (
-            "1. viking://resources/a",
-            "1. viking://resources/a",
+            "-42 release vibe://resources/a",
+            "[-42 release](vibe://resources/a)",
         ),
         (
-            "- [ ] viking://resources/a",
-            "- [ ] viking://resources/a",
+            "1. vibe://resources/a",
+            "1. vibe://resources/a",
+        ),
+        (
+            "- [ ] vibe://resources/a",
+            "- [ ] vibe://resources/a",
         ),
     ],
 )
@@ -178,11 +178,11 @@ def test_sync_memory_resource_refs_preserves_markdown_line_structure(content, ex
 
     assert sync_memory_resource_refs(mf, source="session.commit")
     assert mf.content == expected
-    assert mf.extra_fields["resource_refs"][0]["resource_uri"] == "viking://resources/a"
+    assert mf.extra_fields["resource_refs"][0]["resource_uri"] == "vibe://resources/a"
 
 
 def test_unlink_resource_references_preserves_visible_markdown_text():
-    resource_uri = "viking://resources/images/2026/06/12/yueqian_jpeg"
+    resource_uri = "vibe://resources/images/2026/06/12/yueqian_jpeg"
     child_uri = f"{resource_uri}/child.jpeg"
     mf = MemoryFile(
         content=(f"用户保存了[越前龙马照片]({resource_uri})。\n用户也保存了[子图]({child_uri})。"),
@@ -204,7 +204,7 @@ def test_unlink_resource_references_preserves_visible_markdown_text():
 
 
 def test_unlink_resource_references_removes_bare_uri_but_keeps_sentence():
-    resource_uri = "viking://resources/images/2026/06/12/yueqian_jpeg"
+    resource_uri = "vibe://resources/images/2026/06/12/yueqian_jpeg"
     mf = MemoryFile(
         content=f"用户保存了越前龙马照片 {resource_uri}。",
         extra_fields={"resource_refs": [{"resource_uri": resource_uri}]},

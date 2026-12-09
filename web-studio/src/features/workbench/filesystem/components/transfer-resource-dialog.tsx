@@ -20,7 +20,7 @@ export type ResourceTransferOperation = 'copy' | 'move'
 function isValidTarget(source: string, target: string): boolean {
   const normalizedTarget = target.replace(/\/$/, '')
   if (
-    !normalizedTarget.startsWith('viking://resources/') ||
+    !normalizedTarget.startsWith('vibe://resources/') ||
     normalizedTarget === source
   ) {
     return false

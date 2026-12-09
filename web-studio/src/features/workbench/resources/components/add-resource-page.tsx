@@ -82,7 +82,7 @@ const DEFAULT_ADDITIONAL_OPTIONS: AdditionalResourceOptionsValue = {
 
 export function AddResourceForm({
   initialMode = 'upload',
-  initialTargetUri = 'viking://resources/',
+  initialTargetUri = 'vibe://resources/',
   initialWatchEnabled = false,
   onAccepted,
   onCompleted,

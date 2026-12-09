@@ -4,7 +4,7 @@
 URI utilities for VibeKing.
 
 All context objects in VibeKing are identified by URIs in the format:
-viking://<scope>/<path>
+vibe://<scope>/<path>
 """
 
 import re
@@ -31,30 +31,30 @@ def _windows_reserved_stem(segment: str) -> str:
     return segment.split(".", 1)[0].rstrip(" .").upper()
 
 
-class VikingURI:
+class VibeURI:
     """
-    Viking URI handler.
+    Vibe URI handler.
 
-    URI Format: viking://<scope>/<path>
+    URI Format: vibe://<scope>/<path>
 
     Scopes:
-    - resources: Independent resource scope (viking://resources/{project}/...)
-    - user: Explicit user scope (viking://user/{user_id}/...), including sessions under
-      viking://user/{user_id}/sessions/{session_id}.
+    - resources: Independent resource scope (vibe://resources/{project}/...)
+    - user: Explicit user scope (vibe://user/{user_id}/...), including sessions under
+      vibe://user/{user_id}/sessions/{session_id}.
     - session: Historical scope parsed only for explicit data migration
-    - agent: Agent capabilities scope (viking://agent/skills/..., viking://agent/tools/...)
-    - system: Account-level system assets (viking://system/...)
-    - queue: Queue scope (viking://queue/...)
-    - ~: Server-side alias for the caller's user root, expanded to viking://user/{user_id}
+    - agent: Agent capabilities scope (vibe://agent/skills/..., vibe://agent/tools/...)
+    - system: Account-level system assets (vibe://system/...)
+    - queue: Queue scope (vibe://queue/...)
+    - ~: Server-side alias for the caller's user root, expanded to vibe://user/{user_id}
 
     Examples:
-    - viking://resources/my_project/docs/api
-    - viking://user/alice/memories/preferences/code_style
-    - viking://user/alice/skills/pdf
-    - viking://user/alice/sessions/session123/messages.jsonl
+    - vibe://resources/my_project/docs/api
+    - vibe://user/alice/memories/preferences/code_style
+    - vibe://user/alice/skills/pdf
+    - vibe://user/alice/sessions/session123/messages.jsonl
     """
 
-    SCHEME = "viking"
+    SCHEME = "vibe"
     # SCOPES that can be listed in root directory (ov ls)
     LISTABLE_SCOPES = {
         "resources",
@@ -66,7 +66,7 @@ class VikingURI:
     LEGACY_SCOPES = frozenset({"session"})
     INTERNAL_SCOPES = frozenset({"temp", "queue", "upload"})
     # Server-side alias for the caller's user namespace root. Only valid as segment 0,
-    # and never persisted or echoed back: the server always expands it to viking://user/{user_id}.
+    # and never persisted or echoed back: the server always expands it to vibe://user/{user_id}.
     ALIAS_SCOPES = frozenset({"~"})
     # All valid scopes that can be addressed by the URI parser/storage internals.
     # Public API handlers must not use this as their external whitelist.
@@ -77,14 +77,14 @@ class VikingURI:
         Initialize URI handler.
 
         Args:
-            uri: URI string in full ``viking://`` format
+            uri: URI string in full ``vibe://`` format
         """
         self.uri = uri
         self._parsed = self._parse()
 
     def _parse(self) -> Dict[str, str]:
         """
-        Parse Viking URI into components.
+        Parse Vibe URI into components.
 
         Returns:
             Dictionary with URI components
@@ -95,7 +95,7 @@ class VikingURI:
         # Remove scheme
         path = self.uri[len(f"{self.SCHEME}://") :]
 
-        # Root URI: viking://
+        # Root URI: vibe://
         if not path.strip("/"):
             return {
                 "scheme": self.SCHEME,
@@ -132,7 +132,7 @@ class VikingURI:
         Get resource name for resources scope.
 
         Returns:
-            Resource name (e.g., 'my_project' from viking://resources/my_project/...)
+            Resource name (e.g., 'my_project' from vibe://resources/my_project/...)
             or None for non-resources scopes.
         """
         if self.scope != "resources":
@@ -153,7 +153,7 @@ class VikingURI:
         return self.uri.startswith(prefix)
 
     @property
-    def parent(self) -> Optional["VikingURI"]:
+    def parent(self) -> Optional["VibeURI"]:
         """
         Get parent URI (one level up).
 
@@ -173,11 +173,11 @@ class VikingURI:
 
         # If no / in after_scheme, only scope exists → parent is root
         if "/" not in after_scheme:
-            return VikingURI(f"{self.SCHEME}://") if after_scheme else None
+            return VibeURI(f"{self.SCHEME}://") if after_scheme else None
 
         # Find last / and truncate
         last_slash = uri.rfind("/")
-        return VikingURI(uri[:last_slash]) if last_slash > -1 else None
+        return VibeURI(uri[:last_slash]) if last_slash > -1 else None
 
     @staticmethod
     def is_valid(uri: str) -> bool:
@@ -191,12 +191,12 @@ class VikingURI:
             True if valid, False otherwise
         """
         try:
-            VikingURI(uri)
+            VibeURI(uri)
             return True
         except ValueError:
             return False
 
-    def join(self, part: str) -> "VikingURI":
+    def join(self, part: str) -> "VibeURI":
         """
         Join URI parts, handling slashes correctly.
         """
@@ -206,29 +206,29 @@ class VikingURI:
 
         full = self.full_path.rstrip("/")
         if full:
-            return VikingURI(f"{self.SCHEME}://{full}/{part}")
-        return VikingURI(f"{self.SCHEME}://{part}")
+            return VibeURI(f"{self.SCHEME}://{full}/{part}")
+        return VibeURI(f"{self.SCHEME}://{part}")
 
     @staticmethod
     def build(scope: str, *path_parts: str) -> str:
         """
-        Build a Viking URI from components.
+        Build a Vibe URI from components.
 
         Args:
             scope: Scope (resources, user, session, queue, temp)
             *path_parts: Additional path components
 
         Returns:
-            Viking URI string
+            Vibe URI string
         """
         # Alias scopes are inputs only: the server never mints a '~' URI.
-        if scope not in VikingURI.VISITABLE_SCOPES or scope in VikingURI.ALIAS_SCOPES:
+        if scope not in VibeURI.VISITABLE_SCOPES or scope in VibeURI.ALIAS_SCOPES:
             raise ValueError(f"Invalid scope '{scope}'")
 
         parts = [scope] + list(path_parts)
         # Filter out empty parts
         parts = [p for p in parts if p]
-        return f"{VikingURI.SCHEME}://{'/'.join(parts)}"
+        return f"{VibeURI.SCHEME}://{'/'.join(parts)}"
 
     @staticmethod
     def build_semantic_uri(
@@ -241,7 +241,7 @@ class VikingURI:
         Build a semantic URI based on parent URI.
         """
         # Sanitize semantic name for URI
-        safe_name = VikingURI.sanitize_segment(semantic_name)
+        safe_name = VibeURI.sanitize_segment(semantic_name)
 
         if not is_leaf:
             return f"{parent_uri}/{safe_name}"
@@ -293,10 +293,10 @@ class VikingURI:
         return self.uri
 
     def __repr__(self) -> str:
-        return f"VikingURI('{self.uri}')"
+        return f"VibeURI('{self.uri}')"
 
     def __eq__(self, other) -> bool:
-        if isinstance(other, VikingURI):
+        if isinstance(other, VibeURI):
             return self.uri == other.uri
         return self.uri == str(other)
 
@@ -308,12 +308,12 @@ class VikingURI:
         """Create temp directory URI.
 
         When ``space`` is provided, generate a user-scoped temp URI like
-        ``viking://temp/<space>/MMDDHHMM_XXXXXX``. This preserves isolation
+        ``vibe://temp/<space>/MMDDHHMM_XXXXXX``. This preserves isolation
         between users sharing the same account while keeping temp data in the
         temp scope.
 
         When ``space`` is omitted, fall back to the legacy shape
-        ``viking://temp/MMDDHHMM_XXXXXX`` for compatibility with callers that
+        ``vibe://temp/MMDDHHMM_XXXXXX`` for compatibility with callers that
         do not have a user context.
         """
         import datetime
@@ -322,5 +322,5 @@ class VikingURI:
         temp_id = uuid.uuid4().hex[:6]
         temp_leaf = f"{datetime.datetime.now().strftime('%m%d%H%M')}_{temp_id}"
         if space:
-            return f"viking://temp/{space}/{temp_leaf}"
-        return f"viking://temp/{temp_leaf}"
+            return f"vibe://temp/{space}/{temp_leaf}"
+        return f"vibe://temp/{temp_leaf}"

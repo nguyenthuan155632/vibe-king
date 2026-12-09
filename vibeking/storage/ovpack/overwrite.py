@@ -185,7 +185,7 @@ class OverwriteChanges:
                 await self.remove(rel)
         for rel in sorted(self.incoming, key=lambda p: (p.count("/"), p)):
             if self.incoming[rel]["isDir"] and rel not in self.keep:
-                if self.root == "viking://" and rel == "user":
+                if self.root == "vibe://" and rel == "user":
                     continue
                 await self.fs.mkdir(
                     join_uri(self.root, rel), exist_ok=True, ctx=self.ctx, lease_ref=self.lease

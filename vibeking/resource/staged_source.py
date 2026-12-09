@@ -12,7 +12,7 @@ from typing import Any, Dict
 
 from vibeking.parse.accessors.base import LocalResource, SourceType
 from vibeking.server.identity import RequestContext
-from vibeking.utils.path_safety import safe_join_viking_uri, sanitize_relative_viking_path
+from vibeking.utils.path_safety import safe_join_vibe_uri, sanitize_relative_vibe_path
 from vibeking_cli.exceptions import InvalidArgumentError
 
 _COPY_CONCURRENCY = 8
@@ -28,7 +28,7 @@ _IDENTITY_META_FIELDS = frozenset(
 
 @dataclass(frozen=True)
 class StagedSource:
-    """A LocalResource copied into task-owned VikingFS temporary storage."""
+    """A LocalResource copied into task-owned VibeFS temporary storage."""
 
     temp_uri: str
     source_uri: str
@@ -48,7 +48,7 @@ class StagedSource:
         source_type = data.get("source_type")
         original_source = data.get("original_source")
         meta = data.get("meta")
-        if not isinstance(temp_uri, str) or not temp_uri.startswith("viking://temp/"):
+        if not isinstance(temp_uri, str) or not temp_uri.startswith("vibe://temp/"):
             raise ValueError("staged_source.temp_uri must be a temp URI")
         bundle_uri = f"{temp_uri.rstrip('/')}/source/"
         if not isinstance(source_uri, str) or not source_uri.startswith(bundle_uri):
@@ -76,27 +76,27 @@ class StagedSource:
 async def stage_source(
     resource: LocalResource,
     *,
-    viking_fs: Any,
+    vibe_fs: Any,
     ctx: RequestContext,
 ) -> StagedSource:
-    """Copy one prepared source into task-owned VikingFS storage."""
+    """Copy one prepared source into task-owned VibeFS storage."""
     path = resource.path
     if not path.is_file() and not path.is_dir():
         raise InvalidArgumentError("Resource source is not a regular file or directory.")
 
-    temp_uri = viking_fs.create_temp_uri(ctx=ctx).rstrip("/")
-    source_uri = safe_join_viking_uri(f"{temp_uri}/source", path.name or "resource")
+    temp_uri = vibe_fs.create_temp_uri(ctx=ctx).rstrip("/")
+    source_uri = safe_join_vibe_uri(f"{temp_uri}/source", path.name or "resource")
     try:
         if path.is_dir():
-            await _copy_local_tree(path, source_uri, viking_fs, ctx)
+            await _copy_local_tree(path, source_uri, vibe_fs, ctx)
         else:
-            await viking_fs.write_file_bytes(
+            await vibe_fs.write_file_bytes(
                 source_uri,
                 await asyncio.to_thread(path.read_bytes),
                 ctx=ctx,
             )
     except BaseException:
-        await viking_fs.delete_temp(temp_uri, ctx=ctx)
+        await vibe_fs.delete_temp(temp_uri, ctx=ctx)
         raise
 
     return StagedSource(
@@ -111,7 +111,7 @@ async def stage_source(
 async def materialize_source(
     staged: StagedSource,
     *,
-    viking_fs: Any,
+    vibe_fs: Any,
     ctx: RequestContext,
 ) -> LocalResource:
     """Restore a staged source into worker-local temporary storage."""
@@ -119,7 +119,7 @@ async def materialize_source(
     bundle_uri = f"{staged.temp_uri}/source"
     source_relpath = staged.source_uri.removeprefix(f"{bundle_uri}/")
     try:
-        entries = await viking_fs.tree(
+        entries = await vibe_fs.tree(
             bundle_uri,
             output="original",
             show_all_hidden=True,
@@ -133,7 +133,7 @@ async def materialize_source(
                 target.mkdir(parents=True, exist_ok=True)
                 continue
             target.parent.mkdir(parents=True, exist_ok=True)
-            content = await viking_fs.read_file_bytes(str(entry["uri"]), ctx=ctx)
+            content = await vibe_fs.read_file_bytes(str(entry["uri"]), ctx=ctx)
             await asyncio.to_thread(target.write_bytes, content)
 
         local_path = _local_target(local_root, source_relpath)
@@ -157,7 +157,7 @@ async def materialize_source(
 async def _copy_local_tree(
     local_dir: Path,
     target_uri: str,
-    viking_fs: Any,
+    vibe_fs: Any,
     ctx: RequestContext,
 ) -> None:
     directories = {target_uri}
@@ -167,12 +167,12 @@ async def _copy_local_tree(
         dir_names[:] = [name for name in dir_names if not (root_path / name).is_symlink()]
         relative_root = root_path.relative_to(local_dir)
         if relative_root.parts:
-            directories.add(safe_join_viking_uri(target_uri, relative_root.as_posix()))
+            directories.add(safe_join_vibe_uri(target_uri, relative_root.as_posix()))
         for name in file_names:
             local_path = root_path / name
             if local_path.is_symlink() or not local_path.is_file():
                 continue
-            target_file_uri = safe_join_viking_uri(
+            target_file_uri = safe_join_vibe_uri(
                 target_uri,
                 local_path.relative_to(local_dir).as_posix(),
             )
@@ -180,14 +180,14 @@ async def _copy_local_tree(
             files.append((local_path, target_file_uri))
 
     for directory_uri in sorted(directories):
-        await viking_fs.mkdir(directory_uri, exist_ok=True, ctx=ctx)
+        await vibe_fs.mkdir(directory_uri, exist_ok=True, ctx=ctx)
 
     semaphore = asyncio.Semaphore(_COPY_CONCURRENCY)
 
     async def copy_file(local_path: Path, target_file_uri: str) -> None:
         async with semaphore:
             content = await asyncio.to_thread(local_path.read_bytes)
-            await viking_fs.write_file_bytes(target_file_uri, content, ctx=ctx)
+            await vibe_fs.write_file_bytes(target_file_uri, content, ctx=ctx)
 
     await asyncio.gather(*(copy_file(path, uri) for path, uri in files))
 
@@ -195,5 +195,5 @@ async def _copy_local_tree(
 def _local_target(root: Path, rel_path: Any) -> Path:
     if not isinstance(rel_path, str):
         raise ValueError("Staged source entry is missing rel_path")
-    normalized = sanitize_relative_viking_path(rel_path)
+    normalized = sanitize_relative_vibe_path(rel_path)
     return root.joinpath(*Path(normalized).parts)

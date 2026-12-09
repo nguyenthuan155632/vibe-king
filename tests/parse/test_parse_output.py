@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Contract tests for the parse output store abstraction.
 
-The AGFS backend forwards 1:1 to the VikingFS singleton; the local backend
+The AGFS backend forwards 1:1 to the VibeFS singleton; the local backend
 lays artifacts out under a configured root directory. Both must satisfy the same
 byte/directory contract so parsers stay backend-agnostic.
 """
@@ -26,8 +26,8 @@ from vibeking.parse.output import (
 from vibeking.utils.content_hash import content_md5
 
 
-class _FakeVikingFS:
-    """Records the VikingFS calls a parser would make while writing artifacts."""
+class _FakeVibeFS:
+    """Records the VibeFS calls a parser would make while writing artifacts."""
 
     def __init__(self) -> None:
         self.files: dict[str, bytes] = {}
@@ -38,7 +38,7 @@ class _FakeVikingFS:
 
     def create_temp_uri(self, ctx=None) -> str:
         self._temp_seq += 1
-        return f"viking://temp/fake{self._temp_seq}"
+        return f"vibe://temp/fake{self._temp_seq}"
 
     async def mkdir(self, uri: str, exist_ok: bool = False, ctx=None) -> None:
         self.dirs.append(uri)
@@ -77,7 +77,7 @@ class TestParseArtifactRef:
     def test_serialization_roundtrip(self) -> None:
         ref = ParseArtifactRef(
             backend="agfs",
-            root="viking://temp/abc",
+            root="vibe://temp/abc",
             resource_rel="repository",
             root_type="dir",
         )
@@ -103,7 +103,7 @@ class TestParseArtifactRef:
 
 def _make_store(backend: str, tmp_path):
     if backend == "agfs":
-        return AgfsParseOutputStore(viking_fs=_FakeVikingFS())
+        return AgfsParseOutputStore(vibe_fs=_FakeVibeFS())
     return LocalParseOutputStore(local_root=str(tmp_path / "parse-out"))
 
 
@@ -166,14 +166,14 @@ class TestParseOutputStoreContract:
 
 
 # ---------------------------------------------------------------------------
-# AGFS-specific: must forward to the VikingFS singleton
+# AGFS-specific: must forward to the VibeFS singleton
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
 class TestAgfsParseOutputStore:
     async def test_explicit_context_is_forwarded(self) -> None:
-        class _ContextVikingFS(_FakeVikingFS):
+        class _ContextVibeFS(_FakeVibeFS):
             def __init__(self):
                 super().__init__()
                 self.contexts = []
@@ -183,46 +183,46 @@ class TestAgfsParseOutputStore:
                 return await super().read_file_bytes(uri, ctx=ctx)
 
         ctx = object()
-        vfs = _ContextVikingFS()
-        store = AgfsParseOutputStore(viking_fs=vfs, ctx=ctx)
+        vfs = _ContextVibeFS()
+        store = AgfsParseOutputStore(vibe_fs=vfs, ctx=ctx)
         ref = await store.create_artifact(root_type="dir")
         await store.write_bytes(ref, "a.py", b"a")
 
         assert await store.read_bytes(ref, "a.py") == b"a"
         assert vfs.contexts == [ctx]
 
-    async def test_write_round_trips_through_vikingfs(self) -> None:
-        vfs = _FakeVikingFS()
-        store = AgfsParseOutputStore(viking_fs=vfs)
+    async def test_write_round_trips_through_vibefs(self) -> None:
+        vfs = _FakeVibeFS()
+        store = AgfsParseOutputStore(vibe_fs=vfs)
         ref = await store.create_artifact(root_type="dir")
 
         await store.write_bytes(ref, "repo/main.py", b"print(1)")
 
-        assert vfs.files["viking://temp/fake1/repo/main.py"] == b"print(1)"
+        assert vfs.files["vibe://temp/fake1/repo/main.py"] == b"print(1)"
 
     async def test_list_requests_all_children(self) -> None:
-        from vibeking.storage.viking_fs import LS_ALL_NODES
+        from vibeking.storage.vibe_fs import LS_ALL_NODES
 
-        vfs = _FakeVikingFS()
-        store = AgfsParseOutputStore(viking_fs=vfs)
+        vfs = _FakeVibeFS()
+        store = AgfsParseOutputStore(vibe_fs=vfs)
         ref = await store.create_artifact(root_type="dir")
 
         await store.list(ref)
 
         assert vfs.ls_kwargs == [{"show_all_hidden": True, "node_limit": LS_ALL_NODES}]
 
-    async def test_cleanup_deletes_via_vikingfs(self) -> None:
-        vfs = _FakeVikingFS()
-        store = AgfsParseOutputStore(viking_fs=vfs)
+    async def test_cleanup_deletes_via_vibefs(self) -> None:
+        vfs = _FakeVibeFS()
+        store = AgfsParseOutputStore(vibe_fs=vfs)
         ref = await store.create_artifact(root_type="dir")
 
         await store.cleanup(ref)
         await store.cleanup(ref)
 
-        assert vfs.deleted == ["viking://temp/fake1"]
+        assert vfs.deleted == ["vibe://temp/fake1"]
 
     async def test_move_forwards_explicit_context(self) -> None:
-        class _MovingVikingFS(_FakeVikingFS):
+        class _MovingVibeFS(_FakeVibeFS):
             def __init__(self):
                 super().__init__()
                 self.moves = []
@@ -231,8 +231,8 @@ class TestAgfsParseOutputStore:
                 self.moves.append((source, target, ctx))
 
         ctx = object()
-        vfs = _MovingVikingFS()
-        store = AgfsParseOutputStore(viking_fs=vfs, ctx=ctx)
+        vfs = _MovingVibeFS()
+        store = AgfsParseOutputStore(vibe_fs=vfs, ctx=ctx)
         source = await store.create_artifact()
         target = await store.create_artifact()
 
@@ -309,7 +309,7 @@ class TestLocalParseOutputStore:
 
 class TestBuildParseOutputStore:
     def test_defaults_to_agfs_backend(self) -> None:
-        store = build_parse_output_store(viking_fs=_FakeVikingFS())
+        store = build_parse_output_store(vibe_fs=_FakeVibeFS())
         assert isinstance(store, AgfsParseOutputStore)
 
     def test_local_backend_requires_root(self) -> None:

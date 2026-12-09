@@ -12,7 +12,7 @@ import {
 } from '#/features/workbench/compile/lib/commands'
 import { compileSuggestions } from '#/features/workbench/compile/lib/suggestions'
 import { runCompileSubmission } from '#/features/workbench/compile/lib/terminal'
-import { useInvalidateVikingFs } from '#/features/workbench/resources/hooks/viking-fm'
+import { useInvalidateVibeFs } from '#/features/workbench/resources/hooks/vibe-fm'
 import { addNewSkill } from '#/features/workbench/skills/lib/add-skill'
 import i18n from '#/i18n/core'
 import { useQuery } from '@tanstack/react-query'
@@ -42,8 +42,8 @@ import {
   fetchFsTree,
   fetchSearch,
 } from '#/features/workbench/resources/lib/api'
-import { normalizeDirUri } from '#/shared/lib/viking-fs'
-import type { VikingFsEntry } from '#/shared/types/viking-fs'
+import { normalizeDirUri } from '#/shared/lib/vibe-fs'
+import type { VibeFsEntry } from '#/shared/types/vibe-fs'
 import {
   addMessage,
   commitSession,
@@ -113,7 +113,7 @@ import type {
   TerminalEntry,
 } from '#/features/workbench/filesystem/lib/types'
 import {
-  cleanVikingUri,
+  cleanVibeUri,
   createIdentityStorageKey,
   entryToRef,
   getErrorMessage,
@@ -325,7 +325,7 @@ const PARAMETER_META: Partial<
   searchSessionId: { type: 'Text' },
   sessionAction: { type: 'Text' },
   sessionId: { type: 'Text' },
-  skillParent: { type: 'URI', defaultValue: 'viking://~/skills' },
+  skillParent: { type: 'URI', defaultValue: 'vibe://~/skills' },
   skillSource: { type: 'Text', required: true },
   taskAction: { type: 'Text', required: true },
   taskId: { type: 'Text', required: true },
@@ -344,8 +344,8 @@ const PARAMETER_META: Partial<
   directoryDescription: { type: 'Text' },
 }
 
-function extractVikingUris(text: string): string[] {
-  return text.match(/viking:\/\/[^\s,，)）\]}】'"`]+/g) ?? []
+function extractVibeUris(text: string): string[] {
+  return text.match(/vibe:\/\/[^\s,，)）\]}】'"`]+/g) ?? []
 }
 
 function formatJson(value: unknown): string {
@@ -484,7 +484,7 @@ function sessionToRef(session: Pick<SessionListItem, 'session_id' | 'uri'>) {
   return {
     label: session.session_id,
     meta: 'session',
-    uri: session.uri || `viking://~/sessions/${session.session_id}`,
+    uri: session.uri || `vibe://~/sessions/${session.session_id}`,
   }
 }
 
@@ -498,7 +498,7 @@ export function TerminalPanel({
   toolbarContainer,
 }: {
   currentUri: string
-  entries: VikingFsEntry[]
+  entries: VibeFsEntry[]
   onOpenResource: ResourceOpenHandler
   openingUri: string | null
   onSessionChange: (sessionId: string) => void
@@ -507,7 +507,7 @@ export function TerminalPanel({
 }) {
   const { t } = useTranslation('filesystem')
   const { connectionRole, identityScopeKey } = useAppConnection()
-  const { invalidateAll } = useInvalidateVikingFs()
+  const { invalidateAll } = useInvalidateVibeFs()
   const [command, setCommand] = useState('')
   const [running, setRunning] = useState(false)
   const compileSkills = useQuery({
@@ -590,12 +590,12 @@ export function TerminalPanel({
         candidates.add(ref.uri)
       }
       if (item.body) {
-        for (const uri of extractVikingUris(item.body)) candidates.add(uri)
+        for (const uri of extractVibeUris(item.body)) candidates.add(uri)
       }
-      for (const uri of extractVikingUris(item.title)) candidates.add(uri)
+      for (const uri of extractVibeUris(item.title)) candidates.add(uri)
     }
     for (const item of commandHistory) {
-      for (const uri of extractVikingUris(item)) candidates.add(uri)
+      for (const uri of extractVibeUris(item)) candidates.add(uri)
     }
     return Array.from(candidates).filter(Boolean).sort()
   }, [commandHistory, currentUri, entries, history])
@@ -1193,7 +1193,7 @@ export function TerminalPanel({
                   id,
                   formatJson(result),
                 ]),
-                refs: [{ uri: `viking://~/sessions/${id}` }],
+                refs: [{ uri: `vibe://~/sessions/${id}` }],
               })
             }
             return
@@ -1201,7 +1201,7 @@ export function TerminalPanel({
           const { source, targetUri } = parseAddSkill(trimmed)
           const result = await addNewSkill(
             source,
-            targetUri as `viking://${string}`,
+            targetUri as `vibe://${string}`,
           )
           if (identityRef.current !== identityScopeKey) return
           if (result.task_id) {
@@ -1273,7 +1273,7 @@ export function TerminalPanel({
         const [name = '', ...args] = commandInput.split(/\s+/)
         const body = args.join(' ').trim()
 
-        if (trimmed.startsWith('viking://')) {
+        if (trimmed.startsWith('vibe://')) {
           await onOpenResource(trimmed)
           append({
             kind: 'success',
@@ -1358,7 +1358,7 @@ export function TerminalPanel({
           }
           case '/stat': {
             if (!body) throw new Error(t('terminal.enterUri'))
-            const uri = cleanVikingUri(body)
+            const uri = cleanVibeUri(body)
             if (!uri) throw new Error(t('terminal.enterUri'))
             const entry = await fetchFsStat(uri, { throwOnError: true })
             append({
@@ -1371,7 +1371,7 @@ export function TerminalPanel({
           }
           case '/read': {
             if (!body) throw new Error(t('terminal.readUsage'))
-            const uri = cleanVikingUri(body)
+            const uri = cleanVibeUri(body)
             if (!uri) throw new Error(t('terminal.enterUri'))
             const content = await fetchFileContent(uri, {
               limit: 1200,
@@ -1389,7 +1389,7 @@ export function TerminalPanel({
           case '/abstract':
           case '/overview': {
             if (!body) throw new Error(t('terminal.enterUri'))
-            const uri = cleanVikingUri(body)
+            const uri = cleanVibeUri(body)
             if (!uri) throw new Error(t('terminal.enterUri'))
             const level = name === '/abstract' ? 'abstract' : 'overview'
             const content = await fetchDirectoryLevelContent(uri, level)
@@ -1618,7 +1618,7 @@ export function TerminalPanel({
             const sessionRef = (id: string): ResourceRef => ({
               label: id,
               meta: 'session',
-              uri: `viking://~/sessions/${id}`,
+              uri: `vibe://~/sessions/${id}`,
             })
 
             switch (subcommand) {
@@ -1729,7 +1729,7 @@ export function TerminalPanel({
                     {
                       label: archiveId,
                       meta: 'archive',
-                      uri: `viking://~/sessions/${id}/history/${archiveId}`,
+                      uri: `vibe://~/sessions/${id}/history/${archiveId}`,
                     },
                   ],
                   title: `/session archive ${id} ${archiveId}`,
@@ -1819,7 +1819,7 @@ export function TerminalPanel({
                     {
                       label: toolResultId,
                       meta: 'tool result',
-                      uri: `viking://~/sessions/${id}/tool-results/${toolResultId}`,
+                      uri: `vibe://~/sessions/${id}/tool-results/${toolResultId}`,
                     },
                   ],
                   title: `/session tool-result ${id} ${toolResultId}`,
@@ -1852,7 +1852,7 @@ export function TerminalPanel({
                     {
                       label: toolResultId,
                       meta: 'tool search',
-                      uri: `viking://~/sessions/${id}/tool-results/${toolResultId}`,
+                      uri: `vibe://~/sessions/${id}/tool-results/${toolResultId}`,
                     },
                   ],
                   title: `/session tool-search ${id} ${toolResultId}`,
@@ -2647,7 +2647,7 @@ export function CompileTaskResult({
 }) {
   const { t } = useTranslation('compile')
   const { identityScopeKey } = useAppConnection()
-  const { invalidateAll, invalidatePreview } = useInvalidateVikingFs()
+  const { invalidateAll, invalidatePreview } = useInvalidateVibeFs()
   const refreshedTasksRef = useRef(new Set<string>())
   const query = useQuery({
     queryKey: ['compile-task', identityScopeKey, taskId],

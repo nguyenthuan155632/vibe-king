@@ -5,7 +5,7 @@ Code Repository Parser.
 
 Handles git repositories and zip archives of codebases.
 Implements V5.0 asynchronous architecture:
-- Physical move (Clone -> Temp VikingFS)
+- Physical move (Clone -> Temp VibeFS)
 - No LLM generation in parser phase
 """
 
@@ -34,7 +34,7 @@ class CodeRepositoryParser(BaseParser):
 
     Features:
     - Automatic filtering based on .gitignore and of non-code directories (.git, node_modules, etc.)
-    - Direct mapping to VikingFS temp directory
+    - Direct mapping to VibeFS temp directory
     - Preserves directory structure without chunking
 
     Code repository ingestion flow
@@ -59,7 +59,7 @@ class CodeRepositoryParser(BaseParser):
         ↓
     [TreeBuilder.finalize_from_temp()]
         - parses "markwhen/gogetxueqiu" from source_path
-        - root_uri = "viking://resources/markwhen/gogetxueqiu"
+        - root_uri = "vibe://resources/markwhen/gogetxueqiu"
     """
 
     @property
@@ -85,12 +85,12 @@ class CodeRepositoryParser(BaseParser):
         source_path = Path(source)
         # Always work through a ParseOutputStore. Local mode threads one in via
         # kwargs; otherwise default to the AGFS-backed store so the parser has a
-        # single, backend-agnostic write path (no viking_fs/store branching).
+        # single, backend-agnostic write path (no vibe_fs/store branching).
         output_store = kwargs.get("parse_output_store")
         if output_store is None:
             from vibeking.parse.output import AgfsParseOutputStore
 
-            output_store = AgfsParseOutputStore(viking_fs=self._get_viking_fs())
+            output_store = AgfsParseOutputStore(vibe_fs=self._get_vibe_fs())
         artifact_ref = None
 
         # Check if source is already a local directory (should always be true)
@@ -128,11 +128,11 @@ class CodeRepositoryParser(BaseParser):
             local_dir = source_path
 
             # 3. Allocate the artifact root through the store. Local mode writes
-            # to a shared local dir; AGFS mode writes to viking://temp. Either way
+            # to a shared local dir; AGFS mode writes to vibe://temp. Either way
             # the layout is <root>/repository/... and the parser code is identical.
             artifact_ref = await output_store.create_artifact(root_type="dir")
-            temp_viking_uri = artifact_ref.root
-            target_root_uri = f"{temp_viking_uri}/repository"
+            temp_vibe_uri = artifact_ref.root
+            target_root_uri = f"{temp_vibe_uri}/repository"
 
             logger.debug(
                 "Uploading repository artifacts target=%s", safe_uri_for_log(target_root_uri)
@@ -188,7 +188,7 @@ class CodeRepositoryParser(BaseParser):
                 parser_name="CodeRepositoryParser",
                 parse_time=time.time() - start_time,
             )
-            result.temp_dir_path = temp_viking_uri  # Points to parent of repo_name
+            result.temp_dir_path = temp_vibe_uri  # Points to parent of repo_name
             result.artifact_ref = artifact_ref
             result.meta["file_count"] = file_count
             result.meta["repo_name"] = repo_name

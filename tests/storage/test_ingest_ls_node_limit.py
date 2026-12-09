@@ -4,14 +4,14 @@
 import pytest
 
 from vibeking.storage.queuefs.semantic_executor import SemanticTreeExecutor
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 
 
 @pytest.fixture
 def wide_import(monkeypatch):
-    fs = VikingFS(agfs=object())
-    source = "viking://temp/import"
-    target = "viking://resources/wixqa"
+    fs = VibeFS(agfs=object())
+    source = "vibe://temp/import"
+    target = "vibe://resources/wixqa"
     names = [f"doc-{i:04d}" for i in range(1001)]
     source_children = set(names)
     target_children = set()
@@ -49,7 +49,7 @@ async def test_sync_materializes_all_children_above_default_node_limit(wide_impo
 @pytest.mark.asyncio
 async def test_semantic_executor_list_dir_enumerates_all_children(monkeypatch, wide_import):
     fs, source, _, names, _, _ = wide_import
-    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_viking_fs", lambda: fs)
+    monkeypatch.setattr("vibeking.storage.queuefs.semantic_executor.get_vibe_fs", lambda: fs)
     executor = SemanticTreeExecutor(
         processor=None,
         context_type="resource",

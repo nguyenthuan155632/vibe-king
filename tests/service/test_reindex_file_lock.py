@@ -19,10 +19,10 @@ from tests.test_task_tracker import _FakeAgfs
 
 
 async def test_reindex_single_file_keeps_concurrent_chunk_named_file(monkeypatch):
-    uri = "viking://user/bob/memories/events/a.md"
-    other_uri = "viking://user/bob/memories/events/b.md"
-    file_path = "/local/test/" + uri.removeprefix("viking://")
-    other_path = "/local/test/" + other_uri.removeprefix("viking://")
+    uri = "vibe://user/bob/memories/events/a.md"
+    other_uri = "vibe://user/bob/memories/events/b.md"
+    file_path = "/local/test/" + uri.removeprefix("vibe://")
+    other_path = "/local/test/" + other_uri.removeprefix("vibe://")
     stale, created = uri + "#chunk_0000", uri + "#chunk_0001"
     owner = {"account_id": "test", "user_id": "bob"}
     sources = {uri: "memory body", other_uri: "other body"}
@@ -47,7 +47,7 @@ async def test_reindex_single_file_keeps_concurrent_chunk_named_file(monkeypatch
     async def acquire_chunks(paths, *, owner_lease_ref):
         assert owner_lease_ref == {"lease_id": file_path}
         assert set(paths) == {
-            "/local/test/" + item.removeprefix("viking://") for item in (stale, created)
+            "/local/test/" + item.removeprefix("vibe://") for item in (stale, created)
         }
         owned.add("chunks")
         return {"lease_id": "chunks"}
@@ -89,7 +89,7 @@ async def test_reindex_single_file_keeps_concurrent_chunk_named_file(monkeypatch
     )
     fs = SimpleNamespace(
         _async_agfs=agfs,
-        _uri_to_path=lambda value, **kw: "/local/test/" + value.removeprefix("viking://"),
+        _uri_to_path=lambda value, **kw: "/local/test/" + value.removeprefix("vibe://"),
         stat=stat,
         exists=AsyncMock(side_effect=lambda value, **kw: value in sources),
         read_file=AsyncMock(side_effect=lambda value, **kw: sources[value]),
@@ -101,9 +101,9 @@ async def test_reindex_single_file_keeps_concurrent_chunk_named_file(monkeypatch
         strict_delete=delete,
     )
     queues = SimpleNamespace(REINDEX="Reindex", enqueue=AsyncMock(side_effect=enqueue_reindex))
-    service = SimpleNamespace(viking_fs=fs, vikingdb_manager=db)
+    service = SimpleNamespace(vibe_fs=fs, vectordb_manager=db)
     monkeypatch.setattr(reindex_module, "get_service", lambda: service)
-    monkeypatch.setattr(reindex_module, "get_viking_fs", lambda: fs)
+    monkeypatch.setattr(reindex_module, "get_vibe_fs", lambda: fs)
     monkeypatch.setattr(reindex_module, "get_task_tracker", lambda: tracker)
     monkeypatch.setattr("vibeking.storage.queuefs.get_queue_manager", lambda: queues)
     monkeypatch.setattr(reindex_module, "FILE_TASK_CONCURRENCY", 1, raising=False)

@@ -1,6 +1,6 @@
 import { FileTextIcon, FolderIcon, Loader2Icon } from 'lucide-react'
 
-import { fileNameFromUri } from '#/shared/lib/viking-fs'
+import { fileNameFromUri } from '#/shared/lib/vibe-fs'
 import { cn } from '#/shared/lib/utils'
 
 import type {

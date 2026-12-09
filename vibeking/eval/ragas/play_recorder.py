@@ -10,7 +10,7 @@ Usage:
     uv run play_recorder.py --record_file ./records/io_recorder_20260214.jsonl --config_file ./ov.conf
     uv run play_recorder.py --record_file ./records/io_recorder_20260214.jsonl --stats-only
     uv run play_recorder.py --record_file ./records/io_recorder_20260214.jsonl --config_file ./ov.conf --fs
-    uv run play_recorder.py --record_file ./records/io_recorder_20260214.jsonl --config_file ./ov.conf --vikingdb
+    uv run play_recorder.py --record_file ./records/io_recorder_20260214.jsonl --config_file ./ov.conf --vectordb
 """
 
 import argparse
@@ -59,16 +59,16 @@ def print_playback_stats(stats: PlaybackStats) -> None:
         else:
             print(f"  Slowdown: {1 / speedup:.2f}x (playback is slower)")
 
-    if stats.total_viking_fs_operations > 0:
+    if stats.total_vibe_fs_operations > 0:
         stats_dict = stats.to_dict()
-        viking_fs_stats = stats_dict.get("viking_fs_stats", {})
+        vibe_fs_stats = stats_dict.get("vibe_fs_stats", {})
         agfs_fs_stats = stats_dict.get("agfs_fs_stats", {})
 
-        print("\nVikingFS Detailed Stats:")
-        print(f"  Total VikingFS Operations: {viking_fs_stats.get('total_operations', 0)}")
-        print(f"  VikingFS Success Rate: {viking_fs_stats.get('success_rate_percent', 0):.1f}%")
+        print("\nVibeFS Detailed Stats:")
+        print(f"  Total VibeFS Operations: {vibe_fs_stats.get('total_operations', 0)}")
+        print(f"  VibeFS Success Rate: {vibe_fs_stats.get('success_rate_percent', 0):.1f}%")
         print(
-            f"  Average AGFS Calls per VikingFS Operation: {viking_fs_stats.get('avg_agfs_calls_per_operation', 0):.2f}"
+            f"  Average AGFS Calls per VibeFS Operation: {vibe_fs_stats.get('avg_agfs_calls_per_operation', 0):.2f}"
         )
 
         print("\nAGFS FS Detailed Stats:")
@@ -85,11 +85,11 @@ def print_playback_stats(stats: PlaybackStats) -> None:
             play_avg = data["total_playback_latency_ms"] / count if count > 0 else 0
             print(f"{op:<30} {count:>10} {orig_avg:>15.2f} {play_avg:>15.2f}")
 
-    if stats.vikingdb_stats:
-        print("\nVikingDB Operations:")
+    if stats.vectordb_stats:
+        print("\nVectorDB Operations:")
         print(f"{'Operation':<30} {'Count':>10} {'Orig Avg (ms)':>15} {'Play Avg (ms)':>15}")
         print(f"{'-' * 72}")
-        for op, data in sorted(stats.vikingdb_stats.items()):
+        for op, data in sorted(stats.vectordb_stats.items()):
             count = data["count"]
             orig_avg = data["total_original_latency_ms"] / count if count > 0 else 0
             play_avg = data["total_playback_latency_ms"] / count if count > 0 else 0
@@ -105,10 +105,10 @@ async def main_async(args: argparse.Namespace) -> int:
 
     if args.stats_only:
         io_type = args.io_type
-        if args.fs and not args.vikingdb:
+        if args.fs and not args.vectordb:
             io_type = "fs"
-        elif args.vikingdb and not args.fs:
-            io_type = "vikingdb"
+        elif args.vectordb and not args.fs:
+            io_type = "vectordb"
 
         stats = analyze_records(
             record_file=str(record_file),
@@ -119,18 +119,18 @@ async def main_async(args: argparse.Namespace) -> int:
         return 0
 
     enable_fs = args.fs
-    enable_vikingdb = args.vikingdb
+    enable_vectordb = args.vectordb
 
-    if not enable_fs and not enable_vikingdb:
+    if not enable_fs and not enable_vectordb:
         enable_fs = True
-        enable_vikingdb = True
+        enable_vectordb = True
 
     playback = IOPlayback(
         config_file=args.config_file,
         compare_response=args.compare_response,
         fail_fast=args.fail_fast,
         enable_fs=enable_fs,
-        enable_vikingdb=enable_vikingdb,
+        enable_vectordb=enable_vectordb,
     )
 
     stats = await playback.play(
@@ -167,8 +167,8 @@ Examples:
   # Only test FS operations
   uv run play_recorder.py --record_file ./records/io_recorder_20260214.jsonl --config_file ./ov.conf --fs
 
-  # Only test VikingDB operations
-  uv run play_recorder.py --record_file ./records/io_recorder_20260214.jsonl --config_file ./ov.conf --vikingdb
+  # Only test VectorDB operations
+  uv run play_recorder.py --record_file ./records/io_recorder_20260214.jsonl --config_file ./ov.conf --vectordb
 
   # Filter by operation type
   uv run play_recorder.py --record_file ./records/io_recorder_20260214.jsonl --config_file ./ov.conf --io-type fs --operation read
@@ -198,12 +198,12 @@ Examples:
     parser.add_argument(
         "--fs",
         action="store_true",
-        help="Only play FS operations (default: both FS and VikingDB)",
+        help="Only play FS operations (default: both FS and VectorDB)",
     )
     parser.add_argument(
-        "--vikingdb",
+        "--vectordb",
         action="store_true",
-        help="Only play VikingDB operations (default: both FS and VikingDB)",
+        help="Only play VectorDB operations (default: both FS and VectorDB)",
     )
     parser.add_argument(
         "--limit",
@@ -220,7 +220,7 @@ Examples:
     parser.add_argument(
         "--io-type",
         type=str,
-        choices=["fs", "vikingdb"],
+        choices=["fs", "vectordb"],
         default=None,
         help="Filter by IO type",
     )

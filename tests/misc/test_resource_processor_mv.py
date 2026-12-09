@@ -17,7 +17,7 @@ from vibeking.storage.context_update_plan import (
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 
-class _DummyVikingDB:
+class _DummyVectorDB:
     def get_embedder(self):
         return None
 
@@ -94,7 +94,7 @@ class _FakePathLock:
         pass
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     def __init__(self, *, exists_result=False, existing_uris=None, pathlock=None):
         self.agfs = SimpleNamespace(
             write=MagicMock(return_value={"status": "ok"}),
@@ -133,12 +133,12 @@ class _FakeVikingFS:
         return {"matches": []}
 
     def _uri_to_path(self, uri, ctx=None):
-        return f"/mock/{uri.replace('viking://', '')}"
+        return f"/mock/{uri.replace('vibe://', '')}"
 
 
-def _patch_viking_fs(monkeypatch, fake_fs):
-    monkeypatch.setattr("vibeking.utils.resource_processor.get_viking_fs", lambda: fake_fs)
-    monkeypatch.setattr("vibeking.parse.image_rewrite.get_viking_fs", lambda: fake_fs)
+def _patch_vibe_fs(monkeypatch, fake_fs):
+    monkeypatch.setattr("vibeking.utils.resource_processor.get_vibe_fs", lambda: fake_fs)
+    monkeypatch.setattr("vibeking.parse.image_rewrite.get_vibe_fs", lambda: fake_fs)
 
 
 @pytest.mark.asyncio
@@ -146,12 +146,12 @@ async def test_resource_processor_rejects_directory_when_every_file_failed(monke
     from vibeking.server.responses import response_from_result
     from vibeking.utils.resource_processor import ResourceProcessor
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     monkeypatch.setattr(
         "vibeking.utils.resource_processor.get_current_telemetry",
         lambda: _DummyTelemetry(),
     )
-    _patch_viking_fs(monkeypatch, fake_fs)
+    _patch_vibe_fs(monkeypatch, fake_fs)
 
     failed_files = [
         {
@@ -167,11 +167,11 @@ async def test_resource_processor_rejects_directory_when_every_file_failed(monke
             "error": "remote parser rejected file",
         },
     ]
-    rp = ResourceProcessor(vikingdb=_DummyVikingDB(), media_storage=None)
+    rp = ResourceProcessor(vectordb=_DummyVectorDB(), media_storage=None)
     rp._get_media_processor = MagicMock()
     rp._get_media_processor.return_value.process = AsyncMock(
         return_value=SimpleNamespace(
-            temp_dir_path="viking://temp/empty-directory",
+            temp_dir_path="vibe://temp/empty-directory",
             source_path="directory.zip",
             # Local directories arrive through temp-upload as ZIP files. ZipParser
             # preserves DirectoryParser's aggregate metadata while changing this
@@ -201,7 +201,7 @@ async def test_resource_processor_rejects_directory_when_every_file_failed(monke
     response = response_from_result(result)
     assert response.status_code == 500
     assert json.loads(response.body)["error"]["code"] == "PROCESSING_ERROR"
-    assert fake_fs.delete_temp_calls == [("viking://temp/empty-directory", None)]
+    assert fake_fs.delete_temp_calls == [("vibe://temp/empty-directory", None)]
     assert fake_fs.persist_calls == []
     rp.tree_builder.finalize_from_temp.assert_not_awaited()
 
@@ -212,12 +212,12 @@ async def test_resource_processor_partial_directory_respects_strict(monkeypatch,
     from vibeking.parse.output import ParseArtifactRef
     from vibeking.utils.resource_processor import ResourceProcessor
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     monkeypatch.setattr(
         "vibeking.utils.resource_processor.get_current_telemetry", lambda: _DummyTelemetry()
     )
-    _patch_viking_fs(monkeypatch, fake_fs)
-    ref = ParseArtifactRef(backend="agfs", root="viking://temp/tmpdir", resource_rel="root")
+    _patch_vibe_fs(monkeypatch, fake_fs)
+    ref = ParseArtifactRef(backend="agfs", root="vibe://temp/tmpdir", resource_rel="root")
     failures = [{"path": "missing.py", "parser": "native", "error": "parser failed"}]
     parse_result = SimpleNamespace(
         temp_dir_path=ref.root,
@@ -233,16 +233,16 @@ async def test_resource_processor_partial_directory_respects_strict(monkeypatch,
         artifact_ref=ref,
         ensure_artifact_ref=lambda: ref,
     )
-    rp = ResourceProcessor(vikingdb=_DummyVikingDB(), media_storage=None)
+    rp = ResourceProcessor(vectordb=_DummyVectorDB(), media_storage=None)
     rp._get_media_processor = MagicMock()
     rp._get_media_processor.return_value.process = AsyncMock(return_value=parse_result)
     rp.tree_builder.finalize_from_temp = AsyncMock(
         return_value=SimpleNamespace(
-            root=SimpleNamespace(uri="viking://resources/root", temp_uri=ref.root)
+            root=SimpleNamespace(uri="vibe://resources/root", temp_uri=ref.root)
         )
     )
     rp._commit_directory_artifact_with_plan = AsyncMock(
-        return_value=_directory_plan("viking://resources/root")
+        return_value=_directory_plan("vibe://resources/root")
     )
     rp._summarizer = SimpleNamespace(summarize=AsyncMock(return_value={"status": "success"}))
 
@@ -256,7 +256,7 @@ async def test_resource_processor_partial_directory_respects_strict(monkeypatch,
         rp._summarizer.summarize.assert_not_awaited()
     else:
         assert result["status"] == "partial"
-        assert result["root_uri"] == "viking://resources/root"
+        assert result["root_uri"] == "vibe://resources/root"
         assert result["import_complete"] is False
         assert result["failed_files"] == failures
         assert rp._commit_directory_artifact_with_plan.await_args.kwargs["source_complete"] is False
@@ -268,12 +268,12 @@ async def test_authentication_failure_cleans_local_parse_artifact(monkeypatch, t
     from vibeking.parse.output import LocalParseOutputStore
     from vibeking.utils.resource_processor import ResourceProcessor
 
-    fake_fs = _FakeVikingFS(exists_result=True)
+    fake_fs = _FakeVibeFS(exists_result=True)
     monkeypatch.setattr(
         "vibeking.utils.resource_processor.get_current_telemetry",
         lambda: _DummyTelemetry(),
     )
-    _patch_viking_fs(monkeypatch, fake_fs)
+    _patch_vibe_fs(monkeypatch, fake_fs)
 
     store = LocalParseOutputStore(local_root=str(tmp_path / "artifacts"))
     ref = await store.create_artifact()
@@ -298,7 +298,7 @@ async def test_authentication_failure_cleans_local_parse_artifact(monkeypatch, t
         artifact_ref=ref,
         ensure_artifact_ref=lambda: ref,
     )
-    rp = ResourceProcessor(vikingdb=_DummyVikingDB(), media_storage=None)
+    rp = ResourceProcessor(vectordb=_DummyVectorDB(), media_storage=None)
     rp._build_parse_output_store = MagicMock(return_value=store)
     rp._get_media_processor = MagicMock()
     rp._get_media_processor.return_value.process = AsyncMock(return_value=parse_result)
@@ -345,7 +345,7 @@ async def test_partial_import_only_commits_fresh_targets_and_preserves_acl(
     from vibeking_cli.session.user_id import UserIdentifier
     from tests.storage.test_vector_transfer import _RealAclMemoryTransferBackend
 
-    root, parent = "viking://resources/team/docs", "viking://resources/team"
+    root, parent = "vibe://resources/team/docs", "vibe://resources/team"
     fs = watch_vfs
     ctx = RequestContext(user=UserIdentifier("acct", "alice"), role=Role.ADMIN)
     reader = RequestContext(user=UserIdentifier("acct", "bob"), role=Role.USER)
@@ -373,7 +373,7 @@ async def test_partial_import_only_commits_fresh_targets_and_preserves_acl(
         record["updated_at"] = 1
     backend = _RealAclMemoryTransferBackend(records)
     fs.vector_store, fs.acl_manager = backend, backend.acl_manager
-    _patch_viking_fs(monkeypatch, fs)
+    _patch_vibe_fs(monkeypatch, fs)
     await fs.mkdir(parent, exist_ok=True, ctx=ctx)
     await fs.write_file(parent + "/.abstract.md", "private parent summary", ctx=ctx)
     if state in {"old", "empty_old", "metadata", "collision", "deleted"}:
@@ -407,7 +407,7 @@ async def test_partial_import_only_commits_fresh_targets_and_preserves_acl(
     store = LocalParseOutputStore(local_root=str(tmp_path / "partial-artifacts"))
     artifact = await store.create_artifact()
     await store.write_bytes(artifact, "A.md", b"new A body")
-    rp = ResourceProcessor(vikingdb=backend, media_storage=None)
+    rp = ResourceProcessor(vectordb=backend, media_storage=None)
     if state == "denied":
         backend.get_incremental_inventory_under_uri = AsyncMock(
             side_effect=RuntimeError("inventory down")
@@ -471,13 +471,13 @@ async def test_update_source_permission_failure_leaves_private_data_untouched(
 
     fs = watch_vfs
     ctx = RequestContext(user=UserIdentifier("test", "alice"), role=Role.ADMIN)
-    root = "viking://resources/team/docs"
-    _patch_viking_fs(monkeypatch, fs)
+    root = "vibe://resources/team/docs"
+    _patch_vibe_fs(monkeypatch, fs)
     await fs.mkdir(root, exist_ok=True, ctx=ctx)
     await fs.write_file(root + "/A.md", "old body", ctx=ctx)
     await fs.write_file(root + "/.overview.md", "old summary", ctx=ctx)
-    await fs.write_file("viking://resources/team/.abstract.md", "old ancestor", ctx=ctx)
-    rp = ResourceProcessor(vikingdb=object(), media_storage=None)
+    await fs.write_file("vibe://resources/team/.abstract.md", "old ancestor", ctx=ctx)
+    rp = ResourceProcessor(vectordb=object(), media_storage=None)
     rp._feishu_source_config_kwargs = AsyncMock(return_value={})
     rp._get_media_processor = MagicMock()
     rp._get_media_processor.return_value.process = AsyncMock(
@@ -487,7 +487,7 @@ async def test_update_source_permission_failure_leaves_private_data_untouched(
         await rp.process_resource(path="https://example.feishu.cn/wiki/source", to=root, ctx=ctx)
     assert await fs.read_file(root + "/A.md", ctx=ctx) == "old body"
     assert await fs.read_file(root + "/.overview.md", ctx=ctx) == "old summary"
-    assert await fs.read_file("viking://resources/team/.abstract.md", ctx=ctx) == "old ancestor"
+    assert await fs.read_file("vibe://resources/team/.abstract.md", ctx=ctx) == "old ancestor"
 
 
 @pytest.mark.asyncio
@@ -518,19 +518,19 @@ async def test_partial_pipeline_rejects_updates_before_writing_old_data(
 
     fs = watch_vfs
     ctx = RequestContext(user=UserIdentifier("acct", "alice"), role=Role.ADMIN)
-    root = "viking://resources/docs"
+    root = "vibe://resources/docs"
     for i in range(task_count):
         await watch_tracker.create(
             "add_resource",
             task_id=f"unrelated-{i}",
-            resource_id=f"viking://resources/unrelated-{i}",
+            resource_id=f"vibe://resources/unrelated-{i}",
             account_id=ctx.account_id,
             user_id=ctx.user.user_id,
         )
         await watch_tracker.complete(
             f"unrelated-{i}",
             {"status": "success"},
-            resource_id=f"viking://resources/unrelated-{i}",
+            resource_id=f"vibe://resources/unrelated-{i}",
             account_id=ctx.account_id,
             user_id=ctx.user.user_id,
         )
@@ -556,7 +556,7 @@ async def test_partial_pipeline_rejects_updates_before_writing_old_data(
     )
     backend = _RealAclMemoryTransferBackend(records)
     fs.vector_store, fs.acl_manager = backend, backend.acl_manager
-    _patch_viking_fs(monkeypatch, fs)
+    _patch_vibe_fs(monkeypatch, fs)
     if existing:
         await fs.mkdir(root, exist_ok=True, ctx=ctx)
         await fs.write_file(root + "/A.md", "old A", ctx=ctx)
@@ -582,7 +582,7 @@ async def test_partial_pipeline_rejects_updates_before_writing_old_data(
         artifact_ref=artifact,
         ensure_artifact_ref=lambda: artifact,
     )
-    processor = ResourceProcessor(vikingdb=backend, media_storage=None)
+    processor = ResourceProcessor(vectordb=backend, media_storage=None)
     processor._build_parse_output_store = MagicMock(return_value=store)
     processor._get_media_processor = MagicMock()
     processor._get_media_processor.return_value.process = AsyncMock(return_value=parsed)
@@ -592,7 +592,7 @@ async def test_partial_pipeline_rejects_updates_before_writing_old_data(
         )
     )
     processor.finish_prepared_resource = AsyncMock(return_value={"status": "success"})
-    service = ResourceService(viking_fs=fs, resource_processor=processor, skill_processor=object())
+    service = ResourceService(vibe_fs=fs, resource_processor=processor, skill_processor=object())
 
     async def ingest():
         return await service._execute_resource_ingestion(
@@ -660,14 +660,14 @@ async def test_resource_processor_preserves_single_file_reason_and_response_id(
     from vibeking.server.responses import response_from_result
     from vibeking.utils.resource_processor import ResourceProcessor
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     monkeypatch.setattr(
         "vibeking.utils.resource_processor.get_current_telemetry",
         lambda: _DummyTelemetry(),
     )
-    _patch_viking_fs(monkeypatch, fake_fs)
+    _patch_vibe_fs(monkeypatch, fake_fs)
     error = RuntimeError(reason) if meta is None else UnderstandingAPIError(reason, meta)
-    rp = ResourceProcessor(vikingdb=_DummyVikingDB(), media_storage=None)
+    rp = ResourceProcessor(vectordb=_DummyVectorDB(), media_storage=None)
     rp._get_media_processor = MagicMock()
     rp._get_media_processor.return_value.process = AsyncMock(side_effect=error)
     rp.tree_builder.finalize_from_temp = AsyncMock()
@@ -693,20 +693,20 @@ async def test_resource_processor_preserves_single_file_reason_and_response_id(
 async def test_resource_processor_first_add_summarizes_from_committed_uri(monkeypatch):
     from vibeking.utils.resource_processor import ResourceProcessor
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     summarize_calls = []
 
     monkeypatch.setattr(
         "vibeking.utils.resource_processor.get_current_telemetry",
         lambda: _DummyTelemetry(),
     )
-    _patch_viking_fs(monkeypatch, fake_fs)
+    _patch_vibe_fs(monkeypatch, fake_fs)
 
-    rp = ResourceProcessor(vikingdb=_DummyVikingDB(), media_storage=None)
+    rp = ResourceProcessor(vectordb=_DummyVectorDB(), media_storage=None)
     rp._get_media_processor = MagicMock()
     rp._get_media_processor.return_value.process = AsyncMock(
         return_value=SimpleNamespace(
-            temp_dir_path="viking://temp/tmpdir",
+            temp_dir_path="vibe://temp/tmpdir",
             source_path="x",
             source_format="text",
             meta={},
@@ -715,11 +715,11 @@ async def test_resource_processor_first_add_summarizes_from_committed_uri(monkey
     )
     rp.tree_builder.finalize_from_temp = AsyncMock(
         return_value=SimpleNamespace(
-            root=SimpleNamespace(uri="viking://resources/root", temp_uri="viking://temp/root_tmp")
+            root=SimpleNamespace(uri="vibe://resources/root", temp_uri="vibe://temp/root_tmp")
         )
     )
     rp._commit_directory_artifact_with_plan = AsyncMock(
-        return_value=_directory_plan("viking://resources/root")
+        return_value=_directory_plan("vibe://resources/root")
     )
     rp._summarizer = SimpleNamespace(
         summarize=AsyncMock(
@@ -732,10 +732,10 @@ async def test_resource_processor_first_add_summarizes_from_committed_uri(monkey
     result = await rp.process_resource(path="x", ctx=object(), build_index=True)
 
     assert result["status"] == "success"
-    assert result["root_uri"] == "viking://resources/root"
+    assert result["root_uri"] == "vibe://resources/root"
     assert fake_fs.persist_calls == []
-    assert fake_fs.delete_temp_calls == [("viking://temp/tmpdir", None)]
-    assert summarize_calls[0]["temp_uris"] == ["viking://resources/root"]
+    assert fake_fs.delete_temp_calls == [("vibe://temp/tmpdir", None)]
+    assert summarize_calls[0]["temp_uris"] == ["vibe://resources/root"]
 
 
 @pytest.mark.asyncio
@@ -749,15 +749,15 @@ async def test_directory_semantic_ingest_commits_plan_before_summarizer(monkeypa
     )
     from vibeking.utils.resource_processor import ResourceProcessor
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     monkeypatch.setattr(
         "vibeking.utils.resource_processor.get_current_telemetry",
         lambda: _DummyTelemetry(),
     )
-    _patch_viking_fs(monkeypatch, fake_fs)
+    _patch_vibe_fs(monkeypatch, fake_fs)
     ref = ParseArtifactRef(
         backend="agfs",
-        root="viking://temp/tmpdir",
+        root="vibe://temp/tmpdir",
         resource_rel="root_tmp",
     )
     parse_result = SimpleNamespace(
@@ -770,7 +770,7 @@ async def test_directory_semantic_ingest_commits_plan_before_summarizer(monkeypa
         ensure_artifact_ref=lambda: ref,
     )
     plan = SemanticPlan(
-        root_uri="viking://resources/root",
+        root_uri="vibe://resources/root",
         context_type="resource",
         tree=SemanticTreeSnapshot(
             entries=(
@@ -780,14 +780,14 @@ async def test_directory_semantic_ingest_commits_plan_before_summarizer(monkeypa
         ),
     )
     context_plan = ContextUpdatePlan(plan.root_uri, "resource", semantic_plan=plan)
-    rp = ResourceProcessor(vikingdb=_DummyVikingDB(), media_storage=None)
+    rp = ResourceProcessor(vectordb=_DummyVectorDB(), media_storage=None)
     rp._get_media_processor = MagicMock()
     rp._get_media_processor.return_value.process = AsyncMock(return_value=parse_result)
     rp.tree_builder.finalize_from_temp = AsyncMock(
         return_value=SimpleNamespace(
             root=SimpleNamespace(
-                uri="viking://resources/root",
-                temp_uri="viking://temp/tmpdir/root_tmp",
+                uri="vibe://resources/root",
+                temp_uri="vibe://temp/tmpdir/root_tmp",
             ),
             _root_is_file=False,
         )
@@ -802,7 +802,7 @@ async def test_directory_semantic_ingest_commits_plan_before_summarizer(monkeypa
     assert fake_fs.persist_calls == []
     kwargs = summarize.await_args.kwargs
     assert SemanticPlan.from_dict(kwargs["semantic_plan"]) == plan
-    assert kwargs["temp_uris"] == ["viking://resources/root"]
+    assert kwargs["temp_uris"] == ["vibe://resources/root"]
     assert kwargs.get("artifact_ref") is None
 
 
@@ -814,7 +814,7 @@ async def test_resource_processor_allows_flat_root_only_for_single_no_split_sour
 ):
     from vibeking.utils.resource_processor import ResourceProcessor
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     fake_fs.glob = AsyncMock(
         side_effect=NotADirectoryError("flat resource roots cannot be globbed")
     )
@@ -822,25 +822,25 @@ async def test_resource_processor_allows_flat_root_only_for_single_no_split_sour
         "vibeking.utils.resource_processor.get_current_telemetry",
         lambda: _DummyTelemetry(),
     )
-    _patch_viking_fs(monkeypatch, fake_fs)
+    _patch_vibe_fs(monkeypatch, fake_fs)
 
-    rp = ResourceProcessor(vikingdb=_DummyVikingDB(), media_storage=None)
+    rp = ResourceProcessor(vectordb=_DummyVectorDB(), media_storage=None)
     rp._get_media_processor = MagicMock()
     rp._get_media_processor.return_value.process = AsyncMock(
         return_value=SimpleNamespace(
-            temp_dir_path="viking://temp/tmpdir",
+            temp_dir_path="vibe://temp/tmpdir",
             source_path="神雕_副本.md",
             source_format="markdown",
             meta={},
             warnings=[],
         )
     )
-    root_uri = "viking://resources/神雕_副本.md"
+    root_uri = "vibe://resources/神雕_副本.md"
     rp.tree_builder.finalize_from_temp = AsyncMock(
         return_value=SimpleNamespace(
             root=SimpleNamespace(
                 uri=root_uri,
-                temp_uri="viking://temp/tmpdir/神雕_副本/神雕_副本.md",
+                temp_uri="vibe://temp/tmpdir/神雕_副本/神雕_副本.md",
             ),
             _root_is_file=True,
             _candidate_uri=root_uri if auto_candidate else None,
@@ -874,18 +874,18 @@ async def test_resource_processor_allows_flat_root_only_for_single_no_split_sour
 async def test_resource_processor_keeps_wrapper_for_directory_to_no_split(monkeypatch):
     from vibeking.utils.resource_processor import ResourceProcessor
 
-    fake_fs = _FakeVikingFS()
+    fake_fs = _FakeVibeFS()
     monkeypatch.setattr(
         "vibeking.utils.resource_processor.get_current_telemetry",
         lambda: _DummyTelemetry(),
     )
-    _patch_viking_fs(monkeypatch, fake_fs)
+    _patch_vibe_fs(monkeypatch, fake_fs)
 
-    rp = ResourceProcessor(vikingdb=_DummyVikingDB(), media_storage=None)
+    rp = ResourceProcessor(vectordb=_DummyVectorDB(), media_storage=None)
     rp._get_media_processor = MagicMock()
     rp._get_media_processor.return_value.process = AsyncMock(
         return_value=SimpleNamespace(
-            temp_dir_path="viking://temp/tmpdir",
+            temp_dir_path="vibe://temp/tmpdir",
             source_path="神雕.md",
             source_format="markdown",
             meta={},
@@ -895,27 +895,27 @@ async def test_resource_processor_keeps_wrapper_for_directory_to_no_split(monkey
     rp.tree_builder.finalize_from_temp = AsyncMock(
         return_value=SimpleNamespace(
             root=SimpleNamespace(
-                uri="viking://resources/0803_shendiao_01",
-                temp_uri="viking://temp/tmpdir/神雕",
+                uri="vibe://resources/0803_shendiao_01",
+                temp_uri="vibe://temp/tmpdir/神雕",
             ),
             _root_is_file=False,
         )
     )
     rp._commit_directory_artifact_with_plan = AsyncMock(
-        return_value=_directory_plan("viking://resources/0803_shendiao_01")
+        return_value=_directory_plan("vibe://resources/0803_shendiao_01")
     )
     rp._summarizer = SimpleNamespace(summarize=AsyncMock(return_value={"status": "success"}))
 
     result = await rp.process_resource(
         path="神雕.md",
         ctx=object(),
-        to="viking://resources/0803_shendiao_01",
+        to="vibe://resources/0803_shendiao_01",
         to_is_directory=True,
         build_index=True,
         parse_mode="no_split",
     )
 
-    assert result["root_uri"] == "viking://resources/0803_shendiao_01"
+    assert result["root_uri"] == "vibe://resources/0803_shendiao_01"
     assert rp.tree_builder.finalize_from_temp.await_args.kwargs["flatten_single_file"] is False
 
 
@@ -923,20 +923,20 @@ async def test_resource_processor_keeps_wrapper_for_directory_to_no_split(monkey
 async def test_resource_processor_second_add_preserves_temp_uri_for_incremental(monkeypatch):
     from vibeking.utils.resource_processor import ResourceProcessor
 
-    fake_fs = _FakeVikingFS(exists_result=True)
+    fake_fs = _FakeVibeFS(exists_result=True)
     summarize_calls = []
 
     monkeypatch.setattr(
         "vibeking.utils.resource_processor.get_current_telemetry",
         lambda: _DummyTelemetry(),
     )
-    _patch_viking_fs(monkeypatch, fake_fs)
+    _patch_vibe_fs(monkeypatch, fake_fs)
 
-    rp = ResourceProcessor(vikingdb=_DummyVikingDB(), media_storage=None)
+    rp = ResourceProcessor(vectordb=_DummyVectorDB(), media_storage=None)
     rp._get_media_processor = MagicMock()
     rp._get_media_processor.return_value.process = AsyncMock(
         return_value=SimpleNamespace(
-            temp_dir_path="viking://temp/tmpdir",
+            temp_dir_path="vibe://temp/tmpdir",
             source_path="x",
             source_format="text",
             meta={},
@@ -945,11 +945,11 @@ async def test_resource_processor_second_add_preserves_temp_uri_for_incremental(
     )
 
     context_tree = SimpleNamespace(
-        root=SimpleNamespace(uri="viking://resources/root", temp_uri="viking://temp/root_tmp")
+        root=SimpleNamespace(uri="vibe://resources/root", temp_uri="vibe://temp/root_tmp")
     )
     rp.tree_builder.finalize_from_temp = AsyncMock(return_value=context_tree)
     rp._commit_directory_artifact_with_plan = AsyncMock(
-        return_value=_directory_plan("viking://resources/root")
+        return_value=_directory_plan("vibe://resources/root")
     )
     rp._summarizer = SimpleNamespace(
         summarize=AsyncMock(
@@ -962,8 +962,8 @@ async def test_resource_processor_second_add_preserves_temp_uri_for_incremental(
     result = await rp.process_resource(path="x", ctx=object(), build_index=True)
 
     assert result["status"] == "success"
-    assert result["root_uri"] == "viking://resources/root"
-    assert summarize_calls[0]["temp_uris"] == ["viking://resources/root"]
+    assert result["root_uri"] == "vibe://resources/root"
+    assert summarize_calls[0]["temp_uris"] == ["vibe://resources/root"]
     assert fake_fs.persist_calls == []
 
 
@@ -973,7 +973,7 @@ async def test_resource_processor_releases_resolved_candidate_when_acl_denied(mo
     from vibeking_cli.exceptions import PermissionDeniedError
 
     fake_pathlock = _FakePathLock(busy_tree_paths={"/mock/resources/root_1"})
-    fake_fs = _FakeVikingFS(existing_uris={"viking://resources/root"}, pathlock=fake_pathlock)
+    fake_fs = _FakeVibeFS(existing_uris={"vibe://resources/root"}, pathlock=fake_pathlock)
     fake_fs.prepare_acl_update = AsyncMock(side_effect=PermissionDeniedError("ACL denied"))
     fake_pathlock.pathlock_release = AsyncMock()
 
@@ -981,13 +981,13 @@ async def test_resource_processor_releases_resolved_candidate_when_acl_denied(mo
         "vibeking.utils.resource_processor.get_current_telemetry",
         lambda: _DummyTelemetry(),
     )
-    _patch_viking_fs(monkeypatch, fake_fs)
+    _patch_vibe_fs(monkeypatch, fake_fs)
 
-    rp = ResourceProcessor(vikingdb=_DummyVikingDB(), media_storage=None)
+    rp = ResourceProcessor(vectordb=_DummyVectorDB(), media_storage=None)
     rp._get_media_processor = MagicMock()
     rp._get_media_processor.return_value.process = AsyncMock(
         return_value=SimpleNamespace(
-            temp_dir_path="viking://temp/tmpdir",
+            temp_dir_path="vibe://temp/tmpdir",
             source_path="x",
             source_format="text",
             meta={},
@@ -996,8 +996,8 @@ async def test_resource_processor_releases_resolved_candidate_when_acl_denied(mo
     )
 
     context_tree = SimpleNamespace(
-        root=SimpleNamespace(uri="viking://resources/root", temp_uri="viking://temp/root_tmp"),
-        _candidate_uri="viking://resources/root",
+        root=SimpleNamespace(uri="vibe://resources/root", temp_uri="vibe://temp/root_tmp"),
+        _candidate_uri="vibe://resources/root",
     )
     rp.tree_builder.finalize_from_temp = AsyncMock(return_value=context_tree)
     rp._commit_directory_artifact_with_plan = AsyncMock(

@@ -25,7 +25,7 @@ from vibeking.session.checkpoints import (
 )
 from vibeking.session.memory.constants import AGENT_EVOLUTION_MEMORY_TYPES
 from vibeking.session.session import Session, _ArchiveSummaryResult
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.exceptions import InternalError, UnavailableError
 
 
@@ -41,29 +41,29 @@ async def _write_archive(
 ) -> str:
     archive_id = f"archive_{index:03d}"
     archive_uri = f"{session.uri}/history/{archive_id}"
-    await session._viking_fs.write_file(
+    await session._vibe_fs.write_file(
         f"{archive_uri}/messages.jsonl",
         "\n".join(message.to_jsonl() for message in messages) + "\n",
         ctx=session.ctx,
     )
     if overview:
-        await session._viking_fs.write_file(
+        await session._vibe_fs.write_file(
             f"{archive_uri}/.overview.md", overview, ctx=session.ctx
         )
     if meta is not None:
-        await session._viking_fs.write_file(
+        await session._vibe_fs.write_file(
             f"{archive_uri}/.meta.json",
             json.dumps(meta),
             ctx=session.ctx,
         )
     if failed:
-        await session._viking_fs.write_file(
+        await session._vibe_fs.write_file(
             f"{archive_uri}/.failed.json",
             json.dumps({"error": "synthetic failure"}),
             ctx=session.ctx,
         )
     if done is not None:
-        await session._viking_fs.write_file(
+        await session._vibe_fs.write_file(
             f"{archive_uri}/.done",
             json.dumps(done),
             ctx=session.ctx,
@@ -342,10 +342,10 @@ async def test_phase2_defers_live_predecessor_and_skips_missing_queue_work(
     live_work.remove("task-2")
     assert await session._can_run_archive(3)
     failed = json.loads(
-        await session._viking_fs.read_file(f"{second_uri}/.failed.json", ctx=session.ctx)
+        await session._vibe_fs.read_file(f"{second_uri}/.failed.json", ctx=session.ctx)
     )
     assert failed["stage"] == "queue_missing"
-    assert not await session._viking_fs.exists(f"{session.uri}/history/archive_001/.failed.json")
+    assert not await session._vibe_fs.exists(f"{session.uri}/history/archive_001/.failed.json")
 
 
 async def test_missing_previous_archive_directory_allows_phase2(
@@ -420,7 +420,7 @@ async def test_phase2_processes_only_current_archive(
         agent_evolution_enabled=True,
     )
 
-    done = json.loads(await session._viking_fs.read_file(f"{current_uri}/.done", ctx=session.ctx))
+    done = json.loads(await session._vibe_fs.read_file(f"{current_uri}/.done", ctx=session.ctx))
     task = await get_task_tracker().get(task_id)
     context = await session.get_session_context()
     assert seen_message_ids == [["u2"]]
@@ -501,7 +501,7 @@ async def test_phase2_retry_does_not_repeat_completed_current_archive_steps(
         },
     )
 
-    done = json.loads(await session._viking_fs.read_file(f"{current_uri}/.done", ctx=session.ctx))
+    done = json.loads(await session._vibe_fs.read_file(f"{current_uri}/.done", ctx=session.ctx))
     assert summary_inputs == [["u2"]]
     assert long_term_inputs == []
     assert done["completed_memory_steps"]["long_term"] == ["u2"]
@@ -692,7 +692,7 @@ async def test_phase2_persists_checkpoint_from_same_summary_call(
     )
 
     meta = json.loads(
-        await session._viking_fs.read_file(f"{archive_uri}/.meta.json", ctx=session.ctx)
+        await session._vibe_fs.read_file(f"{archive_uri}/.meta.json", ctx=session.ctx)
     )
     context = await session.get_session_context()
     assert calls == 1
@@ -842,7 +842,7 @@ async def test_wm_creation_detects_language_from_multiline_user_message(client, 
 async def test_wm_creation_retries_over_budget_summary_with_reasoning_effort(
     monkeypatch, retry_enabled, summary_ratio
 ):
-    session = Session(viking_fs=None)
+    session = Session(vibe_fs=None)
     calls: list[dict] = []
     outputs = ["x" * 12000, "y" * 12000, "final compact summary"]
 
@@ -1264,8 +1264,8 @@ async def test_missing_required_checkpoint_keeps_archive_raw_uncovered(
         },
     )
 
-    assert not await session._viking_fs.exists(f"{archive_uri}/.done", ctx=session.ctx)
-    assert await session._viking_fs.exists(f"{archive_uri}/.failed.json", ctx=session.ctx)
+    assert not await session._vibe_fs.exists(f"{archive_uri}/.done", ctx=session.ctx)
+    assert await session._vibe_fs.exists(f"{archive_uri}/.failed.json", ctx=session.ctx)
     # A missing required checkpoint keeps the archive uncovered and durable on
     # disk. The terminal-stop read path no longer replays its raw messages, so
     # the archived step ``a1`` is gone while the retained anchor and live tail
@@ -1337,7 +1337,7 @@ async def test_working_memory_disabled_does_not_generate_or_restore_checkpoint(
         },
     )
 
-    assert await session._viking_fs.exists(f"{archive_uri}/.done", ctx=session.ctx)
+    assert await session._vibe_fs.exists(f"{archive_uri}/.done", ctx=session.ctx)
     context = await session.get_session_context()
     assert [message["id"] for message in context["messages"]] == ["u1", "a2"]
 
@@ -1558,14 +1558,14 @@ async def test_repeated_v2_partial_commits_restore_newest_cumulative_checkpoint_
     await session._write_to_agfs_async(messages=session._messages)
 
     touched: list[str] = []
-    original_read_file = session._viking_fs.read_file
+    original_read_file = session._vibe_fs.read_file
 
     async def tracking_read_file(*args, **kwargs):
         uri = args[0] if args else kwargs.get("uri")
         touched.append(uri)
         return await original_read_file(*args, **kwargs)
 
-    monkeypatch.setattr(session._viking_fs, "read_file", tracking_read_file)
+    monkeypatch.setattr(session._vibe_fs, "read_file", tracking_read_file)
     context = await session.get_session_context()
 
     checkpoint = context["messages"][1]
@@ -1718,7 +1718,7 @@ async def test_session_state_lock_serializes_root_meta_without_blocking_archive_
 
     memory_diff_uri = f"{initial._session_uri}/history/archive_001/memory_diff.json"
     await asyncio.wait_for(
-        phase2._viking_fs.write_file(memory_diff_uri, "{}", ctx=phase2.ctx),
+        phase2._vibe_fs.write_file(memory_diff_uri, "{}", ctx=phase2.ctx),
         timeout=1.0,
     )
 
@@ -1733,7 +1733,7 @@ async def test_session_state_lock_serializes_root_meta_without_blocking_archive_
 
     fresh = client(session_id=initial.session_id)
     await fresh.load()
-    assert await fresh._viking_fs.read_file(memory_diff_uri, ctx=fresh.ctx) == "{}"
+    assert await fresh._vibe_fs.read_file(memory_diff_uri, ctx=fresh.ctx) == "{}"
     assert [message.content for message in fresh.messages] == ["first", "second"]
     assert fresh.meta.message_count == 2
     assert fresh.meta.total_message_count == 2
@@ -1827,7 +1827,7 @@ async def test_queue_enqueue_failure_keeps_published_archive_and_fails_task(
     raw = await session._archives.read_messages(states[0].archive_uri)
     assert [message.content for message in raw] == ["do not lose me"]
     assert await session._read_live_messages_strict() == []
-    assert not await session._viking_fs.exists(
+    assert not await session._vibe_fs.exists(
         f"{states[0].archive_uri}/.failed.json",
         ctx=session.ctx,
     )
@@ -1854,7 +1854,7 @@ async def test_phase1_root_rewrite_failure_marks_orphan_archive_failed(
 
     states = await session._archives.scan_states()
     failed = json.loads(
-        await session._viking_fs.read_file(
+        await session._vibe_fs.read_file(
             f"{states[0].archive_uri}/.failed.json",
             ctx=session.ctx,
         )
@@ -1877,7 +1877,7 @@ async def test_commit_publication_failure_does_not_block_following_archive(tmp_p
     agfs = client_type()
     agfs.mount("localfs", "/local", {"local_dir": str(tmp_path)})
     agfs.mount("queuefs", "/queue", {"backend": "memory"})
-    fs = VikingFS(agfs=agfs)
+    fs = VibeFS(agfs=agfs)
     tracker = TaskTracker(PersistentTaskStore(agfs))
     monkeypatch.setattr("vibeking.service.task_tracker._instance", tracker)
     monkeypatch.setattr("vibeking.session.session._enabled_memory_types", lambda: set())
@@ -1886,7 +1886,7 @@ async def test_commit_publication_failure_does_not_block_following_archive(tmp_p
     manager = QueueManager(agfs)
     queue = manager.get_queue("SessionCommit", allow_create=True)
     monkeypatch.setattr("vibeking.storage.queuefs.get_queue_manager", lambda: manager)
-    first = Session(viking_fs=fs, session_id="publication_failure")
+    first = Session(vibe_fs=fs, session_id="publication_failure")
     await first.ensure_exists()
     await first.add_message_async("user", [TextPart("archive me")])
     creating, release = asyncio.Event(), asyncio.Event()
@@ -1904,7 +1904,7 @@ async def test_commit_publication_failure_does_not_block_following_archive(tmp_p
     try:
         await asyncio.wait_for(creating.wait(), 2)
         assert await first._read_live_messages_strict() == []
-        second = Session(viking_fs=fs, session_id=first.session_id)
+        second = Session(vibe_fs=fs, session_id=first.session_id)
         await second.load()
         await second.add_message_async("user", [TextPart("follow-up archive")])
         result = await second.commit_async()
@@ -1947,7 +1947,7 @@ async def test_interrupted_phase1_recovers_when_root_rewrite_is_durable(
     legacy_meta.update(
         pending_tokens="123", keep_recent_count="1", memories_extracted={"total": "4"}
     )
-    await session._viking_fs.write_file(
+    await session._vibe_fs.write_file(
         f"{session.uri}/.meta.json", json.dumps(legacy_meta), ctx=session.ctx
     )
     original = [
@@ -1977,7 +1977,7 @@ async def test_interrupted_phase1_recovers_when_root_rewrite_is_durable(
     )
 
     recovering = client(session_id=session.session_id)
-    original_read = recovering._viking_fs.read_file
+    original_read = recovering._vibe_fs.read_file
     failed_once = False
 
     async def transient_meta_read(uri, *args, **kwargs):
@@ -1987,7 +1987,7 @@ async def test_interrupted_phase1_recovers_when_root_rewrite_is_durable(
             raise AGFSIoError("temporary metadata read failure")
         return await original_read(uri, *args, **kwargs)
 
-    monkeypatch.setattr(recovering._viking_fs, "read_file", transient_meta_read)
+    monkeypatch.setattr(recovering._vibe_fs, "read_file", transient_meta_read)
     assert await recovering._ensure_phase1_ready(archive_uri)
     assert (await recovering._read_phase1_meta(archive_uri))["status"] == "ready"
     assert recovering.meta.message_count == 1
@@ -1995,7 +1995,7 @@ async def test_interrupted_phase1_recovers_when_root_rewrite_is_durable(
     assert recovering.meta.memories_extracted == {"total": 4}
     assert recovering.meta.last_auto_commit_at
     persisted = json.loads(
-        await recovering._viking_fs.read_file(f"{session.uri}/.meta.json", ctx=recovering.ctx)
+        await recovering._vibe_fs.read_file(f"{session.uri}/.meta.json", ctx=recovering.ctx)
     )
     assert persisted["last_auto_commit_at"] == recovering.meta.last_auto_commit_at
 
@@ -2026,7 +2026,7 @@ async def test_interrupted_phase1_before_root_rewrite_becomes_failed(
     states = await session._archives.scan_states()
     context = await session.get_session_context()
     failed = json.loads(
-        await session._viking_fs.read_file(f"{archive_uri}/.failed.json", ctx=session.ctx)
+        await session._vibe_fs.read_file(f"{archive_uri}/.failed.json", ctx=session.ctx)
     )
     assert states[0].state == "failed"
     assert failed["error"] == "Phase 1 has no QueueFS work to resume"
@@ -2070,7 +2070,7 @@ async def test_stale_worker_uses_lock_snapshot_memory_policy_for_queue_message(
     assert set(queued_policy["memory_types"]).isdisjoint(AGENT_EVOLUTION_MEMORY_TYPES)
     assert "agent_evolution_enabled" not in queued[0]
     archive_meta = json.loads(
-        await stale_session._viking_fs.read_file(
+        await stale_session._vibe_fs.read_file(
             f"{result['archive_uri']}/.meta.json",
             ctx=stale_session.ctx,
         )

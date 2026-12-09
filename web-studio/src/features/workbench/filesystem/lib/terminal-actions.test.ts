@@ -82,15 +82,15 @@ describe('terminal import commands', () => {
       parseAddSkill('/add-skill https://example.com/skill.git --scope agent'),
     ).toEqual({
       source: 'https://example.com/skill.git',
-      targetUri: 'viking://agent/skills',
+      targetUri: 'vibe://agent/skills',
     })
     expect(
       parseAddSkill(
-        '/add-skill https://example.com/skill.git -p viking://~/skills',
+        '/add-skill https://example.com/skill.git -p vibe://~/skills',
       ),
     ).toEqual({
       source: 'https://example.com/skill.git',
-      targetUri: 'viking://~/skills',
+      targetUri: 'vibe://~/skills',
     })
     expect(() => parseAddSkill('/add-skill ./local/skill')).toThrow()
   })
@@ -98,11 +98,11 @@ describe('terminal import commands', () => {
   it('maps browser-safe resource URLs to the open-source resource API', () => {
     expect(
       parseAddResource(
-        `ov add-resource https://git.example.com/acme/repo --to viking://resources/vibeking-repo --args '{"branch":"main"}'`,
+        `ov add-resource https://git.example.com/acme/repo --to vibe://resources/vibeking-repo --args '{"branch":"main"}'`,
       ),
     ).toEqual({
       path: 'https://git.example.com/acme/repo',
-      to: 'viking://resources/vibeking-repo',
+      to: 'vibe://resources/vibeking-repo',
       args: { branch: 'main' },
     })
     expect(() =>
@@ -111,7 +111,7 @@ describe('terminal import commands', () => {
     expect(() => parseAddResource('/add-resource ./local.md')).toThrow()
     expect(() =>
       parseAddResource(
-        '/add-resource https://example.com --to viking://a --parent viking://b',
+        '/add-resource https://example.com --to vibe://a --parent vibe://b',
       ),
     ).toThrow()
   })
@@ -123,28 +123,28 @@ describe('resource task completion', () => {
       taskResultResourceUri(
         {
           status: 'completed',
-          resource_id: 'viking://resources/generated',
+          resource_id: 'vibe://resources/generated',
         },
-        'viking://resources/requested',
+        'vibe://resources/requested',
       ),
-    ).toBe('viking://resources/generated')
+    ).toBe('vibe://resources/generated')
     expect(
       taskResultResourceUri(
         {
           status: 'completed',
           resource_id: 'opaque-task-id',
-          result: { root_uri: 'viking://agent/skills/demo' },
+          result: { root_uri: 'vibe://agent/skills/demo' },
         },
-        'viking://resources/requested',
+        'vibe://resources/requested',
       ),
-    ).toBe('viking://agent/skills/demo')
+    ).toBe('vibe://agent/skills/demo')
   })
   it('shows only fields returned by a completed task, including zero auxiliary files', () => {
     expect(
       taskResultDetails('task-1', {
         status: 'completed',
         result: {
-          root_uri: 'viking://agent/skills/demo',
+          root_uri: 'vibe://agent/skills/demo',
           name: 'demo',
           auxiliary_files: 0,
         },
@@ -153,8 +153,8 @@ describe('resource task completion', () => {
       { key: 'taskId', value: 'task-1' },
       {
         key: 'rootUri',
-        value: 'viking://agent/skills/demo',
-        uri: 'viking://agent/skills/demo',
+        value: 'vibe://agent/skills/demo',
+        uri: 'vibe://agent/skills/demo',
       },
       { key: 'name', value: 'demo' },
       { key: 'auxiliaryFiles', value: '0' },
@@ -185,9 +185,9 @@ describe('terminal resource deletion', () => {
     'accepts %s with an explicit target',
     (prefix) => {
       expect(
-        parseRemove(`${prefix} "viking://resources/old notes.md"`),
+        parseRemove(`${prefix} "vibe://resources/old notes.md"`),
       ).toEqual({
-        uri: 'viking://resources/old notes.md',
+        uri: 'vibe://resources/old notes.md',
         recursive: false,
       })
     },
@@ -196,11 +196,11 @@ describe('terminal resource deletion', () => {
     'accepts recursive flag %s on either side of the target',
     (flag) => {
       for (const args of [
-        `${flag} viking://resources/old`,
-        `viking://resources/old ${flag}`,
+        `${flag} vibe://resources/old`,
+        `vibe://resources/old ${flag}`,
       ]) {
         expect(parseRemove(`/rm ${args}`)).toEqual({
-          uri: 'viking://resources/old',
+          uri: 'vibe://resources/old',
           recursive: true,
         })
       }
@@ -209,11 +209,11 @@ describe('terminal resource deletion', () => {
   it.each([
     '/rm',
     '/rm --recursive',
-    '/rm viking://',
+    '/rm vibe://',
     '/rm /tmp/file',
-    '/rm viking://resources/a viking://resources/b',
-    '/rm viking://resources/a --force',
-    '/rm viking://resources/a -r --recursive',
+    '/rm vibe://resources/a vibe://resources/b',
+    '/rm vibe://resources/a --force',
+    '/rm vibe://resources/a -r --recursive',
   ])('rejects ambiguous or unsupported deletion: %s', (command) => {
     expect(() => parseRemove(command)).toThrow('rmUsage')
   })
@@ -223,33 +223,33 @@ describe('terminal directory creation and transfers', () => {
   it('preserves quoted paths and directory descriptions', () => {
     expect(
       parseMkdir(
-        'ov mkdir "viking://resources/new docs" --description "Project notes"',
+        'ov mkdir "vibe://resources/new docs" --description "Project notes"',
       ),
     ).toEqual({
-      uri: 'viking://resources/new docs',
+      uri: 'vibe://resources/new docs',
       description: 'Project notes',
     })
   })
   it.each([
     '/mkdir',
-    '/mkdir viking://',
-    '/mkdir viking:////',
+    '/mkdir vibe://',
+    '/mkdir vibe:////',
     '/mkdir /tmp/docs',
-    '/mkdir viking://resources/docs extra',
-    '/mkdir viking://resources/docs --description',
-    '/mkdir viking://resources/docs --force',
+    '/mkdir vibe://resources/docs extra',
+    '/mkdir vibe://resources/docs --description',
+    '/mkdir vibe://resources/docs --force',
   ])('rejects invalid directory creation: %s', (command) => {
     expect(() => parseMkdir(command)).toThrow('mkdirUsage')
   })
   it('moves a quoted file URI without adding copy-only options', () => {
     expect(
       parseTransfer(
-        '/mv "viking://resources/a b.md" "viking://resources/c d.md"',
+        '/mv "vibe://resources/a b.md" "vibe://resources/c d.md"',
         'mv',
       ),
     ).toEqual({
-      from_uri: 'viking://resources/a b.md',
-      to_uri: 'viking://resources/c d.md',
+      from_uri: 'vibe://resources/a b.md',
+      to_uri: 'vibe://resources/c d.md',
     })
   })
   it.each(['', '-r', '--recursive'])(
@@ -257,12 +257,12 @@ describe('terminal directory creation and transfers', () => {
     (flag) => {
       expect(
         parseTransfer(
-          `ov cp ${flag} viking://resources/a viking://resources/b`,
+          `ov cp ${flag} vibe://resources/a vibe://resources/b`,
           'cp',
         ),
       ).toEqual({
-        from_uri: 'viking://resources/a',
-        to_uri: 'viking://resources/b',
+        from_uri: 'vibe://resources/a',
+        to_uri: 'vibe://resources/b',
         recursive: Boolean(flag),
       })
     },
@@ -272,12 +272,12 @@ describe('terminal directory creation and transfers', () => {
     (command) => {
       for (const args of [
         '',
-        'viking://resources/a',
-        'viking:// viking://resources/b',
-        'viking://resources/a /tmp/b',
-        'viking://resources/a viking://resources/a/',
-        'viking://resources/a viking://resources/b extra',
-        'viking://resources/a viking://resources/b --force',
+        'vibe://resources/a',
+        'vibe:// vibe://resources/b',
+        'vibe://resources/a /tmp/b',
+        'vibe://resources/a vibe://resources/a/',
+        'vibe://resources/a vibe://resources/b extra',
+        'vibe://resources/a vibe://resources/b --force',
       ]) {
         expect(() => parseTransfer(`${command} ${args}`, command)).toThrow(
           `${command}Usage`,
@@ -287,11 +287,11 @@ describe('terminal directory creation and transfers', () => {
   )
   it('rejects recursion on mv and duplicate recursion on cp', () => {
     expect(() =>
-      parseTransfer('/mv viking://resources/a viking://resources/b -r', 'mv'),
+      parseTransfer('/mv vibe://resources/a vibe://resources/b -r', 'mv'),
     ).toThrow('mvUsage')
     expect(() =>
       parseTransfer(
-        '/cp -r viking://resources/a viking://resources/b --recursive',
+        '/cp -r vibe://resources/a vibe://resources/b --recursive',
         'cp',
       ),
     ).toThrow('cpUsage')

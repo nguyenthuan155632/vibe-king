@@ -32,7 +32,7 @@ describe('task record helpers', () => {
     expect(hasTaskResult(undefined)).toBe(false)
     expect(hasTaskResult({})).toBe(false)
     expect(hasTaskResult([])).toBe(false)
-    expect(hasTaskResult({ archive_uri: 'viking://archive' })).toBe(true)
+    expect(hasTaskResult({ archive_uri: 'vibe://archive' })).toBe(true)
   })
 
   it('recognizes task statuses that still require polling', () => {

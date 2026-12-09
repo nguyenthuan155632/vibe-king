@@ -20,7 +20,7 @@ def parse_iso_datetime(value: str) -> datetime:
 
 def format_iso8601(dt: datetime) -> str:
     """
-    Format datetime object to ISO 8601 format compatible with VikingDB.
+    Format datetime object to ISO 8601 format compatible with VectorDB.
 
     Format: yyyy-MM-ddTHH:mm:ss.SSSZ (UTC)
     """
@@ -35,7 +35,7 @@ def format_iso8601(dt: datetime) -> str:
 
 def get_current_timestamp() -> str:
     """
-    Get current timestamp in ISO 8601 format compatible with VikingDB.
+    Get current timestamp in ISO 8601 format compatible with VectorDB.
 
     Format: yyyy-MM-ddTHH:mm:ss.SSSZ (UTC)
     """

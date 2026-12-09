@@ -8,7 +8,7 @@ export const Route = createFileRoute('/compile/new')({
     name: typeof s.name === 'string' && s.name ? s.name : undefined,
     fromTask: typeof s.fromTask === 'string' ? s.fromTask : undefined,
     from:
-      typeof s.from === 'string' && s.from.startsWith('viking://')
+      typeof s.from === 'string' && s.from.startsWith('vibe://')
         ? s.from
         : undefined,
   }),

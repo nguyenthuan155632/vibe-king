@@ -129,7 +129,7 @@ describe('ResourceUploadProvider remote completion', () => {
         if (outcome === 'resolve') {
           resolveImport({
             status: 'success',
-            root_uri: 'viking://resources/VibeKing',
+            root_uri: 'vibe://resources/VibeKing',
           })
         } else {
           rejectImport(new Error('Late import failure'))
@@ -150,7 +150,7 @@ describe('ResourceUploadProvider remote completion', () => {
     apiMocks.getTasks.mockImplementation(() => [
       {
         created_at: 1,
-        result: { root_uri: 'viking://resources/VibeKing' },
+        result: { root_uri: 'vibe://resources/VibeKing' },
         status: taskStatus,
         task_id: 'resource-task',
         task_type: 'add_resource',
@@ -158,7 +158,7 @@ describe('ResourceUploadProvider remote completion', () => {
       },
     ])
     apiMocks.postResources.mockResolvedValue({
-      root_uri: 'viking://resources/VibeKing',
+      root_uri: 'vibe://resources/VibeKing',
       status: 'success',
       task_id: 'resource-task',
     })
@@ -177,7 +177,7 @@ describe('ResourceUploadProvider remote completion', () => {
       expect(apiMocks.getTasks.mock.calls.length).toBeGreaterThan(1),
     )
     expect(onAccepted).toHaveBeenCalledWith({
-      rootUri: 'viking://resources/VibeKing',
+      rootUri: 'vibe://resources/VibeKing',
       taskId: 'resource-task',
     })
     expect(onCompleted).not.toHaveBeenCalled()
@@ -200,7 +200,7 @@ describe('ResourceUploadProvider remote completion', () => {
       },
     ])
     apiMocks.postResources.mockResolvedValue({
-      root_uri: 'viking://resources/VibeKing',
+      root_uri: 'vibe://resources/VibeKing',
       status: 'success',
       task_id: 'resource-task',
     })

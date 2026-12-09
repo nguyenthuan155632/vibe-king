@@ -60,7 +60,7 @@ async def test_trajectory_prefetch_preserves_ordered_tool_evidence(
     fs.ls.return_value = [
         {
             "name": "reservation-review",
-            "uri": "viking://user/default/skills/reservation-review",
+            "uri": "vibe://user/default/skills/reservation-review",
             "isDir": True,
             "abstract": "Review reservations before changing them.",
         }
@@ -69,7 +69,7 @@ async def test_trajectory_prefetch_preserves_ordered_tool_evidence(
         messages=execution_messages,
         include_session_skills=include_session_skills,
         ctx=RequestContext(user=UserIdentifier.the_default_user(), role=Role.ROOT),
-        viking_fs=fs,
+        vibe_fs=fs,
     )
 
     prefetched = await provider.prefetch()

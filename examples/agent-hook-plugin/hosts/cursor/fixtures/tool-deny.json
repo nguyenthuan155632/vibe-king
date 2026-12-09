@@ -1,13 +1,13 @@
 {
-  "what": "beforeReadFile of a viking:// path is denied, naming the MCP read",
+  "what": "beforeReadFile of a vibe:// path is denied, naming the MCP read",
   "tool": {
     "payload": {
-      "file_path": "viking://resources/project/file.md",
+      "file_path": "vibe://resources/project/file.md",
       "content": ""
     }
   },
   "expect": {
     "permission": "deny",
-    "user_message": "viking:// URIs are VibeKing virtual paths, not local filesystem paths.\nUse VibeKing MCP read instead.\nExample: read(uri=\"viking://resources/project/file.md\")"
+    "user_message": "vibe:// URIs are VibeKing virtual paths, not local filesystem paths.\nUse VibeKing MCP read instead.\nExample: read(uri=\"vibe://resources/project/file.md\")"
   }
 }

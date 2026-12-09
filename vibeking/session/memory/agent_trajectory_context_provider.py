@@ -41,7 +41,7 @@ class AgentTrajectoryContextProvider(SessionExtractContextProvider):
         "_isolation_handler",
         "_read_file_contents",
         "_ctx",
-        "_viking_fs",
+        "_vibe_fs",
         "_transaction_handle",
     }
 

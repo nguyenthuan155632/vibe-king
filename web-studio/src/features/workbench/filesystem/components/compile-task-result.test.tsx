@@ -36,12 +36,12 @@ it('refreshes explorer data and opens the output URI after compilation completes
   api.fetchCompileTask.mockResolvedValue({
     task_id: 'cmp-1',
     status: 'completed',
-    resource_id: 'viking://resources/input-a, viking://resources/input-b',
+    resource_id: 'vibe://resources/input-a, vibe://resources/input-b',
     meta: {
       request: {
-        from: ['viking://resources/input-a', 'viking://resources/input-b'],
-        to: 'viking://resources/output',
-        skill: 'viking://agent/skills/demo',
+        from: ['vibe://resources/input-a', 'vibe://resources/input-b'],
+        to: 'vibe://resources/output',
+        skill: 'vibe://agent/skills/demo',
       },
     },
   })
@@ -49,10 +49,10 @@ it('refreshes explorer data and opens the output URI after compilation completes
     defaultOptions: { queries: { retry: false } },
   })
   const explorerKeys = [
-    ['viking-fs-ls', 'viking://resources/', {}],
-    ['viking-fs-tree', 'viking://resources/', {}],
-    ['viking-fs-stat', 'viking://resources/output'],
-    ['viking-file-read', 'viking://resources/output', '', {}],
+    ['vibe-fs-ls', 'vibe://resources/', {}],
+    ['vibe-fs-tree', 'vibe://resources/', {}],
+    ['vibe-fs-stat', 'vibe://resources/output'],
+    ['vibe-file-read', 'vibe://resources/output', '', {}],
   ]
   for (const key of explorerKeys) client.setQueryData(key, { stale: true })
   const onOpenResource = vi.fn()
@@ -64,23 +64,23 @@ it('refreshes explorer data and opens the output URI after compilation completes
 
   await waitFor(() => {
     expect(
-      screen.getByRole('button', { name: 'viking://resources/output' }),
+      screen.getByRole('button', { name: 'vibe://resources/output' }),
     ).not.toBeNull()
     for (const key of explorerKeys)
       expect(client.getQueryState(key)?.isInvalidated).toBe(true)
   })
   fireEvent.click(
-    screen.getByRole('button', { name: 'viking://resources/output' }),
+    screen.getByRole('button', { name: 'vibe://resources/output' }),
   )
-  expect(onOpenResource).toHaveBeenCalledWith('viking://resources/output')
+  expect(onOpenResource).toHaveBeenCalledWith('vibe://resources/output')
   expect(
     screen
-      .getByText('viking://resources/input-a, viking://resources/input-b')
+      .getByText('vibe://resources/input-a, vibe://resources/input-b')
       .closest('button'),
   ).toBeNull()
   fireEvent.click(
-    screen.getByRole('button', { name: 'viking://resources/input-b' }),
+    screen.getByRole('button', { name: 'vibe://resources/input-b' }),
   )
-  expect(onOpenResource).toHaveBeenCalledWith('viking://resources/input-b')
+  expect(onOpenResource).toHaveBeenCalledWith('vibe://resources/input-b')
   client.clear()
 })

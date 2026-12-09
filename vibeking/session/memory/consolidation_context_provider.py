@@ -17,7 +17,7 @@ from vibeking.session.memory.session_extract_context_provider import (
 )
 from vibeking.session.memory.tools import add_tool_call_pair_to_messages, get_tool
 from vibeking.session.memory.utils.language import resolve_output_language_from_text
-from vibeking.storage.viking_fs import VikingFS
+from vibeking.storage.vibe_fs import VibeFS
 from vibeking_cli.exceptions import NotFoundError
 
 _RESERVED_NAMES = {".overview.md", ".abstract.md"}
@@ -42,20 +42,20 @@ class ConsolidationExtractContextProvider(SessionExtractContextProvider):
         memory_registry: Optional[MemoryTypeRegistry] = None,
         output_language: Optional[str] = None,
         ctx: Optional[RequestContext] = None,
-        viking_fs: Optional[VikingFS] = None,
+        vibe_fs: Optional[VibeFS] = None,
         output_language_override: str | None = None,
     ):
         super().__init__(
             messages=[],
             ctx=ctx,
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             memory_registry=memory_registry,
             output_language_override=output_language_override,
         )
         self.memory_types = list(dict.fromkeys(memory_types))
         # Canonical `--to` directory. When provided, prefetch lists exactly this
         # directory instead of re-deriving it from ctx.user_id, which can be
-        # empty/wrong and collapse the URI (viking://user//memories/...).
+        # empty/wrong and collapse the URI (vibe://user//memories/...).
         self.target_directory = target_directory.rstrip("/") if target_directory else None
         self._instruction_text = (instruction or "").strip()
         self._output_language = resolve_output_language_from_text(
@@ -199,7 +199,7 @@ All memory content MUST be written in {output_language}.
         for directory in self._target_directories():
             if len(sampled_uris) >= _LANGUAGE_SAMPLE_FILES:
                 break
-            listing = await self._viking_fs.glob(
+            listing = await self._vibe_fs.glob(
                 "**/*.md",
                 uri=directory,
                 node_limit=_LANGUAGE_SAMPLE_FILES - len(sampled_uris),
@@ -217,7 +217,7 @@ All memory content MUST be written in {output_language}.
                 sampled_uris.add(uri)
                 try:
                     # A language sample must not satisfy ExtractLoop's read-before-write guard.
-                    raw = await self._viking_fs.read(
+                    raw = await self._vibe_fs.read(
                         uri, size=_LANGUAGE_SAMPLE_BYTES, ctx=self._ctx
                     )
                 except NotFoundError:

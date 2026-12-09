@@ -31,7 +31,7 @@ def parent_uri(uri: str) -> Optional[str]:
     if "/" not in normalized:
         return None
     parent = normalized.rsplit("/", 1)[0]
-    return None if parent in {"viking:/", "viking://"} else parent
+    return None if parent in {"vibe:/", "vibe://"} else parent
 
 
 def is_connector(auth_state: Optional[dict[str, Any]]) -> bool:

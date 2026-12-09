@@ -11,7 +11,7 @@ from vibeking.core.skill_loader import SkillLoader
 from vibeking.server.identity import RequestContext
 from vibeking.session.memory.utils.memory_file_utils import MemoryFileUtils
 from vibeking.session.train.domain import Policy, PolicySet, PolicyStatus
-from vibeking.storage.viking_fs import get_viking_fs
+from vibeking.storage.vibe_fs import get_vibe_fs
 from vibeking.telemetry import tracer
 
 _HIDDEN_MEMORY_FILES = {".overview.md", ".abstract.md"}
@@ -22,18 +22,18 @@ _ALLOWED_STATUSES = {"draft", "staging", "production", "deprecated", "archived"}
 class ExperienceSetLoader:
     """Build an ExperienceSet by reading an experiences directory."""
 
-    viking_fs: Any = None
+    vibe_fs: Any = None
 
     @tracer("train.experience_set_loader.load", ignore_result=True, ignore_args=True)
     async def load(self, root_uri: str, ctx: RequestContext | None = None) -> PolicySet:
         if ctx is None:
             raise ValueError("ExperienceSetLoader.load requires request_context ctx")
-        viking_fs = self.viking_fs or get_viking_fs()
-        if viking_fs is None:
-            raise RuntimeError("VikingFS is required to load an ExperienceSet")
+        vibe_fs = self.vibe_fs or get_vibe_fs()
+        if vibe_fs is None:
+            raise RuntimeError("VibeFS is required to load an ExperienceSet")
 
         try:
-            entries = await viking_fs.ls(root_uri, output="original", ctx=ctx)
+            entries = await vibe_fs.ls(root_uri, output="original", ctx=ctx)
         except Exception:
             entries = []
 
@@ -50,7 +50,7 @@ class ExperienceSetLoader:
             if uri.endswith("/.overview.md") or uri.endswith("/.abstract.md"):
                 continue
 
-            raw = await viking_fs.read_file(uri, ctx=ctx) or ""
+            raw = await vibe_fs.read_file(uri, ctx=ctx) or ""
             mf = MemoryFileUtils.read(raw, uri=uri)
             fields = dict(mf.extra_fields or {})
             policy_name = str(fields.get("experience_name") or name.removesuffix(".md"))
@@ -76,7 +76,7 @@ class ExperienceSetLoader:
             root_uri=root_uri,
             policies=policies,
             metadata={"source": "memory_store"},
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             request_context=ctx,
         )
 
@@ -105,18 +105,18 @@ class SkillSetLoader:
     tags, …) are stored in the policy ``metadata`` dict.
     """
 
-    viking_fs: Any = None
+    vibe_fs: Any = None
 
     @tracer("train.skill_set_loader.load", ignore_result=True, ignore_args=True)
     async def load(self, root_uri: str, ctx: RequestContext | None = None) -> PolicySet:
         if ctx is None:
             raise ValueError("SkillSetLoader.load requires request_context ctx")
-        viking_fs = self.viking_fs or get_viking_fs()
-        if viking_fs is None:
-            raise RuntimeError("VikingFS is required to load a SkillSet")
+        vibe_fs = self.vibe_fs or get_vibe_fs()
+        if vibe_fs is None:
+            raise RuntimeError("VibeFS is required to load a SkillSet")
 
         try:
-            entries = await viking_fs.ls(root_uri, output="original", ctx=ctx)
+            entries = await vibe_fs.ls(root_uri, output="original", ctx=ctx)
         except Exception:
             entries = []
 
@@ -135,7 +135,7 @@ class SkillSetLoader:
 
             skill_md_uri = f"{dir_uri.rstrip('/')}/SKILL.md"
             try:
-                raw = await viking_fs.read_file(skill_md_uri, ctx=ctx)
+                raw = await vibe_fs.read_file(skill_md_uri, ctx=ctx)
             except Exception:
                 continue
             if not raw:
@@ -194,6 +194,6 @@ class SkillSetLoader:
             root_uri=root_uri,
             policies=policies,
             metadata={"source": "skill_store"},
-            viking_fs=viking_fs,
+            vibe_fs=vibe_fs,
             request_context=ctx,
         )

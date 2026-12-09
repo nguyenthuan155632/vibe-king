@@ -58,7 +58,7 @@ async def test_update_wait_true_retries_transient_failure_without_conflicting_wi
     assert response.status_code == 200, response.text
     assert len(attempts) == 2
     assert b"Replacement" in await _download(client, f"{root}/SKILL.md")
-    await _assert_unlocked(service.viking_fs, root)
+    await _assert_unlocked(service.vibe_fs, root)
 
 
 @pytest.mark.parametrize("enqueue_committed", [False, True])
@@ -105,12 +105,12 @@ async def test_update_cancellation_settles_retry_handoff_without_restoring(
         updating.cancel()
         await asyncio.sleep(0)
         assert not updating.done(), "Cancellation must wait for the started retry enqueue"
-        await _assert_locked(service.viking_fs, root)
+        await _assert_locked(service.vibe_fs, root)
         resume_enqueue.set()
         with pytest.raises(asyncio.CancelledError):
             await asyncio.wait_for(updating, 10)
         assert b"Replacement" in await _download(client, f"{root}/SKILL.md")
-        await _assert_unlocked(service.viking_fs, root)
+        await _assert_unlocked(service.vibe_fs, root)
     finally:
         resume_enqueue.set()
         if not updating.done():

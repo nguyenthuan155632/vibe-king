@@ -45,13 +45,13 @@ async def test_not_found_resource_returns_structured_error(
     """Accessing non-existent resource should return structured error."""
     resp = await client.get(
         "/api/v1/fs/stat",
-        params={"uri": "viking://resources/missing-resource.md"},
+        params={"uri": "vibe://resources/missing-resource.md"},
     )
     assert resp.status_code == 404
     body = resp.json()
     assert body["status"] == "error"
     assert body["error"]["code"] == "NOT_FOUND"
-    assert body["error"]["details"]["resource"] == "viking://resources/missing-resource.md"
+    assert body["error"]["details"]["resource"] == "vibe://resources/missing-resource.md"
 
 
 async def test_missing_task_returns_structured_error(client: httpx.AsyncClient):
@@ -86,7 +86,7 @@ async def test_wrong_content_type(client: httpx.AsyncClient):
 
 
 async def test_invalid_uri_format(client: httpx.AsyncClient):
-    """Public URI fields reject filesystem-like paths without a Viking scheme."""
+    """Public URI fields reject filesystem-like paths without a Vibe scheme."""
     for uri in ("resources", "/resources"):
         resp = await client.get(
             "/api/v1/fs/ls",
@@ -95,7 +95,7 @@ async def test_invalid_uri_format(client: httpx.AsyncClient):
         assert resp.status_code == 400
         body = resp.json()
         assert body["error"]["code"] == "INVALID_URI"
-        assert "viking://" in body["error"]["message"]
+        assert "vibe://" in body["error"]["message"]
 
 
 async def test_export_nonexistent_uri(client: httpx.AsyncClient):
@@ -108,7 +108,7 @@ async def test_export_nonexistent_uri(client: httpx.AsyncClient):
     # (actual export of nonexistent URI is a known unhandled error)
     resp = await client.post(
         "/api/v1/pack/export",
-        json={"uri": "viking://", "to": "/tmp/test_export.ovpack"},
+        json={"uri": "vibe://", "to": "/tmp/test_export.ovpack"},
     )
     # Root URI export may succeed or fail, but should not crash
     assert resp.status_code in (200, 400, 404, 500)

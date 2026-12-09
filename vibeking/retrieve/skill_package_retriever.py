@@ -13,7 +13,7 @@ from vibeking.retrieve.hierarchical_retriever import HierarchicalRetriever
 from vibeking.retrieve.retrieval_stats import get_stats_collector
 from vibeking.retrieve.skill_results import SkillResultResolver, candidate_key, pagination_key
 from vibeking.server.identity import RequestContext
-from vibeking.storage.vikingdb_manager import VikingDBManagerProxy
+from vibeking.storage.vectordb_manager import VectorDBManagerProxy
 from vibeking.telemetry import get_current_telemetry
 from vibeking_cli.retrieve.types import QueryResult, TypedQuery
 
@@ -38,7 +38,7 @@ class SkillPackageRetriever(HierarchicalRetriever):
     ) -> QueryResult:
         started = time.monotonic()
         telemetry = get_current_telemetry()
-        proxy = VikingDBManagerProxy(self.vector_store, ctx)
+        proxy = VectorDBManagerProxy(self.vector_store, ctx)
         target_dirs = query.target_directories or []
         if limit <= 0 or not await proxy.collection_exists_bound():
             return QueryResult(query=query, matched_contexts=[], searched_directories=target_dirs)

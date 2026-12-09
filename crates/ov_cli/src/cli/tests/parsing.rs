@@ -26,8 +26,8 @@ fn cli_parses_copy_recursive_flag() {
     let file = Cli::try_parse_from([
         "ov",
         "cp",
-        "viking://resources/a.md",
-        "viking://resources/b.md",
+        "vibe://resources/a.md",
+        "vibe://resources/b.md",
     ])
     .expect("file copy should parse");
     match file.command {
@@ -36,8 +36,8 @@ fn cli_parses_copy_recursive_flag() {
             to_uri,
             recursive,
         } => {
-            assert_eq!(from_uri, "viking://resources/a.md");
-            assert_eq!(to_uri, "viking://resources/b.md");
+            assert_eq!(from_uri, "vibe://resources/a.md");
+            assert_eq!(to_uri, "vibe://resources/b.md");
             assert!(!recursive);
         }
         _ => panic!("expected cp command"),
@@ -47,8 +47,8 @@ fn cli_parses_copy_recursive_flag() {
         "ov",
         "cp",
         "-r",
-        "viking://resources/src",
-        "viking://resources/dst",
+        "vibe://resources/src",
+        "vibe://resources/dst",
     ])
     .expect("recursive directory copy should parse");
     match directory.command {
@@ -63,7 +63,7 @@ fn cli_parses_snapshot_diff_refs() {
         "ov",
         "snapshot",
         "diff",
-        "viking://resources/a.md",
+        "vibe://resources/a.md",
         "--from",
         "old",
         "--to",
@@ -80,7 +80,7 @@ fn cli_parses_snapshot_diff_refs() {
                     to_ref,
                 },
         } => {
-            assert_eq!(path, "viking://resources/a.md");
+            assert_eq!(path, "vibe://resources/a.md");
             assert_eq!(from_ref.as_deref(), Some("old"));
             assert_eq!(to_ref, "new");
         }
@@ -144,7 +144,7 @@ fn cli_parses_search_context_mode_and_type() {
 
 #[test]
 fn cli_parses_search_image_with_query() {
-    let cli = Cli::try_parse_from(["ov", "search", "poster", "--image", "viking://x.png"])
+    let cli = Cli::try_parse_from(["ov", "search", "poster", "--image", "vibe://x.png"])
         .expect("search image should parse");
 
     match cli.command {
@@ -152,7 +152,7 @@ fn cli_parses_search_image_with_query() {
             query, image, mode, ..
         } => {
             assert_eq!(query.as_deref(), Some("poster"));
-            assert_eq!(image.as_deref(), Some("viking://x.png"));
+            assert_eq!(image.as_deref(), Some("vibe://x.png"));
             assert_eq!(mode, "list");
         }
         _ => panic!("expected search command"),
@@ -186,9 +186,9 @@ fn cli_parses_grep_context_lines() {
         "ov",
         "grep",
         "--uri",
-        "viking://resources",
+        "vibe://resources",
         "-u",
-        "viking://~/resources",
+        "vibe://~/resources",
         "-a",
         "2",
         "-b",
@@ -206,7 +206,7 @@ fn cli_parses_grep_context_lines() {
             strict,
             ..
         } => {
-            assert_eq!(uri, ["viking://resources", "viking://~/resources"]);
+            assert_eq!(uri, ["vibe://resources", "vibe://~/resources"]);
             assert_eq!(after_context, 2);
             assert_eq!(before_context, 3);
             assert!(strict);
@@ -227,13 +227,13 @@ fn cli_compile_requires_skill_and_expands_source_flags() {
         "ov",
         "compile",
         "--from",
-        "viking://resources/a,viking://resources/b",
+        "vibe://resources/a,vibe://resources/b",
         "--from",
-        "viking://resources/c",
+        "vibe://resources/c",
         "--to",
-        "viking://resources/wiki",
+        "vibe://resources/wiki",
         "--skill",
-        "viking://agent/skills/wiki",
+        "vibe://agent/skills/wiki",
         "--instruction",
         "Keep supporting evidence.",
         "--args",
@@ -250,8 +250,8 @@ fn cli_compile_requires_skill_and_expands_source_flags() {
             ..
         } => {
             assert_eq!(from_uris.len(), 3);
-            assert_eq!(to.as_deref(), Some("viking://resources/wiki"));
-            assert_eq!(skill.as_deref(), Some("viking://agent/skills/wiki"));
+            assert_eq!(to.as_deref(), Some("vibe://resources/wiki"));
+            assert_eq!(skill.as_deref(), Some("vibe://agent/skills/wiki"));
             assert_eq!(instruction.as_deref(), Some("Keep supporting evidence."));
             assert_eq!(args.as_deref(), Some(r#"{"model_name":"endpoint-1"}"#));
         }
@@ -263,9 +263,9 @@ fn cli_compile_requires_skill_and_expands_source_flags() {
             "ov",
             "compile",
             "--from",
-            "viking://resources/a",
+            "vibe://resources/a",
             "--to",
-            "viking://resources/wiki",
+            "vibe://resources/wiki",
         ])
         .is_err()
     );
@@ -280,7 +280,7 @@ fn cli_read_line_ranges() {
         (vec!["--limit", "0"], 0, 0),
         (vec!["--offset", "10"], 10, -1),
     ] {
-        let mut argv = vec!["ov", "read", "viking://resources/example.md"];
+        let mut argv = vec!["ov", "read", "vibe://resources/example.md"];
         argv.extend(args);
         let cli = Cli::try_parse_from(argv).expect("valid read range should parse");
         match cli.command {
@@ -293,7 +293,7 @@ fn cli_read_line_ranges() {
     for args in [["--offset", "-1"], ["--limit", "-2"], ["--limit", "abc"]] {
         assert!(
             Cli::try_parse_from(
-                ["ov", "read", "viking://resources/example.md"]
+                ["ov", "read", "vibe://resources/example.md"]
                     .into_iter()
                     .chain(args)
             )
@@ -305,7 +305,7 @@ fn cli_read_line_ranges() {
 #[test]
 fn cli_compile_memory_modes_accept_optional_target_and_reject_conflicts() {
     for mode in [vec!["memory"], vec!["--skill", "memory"]] {
-        for target in [None, Some("viking://~/memories/entities")] {
+        for target in [None, Some("vibe://~/memories/entities")] {
             let cli = Cli::try_parse_from(
                 ["ov", "compile"]
                     .into_iter()
@@ -320,7 +320,7 @@ fn cli_compile_memory_modes_accept_optional_target_and_reject_conflicts() {
                     ..
                 } => {
                     assert!(skill.is_none());
-                    assert_eq!(to, target.unwrap_or("viking://~/memories"));
+                    assert_eq!(to, target.unwrap_or("vibe://~/memories"));
                 }
                 Commands::Compile {
                     from_uris,
@@ -341,8 +341,8 @@ fn cli_compile_memory_modes_accept_optional_target_and_reject_conflicts() {
         vec!["unknown"],
         vec!["memory", "--skill", "memory"],
         vec!["--skill", "memory", "memory"],
-        vec!["memory", "--from", "viking://resources/a"],
-        vec!["--from", "viking://resources/a", "memory"],
+        vec!["memory", "--from", "vibe://resources/a"],
+        vec!["--from", "vibe://resources/a", "memory"],
     ] {
         assert!(Cli::try_parse_from(["ov", "compile"].into_iter().chain(options)).is_err());
     }
@@ -375,9 +375,9 @@ fn cli_add_resource_add_type_requires_exact_to() {
             "--add-type",
             "feishu",
             "--to",
-            "viking://resources/feishu",
+            "vibe://resources/feishu",
             "--parent",
-            "viking://resources/imports",
+            "vibe://resources/imports",
         ])
         .is_err()
     );
@@ -389,9 +389,9 @@ fn cli_add_resource_add_type_requires_exact_to() {
             "--add-type",
             "feishu",
             "--to",
-            "viking://resources/feishu",
+            "vibe://resources/feishu",
             "--parent-auto-create",
-            "viking://resources/imports",
+            "vibe://resources/imports",
         ])
         .is_err()
     );
@@ -403,14 +403,14 @@ fn cli_add_resource_add_type_requires_exact_to() {
         "--add-type",
         "feishu",
         "--to",
-        "viking://resources/feishu",
+        "vibe://resources/feishu",
     ])
     .expect("declared add type with an exact target should parse");
 
     match cli.command {
         Commands::AddResource { add_type, to, .. } => {
             assert_eq!(add_type.as_deref(), Some("feishu"));
-            assert_eq!(to.as_deref(), Some("viking://resources/feishu"));
+            assert_eq!(to.as_deref(), Some("vibe://resources/feishu"));
         }
         _ => panic!("expected add-resource command"),
     }
@@ -453,7 +453,7 @@ fn cli_parses_clear_tag_mode_without_tags() {
     let write = Cli::try_parse_from([
         "ov",
         "write",
-        "viking://resources/demo.md",
+        "vibe://resources/demo.md",
         "--content",
         "content",
         "--tag-mode",
@@ -469,7 +469,7 @@ fn cli_parses_clear_tag_mode_without_tags() {
     let reindex = Cli::try_parse_from([
         "ov",
         "reindex",
-        "viking://resources/demo",
+        "vibe://resources/demo",
         "--tag-mode",
         "clear",
     ])
@@ -525,7 +525,7 @@ fn sudo_supports_task_status_and_list_only() {
 fn all_node_limit_options_accept_zero_and_reject_negative_values() {
     let command_prefixes = [
         vec!["ov", "ls", "--node-limit"],
-        vec!["ov", "tree", "viking://resources", "--node-limit"],
+        vec!["ov", "tree", "vibe://resources", "--node-limit"],
         vec!["ov", "find", "query", "--node-limit"],
         vec!["ov", "search", "query", "--node-limit"],
         vec!["ov", "grep", "query", "--node-limit"],
@@ -559,7 +559,7 @@ fn all_node_limit_options_accept_zero_and_reject_negative_values() {
 
     for prefix in [
         vec!["ov", "ls", "--limit"],
-        vec!["ov", "tree", "viking://resources", "--limit"],
+        vec!["ov", "tree", "vibe://resources", "--limit"],
     ] {
         let mut zero_args = prefix.clone();
         zero_args.push("0");
@@ -572,7 +572,7 @@ fn all_node_limit_options_accept_zero_and_reject_negative_values() {
 
     for prefix in [
         vec!["ov", "ls", "--offset"],
-        vec!["ov", "tree", "viking://resources", "--offset"],
+        vec!["ov", "tree", "vibe://resources", "--offset"],
     ] {
         let mut negative_args = prefix.clone();
         negative_args.push("-1");
@@ -609,7 +609,7 @@ fn observer_alias_and_snapshot_restore_examples_parse() {
         "snapshot",
         "restore",
         "abc123",
-        "viking://projects/acme",
+        "vibe://projects/acme",
     ])
     .unwrap();
     assert!(matches!(
@@ -620,7 +620,7 @@ fn observer_alias_and_snapshot_restore_examples_parse() {
                 project_dir,
                 ..
             }
-        } if source_commit == "abc123" && project_dir.as_deref() == Some("viking://projects/acme")
+        } if source_commit == "abc123" && project_dir.as_deref() == Some("vibe://projects/acme")
     ));
 }
 
@@ -629,7 +629,7 @@ fn cli_write_rejects_removed_semantic_flags() {
     let result = Cli::try_parse_from([
         "ov",
         "write",
-        "viking://resources/demo.md",
+        "vibe://resources/demo.md",
         "--content",
         "updated",
         "--no-semantics",
@@ -645,7 +645,7 @@ fn cli_import_rejects_removed_vectorize_flag() {
         "ov",
         "import",
         "./exports/demo.ovpack",
-        "viking://resources/imported/",
+        "vibe://resources/imported/",
         "--no-vectorize",
     ]);
 
@@ -661,7 +661,7 @@ fn cli_import_rejects_removed_force_flag() {
         "ov",
         "import",
         "./exports/demo.ovpack",
-        "viking://resources/imported/",
+        "vibe://resources/imported/",
         "--force",
     ]);
 
@@ -694,7 +694,7 @@ fn cli_import_rejects_removed_force_flag() {
     let custom_part = Cli::try_parse_from([
         "ov",
         "export",
-        "viking://resources/demo",
+        "vibe://resources/demo",
         "./out",
         "--max-part-size",
         "128MB",
@@ -720,7 +720,7 @@ fn cli_import_rejects_removed_force_flag() {
     );
     for command in [
         vec!["ov", "backup", "./out"],
-        vec!["ov", "export", "viking://resources/demo", "./out"],
+        vec!["ov", "export", "vibe://resources/demo", "./out"],
     ] {
         match Cli::try_parse_from(command.iter().copied()).unwrap().command {
             Commands::Backup {
@@ -796,7 +796,7 @@ fn cli_parses_reindex_command() {
     let result = Cli::try_parse_from([
         "ov",
         "reindex",
-        "viking://resources/demo",
+        "vibe://resources/demo",
         "--mode",
         "semantic_and_vectors",
         "--wait=false",
@@ -831,7 +831,7 @@ fn cli_rejects_unknown_reindex_mode() {
     let result = Cli::try_parse_from([
         "ov",
         "reindex",
-        "viking://resources/demo",
+        "vibe://resources/demo",
         "--mode",
         "semantic",
     ]);
@@ -872,11 +872,11 @@ fn compile_creation_and_named_execution_are_distinct() {
             "--compile-name",
             name,
             "--from",
-            "viking://resources/a",
+            "vibe://resources/a",
             "--to",
-            "viking://resources/b",
+            "vibe://resources/b",
             "--skill",
-            "viking://agent/skills/wiki",
+            "vibe://agent/skills/wiki",
         ])
         .unwrap();
         assert!(matches!(
@@ -898,11 +898,11 @@ fn compile_creation_requires_a_name() {
             "compile",
             "create",
             "--from",
-            "viking://resources/a",
+            "vibe://resources/a",
             "--to",
-            "viking://resources/b",
+            "vibe://resources/b",
             "--skill",
-            "viking://agent/skills/wiki",
+            "vibe://agent/skills/wiki",
         ],
     ] {
         let error = Cli::try_parse_from(args).err().expect("name is required");

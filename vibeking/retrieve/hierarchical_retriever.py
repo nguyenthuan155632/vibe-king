@@ -24,7 +24,7 @@ from vibeking.retrieve.retrieval_stats import get_stats_collector
 from vibeking.server.identity import RequestContext
 from vibeking.storage.abstract_overview import AbstractOverviewFormatError, body_for_preview
 from vibeking.storage.expr import FilterExpr
-from vibeking.storage.vikingdb_manager import VikingDBManager, VikingDBManagerProxy
+from vibeking.storage.vectordb_manager import VectorDBManager, VectorDBManagerProxy
 from vibeking.telemetry import get_current_telemetry
 from vibeking.utils.tags import normalize_search_tags
 from vibeking.utils.time_decay import parse_duration_ms
@@ -71,14 +71,14 @@ class HierarchicalRetriever:
 
     def __init__(
         self,
-        storage: VikingDBManager,
+        storage: VectorDBManager,
         embedder: Optional[Any],
         rerank_config: Optional[RerankConfig] = None,
     ):
         """Initialize retriever with rerank_config.
 
         Args:
-            storage: VikingVectorIndexBackend instance
+            storage: VibeVectorIndexBackend instance
             embedder: Embedder instance (supports dense/sparse/hybrid)
             rerank_config: Rerank configuration (optional, will fallback to vector search only)
         """
@@ -150,7 +150,7 @@ class HierarchicalRetriever:
             level = [2]
 
         # Create the proxy wrapper bound to the current ctx
-        vector_proxy = VikingDBManagerProxy(self.vector_store, ctx)
+        vector_proxy = VectorDBManagerProxy(self.vector_store, ctx)
 
         target_dirs = [d for d in (query.target_directories or []) if d]
         if has_explicit_target is None:

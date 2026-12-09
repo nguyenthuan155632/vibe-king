@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 // These tests pin down the @tanstack/router param round-trip that the list and
 // detail views rely on: Link params are percent-encoded when the href is built
-// and decoded again when matched, so callers must pass the RAW viking URI.
+// and decoded again when matched, so callers must pass the RAW vibe URI.
 describe('router param round-trip', () => {
   it('encodes params into the href and decodes them on match', async () => {
     const { createMemoryHistory, createRouter, createRootRoute, createRoute } =
       await import('@tanstack/react-router')
 
-    const rawUri = 'viking://user/default/memories/experiences/exchange flow.md'
+    const rawUri = 'vibe://user/default/memories/experiences/exchange flow.md'
     const rootRoute = createRootRoute()
     const detailRoute = createRoute({
       getParentRoute: () => rootRoute,

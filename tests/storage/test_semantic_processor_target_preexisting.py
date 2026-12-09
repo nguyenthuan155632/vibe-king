@@ -5,7 +5,7 @@ import pytest
 
 from vibeking.storage.queuefs.semantic_msg import SemanticMsg
 from vibeking.storage.queuefs.semantic_processor import SemanticProcessor
-from vibeking.storage.viking_fs import SyncDiff
+from vibeking.storage.vibe_fs import SyncDiff
 
 
 def _processor(**kwargs):
@@ -13,14 +13,14 @@ def _processor(**kwargs):
     return SemanticProcessor(vlm_resolver=resolver, **kwargs)
 
 
-class _FakeVikingFS:
+class _FakeVibeFS:
     _async_agfs = None
 
     async def exists(self, uri, ctx=None):
         return True
 
 
-class _SyncWrapperVikingFS:
+class _SyncWrapperVibeFS:
     """Fake FS that verifies the wrapper calls sync_tree and post-processes correctly."""
 
     def __init__(self, target_exists=True):
@@ -31,7 +31,7 @@ class _SyncWrapperVikingFS:
         self.sidecar_rewrite_calls = []
 
     async def exists(self, uri, ctx=None):
-        if uri.startswith("viking://resources/root"):
+        if uri.startswith("vibe://resources/root"):
             return self.target_exists
         return True
 
@@ -49,7 +49,7 @@ class _SyncWrapperVikingFS:
             (root_uri, target_uri, file_change_status, lease_ref, delete_temp_after)
         )
         self.mutation_leases.append(("sync_tree", root_uri, target_uri, lease_ref))
-        return SyncDiff(updated_files=["viking://resources/root/a.md"])
+        return SyncDiff(updated_files=["vibe://resources/root/a.md"])
 
     async def delete_temp(self, uri, ctx=None):
         self.mutation_leases.append(("delete_temp", uri, None))
@@ -94,7 +94,7 @@ async def test_vectorize_directory_returns_enqueued_levels(monkeypatch):
     processor = SemanticProcessor()
 
     result = await processor._vectorize_directory(
-        "viking://resources/root",
+        "vibe://resources/root",
         "resource",
         "abstract",
         "overview",
@@ -106,8 +106,8 @@ async def test_vectorize_directory_returns_enqueued_levels(monkeypatch):
 @pytest.mark.asyncio
 async def test_target_source_syncs_before_semantic_executor(monkeypatch):
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
-        lambda: _FakeVikingFS(),
+        "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
+        lambda: _FakeVibeFS(),
     )
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_processor.SemanticTreeExecutor",
@@ -124,32 +124,32 @@ async def test_target_source_syncs_before_semantic_executor(monkeypatch):
     processor._enqueue_parent_refresh = AsyncMock()
     processor._sync_topdown_recursive = AsyncMock(
         return_value=SyncDiff(
-            updated_files=["viking://resources/org/repo/a.md"],
+            updated_files=["vibe://resources/org/repo/a.md"],
         )
     )
     msg = SemanticMsg(
-        uri="viking://temp/import_root/repository",
-        target_uri="viking://resources/org/repo",
+        uri="vibe://temp/import_root/repository",
+        target_uri="vibe://resources/org/repo",
         context_type="resource",
     )
 
     await processor.on_dequeue(msg.to_dict())
 
     assert _FakeTreeExecutor.calls[0]["incremental_update"] is True
-    assert _FakeTreeExecutor.calls[0]["target_uri"] == "viking://resources/org/repo"
+    assert _FakeTreeExecutor.calls[0]["target_uri"] == "vibe://resources/org/repo"
     assert _FakeTreeExecutor.calls[0]["changes"] == {
         "added": [],
-        "modified": ["viking://resources/org/repo/a.md"],
+        "modified": ["vibe://resources/org/repo/a.md"],
         "deleted": [],
     }
-    assert _FakeTreeExecutor.runs == ["viking://resources/org/repo"]
+    assert _FakeTreeExecutor.runs == ["vibe://resources/org/repo"]
 
 
 @pytest.mark.asyncio
 async def test_stale_content_write_keeps_file_work_without_directory_aggregation(monkeypatch):
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
-        lambda: _FakeVikingFS(),
+        "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
+        lambda: _FakeVibeFS(),
     )
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_processor.SemanticTreeExecutor",
@@ -168,14 +168,14 @@ async def test_stale_content_write_keeps_file_work_without_directory_aggregation
     _FakeTreeExecutor.runs = []
     processor = _processor()
     processor._enqueue_parent_refresh = AsyncMock()
-    changed = "viking://resources/wiki/changed.md"
+    changed = "vibe://resources/wiki/changed.md"
     msg = SemanticMsg(
-        uri="viking://resources/wiki",
+        uri="vibe://resources/wiki",
         context_type="resource",
         recursive=False,
         coalesce_key="resource|wiki",
         coalesce_version=1,
-        changes={"modified": [changed], "deleted": ["viking://resources/wiki/old.md"]},
+        changes={"modified": [changed], "deleted": ["vibe://resources/wiki/old.md"]},
         generation_trigger="content_write",
     )
 
@@ -184,7 +184,7 @@ async def test_stale_content_write_keeps_file_work_without_directory_aggregation
     assert _FakeTreeExecutor.calls[0]["aggregate_directory"] is False
     assert _FakeTreeExecutor.calls[0]["changes"] == {"modified": [changed]}
     assert _FakeTreeExecutor.calls[0]["coalesce_key"] == ""
-    assert _FakeTreeExecutor.runs == ["viking://resources/wiki"]
+    assert _FakeTreeExecutor.runs == ["vibe://resources/wiki"]
     processor._enqueue_parent_refresh.assert_not_awaited()
 
 
@@ -192,8 +192,8 @@ async def test_stale_content_write_keeps_file_work_without_directory_aggregation
 @pytest.mark.parametrize("recursive", [False, True])
 async def test_memory_reindex_uses_semantic_executor(monkeypatch, recursive):
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
-        lambda: _FakeVikingFS(),
+        "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
+        lambda: _FakeVibeFS(),
     )
     monkeypatch.setattr(
         "vibeking.storage.queuefs.semantic_processor.SemanticTreeExecutor",
@@ -208,7 +208,7 @@ async def test_memory_reindex_uses_semantic_executor(monkeypatch, recursive):
     _FakeTreeExecutor.runs = []
     processor = _processor()
     msg = SemanticMsg(
-        uri="viking://user/alice/memories/preferences",
+        uri="vibe://user/alice/memories/preferences",
         context_type="memory",
         recursive=recursive,
         generation_trigger="reindex",
@@ -230,14 +230,14 @@ async def test_content_copy_does_not_enqueue_ancestor_refresh(monkeypatch):
         enqueue_refresh,
     )
     msg = SemanticMsg(
-        uri="viking://resources/archive",
+        uri="vibe://resources/archive",
         context_type="resource",
         generation_trigger="content_copy",
     )
 
     await processor._enqueue_parent_refresh(
         msg,
-        "viking://resources/archive/copied.jpg",
+        "vibe://resources/archive/copied.jpg",
         l0_body_changed=True,
     )
 
@@ -246,15 +246,15 @@ async def test_content_copy_does_not_enqueue_ancestor_refresh(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_sync_wrapper_delegates_to_sync_tree_and_cleans_temp(monkeypatch):
-    """The wrapper calls viking_fs.sync_tree and then deletes the temp tree."""
-    fake_fs = _SyncWrapperVikingFS(target_exists=True)
+    """The wrapper calls vibe_fs.sync_tree and then deletes the temp tree."""
+    fake_fs = _SyncWrapperVibeFS(target_exists=True)
     lease = {
         "lease_ref": "outer-tree-ref",
         "owner_id": "outer-tree-owner",
         "owned": False,
     }
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
+        "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
         lambda: fake_fs,
     )
     monkeypatch.setattr(
@@ -263,31 +263,31 @@ async def test_sync_wrapper_delegates_to_sync_tree_and_cleans_temp(monkeypatch):
     )
 
     diff = await _processor()._sync_topdown_recursive(
-        "viking://temp/import",
-        "viking://resources/root",
+        "vibe://temp/import",
+        "vibe://resources/root",
         lock=lease,
     )
 
     assert len(fake_fs.sync_tree_calls) == 1
     root_uri, target_uri, fcs, lr, dta = fake_fs.sync_tree_calls[0]
-    assert root_uri == "viking://temp/import"
-    assert target_uri == "viking://resources/root"
+    assert root_uri == "vibe://temp/import"
+    assert target_uri == "vibe://resources/root"
     assert lr is lease
     assert dta is False
     assert diff.to_changes() == {
         "added": [],
-        "modified": ["viking://resources/root/a.md"],
+        "modified": ["vibe://resources/root/a.md"],
         "deleted": [],
     }
-    assert fake_fs.deleted_temp == ["viking://temp/import"]
+    assert fake_fs.deleted_temp == ["vibe://temp/import"]
 
 
 @pytest.mark.asyncio
 async def test_sync_wrapper_whole_tree_mv_for_new_target(monkeypatch):
     """When the target does not exist, sync_tree does a full mv and the wrapper does not delete (source is gone)."""
-    fake_fs = _SyncWrapperVikingFS(target_exists=False)
+    fake_fs = _SyncWrapperVibeFS(target_exists=False)
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
+        "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
         lambda: fake_fs,
     )
     monkeypatch.setattr(
@@ -296,8 +296,8 @@ async def test_sync_wrapper_whole_tree_mv_for_new_target(monkeypatch):
     )
 
     await _processor()._sync_topdown_recursive(
-        "viking://temp/import",
-        "viking://resources/root",
+        "vibe://temp/import",
+        "vibe://resources/root",
         lock=None,
     )
 
@@ -310,14 +310,14 @@ async def test_sync_missing_source_never_touches_target(monkeypatch):
     fake_fs = AsyncMock()
     fake_fs.exists.return_value = False
     monkeypatch.setattr(
-        "vibeking.storage.queuefs.semantic_processor.get_viking_fs",
+        "vibeking.storage.queuefs.semantic_processor.get_vibe_fs",
         lambda: fake_fs,
     )
 
     with pytest.raises(FileNotFoundError, match="refusing to sync"):
         await _processor()._sync_topdown_recursive(
-            "viking://temp/missing",
-            "viking://resources/root",
+            "vibe://temp/missing",
+            "vibe://resources/root",
             lock=None,
         )
 

@@ -227,7 +227,7 @@ export default {
     completed: 'Completed',
     processing: 'Processing sources',
   },
-  sourcePlaceholder: 'viking://resources/…',
+  sourcePlaceholder: 'vibe://resources/…',
   formIntro:
     'Choose a Skill, add source directories, and choose where to save the result. * indicates a required field.',
   optional: 'Optional',
@@ -245,7 +245,7 @@ export default {
     'Use a built-in capability, or choose one of your own or shared skills.',
   expiredSubmission:
     'The retry window has expired. Look up the last submission or check the task list before clearing the draft to start another task.',
-  targetPlaceholder: 'viking://resources/wiki',
+  targetPlaceholder: 'vibe://resources/wiki',
   removeSource: 'Remove {{uri}}',
   title: 'Compile',
   description: 'Transform your materials with a Skill.',
@@ -268,7 +268,7 @@ export default {
   preview: 'Preview Skill',
   sources: 'Source directories',
   browse: 'Browse directories',
-  sourceHint: 'Choose directories stored in Viking. You can add more than one.',
+  sourceHint: 'Choose directories stored in Vibe. You can add more than one.',
   target: 'Output directory',
   targetHint:
     'Existing contents may be updated. A new target is created during execution.',
@@ -288,7 +288,7 @@ export default {
     'Public fields are saved as a draft. Advanced parameters are not saved.',
   required:
     'Choose a capability, at least one source folder, and a destination.',
-  invalidUri: 'Use full viking:// URIs for every path.',
+  invalidUri: 'Use full vibe:// URIs for every path.',
   argsError: 'Advanced parameters must be a valid JSON object.',
   runningHint: 'You can leave this page. The task will continue.',
   unknownSubmission:

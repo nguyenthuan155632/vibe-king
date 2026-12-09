@@ -40,11 +40,11 @@ def _case() -> Case:
 
 def _policy_set() -> ExperienceSet:
     return ExperienceSet(
-        root_uri="viking://user/u/memories/experiences",
+        root_uri="vibe://user/u/memories/experiences",
         policies=[
             Experience(
                 name="booking_policy",
-                uri="viking://user/u/memories/experiences/booking_policy.md",
+                uri="vibe://user/u/memories/experiences/booking_policy.md",
                 version=2,
                 status="production",
                 content="Always verify duplicates before cancellation.",

@@ -10,7 +10,7 @@ from uuid import uuid4
 from vibeking.core.namespace import context_type_for_uri, owner_fields_for_uri
 from vibeking.utils.time_utils import format_iso8601, parse_iso_datetime
 from vibeking_cli.session.user_id import UserIdentifier
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 
 class ResourceContentType(str, Enum):
@@ -195,7 +195,7 @@ class Context:
     def _derive_parent_uri(uri: str) -> Optional[str]:
         """Best-effort parent URI derivation for records persisted without parent_uri."""
         try:
-            parent = VikingURI(uri).parent
+            parent = VibeURI(uri).parent
         except Exception:
             return None
         return parent.uri if parent else None

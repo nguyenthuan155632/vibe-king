@@ -3,25 +3,25 @@
 
 import pytest
 
-from vibeking.utils.path_safety import safe_join_viking_uri, sanitize_relative_viking_path
+from vibeking.utils.path_safety import safe_join_vibe_uri, sanitize_relative_vibe_path
 
 
-def test_sanitize_relative_viking_path_normalizes_windows_separators():
+def test_sanitize_relative_vibe_path_normalizes_windows_separators():
     assert (
-        sanitize_relative_viking_path("scripts\\check_bounding_boxes.py")
+        sanitize_relative_vibe_path("scripts\\check_bounding_boxes.py")
         == "scripts/check_bounding_boxes.py"
     )
 
 
-def test_sanitize_relative_viking_path_preserves_posix_separators():
+def test_sanitize_relative_vibe_path_preserves_posix_separators():
     assert (
-        sanitize_relative_viking_path("scripts/check_bounding_boxes.py")
+        sanitize_relative_vibe_path("scripts/check_bounding_boxes.py")
         == "scripts/check_bounding_boxes.py"
     )
 
 
-def test_sanitize_relative_viking_path_preserves_literal_current_directory_segment():
-    assert sanitize_relative_viking_path("./scripts/check.py") == "./scripts/check.py"
+def test_sanitize_relative_vibe_path_preserves_literal_current_directory_segment():
+    assert sanitize_relative_vibe_path("./scripts/check.py") == "./scripts/check.py"
 
 
 @pytest.mark.parametrize(
@@ -33,9 +33,9 @@ def test_sanitize_relative_viking_path_preserves_literal_current_directory_segme
         "scripts%5ccheck.py",
     ],
 )
-def test_sanitize_relative_viking_path_rejects_encoded_path_escape(rel_path):
+def test_sanitize_relative_vibe_path_rejects_encoded_path_escape(rel_path):
     with pytest.raises(ValueError):
-        sanitize_relative_viking_path(rel_path)
+        sanitize_relative_vibe_path(rel_path)
 
 
 @pytest.mark.parametrize(
@@ -50,26 +50,26 @@ def test_sanitize_relative_viking_path_rejects_encoded_path_escape(rel_path):
         "nested/../../outside.txt",
     ],
 )
-def test_sanitize_relative_viking_path_rejects_unsafe_paths(rel_path):
+def test_sanitize_relative_vibe_path_rejects_unsafe_paths(rel_path):
     with pytest.raises(ValueError):
-        sanitize_relative_viking_path(rel_path)
+        sanitize_relative_vibe_path(rel_path)
 
 
-def test_safe_join_viking_uri_sanitizes_relative_path():
+def test_safe_join_vibe_uri_sanitizes_relative_path():
     assert (
-        safe_join_viking_uri(
-            "viking://user/default/skills/pdf/",
+        safe_join_vibe_uri(
+            "vibe://user/default/skills/pdf/",
             "scripts\\check_bounding_boxes.py",
         )
-        == "viking://user/default/skills/pdf/scripts/check_bounding_boxes.py"
+        == "vibe://user/default/skills/pdf/scripts/check_bounding_boxes.py"
     )
 
 
-def test_safe_join_viking_uri_preserves_posix_relative_path():
+def test_safe_join_vibe_uri_preserves_posix_relative_path():
     assert (
-        safe_join_viking_uri(
-            "viking://user/default/skills/pdf/",
+        safe_join_vibe_uri(
+            "vibe://user/default/skills/pdf/",
             "scripts/check_bounding_boxes.py",
         )
-        == "viking://user/default/skills/pdf/scripts/check_bounding_boxes.py"
+        == "vibe://user/default/skills/pdf/scripts/check_bounding_boxes.py"
     )

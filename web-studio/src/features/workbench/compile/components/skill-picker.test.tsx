@@ -16,17 +16,17 @@ vi.mock('react-i18next', async (importOriginal) => ({
 
 const skills = [
   {
-    uri: 'viking://system/compile/example-skills/llm-wiki',
+    uri: 'vibe://system/compile/example-skills/llm-wiki',
     name: 'llm-wiki',
     description: '',
   },
   {
-    uri: 'viking://system/compile/example-skills/ov-session-report',
+    uri: 'vibe://system/compile/example-skills/ov-session-report',
     name: 'ov-session-report',
     description: '',
   },
   {
-    uri: 'viking://user/alice/skills/custom',
+    uri: 'vibe://user/alice/skills/custom',
     name: 'Custom',
     description: 'My custom skill',
   },

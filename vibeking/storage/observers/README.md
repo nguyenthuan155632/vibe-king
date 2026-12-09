@@ -47,11 +47,11 @@ print(client.observer.queue())
 #     TOTAL        8            3          195       1      206
 ```
 
-#### VikingDBObserver
+#### VectorDBObserver
 
-Monitors VikingDB collection status (index count and vector count per collection).
+Monitors VectorDB collection status (index count and vector count per collection).
 
-**Location:** `vibeking/storage/observers/vikingdb_observer.py`
+**Location:** `vibeking/storage/observers/vectordb_observer.py`
 
 **Usage:**
 
@@ -60,7 +60,7 @@ from vibeking_sdk import SyncHTTPClient
 
 client = SyncHTTPClient(url="http://127.0.0.1:1933")
 client.initialize()
-print(client.observer.vikingdb())
+print(client.observer.vectordb())
 # Output:
 #    Collection  Index Count  Vector Count Status
 #    context            1            69     OK

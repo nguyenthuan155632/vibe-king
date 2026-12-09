@@ -13,8 +13,8 @@ const STOPWORDS = new Set([
 ]);
 const USER_RESERVED_DIRS = new Set(["memories", "skills"]);
 const SOURCES = [
-  { type: "memory", uri: "viking://~/memories", bucket: "memories" },
-  { type: "skill", uri: "viking://~/skills", bucket: "skills" },
+  { type: "memory", uri: "vibe://~/memories", bucket: "memories" },
+  { type: "skill", uri: "vibe://~/skills", bucket: "skills" },
 ];
 const DEFAULT_CONTEXT_LIMIT = 10;
 const DEFAULT_CONTEXT_MAX_TOKENS = 1600;
@@ -273,7 +273,7 @@ async function resolveUserSpace(fetchJSON, actorPeerId = "") {
   }
 
   const lsRes = await fetchJSON(
-    `/api/v1/fs/ls?uri=${encodeURIComponent("viking://user")}&output=original`,
+    `/api/v1/fs/ls?uri=${encodeURIComponent("vibe://user")}&output=original`,
     {},
     { actorPeerId },
   );
@@ -294,12 +294,12 @@ async function resolveUserSpace(fetchJSON, actorPeerId = "") {
 
 async function resolveTargetUri(fetchJSON, targetUri, actorPeerId = "") {
   const trimmed = targetUri.trim().replace(/\/+$/, "");
-  // viking://~ is the home alias: the server expands it to the caller's own user
+  // vibe://~ is the home alias: the server expands it to the caller's own user
   // space, so it needs no client-side rewrite.
-  if (trimmed === "viking://~" || trimmed.startsWith("viking://~/")) return trimmed;
-  // Legacy compat: uid-less viking://user/<reserved> URIs may still sit in plugin
+  if (trimmed === "vibe://~" || trimmed.startsWith("vibe://~/")) return trimmed;
+  // Legacy compat: uid-less vibe://user/<reserved> URIs may still sit in plugin
   // configs. Newer servers reject them, so rewrite to an explicit-uid URI here.
-  const m = trimmed.match(/^viking:\/\/user(?:\/(.*))?$/);
+  const m = trimmed.match(/^vibe:\/\/user(?:\/(.*))?$/);
   if (!m) return trimmed;
   const rawRest = (m[1] ?? "").trim();
   if (!rawRest) return trimmed;
@@ -307,14 +307,14 @@ async function resolveTargetUri(fetchJSON, targetUri, actorPeerId = "") {
   if (parts.length === 0) return trimmed;
   if (!USER_RESERVED_DIRS.has(parts[0])) return trimmed;
   const space = await resolveUserSpace(fetchJSON, actorPeerId);
-  return `viking://user/${space}/${parts.join("/")}`;
+  return `vibe://user/${space}/${parts.join("/")}`;
 }
 
 async function searchOneSource(fetchJSON, cfg, query, source, limit, options) {
   const actorPeerId = options.actorPeerId || "";
   const home = await resolveTargetUri(fetchJSON, source.uri, actorPeerId);
   const targets = [...new Set(cfg.user
-    ? [`viking://user/${cfg.user}/${source.bucket}`, home] : [home])];
+    ? [`vibe://user/${cfg.user}/${source.bucket}`, home] : [home])];
   const sessionId = String(options.sessionId || "").trim();
   const search = async (target, session) => {
     const body = { query, target_uri: target, limit, score_threshold: 0 };

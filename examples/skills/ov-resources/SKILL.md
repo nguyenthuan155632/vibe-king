@@ -1,6 +1,6 @@
 ---
 name: ov-resources
-description: Load when an agent needs to add, manage, browse, search, modify, or remove resources in VibeKing. Trigger on explicit user requests about resource management or context search, when the user mentions `ov add-resource`, `ov task watch`, `ov export`, `ov import`, `ov backup`, `ov restore`, `ov ls`, `ov tree`, `ov read`, `ov write`, `ov mkdir`, `ov rm`, `ov mv`, `ov find`, `ov search`, `ov grep`, `ov glob`, or when an agent needs to inspect, search, or organize the `viking://resources/` namespace.
+description: Load when an agent needs to add, manage, browse, search, modify, or remove resources in VibeKing. Trigger on explicit user requests about resource management or context search, when the user mentions `ov add-resource`, `ov task watch`, `ov export`, `ov import`, `ov backup`, `ov restore`, `ov ls`, `ov tree`, `ov read`, `ov write`, `ov mkdir`, `ov rm`, `ov mv`, `ov find`, `ov search`, `ov grep`, `ov glob`, or when an agent needs to inspect, search, or organize the `vibe://resources/` namespace.
 compatibility: VibeKing CLI configured at `~/.vibeking/ovcli.conf`
 version: 1.0.0
 last_updated: 2026-06-08
@@ -17,7 +17,7 @@ Guide an agent to correctly invoke resource and filesystem commands without gues
 ## Load When
 
 - User explicitly requests resource operations: `ov add-resource`, `ov task watch`, `ov export`, `ov import`, `ov backup`, `ov restore`.
-- User asks to browse, read, write, create, move, or delete files under `viking://resources/`.
+- User asks to browse, read, write, create, move, or delete files under `vibe://resources/`.
 - User asks to search for context: `ov find`, `ov search`, `ov grep`, `ov glob`.
 - Agent needs to list, inspect, or search the resource tree to find context.
 
@@ -26,13 +26,13 @@ Guide an agent to correctly invoke resource and filesystem commands without gues
 | Name | Required | Description |
 |---|---|---|
 | `subcommand` | yes | Resource command: `add-resource`, `task watch`, `export`, `import`, `backup`, `restore`, filesystem command: `ls`, `tree`, `read`, `write`, `mkdir`, `rm`, `mv`, `grep`, `glob`, or search command: `find`, `search` |
-| `target` | conditional | File path, URL, Viking URI, or query string |
+| `target` | conditional | File path, URL, Vibe URI, or query string |
 | `flags` | no | Command-specific flags like `--wait`, `--to`, `--parent`, `--recursive`, `--watch-interval` |
 
 ## Workflow
 
 1. Identify the user's intent and map to the correct `ov <subcommand>`.
-2. Resolve the target (local path, URL, or Viking URI).
+2. Resolve the target (local path, URL, or Vibe URI).
 3. Construct the command with appropriate flags.
 4. Execute and report results.
 
@@ -58,7 +58,7 @@ Guide an agent to correctly invoke resource and filesystem commands without gues
 ## Boundaries
 
 - Do not invent paths or URLs. Use what the user provides.
-- Do not execute `ov rm --recursive` on broad paths like `viking://resources/` without explicit user confirmation.
+- Do not execute `ov rm --recursive` on broad paths like `vibe://resources/` without explicit user confirmation.
 - Do not treat `ov add-skill` or `ov skills` as equivalent to resource commands; skill management is handled by `ov-skills`.
 - Do not treat `ov add-memory` as a resource command; memory management is out of scope for this skill.
 

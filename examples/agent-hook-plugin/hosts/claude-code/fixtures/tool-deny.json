@@ -1,11 +1,11 @@
 {
-  "what": "a file tool pointed at a viking:// URI is denied",
+  "what": "a file tool pointed at a vibe:// URI is denied",
   "tool": {
     "payload": {
       "session_id": "5f0c1e2a-7b3d-4c9e-8a10-2d4b6c8e0f12",
       "tool_name": "Read",
       "tool_input": {
-        "file_path": "viking://user/me/memories/x.md"
+        "file_path": "vibe://user/me/memories/x.md"
       }
     }
   },
@@ -13,7 +13,7 @@
     "hookSpecificOutput": {
       "hookEventName": "PreToolUse",
       "permissionDecision": "deny",
-      "permissionDecisionReason": "viking:// URIs are VibeKing virtual paths, not local filesystem paths.\nUse VibeKing MCP read instead.\nExample: read(uri=\"viking://user/me/memories/x.md\")"
+      "permissionDecisionReason": "vibe:// URIs are VibeKing virtual paths, not local filesystem paths.\nUse VibeKing MCP read instead.\nExample: read(uri=\"vibe://user/me/memories/x.md\")"
     }
   }
 }

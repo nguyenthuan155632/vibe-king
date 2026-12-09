@@ -62,14 +62,14 @@ def error_response(message: str, code: int, data: Any = None, request: Request =
     return response
 
 
-class VikingDBException(Exception):
+class VectorDBException(Exception):
     def __init__(self, code: ErrorCode, message: str):
         self.code = code
         self.message = message
 
 
 # ==================== Configuration ====================
-PERSIST_PATH = os.environ.get("VIKINGDB_PERSIST_PATH", "./vikingdb_data/")
+PERSIST_PATH = os.environ.get("VECTORDB_PERSIST_PATH", "./vectordb_data/")
 
 logger.info(
     "Initializing ProjectGroup with path: %s",
@@ -80,9 +80,9 @@ logger.info("ProjectGroup initialized successfully")
 
 # Create routers
 collection_router = APIRouter(prefix="", tags=["Collection"])
-data_router = APIRouter(prefix="/api/vikingdb/data", tags=["Data"])
+data_router = APIRouter(prefix="/api/vectordb/data", tags=["Data"])
 index_router = APIRouter(prefix="", tags=["Index"])
-search_router = APIRouter(prefix="/api/vikingdb/data/search", tags=["Search"])
+search_router = APIRouter(prefix="/api/vectordb/data/search", tags=["Search"])
 
 
 # ==================== Dependencies ====================
@@ -96,12 +96,12 @@ def get_project(project_name: str = "default"):
 def get_collection_or_raise(collection_name: str, project_name: str = "default"):
     """Get collection instance or raise exception if not found"""
     if not collection_name:
-        raise VikingDBException(ErrorCode.INVALID_PARAM, "collection name is empty")
+        raise VectorDBException(ErrorCode.INVALID_PARAM, "collection name is empty")
 
     project = project_group.get_or_create_project(project_name)
     collection = project.get_collection(collection_name)
     if not collection:
-        raise VikingDBException(ErrorCode.COLLECTION_NOT_EXIST, "collection not exist")
+        raise VectorDBException(ErrorCode.COLLECTION_NOT_EXIST, "collection not exist")
     return collection
 
 
@@ -111,7 +111,7 @@ def get_collection_dependency(
     ProjectName: Optional[str] = Query("default", description="Project name"),
 ):
     if not CollectionName:
-        raise VikingDBException(ErrorCode.INVALID_PARAM, "collection name is empty")
+        raise VectorDBException(ErrorCode.INVALID_PARAM, "collection name is empty")
     return get_collection_or_raise(CollectionName, ProjectName)
 
 
@@ -121,14 +121,14 @@ def get_collection_dependency_snake(
     project: Optional[str] = Query("default", description="Project name"),
 ):
     if not collection_name:
-        raise VikingDBException(ErrorCode.INVALID_PARAM, "collection name is empty")
+        raise VectorDBException(ErrorCode.INVALID_PARAM, "collection name is empty")
     return get_collection_or_raise(collection_name, project)
 
 
 # ==================== Collection APIs ====================
 
 
-@collection_router.post("/CreateVikingdbCollection", response_model=ApiResponse)
+@collection_router.post("/CreateVectordbCollection", response_model=ApiResponse)
 async def create_collection(request: CollectionCreateRequest, req: Request):
     """Create a new collection"""
     collection_name = request.CollectionName
@@ -167,7 +167,7 @@ async def create_collection(request: CollectionCreateRequest, req: Request):
         return error_response(str(e), ErrorCode.INTERNAL_ERR.value, request=req)
 
 
-@collection_router.post("/UpdateVikingdbCollection", response_model=ApiResponse)
+@collection_router.post("/UpdateVectordbCollection", response_model=ApiResponse)
 async def update_collection(request: CollectionUpdateRequest, req: Request):
     """Update an existing collection"""
     try:
@@ -182,18 +182,18 @@ async def update_collection(request: CollectionUpdateRequest, req: Request):
         fields = data_utils.convert_dict(request.Fields)
         collection.update(fields, description)
         return success_response("update collection success", request=req)
-    except VikingDBException as e:
+    except VectorDBException as e:
         return error_response(e.message, e.code.value, request=req)
 
 
-@collection_router.get("/GetVikingdbCollection", response_model=ApiResponse)
+@collection_router.get("/GetVectordbCollection", response_model=ApiResponse)
 async def get_collection_info(req: Request, collection: Any = Depends(get_collection_dependency)):
     """Get collection information"""
     meta_data = collection.get_meta_data()
     return success_response("collection info", meta_data, request=req)
 
 
-@collection_router.get("/ListVikingdbCollection", response_model=ApiResponse)
+@collection_router.get("/ListVectordbCollection", response_model=ApiResponse)
 async def list_collections(
     req: Request, ProjectName: Optional[str] = Query("default", description="Project name")
 ):
@@ -203,7 +203,7 @@ async def list_collections(
     return success_response("collection list", collection_list, request=req)
 
 
-@collection_router.post("/DeleteVikingdbCollection", response_model=ApiResponse)
+@collection_router.post("/DeleteVectordbCollection", response_model=ApiResponse)
 async def drop_collection(request: CollectionDropRequest, req: Request):
     """Delete a collection"""
     if not request.CollectionName:
@@ -250,7 +250,7 @@ async def upsert_data(request: DataUpsertRequest, req: Request):
             return error_response("upsert data err", ErrorCode.INTERNAL_ERR.value, request=req)
 
         return success_response("upsert data success", result.ids, request=req)
-    except VikingDBException as e:
+    except VectorDBException as e:
         return error_response(e.message, e.code.value, request=req)
 
 
@@ -266,7 +266,7 @@ async def update_data(request: DataUpsertRequest, req: Request):
         )
         result = collection.update_data(data_list=data_list)
         return success_response("update data success", result, request=req)
-    except VikingDBException as e:
+    except VectorDBException as e:
         return error_response(e.message, e.code.value, request=req)
 
 
@@ -297,14 +297,14 @@ async def delete_data(request: DataDeleteRequest, req: Request):
         else:
             collection.delete_data(primary_keys=primary_keys)
             return success_response("del data success", {"deleted": len(primary_keys)}, request=req)
-    except VikingDBException as e:
+    except VectorDBException as e:
         return error_response(e.message, e.code.value, request=req)
 
 
 # ==================== Index APIs ====================
 
 
-@index_router.post("/CreateVikingdbIndex", response_model=ApiResponse)
+@index_router.post("/CreateVectordbIndex", response_model=ApiResponse)
 async def create_index(request: IndexCreateRequest, req: Request):
     """Create an index"""
     try:
@@ -337,11 +337,11 @@ async def create_index(request: IndexCreateRequest, req: Request):
         )
         collection.create_index(index_name, meta_data)
         return success_response("create index success", request=req)
-    except VikingDBException as e:
+    except VectorDBException as e:
         return error_response(e.message, e.code.value, request=req)
 
 
-@index_router.post("/UpdateVikingdbIndex", response_model=ApiResponse)
+@index_router.post("/UpdateVectordbIndex", response_model=ApiResponse)
 async def update_index(request: IndexUpdateRequest, req: Request):
     """Update an index"""
     try:
@@ -366,11 +366,11 @@ async def update_index(request: IndexUpdateRequest, req: Request):
 
         collection.update_index(index_name, scalar_index, description)
         return success_response("update index success", request=req)
-    except VikingDBException as e:
+    except VectorDBException as e:
         return error_response(e.message, e.code.value, request=req)
 
 
-@index_router.get("/GetVikingdbIndex", response_model=ApiResponse)
+@index_router.get("/GetVectordbIndex", response_model=ApiResponse)
 async def get_index_info(
     req: Request,
     IndexName: str = Query(..., description="Index name"),
@@ -384,14 +384,14 @@ async def get_index_info(
     return success_response("get index meta data success", data, request=req)
 
 
-@index_router.get("/ListVikingdbIndex", response_model=ApiResponse)
+@index_router.get("/ListVectordbIndex", response_model=ApiResponse)
 async def list_indexes(req: Request, collection: Any = Depends(get_collection_dependency)):
     """List all indexes"""
     data = collection.list_indexes()
     return success_response("list indexes success", data, request=req)
 
 
-@index_router.post("/DeleteVikingdbIndex", response_model=ApiResponse)
+@index_router.post("/DeleteVectordbIndex", response_model=ApiResponse)
 async def drop_index(request: IndexDropRequest, req: Request):
     """Delete an index"""
     try:
@@ -405,7 +405,7 @@ async def drop_index(request: IndexDropRequest, req: Request):
 
         collection.drop_index(index_name)
         return success_response("drop index success", request=req)
-    except VikingDBException as e:
+    except VectorDBException as e:
         return error_response(e.message, e.code.value, request=req)
 
 
@@ -451,7 +451,7 @@ async def search_by_vector(request: SearchByVectorRequest, req: Request):
             return_detail_info=request.return_detail_info,
         )
         return success_response("search success", asdict(result), request=req)
-    except VikingDBException as e:
+    except VectorDBException as e:
         return error_response(e.message, e.code.value, request=req)
 
 
@@ -493,7 +493,7 @@ async def search_by_id(request: SearchByIdRequest, req: Request):
             output_fields=output_fields,
         )
         return success_response("search success", asdict(result), request=req)
-    except VikingDBException as e:
+    except VectorDBException as e:
         return error_response(e.message, e.code.value, request=req)
 
 
@@ -548,7 +548,7 @@ async def search_by_multimodal(request: SearchByMultiModalRequest, req: Request)
         except Exception as e:
             logger.error("Multimodal search error: %s", type(e).__name__)
             return error_response(str(e), ErrorCode.INTERNAL_ERR.value, request=req)
-    except VikingDBException as e:
+    except VectorDBException as e:
         return error_response(e.message, e.code.value, request=req)
 
 
@@ -592,7 +592,7 @@ async def search_by_scalar(request: SearchByScalarRequest, req: Request):
             output_fields=output_fields,
         )
         return success_response("search success", asdict(result), request=req)
-    except VikingDBException as e:
+    except VectorDBException as e:
         return error_response(e.message, e.code.value, request=req)
 
 
@@ -631,7 +631,7 @@ async def search_by_random(request: SearchByRandomRequest, req: Request):
             advance=advance,
         )
         return success_response("search success", asdict(result), request=req)
-    except VikingDBException as e:
+    except VectorDBException as e:
         return error_response(e.message, e.code.value, request=req)
 
 
@@ -688,7 +688,7 @@ async def search_by_keywords(request: SearchByKeywordsRequest, req: Request):
         except Exception as e:
             logger.error("Keywords search error: %s", type(e).__name__)
             return error_response(str(e), ErrorCode.INTERNAL_ERR.value, request=req)
-    except VikingDBException as e:
+    except VectorDBException as e:
         return error_response(e.message, e.code.value, request=req)
 
 

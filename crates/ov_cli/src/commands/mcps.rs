@@ -52,13 +52,13 @@ mod credential_tests {
         let config = parse_add_config(
             r#"{"mcpServers":{"weather":{
             "url":"https://example.com",
-            "target_uri":"viking://agent/tools",
+            "target_uri":"vibe://agent/tools",
             "headers":{"Authorization":"Bearer native-token"}
         }}}"#,
         )
         .unwrap();
         let server = &config.mcp_servers["weather"];
-        assert_eq!(server.target_uri.as_deref(), Some("viking://agent/tools"));
+        assert_eq!(server.target_uri.as_deref(), Some("vibe://agent/tools"));
         assert_eq!(server.headers["Authorization"], "Bearer native-token");
     }
 
@@ -87,7 +87,7 @@ mod credential_tests {
     #[test]
     fn show_renders_header_values_and_privacy_references() {
         let reference =
-            "{{ov_privacy:viking://~/privacy/credential/mcp.agent.weather#/values/Authorization}}";
+            "{{ov_privacy:vibe://~/privacy/credential/mcp.agent.weather#/values/Authorization}}";
         let response = json!({"result": {
             "name": "weather",
             "headers": {"Authorization": reference, "Accept": "application/json"},
@@ -145,8 +145,8 @@ mod mount_tests {
     fn invalid_mounts_show_state_reason_and_unfiltered_counts() {
         let response = json!({"result": {
             "mounts": [{
-                "node_uri": "viking://resources/weather.md",
-                "tool_uri": "viking://agent/tools/weather/current.json",
+                "node_uri": "vibe://resources/weather.md",
+                "tool_uri": "vibe://agent/tools/weather/current.json",
                 "status": "INVALID",
                 "reason": "Required argument is missing",
             }],

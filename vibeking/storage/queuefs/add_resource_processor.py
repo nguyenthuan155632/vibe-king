@@ -45,11 +45,11 @@ class AddResourceProcessor(DequeueHandlerBase):
         self,
         resource_service: Any,
         queue_name: str,
-        viking_fs: Any,
+        vibe_fs: Any,
     ):
         self._resource_service = resource_service
         self._queue_name = queue_name
-        self._viking_fs = viking_fs
+        self._vibe_fs = vibe_fs
 
     async def _load_lock(self, msg: AddResourceMsg, ctx: RequestContext) -> Any:
         """Adopt a pathlock handoff ref, returning an owned lease dict."""
@@ -57,10 +57,10 @@ class AddResourceProcessor(DequeueHandlerBase):
             return None
 
         async def requests():
-            return [{"path": self._viking_fs._uri_to_path(msg.root_uri, ctx=ctx), "kind": "tree"}]
+            return [{"path": self._vibe_fs._uri_to_path(msg.root_uri, ctx=ctx), "kind": "tree"}]
 
         return await adopt_or_reacquire(
-            self._viking_fs._async_agfs, msg.lock_handoff, ctx=ctx, fallback_requests=requests
+            self._vibe_fs._async_agfs, msg.lock_handoff, ctx=ctx, fallback_requests=requests
         )
 
     async def _cleanup_staged_source(self, msg: AddResourceMsg, ctx: RequestContext) -> None:
@@ -69,7 +69,7 @@ class AddResourceProcessor(DequeueHandlerBase):
         from vibeking.resource.staged_source import StagedSource
 
         staged = StagedSource.from_dict(msg.staged_source)
-        await self._viking_fs.delete_temp(staged.temp_uri, ctx=ctx)
+        await self._vibe_fs.delete_temp(staged.temp_uri, ctx=ctx)
 
     async def _cleanup_prepared_artifact(self, msg: AddResourceMsg, ctx: RequestContext) -> None:
         if not msg.prepared or not isinstance(msg.prepared.get("artifact_ref"), dict):
@@ -77,7 +77,7 @@ class AddResourceProcessor(DequeueHandlerBase):
         from vibeking.parse.output import ParseArtifactRef, store_for_artifact_ref
 
         artifact_ref = ParseArtifactRef.from_dict(msg.prepared["artifact_ref"])
-        store = store_for_artifact_ref(artifact_ref, viking_fs=self._viking_fs, ctx=ctx)
+        store = store_for_artifact_ref(artifact_ref, vibe_fs=self._vibe_fs, ctx=ctx)
         await store.cleanup(artifact_ref)
 
     async def _release_cancelled_resources(
@@ -86,7 +86,7 @@ class AddResourceProcessor(DequeueHandlerBase):
         ctx: RequestContext,
     ) -> None:
         if msg.lock_handoff is not None:
-            lock_guard = PathLockGuard(self._viking_fs._async_agfs)
+            lock_guard = PathLockGuard(self._vibe_fs._async_agfs)
             try:
                 if msg.cleanup_empty_target_on_failure:
                     await lock_guard.acquire(lambda: self._load_lock(msg, ctx))
@@ -205,7 +205,7 @@ class AddResourceProcessor(DequeueHandlerBase):
 
         replay_result = getattr(task, "result", None)
         resource_lock = None
-        lock_guard = PathLockGuard(self._viking_fs._async_agfs)
+        lock_guard = PathLockGuard(self._vibe_fs._async_agfs)
         if replay_result is None:
             try:
                 await lock_guard.acquire(lambda: self._load_lock(msg, ctx))
@@ -440,7 +440,7 @@ class AddResourceProcessor(DequeueHandlerBase):
                 with suppress(Exception):
                     if resource_lock is not None:
                         cleanup_guard = PathLockGuard(
-                            self._viking_fs._async_agfs,
+                            self._vibe_fs._async_agfs,
                             resource_lock,
                         )
                         await cleanup_guard.close()

@@ -111,7 +111,7 @@ class TestVibeKingVectorDB(unittest.TestCase):
             docs.append(
                 {
                     "id": f"doc_{i}",
-                    "uri": f"viking://resources/t/doc_{i}.md",
+                    "uri": f"vibe://resources/t/doc_{i}.md",
                     "type": "file",
                     "context_type": "markdown",
                     "vector": vec,
@@ -119,7 +119,7 @@ class TestVibeKingVectorDB(unittest.TestCase):
                     "created_at": "2026-01-01T10:00:00.000001",
                     "updated_at": "2026-01-01T12:00:00.000002",
                     "active_count": i,
-                    "parent_uri": "viking://resources/t/",
+                    "parent_uri": "vibe://resources/t/",
                     "is_leaf": True,
                     "name": f"doc_{i}.md",
                     "description": f"desc {i}",
@@ -150,7 +150,7 @@ class TestVibeKingVectorDB(unittest.TestCase):
                     continue
                 if json.loads(c.fields).get("id") == "doc_3":
                     corrupted["hit"] = True
-                    c.fields = '{"id": "doc_3", "uri": "viking://resources/t/doc_3'
+                    c.fields = '{"id": "doc_3", "uri": "vibe://resources/t/doc_3'
             return cands
 
         with patch.object(inner.store_mgr, "fetch_cands_data", side_effect=corrupting_fetch):

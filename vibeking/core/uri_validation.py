@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""Validation helpers for externally supplied Viking URI fields."""
+"""Validation helpers for externally supplied Vibe URI fields."""
 
 from collections.abc import Collection
 
@@ -12,13 +12,13 @@ from vibeking.core.namespace import (
     uri_parts,
 )
 from vibeking_cli.exceptions import InvalidURIError, PermissionDeniedError
-from vibeking_cli.utils.uri import VikingURI
+from vibeking_cli.utils.uri import VibeURI
 
 _PUBLIC_API_SCOPES = frozenset(
-    {"", *VikingURI.PUBLIC_SCOPES, *VikingURI.ALIAS_SCOPES}
+    {"", *VibeURI.PUBLIC_SCOPES, *VibeURI.ALIAS_SCOPES}
 )
 _ALL_API_SCOPES = frozenset(
-    {"", *VikingURI.PUBLIC_SCOPES, *VikingURI.INTERNAL_SCOPES, *VikingURI.ALIAS_SCOPES}
+    {"", *VibeURI.PUBLIC_SCOPES, *VibeURI.INTERNAL_SCOPES, *VibeURI.ALIAS_SCOPES}
 )
 
 
@@ -34,20 +34,20 @@ def _allowed_api_scopes(
     return _ALL_API_SCOPES if allow_internal else _PUBLIC_API_SCOPES
 
 
-def validate_viking_uri(
+def validate_vibe_uri(
     uri: str,
     *,
     field_name: str = "uri",
     allow_internal: bool = False,
     allowed_scopes: Collection[str] | str | None = None,
 ) -> str:
-    """Validate a user-supplied URI in explicit ``viking://`` form."""
+    """Validate a user-supplied URI in explicit ``vibe://`` form."""
     raw_uri = uri.strip() if isinstance(uri, str) else ""
     if not raw_uri:
         raise InvalidURIError(str(uri), f"{field_name} must not be empty")
 
     try:
-        parsed = VikingURI(raw_uri)
+        parsed = VibeURI(raw_uri)
     except ValueError as exc:
         raise InvalidURIError(raw_uri, str(exc)) from exc
 
@@ -55,7 +55,7 @@ def validate_viking_uri(
     if parsed.scope not in scopes:
         # Alias scopes are accepted but never advertised in scope error messages.
         scope_names = ", ".join(
-            sorted(scope for scope in scopes if scope and scope not in VikingURI.ALIAS_SCOPES)
+            sorted(scope for scope in scopes if scope and scope not in VibeURI.ALIAS_SCOPES)
         )
         if not parsed.scope:
             reason = f"URI must include one of: {scope_names}"
@@ -66,7 +66,7 @@ def validate_viking_uri(
     return raw_uri
 
 
-def validate_request_viking_uri(
+def validate_request_vibe_uri(
     uri: str,
     ctx,
     *,
@@ -75,7 +75,7 @@ def validate_request_viking_uri(
     allowed_scopes: Collection[str] | str | None = None,
 ) -> str:
     """Validate an external URI and resolve supported aliases using request identity."""
-    raw_uri = validate_viking_uri(
+    raw_uri = validate_vibe_uri(
         uri,
         field_name=field_name,
         allow_internal=allow_internal,
@@ -99,7 +99,7 @@ def validate_content_target_uri(
     if not raw_uri:
         raise InvalidURIError(str(uri), f"{field_name} must not be empty")
 
-    canonical_uri = validate_request_viking_uri(raw_uri, ctx, field_name=field_name)
+    canonical_uri = validate_request_vibe_uri(raw_uri, ctx, field_name=field_name)
 
     if matches_content_kind(canonical_uri, kind):
         if is_accessible(canonical_uri, ctx):

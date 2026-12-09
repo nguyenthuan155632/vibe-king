@@ -135,7 +135,7 @@ def test_configuration_builds_postgres_watch_store(tmp_path):
     config = StorageConfig(
         workspace=str(tmp_path), watch_store={"provider": " PostgreS ", "params": PARAMS}
     )
-    store = config.build_watch_store(service_name="deployment", viking_fs=None)
+    store = config.build_watch_store(service_name="deployment", vibe_fs=None)
     assert isinstance(store, PostgresWatchStore)
     assert store.provider == "postgres"
     assert store._service_name == "deployment"
@@ -263,7 +263,7 @@ async def test_postgres_long_unicode_paths_and_maximum_identity_width(make_store
     # Four-byte, varied characters avoid PostgreSQL compressing a repeated value.
     wide = "".join(chr(0x10000 + index) for index in range(255))
     store = await make_store("service-" + "s" * 56)
-    parent = "viking://resources/" + "".join(chr(0x11000 + index) for index in range(300))
+    parent = "vibe://resources/" + "".join(chr(0x11000 + index) for index in range(300))
     uri = parent + "/child"
     owner = WatchAuthority(wide, wide, "user")
     task = await create(store, uri, task_id=wide, account_id=wide, user_id=wide, due=True)
@@ -420,7 +420,7 @@ async def test_postgres_short_prefix_uses_expression_index(make_store):
     from sqlalchemy import text
 
     store = await make_store()
-    await create(store, "viking://resources/index/child")
+    await create(store, "vibe://resources/index/child")
 
     async def explain():
         async with store._transaction() as session:
@@ -430,7 +430,7 @@ async def test_postgres_short_prefix_uses_expression_index(make_store):
                 store._scope,
                 c.account_id == ACCOUNT,
                 c.deleted.is_(False),
-                store._target_descendants("viking://resources/index"),
+                store._target_descendants("vibe://resources/index"),
             )
             sql = str(
                 query.compile(dialect=store._engine.dialect, compile_kwargs={"literal_binds": True})
@@ -448,7 +448,7 @@ async def test_postgres_short_prefix_uses_expression_index(make_store):
 @postgres_cases
 async def test_postgres_prefix_boundaries_check_full_uri(make_store, prefix_chars, character):
     store = await make_store()
-    base = "viking://resources/"
+    base = "vibe://resources/"
     parent = base + character * (prefix_chars - len(base) - 1)
     exact = await create(store, parent)
     child = await create(store, parent + "/child")
@@ -459,10 +459,10 @@ async def test_postgres_prefix_boundaries_check_full_uri(make_store, prefix_char
     moved = await store.move(
         account_id=ACCOUNT,
         from_uri=parent + "/",
-        to_uri="viking://resources/moved",
+        to_uri="vibe://resources/moved",
     )
     assert set(moved.task_ids) == {exact.task_id, child.task_id}
-    assert (await store.get_task(child.task_id)).to_uri == "viking://resources/moved/child"
+    assert (await store.get_task(child.task_id)).to_uri == "vibe://resources/moved/child"
     for task in (sibling, shared_prefix, other_account):
         assert (await store.get_task(task.task_id)).to_uri == task.to_uri
 
@@ -474,12 +474,12 @@ async def test_postgres_long_prefix_limits_expression_index_candidates(make_stor
 
     store = await make_store()
     # A 147-character directory prefix previously scanned every account row.
-    parent = "viking://resources/" + "a" * 127
+    parent = "vibe://resources/" + "a" * 127
     assert len(parent + "/") == 147
     task = await create(store, parent + "/child")
     c = store._tasks.c
     columns = ", ".join(f'"{name}"' for name in c.keys())
-    unrelated_uri = "'viking://resources/unrelated/' || n::text"
+    unrelated_uri = "'vibe://resources/unrelated/' || n::text"
     overrides = {
         "task_id": "'unrelated-' || n::text",
         "target_uri": unrelated_uri,
@@ -543,7 +543,7 @@ async def test_postgres_due_scan_uses_time_range_index_condition(make_store):
 
     store = await make_store()
     future = await create(store, created_at=datetime.now() + timedelta(days=1))
-    due = await create(store, "viking://resources/due", due=True)
+    due = await create(store, "vibe://resources/due", due=True)
     c = store._tasks.c
     columns = ", ".join(f'"{name}"' for name in c.keys())
     values = ", ".join(
@@ -608,7 +608,7 @@ async def test_postgres_due_scan_uses_time_range_index_condition(make_store):
 async def test_postgres_running_rows_share_one_statement_clock(make_store):
     store = await make_store()
     for index in range(3):
-        task = await create(store, f"viking://resources/running/{index}", due=True)
+        task = await create(store, f"vibe://resources/running/{index}", due=True)
         assert await store.begin_run(await store.get_candidate(task.task_id)) is not None
     running = await store.running()
     assert len(running) == 3
@@ -768,7 +768,7 @@ async def test_postgres_initialization_checks_usable_index_definitions(
     if state == "invalid":
         # An unsuccessful concurrent unique build leaves the correct expression
         # definition present, but indisvalid=false. Startup must detect that state.
-        prefix = "viking://resources/" + "p" * 150
+        prefix = "vibe://resources/" + "p" * 150
         await create(store, prefix + "/a")
         await create(store, prefix + "/b")
 
