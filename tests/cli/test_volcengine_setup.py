@@ -442,7 +442,6 @@ def test_account_setup_is_routed_through_existing_save_flow(tmp_path):
         patch.object(wizard, "_wizard_volcengine", return_value=config),
         patch.object(wizard, "_wizard_query_planner"),
         patch.object(wizard, "_wizard_server", return_value={"host": "127.0.0.1", "port": 1933}),
-        patch.object(wizard, "_wizard_gateway", return_value={"enabled": False}),
         patch.object(wizard, "_prompt_confirm", return_value=True),
         patch.object(wizard, "_post_save_actions"),
     ):
