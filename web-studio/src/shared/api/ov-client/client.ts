@@ -1,5 +1,4 @@
 import i18n from '#/i18n/core'
-import { resolveApiKeyAuth } from '#/shared/api/auth'
 import type { InternalAxiosRequestConfig } from 'axios'
 import axios, { AxiosHeaders } from 'axios'
 
@@ -174,9 +173,6 @@ export function createOvClient(options: OvClientOptions = {}): OvClientAdapter {
   const bindSdkClient = options.bindSdkClient ?? false
   let runtimeOptions = {
     credentialScope: options.credentialScope ?? 'auto',
-    apiKeyAuth:
-      options.apiKeyAuth ??
-      resolveApiKeyAuth(normalizeBaseUrl(options.baseUrl)),
     apiKeyStorageKey: options.apiKeyStorageKey ?? DEFAULT_API_KEY_STORAGE_KEY,
     baseUrl: normalizeBaseUrl(options.baseUrl),
     defaultTelemetry: options.defaultTelemetry ?? true,
@@ -227,11 +223,8 @@ export function createOvClient(options: OvClientOptions = {}): OvClientAdapter {
       headers.delete('X-API-Key')
       headers.delete('Authorization')
     }
-    const credentialHeader =
-      runtimeOptions.apiKeyAuth === 'bearer' ? 'Authorization' : 'X-API-Key'
-    if (!readHeader(headers, credentialHeader)?.trim()) {
+    if (!readHeader(headers, 'X-API-Key')?.trim()) {
       const apiKey =
-        runtimeOptions.apiKeyAuth === 'bearer' ||
         runtimeOptions.credentialScope === 'data'
           ? connection.trustedAuth
             ? connection.adminApiKey
@@ -242,13 +235,7 @@ export function createOvClient(options: OvClientOptions = {}): OvClientAdapter {
               (connection.identityHeaders || canUseControlCredential(config)
                 ? connection.adminApiKey
                 : '')
-      setOptionalHeader(
-        headers,
-        credentialHeader,
-        apiKey && runtimeOptions.apiKeyAuth === 'bearer'
-          ? `Bearer ${apiKey}`
-          : apiKey,
-      )
+      setOptionalHeader(headers, 'X-API-Key', apiKey)
     }
     if (
       connection.identityHeaders &&
@@ -356,11 +343,6 @@ export function createOvClient(options: OvClientOptions = {}): OvClientAdapter {
     const previousStorageKey = runtimeOptions.apiKeyStorageKey
     runtimeOptions = {
       credentialScope: next.credentialScope ?? runtimeOptions.credentialScope,
-      apiKeyAuth:
-        next.apiKeyAuth ??
-        (next.baseUrl !== undefined
-          ? resolveApiKeyAuth(normalizeBaseUrl(next.baseUrl))
-          : runtimeOptions.apiKeyAuth),
       apiKeyStorageKey:
         next.apiKeyStorageKey ?? runtimeOptions.apiKeyStorageKey,
       baseUrl:

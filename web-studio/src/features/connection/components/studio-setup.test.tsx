@@ -134,18 +134,18 @@ it('groups workspace choices by endpoint despite different identities and creden
     screen.getByLabelText<HTMLInputElement>('settings:fields.baseUrl').value,
   ).toBe('')
 })
-it('shows the hosted server address on step one and requires a fresh API key each time', () => {
+it('requires a fresh API key each time for a saved connection', () => {
   localStorage.setItem(
     'ov_console_connection_profiles',
     JSON.stringify({
-      activeId: 'hosted',
+      activeId: 'saved',
       profiles: [
         {
-          id: 'hosted',
-          name: 'Hosted',
+          id: 'saved',
+          name: 'Saved',
           connection: {
-            serviceSelection: 'volcengine',
-            baseUrl: 'https://saved.hosted.test/ov',
+            serviceSelection: 'opensource',
+            baseUrl: 'https://saved.server.test/ov',
             apiKey: 'saved-user-key',
             adminApiKey: 'saved-admin-key',
             accountId: 'default',
@@ -156,20 +156,14 @@ it('shows the hosted server address on step one and requires a fresh API key eac
     }),
   )
   const first = render(<StudioSetup onComplete={vi.fn()} />)
-  const endpoint = screen.getByLabelText<HTMLInputElement>('hostedEndpoint')
-  expect(endpoint.textContent).toBe('https://saved.hosted.test/ov')
-  expect(
-    screen.queryByRole('combobox', { name: 'connectionChoice' }),
-  ).toBeNull()
-  expect(screen.queryByRole('textbox', { name: 'hostedEndpoint' })).toBeNull()
+  expect(screen.getByText('https://saved.server.test/ov')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'next' }))
-  expect(
-    screen.queryByRole('combobox', { name: 'connectionChoice' }),
-  ).toBeNull()
-  expect(screen.queryByLabelText('hostedEndpoint')).toBeNull()
   const key = screen.getByLabelText<HTMLInputElement>('keyLabel')
   expect(key.value).toBe('')
   expect(key.autocomplete).toBe('off')
+  expect(
+    screen.getByLabelText<HTMLInputElement>('settings:fields.rootApiKey').value,
+  ).toBe('')
   fireEvent.change(key, { target: { value: 'entered-key' } })
   first.unmount()
 
@@ -177,18 +171,18 @@ it('shows the hosted server address on step one and requires a fresh API key eac
   fireEvent.click(screen.getByRole('button', { name: 'next' }))
   expect(screen.getByLabelText<HTMLInputElement>('keyLabel').value).toBe('')
 })
-it('reuses an existing hosted profile only after the user reenters its API key', async () => {
+it('reuses an existing profile only after the user reenters its API key', async () => {
   localStorage.setItem(
     'ov_console_connection_profiles',
     JSON.stringify({
-      activeId: 'hosted',
+      activeId: 'saved',
       profiles: [
         {
-          id: 'hosted',
-          name: 'Hosted',
+          id: 'saved',
+          name: 'Saved',
           connection: {
-            serviceSelection: 'volcengine',
-            baseUrl: 'https://saved.hosted.test/ov',
+            serviceSelection: 'opensource',
+            baseUrl: 'https://saved.server.test/ov',
             apiKey: 'saved-user-key',
             adminApiKey: '',
             accountId: 'team',
@@ -200,9 +194,6 @@ it('reuses an existing hosted profile only after the user reenters its API key',
   )
   mocks.verify.mockImplementation(async (draft) => draft)
   render(<StudioSetup onComplete={vi.fn()} />)
-  expect(screen.getByLabelText('hostedEndpoint').textContent).toBe(
-    'https://saved.hosted.test/ov',
-  )
   fireEvent.click(screen.getByRole('button', { name: 'next' }))
   const key = screen.getByLabelText<HTMLInputElement>('keyLabel')
   expect(key.value).toBe('')
@@ -212,22 +203,23 @@ it('reuses an existing hosted profile only after the user reenters its API key',
   fireEvent.click(screen.getByRole('button', { name: 'enter' }))
   expect(mocks.complete).toHaveBeenCalledWith(
     expect.objectContaining({ apiKey: 'saved-user-key' }),
-    'studio:providers.volcengine',
-    'hosted',
+    'studio:providers.opensource',
+    'saved',
   )
 })
-it('accepts an older hosted profile without an API key after manual verification', async () => {
+it('ignores a saved profile of a service type that no longer exists', () => {
   localStorage.setItem(
     'ov_console_connection_profiles',
     JSON.stringify({
-      activeId: 'legacy-hosted',
+      activeId: 'removed',
       profiles: [
         {
-          id: 'legacy-hosted',
-          name: 'Hosted',
+          id: 'removed',
+          name: 'Removed',
           connection: {
             serviceSelection: 'volcengine',
-            baseUrl: 'https://saved.hosted.test/ov',
+            baseUrl: 'https://saved.removed.test/ov',
+            apiKey: 'saved-user-key',
             adminApiKey: '',
             accountId: 'default',
             userId: 'default',
@@ -236,26 +228,14 @@ it('accepts an older hosted profile without an API key after manual verification
       ],
     }),
   )
-  const done = vi.fn()
-  mocks.verify.mockImplementation(async (draft) => draft)
-  render(<StudioSetup onComplete={done} />)
-  expect(screen.getByLabelText('hostedEndpoint').textContent).toBe(
-    'https://saved.hosted.test/ov',
-  )
-  fireEvent.click(screen.getByRole('button', { name: 'next' }))
-  fireEvent.change(screen.getByLabelText('keyLabel'), {
-    target: { value: 'newly-entered-key' },
-  })
-  fireEvent.click(screen.getByRole('button', { name: 'verify' }))
-  await screen.findByRole('status')
-  fireEvent.click(screen.getByRole('button', { name: 'enter' }))
-  expect(mocks.complete).toHaveBeenCalledWith(
-    expect.objectContaining({ apiKey: 'newly-entered-key' }),
-    'studio:providers.volcengine',
-    undefined,
-  )
-  await waitFor(() => expect(done).toHaveBeenCalledOnce())
-  expect(screen.queryByRole('alert')).toBeNull()
+  render(<StudioSetup onComplete={vi.fn()} />)
+  expect(screen.queryByText('https://saved.removed.test/ov')).toBeNull()
+  expect(
+    screen.getByLabelText<HTMLInputElement>('settings:fields.baseUrl').value,
+  ).toBe('')
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: 'next' }).disabled,
+  ).toBe(true)
 })
 it('requires a valid new open-source address before continuing', () => {
   render(<StudioSetup onComplete={vi.fn()} />)
@@ -384,13 +364,7 @@ it('cancels an in-flight verification without replacing the saved workspace', as
   const onComplete = vi.fn()
   localStorage.setItem('ov_studio_setup', 'complete')
   mocks.verify.mockImplementationOnce(() => new Promise(() => {}))
-  render(
-    <StudioSetup
-      onComplete={onComplete}
-      onCancel={onCancel}
-      canReturnToWorkspace
-    />,
-  )
+  render(<StudioSetup onComplete={onComplete} onCancel={onCancel} />)
   fireEvent.change(screen.getByLabelText('settings:fields.baseUrl'), {
     target: { value: 'https://other.test' },
   })
@@ -406,12 +380,10 @@ it('cancels an in-flight verification without replacing the saved workspace', as
   expect(localStorage.getItem('ov_studio_setup')).toBe('complete')
 })
 
-it('offers an exit on first use without requiring a valid address', () => {
-  const onCancel = vi.fn()
-  render(<StudioSetup onComplete={vi.fn()} onCancel={onCancel} />)
-  fireEvent.click(screen.getByRole('button', { name: 'exit' }))
-  expect(onCancel).toHaveBeenCalledOnce()
-  expect(mocks.verify).not.toHaveBeenCalled()
+it('offers no exit on first use', () => {
+  render(<StudioSetup onComplete={vi.fn()} />)
+  expect(screen.queryByRole('button', { name: 'cancel' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'exit' })).toBeNull()
 })
 
 it('opens the account/user picker only after Verify and rejects a mismatched user key', async () => {

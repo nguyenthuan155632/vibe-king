@@ -18,9 +18,8 @@ import type {
 } from '#/features/connection/lib/types'
 import i18n from '#/i18n'
 import { fetchAdminAccounts } from '#/shared/api/admin'
-import { resolveApiKeyAuth } from '#/shared/api/auth'
 import { isOvClientError, ovClient } from '#/shared/api/ov-client/index'
-import { identifyServiceProvider } from '#/shared/lib/studio-service'
+import { isSupportedServiceSelection } from '#/shared/lib/studio-service'
 
 export type {
   ConnectionDraft,
@@ -156,7 +155,12 @@ export function readStoredConnection(): Partial<ConnectionDraft> {
       return {}
     }
     const parsed: unknown = JSON.parse(raw)
-    return typeof parsed === 'object' && parsed !== null
+    // A connection saved for a service type that no longer exists is ignored.
+    return typeof parsed === 'object' &&
+      parsed !== null &&
+      isSupportedServiceSelection(
+        (parsed as { serviceSelection?: unknown }).serviceSelection,
+      )
       ? (parsed as Partial<ConnectionDraft>)
       : {}
   } catch {
@@ -182,10 +186,7 @@ export function normalizeConnectionDraft(
   return {
     authMode: connection.authMode,
     serviceSelection:
-      connection.serviceSelection === 'opensource' ||
-      connection.serviceSelection === 'volcengine'
-        ? connection.serviceSelection
-        : 'auto',
+      connection.serviceSelection === 'opensource' ? 'opensource' : 'auto',
     accountId: connection.accountId.trim(),
     adminApiKey: connection.adminApiKey.trim(),
     apiKey: connection.apiKey.trim(),
@@ -311,10 +312,6 @@ export function applyConnection(
   ovClient.setOptions({
     credentialScope: studioMode === 'management' ? 'control' : 'data',
     baseUrl: connection.baseUrl,
-    apiKeyAuth: resolveApiKeyAuth(
-      connection.baseUrl,
-      connection.serviceSelection,
-    ),
   })
   ovClient.setConnection({
     accountId: connection.accountId,
@@ -353,11 +350,7 @@ export async function canListAccounts(
   connection: ConnectionDraft,
   signal?: AbortSignal,
 ): Promise<boolean> {
-  if (
-    !connection.adminApiKey ||
-    identifyServiceProvider(connection.baseUrl) === 'volcengine' ||
-    connection.serviceSelection === 'volcengine'
-  ) {
+  if (!connection.adminApiKey) {
     return false
   }
 

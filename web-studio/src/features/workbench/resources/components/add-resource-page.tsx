@@ -127,8 +127,6 @@ export function AddResourceForm({
     useState<WebResourceOptionsValue>(DEFAULT_WEB_OPTIONS)
   const [additionalOptions, setAdditionalOptions] =
     useState<AdditionalResourceOptionsValue>(DEFAULT_ADDITIONAL_OPTIONS)
-  const feishuConfigurationUrl =
-    'https://docs.vibeking.invalid/en/guides/01-configuration#feishu'
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [dirPickerOpen, setDirPickerOpen] = useState(false)
 
@@ -331,7 +329,6 @@ export function AddResourceForm({
             {remoteResourceKind === 'feishu' ? (
               <FeishuResourceOptions
                 disabled={remotePhase === 'processing'}
-                documentationUrl={feishuConfigurationUrl}
                 onChange={setFeishuOptions}
                 t={t}
                 value={feishuOptions}

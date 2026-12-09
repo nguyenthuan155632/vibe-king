@@ -3,7 +3,6 @@ import { SetupIdentityDirectory } from '#/features/connection/components/setup-i
 import type { ConnectionDraft } from '#/features/connection/lib/connection-runtime'
 import { readCredentialStorage } from '#/features/connection/lib/credential-storage'
 import {
-  CLOUD_SETUP_URL,
   StudioSetupError,
   StudioSetupRequestError,
   completeStudioSetup,
@@ -37,18 +36,12 @@ import {
   ArrowRightIcon,
   CheckIcon,
   ChevronDownIcon,
-  CloudIcon,
   Loader2Icon,
-  ServerIcon,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-const PROVIDERS = [
-  ['opensource', ServerIcon],
-  ['volcengine', CloudIcon],
-] as const
 const THEMES = ['light', 'dark', 'system'] as const
 const ADVANCED_FIELDS = ['accountId', 'userId'] as const
 const NEW_CONNECTION = 'new'
@@ -72,17 +65,12 @@ function savedConnectionLabel(
   return `${title} (${sameLabel.findIndex((candidate) => candidate.id === profile.id) + 1})`
 }
 
-function newConnectionDraft(
-  provider: (typeof PROVIDERS)[number][0],
-): ConnectionDraft {
+function newConnectionDraft(): ConnectionDraft {
   return {
-    serviceSelection: provider,
-    baseUrl:
-      provider === 'volcengine'
-        ? CLOUD_SETUP_URL
-        : window.location.pathname.startsWith('/studio')
-          ? window.location.origin
-          : '',
+    serviceSelection: 'opensource',
+    baseUrl: window.location.pathname.startsWith('/studio')
+      ? window.location.origin
+      : '',
     apiKey: '',
     adminApiKey: '',
     accountId: 'default',
@@ -93,11 +81,9 @@ function newConnectionDraft(
 export function StudioSetup({
   onComplete,
   onCancel,
-  canReturnToWorkspace = false,
 }: {
   onComplete: (connection: ConnectionDraft) => void
   onCancel?: () => void
-  canReturnToWorkspace?: boolean
 }) {
   const { t } = useTranslation(['onboarding', 'studio', 'settings'])
   const { theme, setTheme } = useTheme()
@@ -118,81 +104,43 @@ export function StudioSetup({
   })
   const [savedConnections] = useState(() => {
     const profiles = savedSetupConnections()
-    if (
-      import.meta.env.DEV &&
-      profiles.length > 0 &&
-      !profiles.some(
-        (profile) => profile.connection.serviceSelection === 'opensource',
-      ) &&
-      ['localhost', '127.0.0.1'].includes(window.location.hostname)
-    ) {
-      profiles.push({
-        id: 'local-vibeking',
-        name: 'local-vibeking',
-        connection: {
-          ...newConnectionDraft('opensource'),
-          baseUrl: 'http://127.0.0.1:1933',
-        },
-      })
-    }
     const seen = new Set<string>()
     return profiles
       .sort((a, b) =>
         a.id === activeProfileId ? -1 : b.id === activeProfileId ? 1 : 0,
       )
       .filter((profile) => {
-        const connection = profile.connection
-        const address = new URL(connection.baseUrl).href.replace(/\/+$/, '')
-        const identity = JSON.stringify([connection.serviceSelection, address])
-        if (seen.has(identity)) return false
-        seen.add(identity)
+        const address = new URL(profile.connection.baseUrl).href.replace(
+          /\/+$/,
+          '',
+        )
+        if (seen.has(address)) return false
+        seen.add(address)
         return true
       })
   })
   const initialProfile = savedConnections.at(0)
-  const [selectedConnectionId, setSelectedConnectionId] = useState(() =>
-    initialProfile?.connection.serviceSelection === 'opensource'
-      ? initialProfile.id
-      : NEW_CONNECTION,
+  const [selectedConnectionId, setSelectedConnectionId] = useState(
+    () => initialProfile?.id ?? NEW_CONNECTION,
   )
   const [draft, setDraft] = useState<ConnectionDraft>(() => {
     if (initialProfile) {
       return withoutCredentials(initialProfile.connection)
     }
-    return newConnectionDraft('opensource')
+    return newConnectionDraft()
   })
-  const newDraftsRef = useRef<
-    Partial<Record<(typeof PROVIDERS)[number][0], ConnectionDraft>>
-  >({})
-  const providerSelectionsRef = useRef<
-    Partial<Record<(typeof PROVIDERS)[number][0], string>>
-  >({})
+  const newDraftRef = useRef<ConnectionDraft | null>(null)
   const [verified, setVerified] = useState<ConnectionDraft | null>(null)
-  const providerConnections = savedConnections
-    .map((profile) =>
-      profile.id === 'local-vibeking'
-        ? { ...profile, name: t('studio:localConnection') }
-        : profile,
-    )
-    .filter(
-      (profile) =>
-        profile.connection.serviceSelection === draft.serviceSelection,
-    )
-  const selectedProfile = providerConnections.find(
+  const selectedProfile = savedConnections.find(
     (profile) => profile.id === selectedConnectionId,
   )
-  const needsNewAddress =
-    draft.serviceSelection === 'opensource' &&
-    selectedConnectionId === NEW_CONNECTION
-  const canContinue =
-    (draft.serviceSelection === 'opensource' && !needsNewAddress) ||
-    isValidConnectionUrl(draft.baseUrl)
+  const needsNewAddress = selectedConnectionId === NEW_CONNECTION
+  const canContinue = !needsNewAddress || isValidConnectionUrl(draft.baseUrl)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | Error>('')
   const connectionRevisionRef = useRef(0)
   const verifiedSelectionRef = useRef<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
-  const keyInputRef = useRef<HTMLInputElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const cardAnimationRef = useRef<Animation | null>(null)
@@ -250,20 +198,15 @@ export function StudioSetup({
     if (busy || id === selectedConnectionId) return
     connectionRevisionRef.current += 1
     verifiedSelectionRef.current = null
-    const provider =
-      draft.serviceSelection === 'volcengine' ? 'volcengine' : 'opensource'
-    if (selectedConnectionId === NEW_CONNECTION)
-      newDraftsRef.current[provider] = draft
+    if (selectedConnectionId === NEW_CONNECTION) newDraftRef.current = draft
     setControlVerified(false)
     setSelectedDirectoryIdentity(false)
     setSelectedConnectionId(id)
-    providerSelectionsRef.current[provider] = id
     setDraft(
       id === NEW_CONNECTION
-        ? (newDraftsRef.current[provider] ?? newConnectionDraft(provider))
+        ? (newDraftRef.current ?? newConnectionDraft())
         : withoutCredentials(
-            providerConnections.find((profile) => profile.id === id)!
-              .connection,
+            savedConnections.find((profile) => profile.id === id)!.connection,
           ),
     )
     setVerified(null)
@@ -288,7 +231,7 @@ export function StudioSetup({
         )
         await completeStudioSetup(
           verified,
-          t(`studio:providers.${verified.serviceSelection}`),
+          t('studio:providers.opensource'),
           matchingProfile?.id,
         )
         onComplete(verified)
@@ -301,11 +244,6 @@ export function StudioSetup({
     }
     if (!isValidConnectionUrl(draft.baseUrl)) {
       setError(t('studio:profiles.invalidUrl'))
-      return
-    }
-    if (draft.serviceSelection === 'volcengine' && !draft.apiKey.trim()) {
-      setError(t('keyRequired'))
-      keyInputRef.current?.focus()
       return
     }
     const controller = new AbortController()
@@ -326,10 +264,7 @@ export function StudioSetup({
           setError(t('directoryIdentityMismatch'))
           return
         }
-        setControlVerified(
-          result.serviceSelection === 'opensource' &&
-            Boolean(result.adminApiKey),
-        )
+        setControlVerified(Boolean(result.adminApiKey))
         setDraft(result)
         verifiedSelectionRef.current = selectedConnectionId
         setVerified(result)
@@ -373,7 +308,7 @@ export function StudioSetup({
                 onCancel()
               }}
             >
-              {t(canReturnToWorkspace ? 'cancel' : 'exit')}
+              {t('cancel')}
             </Button>
           ) : null}
         </div>
@@ -450,113 +385,94 @@ export function StudioSetup({
             <CardContent className="px-6 py-5 sm:px-8">
               {step === 0 ? (
                 <div className="space-y-4">
-                  {draft.serviceSelection === 'opensource' ? (
-                    <div className="space-y-2">
-                      <p className="text-sm font-medium">
-                        {t('connectionChoice')}
-                      </p>
-                      <Select
-                        value={selectedConnectionId}
-                        onValueChange={(value) => {
-                          if (value) selectConnection(value)
-                        }}
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">
+                      {t('connectionChoice')}
+                    </p>
+                    <Select
+                      value={selectedConnectionId}
+                      onValueChange={(value) => {
+                        if (value) selectConnection(value)
+                      }}
+                    >
+                      <SelectTrigger
+                        aria-label={t('connectionChoice')}
+                        className="h-11 w-full min-w-0 rounded-lg bg-background px-4 shadow-xs"
                       >
-                        <SelectTrigger
-                          aria-label={t('connectionChoice')}
-                          className="h-11 w-full min-w-0 rounded-lg bg-background px-4 shadow-xs"
-                        >
-                          <SelectValue>
-                            {selectedProfile
-                              ? savedConnectionLabel(
-                                  selectedProfile,
-                                  providerConnections,
-                                  t('openSourceConnection'),
-                                )
-                              : t('newConnection')}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent
-                          align="start"
-                          className="w-[var(--anchor-width)] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-1 shadow-lg before:hidden"
-                        >
-                          {providerConnections.map((profile) => (
-                            <SelectItem
-                              key={profile.id}
-                              value={profile.id}
-                              className="min-h-10 overflow-hidden rounded-lg px-3 pr-9"
-                              title={profile.connection.baseUrl}
-                            >
-                              <span className="block min-w-0 truncate font-medium">
-                                {savedConnectionLabel(
-                                  profile,
-                                  providerConnections,
-                                  t('openSourceConnection'),
-                                )}
-                              </span>
-                            </SelectItem>
-                          ))}
+                        <SelectValue>
+                          {selectedProfile
+                            ? savedConnectionLabel(
+                                selectedProfile,
+                                savedConnections,
+                                t('openSourceConnection'),
+                              )
+                            : t('newConnection')}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent
+                        align="start"
+                        className="w-[var(--anchor-width)] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-1 shadow-lg before:hidden"
+                      >
+                        {savedConnections.map((profile) => (
                           <SelectItem
-                            value={NEW_CONNECTION}
-                            className="min-h-10 rounded-lg px-3 pr-9"
+                            key={profile.id}
+                            value={profile.id}
+                            className="min-h-10 overflow-hidden rounded-lg px-3 pr-9"
+                            title={profile.connection.baseUrl}
                           >
-                            {t('newConnection')}
+                            <span className="block min-w-0 truncate font-medium">
+                              {savedConnectionLabel(
+                                profile,
+                                savedConnections,
+                                t('openSourceConnection'),
+                              )}
+                            </span>
                           </SelectItem>
-                        </SelectContent>
-                      </Select>
-                      {needsNewAddress ? (
-                        <div className="space-y-2 pt-2">
-                          <label htmlFor="setup-new-url" className="sr-only">
-                            {t('settings:fields.baseUrl')}
-                          </label>
-                          <Input
-                            id="setup-new-url"
-                            className="h-11 rounded-lg"
-                            type="url"
-                            value={draft.baseUrl}
-                            placeholder="http://127.0.0.1:1933"
-                            aria-invalid={
-                              Boolean(draft.baseUrl) && !canContinue
-                            }
-                            aria-describedby="setup-new-url-help"
-                            onChange={(event) =>
-                              update({ baseUrl: event.target.value })
-                            }
-                            {...PLAIN_INPUT_PROPS}
-                          />
-                          <p
-                            id="setup-new-url-help"
-                            className="text-xs text-muted-foreground"
-                          >
-                            {draft.baseUrl && !canContinue
-                              ? t('studio:profiles.invalidUrl')
-                              : t('newAddressHint')}
-                          </p>
-                        </div>
-                      ) : (
-                        <p
-                          className="line-clamp-2 break-all px-1 pt-1 text-xs text-muted-foreground"
-                          title={draft.baseUrl}
+                        ))}
+                        <SelectItem
+                          value={NEW_CONNECTION}
+                          className="min-h-10 rounded-lg px-3 pr-9"
                         >
-                          {draft.baseUrl}
+                          {t('newConnection')}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {needsNewAddress ? (
+                      <div className="space-y-2 pt-2">
+                        <label htmlFor="setup-new-url" className="sr-only">
+                          {t('settings:fields.baseUrl')}
+                        </label>
+                        <Input
+                          id="setup-new-url"
+                          className="h-11 rounded-lg"
+                          type="url"
+                          value={draft.baseUrl}
+                          placeholder="http://127.0.0.1:1933"
+                          aria-invalid={Boolean(draft.baseUrl) && !canContinue}
+                          aria-describedby="setup-new-url-help"
+                          onChange={(event) =>
+                            update({ baseUrl: event.target.value })
+                          }
+                          {...PLAIN_INPUT_PROPS}
+                        />
+                        <p
+                          id="setup-new-url-help"
+                          className="text-xs text-muted-foreground"
+                        >
+                          {draft.baseUrl && !canContinue
+                            ? t('studio:profiles.invalidUrl')
+                            : t('newAddressHint')}
                         </p>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
+                      </div>
+                    ) : (
                       <p
-                        id="setup-hosted-url-label"
-                        className="text-sm font-medium"
-                      >
-                        {t('hostedEndpoint')}
-                      </p>
-                      <p
-                        aria-labelledby="setup-hosted-url-label"
-                        className="break-all rounded-lg bg-muted/30 px-4 py-3 text-sm text-muted-foreground"
+                        className="line-clamp-2 break-all px-1 pt-1 text-xs text-muted-foreground"
+                        title={draft.baseUrl}
                       >
                         {draft.baseUrl}
                       </p>
-                    </div>
-                  )}
+                    )}
+                  </div>
                   <fieldset className="space-y-3">
                     <legend className="text-sm font-medium">
                       {t('theme')}
@@ -605,13 +521,7 @@ export function StudioSetup({
                 >
                   <fieldset disabled={busy} className="space-y-4">
                     <div className="grid gap-2 text-sm">
-                      <span className="font-medium">
-                        {t('studio:serviceType')}
-                      </span>
-                      <p>{t(`studio:providers.${draft.serviceSelection}`)}</p>
-                    </div>
-                    <div className="grid gap-2 text-sm">
-                      <span className="font-medium">{t('hostedEndpoint')}</span>
+                      <span className="font-medium">{t('serviceAddress')}</span>
                       <p className="break-all rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm">
                         {draft.baseUrl}
                       </p>
@@ -622,7 +532,6 @@ export function StudioSetup({
                     >
                       {t('keyLabel')}
                       <Input
-                        ref={keyInputRef}
                         className="h-11 rounded-lg bg-background/60 text-sm"
                         id="setup-key"
                         name="apiKey"
@@ -651,39 +560,32 @@ export function StudioSetup({
                       </p>
                     ) : null}
                     <p className="text-sm text-muted-foreground">
-                      {t(
-                        draft.serviceSelection === 'volcengine'
-                          ? 'hostedKeyHelp'
-                          : 'keyHelp',
-                      )}
+                      {t('keyHelp')}
                     </p>
-                    {draft.serviceSelection === 'opensource' && (
-                      <div className="grid gap-2 text-sm font-medium">
-                        <label htmlFor="setup-adminApiKey">
-                          {t('settings:fields.rootApiKey')}
-                        </label>
-                        <Input
-                          id="setup-adminApiKey"
-                          aria-describedby="setup-control-hint"
-                          type="password"
-                          value={draft.adminApiKey}
-                          onChange={(event) =>
-                            update({ adminApiKey: event.target.value })
-                          }
-                          className="h-11 rounded-lg"
-                          {...PLAIN_INPUT_PROPS}
-                          autoComplete="off"
-                        />
-                        <p
-                          id="setup-control-hint"
-                          className="text-xs font-normal text-muted-foreground"
-                        >
-                          {t('verifyDirectoryHint')}
-                        </p>
-                      </div>
-                    )}
-                    {draft.serviceSelection === 'opensource' &&
-                    !controlVerified ? (
+                    <div className="grid gap-2 text-sm font-medium">
+                      <label htmlFor="setup-adminApiKey">
+                        {t('settings:fields.rootApiKey')}
+                      </label>
+                      <Input
+                        id="setup-adminApiKey"
+                        aria-describedby="setup-control-hint"
+                        type="password"
+                        value={draft.adminApiKey}
+                        onChange={(event) =>
+                          update({ adminApiKey: event.target.value })
+                        }
+                        className="h-11 rounded-lg"
+                        {...PLAIN_INPUT_PROPS}
+                        autoComplete="off"
+                      />
+                      <p
+                        id="setup-control-hint"
+                        className="text-xs font-normal text-muted-foreground"
+                      >
+                        {t('verifyDirectoryHint')}
+                      </p>
+                    </div>
+                    {!controlVerified ? (
                       <div>
                         <button
                           type="button"

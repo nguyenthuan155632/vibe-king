@@ -1,10 +1,6 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""
-Memory tools - encapsulate VikingFS read operations for ReAct loop.
-
-Reference: bot/vikingbot/agent/tools/base.py design pattern
-"""
+"""Memory tools - encapsulate VikingFS read operations for ReAct loop."""
 
 import json
 from abc import ABC, abstractmethod
@@ -221,10 +217,7 @@ def add_tool_call_pair_to_messages(
 
 class MemoryTool(ABC):
     """
-    Abstract base class for memory tools.
-
-    Similar to bot/vikingbot/agent/tools/base.py Tool,
-    but simplified for memory module's internal use.
+    Abstract base class for memory tools, simplified for the memory module's internal use.
     """
 
     @property

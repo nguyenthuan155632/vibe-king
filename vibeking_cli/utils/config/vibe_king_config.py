@@ -38,7 +38,6 @@ from .ingest_config import IngestConfig
 from .log_config import LogConfig
 from .memory_config import MemoryConfig
 from .oauth_config import OAuthConfig
-from .vibeking_gateway_config import EmbeddedGatewayConfig
 from .parser_config import (
     AnydocConfig,
     AudioConfig,
@@ -393,8 +392,6 @@ class VibeKingConfig(BaseModel):
         description="External Connector service configuration for data import",
     )
 
-    gateway: EmbeddedGatewayConfig = Field(default_factory=EmbeddedGatewayConfig)
-
     enable_watch_scheduler: bool = Field(
         default=True,
         description=(
@@ -724,13 +721,15 @@ class VibeKingConfig(BaseModel):
             warn_unknown_config_fields(
                 data=config_copy,
                 model=cls,
-                extra_valid_fields={"server", "bot", "parsers"},
+                extra_valid_fields={"server", "bot", "gateway", "parsers"},
                 logger=_get_config_logger(),
             )
 
             # Remove sections managed by other loaders (e.g. server config)
             config_copy.pop("server", None)
+            # Sections of removed features may remain in existing files; ignore them.
             config_copy.pop("bot", None)
+            config_copy.pop("gateway", None)
 
             # Handle parser configurations from nested "parsers" section
             parser_configs = {}

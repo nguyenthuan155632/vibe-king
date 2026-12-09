@@ -16,7 +16,6 @@ export type FeishuResourceOptionsValue = {
 
 type FeishuResourceOptionsProps = {
   disabled: boolean
-  documentationUrl: string
   onChange: (value: FeishuResourceOptionsValue) => void
   t: TFunction<'addResource'>
   value: FeishuResourceOptionsValue
@@ -25,7 +24,6 @@ type FeishuResourceOptionsProps = {
 
 export function FeishuResourceOptions({
   disabled,
-  documentationUrl,
   onChange,
   t,
   value,
@@ -62,11 +60,7 @@ export function FeishuResourceOptions({
       </RadioGroup>
 
       {value.authMode === 'app' ? (
-        <ResourceConfigurationGuide
-          documentationLabel={t('configurationGuide.documentation')}
-          documentationUrl={documentationUrl}
-          title={t('configurationGuide.title')}
-        >
+        <ResourceConfigurationGuide title={t('configurationGuide.title')}>
           <ol className="list-decimal space-y-1 pl-4">
             <li>{t('feishu.configuration.credentials')}</li>
             <li>{t('feishu.configuration.server')}</li>

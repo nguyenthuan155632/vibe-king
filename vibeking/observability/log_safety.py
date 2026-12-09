@@ -33,9 +33,7 @@ _STDLIB_PATH_RE = re.compile(r"(?:^|/)(?:lib/python\d+\.\d+|Lib)/(.+)$")
 _OWNED_PACKAGE_ROOTS = (
     "vibeking",
     "vibeking_cli",
-    "vibeking_gateway",
     "vibeking_sdk",
-    "vikingbot",
 )
 _COUNTS = frozenset(
     "http_status_code duration_ms attempt retry_limit delay queue_depth total failed skipped original_length".split()

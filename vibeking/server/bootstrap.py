@@ -6,9 +6,7 @@ import argparse
 import asyncio
 import json
 import os
-import shutil
 import signal
-import socket
 import subprocess
 import sys
 import tempfile
@@ -23,38 +21,23 @@ from typing import Iterator, NoReturn, Optional
 import uvicorn
 
 from vibeking.server.app import (
-    WORKER_BOT_API_URL_ENV,
     WORKER_HOST_ENV,
     WORKER_PORT_ENV,
     WORKER_ROLES_ENV,
-    WORKER_WITH_BOT_ENV,
     create_app,
 )
 from vibeking.server.config import (
     ServerConfig,
-    get_server_url_from_server_data,
     load_server_config,
     validate_server_config,
 )
 from vibeking_cli.utils.config import VIBEKING_CONFIG_ENV
 from vibeking_cli.utils.config.config_loader import (
     UnsetEnvironmentReferenceError,
-    expand_config_environment,
     resolve_config_path,
 )
-from vibeking_cli.utils.config.consts import (
-    DEFAULT_CONFIG_DIR,
-    DEFAULT_OV_CONF,
-    DEFAULT_OVCLI_CONF,
-    VIBEKING_CLI_CONFIG_ENV,
-)
+from vibeking_cli.utils.config.consts import DEFAULT_OV_CONF
 from vibeking_cli.utils.logger import configure_server_logging, configure_uvicorn_logging
-
-
-@dataclass
-class BotProcess:
-    process: subprocess.Popen
-    log_file: Optional[object] = None
 
 
 @dataclass
@@ -90,36 +73,6 @@ def _get_version() -> str:
         return "unknown"
 
 
-VIKINGBOT_DEFAULT_HOST = "127.0.0.1"
-VIKINGBOT_DEFAULT_PORT = 18790
-
-
-def _abort_if_port_in_use(port: int, label: str) -> None:
-    """Exit with a clear message if anything is already listening on ``port``.
-
-    Without this, ``--with-bot`` would spawn a vikingbot subprocess that
-    silently fails to bind while a stale process keeps serving traffic —
-    the operator believes they upgraded but the old binary still answers.
-    """
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.settimeout(0.5)
-        try:
-            s.connect(("127.0.0.1", port))
-            in_use = True
-        except (ConnectionRefusedError, socket.timeout, OSError):
-            in_use = False
-    if in_use:
-        print(
-            f"Error: {label} port {port} is already in use.\n"
-            f"  A previous process is still bound — refusing to start a duplicate.\n"
-            f"  Identify it:  lsof -nP -iTCP:{port} -sTCP:LISTEN\n"
-            f"  Kill it, then retry.",
-            file=sys.stderr,
-            flush=True,
-        )
-        sys.exit(1)
-
-
 def _normalize_host_arg(host: Optional[str]) -> Optional[str]:
     """Normalize special CLI host values."""
     if host is None:
@@ -127,47 +80,6 @@ def _normalize_host_arg(host: Optional[str]) -> Optional[str]:
     if host.strip().lower() == "all":
         return None
     return host
-
-
-def _resolve_default_bot_log_dir(config_path: Optional[str]) -> str:
-    """Resolve default bot log directory from current ov.conf storage.workspace."""
-    default_storage = DEFAULT_CONFIG_DIR / "data"
-    default_log_dir = default_storage / "bot" / "logs"
-
-    resolved_path = resolve_config_path(config_path, VIBEKING_CONFIG_ENV, DEFAULT_OV_CONF)
-    if resolved_path is None:
-        return str(default_log_dir)
-
-    try:
-        with open(resolved_path, "r", encoding="utf-8-sig") as f:
-            raw = expand_config_environment(f.read())
-        data = json.loads(raw)
-        storage = data.get("storage", {})
-        workspace = storage.get("workspace") if isinstance(storage, dict) else None
-        if not workspace:
-            return str(default_log_dir)
-        return str(Path(workspace).expanduser().resolve() / "bot" / "logs")
-    except Exception:
-        return str(default_log_dir)
-
-
-def _resolve_cli_config_for_bot(config_path: Optional[str]) -> Optional[str]:
-    """Resolve which ovcli.conf the vikingbot child process should use."""
-    explicit_cli_config = os.environ.get(VIBEKING_CLI_CONFIG_ENV)
-    if explicit_cli_config:
-        return explicit_cli_config
-
-    resolved_ov_conf = resolve_config_path(config_path, VIBEKING_CONFIG_ENV, DEFAULT_OV_CONF)
-    if resolved_ov_conf is not None:
-        colocated_cli_config = Path(resolved_ov_conf).resolve().parent / DEFAULT_OVCLI_CONF
-        if colocated_cli_config.exists():
-            return str(colocated_cli_config)
-
-    default_cli_config = DEFAULT_CONFIG_DIR / DEFAULT_OVCLI_CONF
-    if default_cli_config.exists():
-        return str(default_cli_config)
-
-    return None
 
 
 def _wait_for_expiry_publisher_ready(
@@ -319,39 +231,6 @@ def _main(recovery):
         default=None,
         help="Comma-separated roles: api,queue_worker,scheduler (default: all roles)",
     )
-    parser.add_argument(
-        "--bot",
-        "--with-bot",
-        action="store_true",
-        dest="with_bot",
-        help="Enable Bot API proxy to Vikingbot (requires Vikingbot running)",
-    )
-    parser.add_argument(
-        "--bot-port",
-        type=int,
-        default=VIKINGBOT_DEFAULT_PORT,
-        dest="bot_port",
-        help=f"Vikingbot gateway port (default: {VIKINGBOT_DEFAULT_PORT})",
-    )
-    parser.add_argument(
-        "--enable-bot-logging",
-        action="store_true",
-        dest="enable_bot_logging",
-        default=None,
-        help="Enable logging vikingbot output to files (default: True when --with-bot is used)",
-    )
-    parser.add_argument(
-        "--disable-bot-logging",
-        action="store_false",
-        dest="enable_bot_logging",
-        help="Disable logging vikingbot output to files",
-    )
-    parser.add_argument(
-        "--bot-log-dir",
-        type=str,
-        default=None,
-        help="Directory to store vikingbot log files (default: {storage.workspace or ~/.vibeking/data}/bot/logs)",
-    )
 
     args = parser.parse_args()
 
@@ -451,54 +330,14 @@ def _main(recovery):
         config.port = args.port
     if args.workers is not None:
         config.workers = args.workers
-    if args.with_bot:
-        config.with_bot = True
     if getattr(args, "roles", None) is not None:
         config.roles = ServerConfig(roles=[role.strip() for role in args.roles.split(",")]).roles
     if config.workers < 1:
         raise ValueError("--workers must be at least 1")
-    if config.with_bot:
-        raise ValueError("VikingBot is not part of this build; --with-bot is not supported")
     validate_server_config(config)
 
     if recovery.pending and config.workers > 1:
         raise ValueError("Remote restart recovery requires a single worker")
-
-    bot_process: Optional[BotProcess] = None
-    if config.with_bot:
-        import secrets
-
-        # Shared only by this server and its managed child, never returned to Studio.
-        os.environ["VIBEKING_BOT_STUDIO_TOKEN"] = secrets.token_urlsafe(32)
-        bot_port = args.bot_port
-        config.bot_api_url = f"http://{VIKINGBOT_DEFAULT_HOST}:{bot_port}"
-        _abort_if_port_in_use(bot_port, "vikingbot gateway")
-        print(f"Bot API proxy enabled, forwarding to {config.bot_api_url}", flush=True)
-        # Determine if bot logging should be enabled
-        enable_bot_logging = args.enable_bot_logging
-        if enable_bot_logging is None:
-            # Reaching this block means bot integration is enabled, either by
-            # ``--with-bot`` or by ``server.with_bot`` in ov.conf.  Default
-            # logging must not depend only on which activation surface was
-            # used, otherwise config-enabled gateways silently lose their
-            # child-process diagnostics.
-            enable_bot_logging = True
-        bot_log_dir = args.bot_log_dir or _resolve_default_bot_log_dir(args.config)
-        # Start vikingbot gateway if --with-bot is set
-        bot_process = _start_vikingbot_gateway(
-            enable_bot_logging,
-            bot_log_dir,
-            bot_port,
-            config_path=args.config,
-            managed_server_url=get_server_url_from_server_data(config),
-        )
-        if bot_process is None:
-            print(
-                "Error: --with-bot was requested, but VikingBot could not be started.",
-                file=sys.stderr,
-                flush=True,
-            )
-            sys.exit(1)
 
     expiry_publisher_process: Optional[ExpiryPublisherProcess] = None
     restart_requested = False
@@ -529,8 +368,6 @@ def _main(recovery):
                 # pick it up (ServerConfig already reads VIBEKING_CONFIG_FILE).
                 os.environ[WORKER_HOST_ENV] = config.host or ""
                 os.environ[WORKER_PORT_ENV] = str(config.port)
-                os.environ[WORKER_WITH_BOT_ENV] = "1" if config.with_bot else "0"
-                os.environ[WORKER_BOT_API_URL_ENV] = config.bot_api_url
                 os.environ[WORKER_ROLES_ENV] = ",".join(config.roles)
                 uvicorn.run(
                     "vibeking.server.app:create_worker_app",
@@ -547,9 +384,8 @@ def _main(recovery):
                     config,
                     server_overrides={
                         key: getattr(config, key)
-                        for key in ("host", "port", "workers", "with_bot", "roles")
+                        for key in ("host", "port", "workers", "roles")
                         if getattr(args, key, None) is not None
-                        and (key != "with_bot" or args.with_bot)
                     },
                     config_path=(
                         str(resolved_config_path)
@@ -572,8 +408,6 @@ def _main(recovery):
     finally:
         if expiry_publisher_process is not None:
             _stop_expiry_publisher(expiry_publisher_process)
-        if bot_process is not None:
-            _stop_vikingbot_gateway(bot_process)
     if restart_requested:
         # Preserve the interpreter, CLI arguments, cwd and environment. Replacing
         # this process also keeps its PID and relationship to systemd/Docker.
@@ -603,86 +437,6 @@ def _run_restartable_server(app, recovery=None, **kwargs) -> bool:
     if recovery is not None and recovery.pending:
         raise RuntimeError("Server failed to complete startup")
     return controller.requested
-
-
-def _handle_vikingbot_failure(output: str, returncode: int) -> None:
-    """Handle vikingbot startup failure and provide helpful error messages."""
-    print(
-        f"\nError: vikingbot gateway exited early (code {returncode})", file=sys.stderr, flush=True
-    )
-
-    # Check for common dependency errors
-    if "ModuleNotFoundError" in output:
-        print("\nMissing dependencies detected!", file=sys.stderr, flush=True)
-        print(
-            "\nTo use --with-bot, you need to install vibeking with bot dependencies:",
-            file=sys.stderr,
-            flush=True,
-        )
-        print('  uv pip install -e ".[bot]"', file=sys.stderr, flush=True)
-        print("  # Or for development:", file=sys.stderr, flush=True)
-        print('  uv pip install -e ".[bot,dev]"', file=sys.stderr, flush=True)
-
-    if output:
-        print("VikingBot diagnostic output omitted.", file=sys.stderr, flush=True)
-
-
-def _wait_for_bot_ready(process, status_path: Path) -> None:
-    """A running child is not ready until its sandbox and HTTP server are ready."""
-    started = time.monotonic()
-    timeout = 900
-    while time.monotonic() - started < timeout:
-        if process.poll() is not None:
-            raise RuntimeError(
-                f"VikingBot exited before becoming ready (code {process.returncode})."
-            )
-        try:
-            status = json.loads(status_path.read_text(encoding="utf-8"))
-        except (FileNotFoundError, ValueError):
-            status = {}
-        # The per-launch status path identifies this gateway. Windows launchers
-        # can have a different PID from the Python process reporting readiness.
-        timeout = max(timeout, int(status.get("timeout", timeout)))
-        if status.get("status") == "failed":
-            raise RuntimeError(status.get("error") or "VikingBot initialization failed")
-        if status.get("status") == "ready":
-            return
-        time.sleep(0.1)
-    raise TimeoutError("VikingBot readiness timed out; check Docker/image pulls and the Bot log.")
-
-
-def _start_vikingbot_gateway(*_args, **_kwargs) -> Optional[BotProcess]:
-    """VikingBot is not part of this build, so no child process is ever started."""
-    return None
-
-
-def _stop_vikingbot_gateway(bot_process: BotProcess) -> None:
-    """Stop the vikingbot gateway subprocess."""
-    if bot_process is None:
-        return
-
-    print(f"\nStopping vikingbot gateway (PID: {bot_process.process.pid})...", flush=True)
-
-    try:
-        # Try graceful termination first
-        bot_process.process.terminate()
-        try:
-            bot_process.process.wait(timeout=30)
-            print("Vikingbot gateway stopped gracefully.", flush=True)
-        except subprocess.TimeoutExpired:
-            # Force kill if it doesn't stop in time
-            bot_process.process.kill()
-            bot_process.process.wait()
-            print("Vikingbot gateway force killed.", flush=True)
-    except Exception as e:
-        print(f"Error stopping vikingbot gateway ({type(e).__name__}).", flush=True)
-    finally:
-        # Close the log file if it exists
-        if bot_process.log_file is not None:
-            try:
-                bot_process.log_file.close()
-            except Exception as e:
-                print(f"Error closing bot log file ({type(e).__name__}).", flush=True)
 
 
 if __name__ == "__main__":

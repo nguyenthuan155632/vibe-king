@@ -19,7 +19,7 @@ const watch: WatchTask = {
   isActive: true,
   lastExecutionTime: null,
   nextExecutionTime: '2026-08-11T00:00:00Z',
-  path: 'https://git.vibeking.invalid/vibe-king',
+  path: 'https://git.example.com/acme/repo',
   reason: 'Keep docs current',
   taskId: 'watch-1',
   toUri: 'viking://resources/VibeKing',

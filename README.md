@@ -12,7 +12,6 @@ The code is Python, Rust, C++ and TypeScript. The Python package is `vibeking`.
 | `vibeking/` | Core server: filesystem, memory, skills, sessions, parsing, retrieval, storage |
 | `vibeking_cli/` | Python start-up code for `vibeking-server` and the `ov` wrapper |
 | `vibeking_sdk/` | Python HTTP client used by the server and tests |
-| `vibeking_gateway/` | Config model only (the server config needs it); the gateway itself is not here |
 | `crates/ov_cli` | The `ov` command line tool (Rust) |
 | `crates/ragfs`, `crates/ragfs-python` | Content storage filesystem (Rust) and its Python binding |
 | `crates/ov_svr*` | Request-signing helper used by the cloud vector store client |
@@ -24,14 +23,11 @@ The code is Python, Rust, C++ and TypeScript. The Python package is `vibeking`.
 
 ## What is not included
 
-- No chat bot. `--with-bot` fails with a clear error.
-- No LLM gateway. `gateway.enabled: true` fails with a clear error.
+- No chat bot and no LLM gateway.
 - Agent plugins only for Claude Code and Cursor.
 - No shell scripts, Docker, Helm or CI files.
 
-Web Studio still shows bot pages in its menu; they do not work because the
-server has no bot routes. Links to `*.vibeking.invalid` are placeholders and do
-not resolve.
+Links to `*.vibeking.invalid` are placeholders and do not resolve.
 
 ## Build
 

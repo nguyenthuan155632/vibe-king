@@ -3,7 +3,7 @@
 """In-process memory consolidation for `ov compile --skill memory`.
 
 This runs the memory framework (ExtractLoop + MemoryUpdater) directly inside
-VibeKing core, without the VikingBot agent path. It borrows the lightweight
+VibeKing core, without an external Compile runtime. It borrows the lightweight
 `session.commit` task shape: create a tracked task, run one background
 ``asyncio.Task``, and record running/completed/failed via the task tracker.
 There is no QueueFS re-delivery; a crashed run leaves the task failed.

@@ -66,16 +66,6 @@ export function CapabilityNotice({
             {t('capability.connection')}
           </Button>
         )}
-        {unconfigured && (
-          <a
-            className="underline underline-offset-4"
-            href="https://docs.vibeking.invalid/en/api/23-agent-runtime"
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t('capability.adminGuide')}
-          </a>
-        )}
         <Button
           type="button"
           variant="ghost"

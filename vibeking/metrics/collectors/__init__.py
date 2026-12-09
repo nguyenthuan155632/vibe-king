@@ -16,7 +16,6 @@ from .cache import CacheCollector
 from .embedding import EmbeddingCollector
 from .encryption import EncryptionCollector
 from .encryption_probe import EncryptionProbeCollector
-from .feedback import FeedbackCollector
 from .manager import CollectorManager, RefreshResult
 from .model_provider_probe import ModelProviderProbeCollector
 from .model_usage import ModelUsageCollector
@@ -46,7 +45,6 @@ __all__ = [
     "VLMCollector",
     "CacheCollector",
     "EncryptionCollector",
-    "FeedbackCollector",
     "QueueCollector",
     "QueueDurationCollector",
     "RerankCollector",

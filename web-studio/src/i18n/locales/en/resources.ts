@@ -190,7 +190,6 @@ const resources = {
     },
     configurationGuide: {
       title: 'How do I configure this?',
-      documentation: 'Open the server configuration guide',
     },
     feishu: {
       auth: {

@@ -1,5 +1,4 @@
-import type { ApiKeyAuth } from '#/shared/api/auth'
-import { createApiKeyHeaders, resolveApiKeyAuth } from '#/shared/api/auth'
+import { createApiKeyHeaders } from '#/shared/api/auth'
 import type { ServerMode } from '#/shared/types/auth'
 import axios from 'axios'
 
@@ -90,7 +89,6 @@ export type StudioConnectionProbe = {
 }
 
 export type ProbeConnectionInput = {
-  apiKeyAuth?: ApiKeyAuth
   skipAdmin?: boolean
   dataRootUri?: string
   accountId: string
@@ -172,9 +170,8 @@ function createProbeClient(baseUrl: string) {
 function setApiKeyHeader(
   headers: Record<string, string>,
   apiKey: string,
-  auth: ApiKeyAuth = 'header',
 ): void {
-  Object.assign(headers, createApiKeyHeaders(apiKey, auth))
+  Object.assign(headers, createApiKeyHeaders(apiKey))
 }
 
 function probeError(error: unknown): CapabilityProbeResult {
@@ -276,7 +273,6 @@ async function probeDataAccess(
   setApiKeyHeader(
     headers,
     input.apiKey || (input.serverMode === 'trusted' ? input.adminApiKey : ''),
-    input.apiKeyAuth ?? resolveApiKeyAuth(input.baseUrl),
   )
 
   if (input.serverMode === 'trusted') {

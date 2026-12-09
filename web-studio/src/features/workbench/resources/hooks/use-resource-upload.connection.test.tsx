@@ -33,7 +33,7 @@ type RecordedRequest = {
 }
 
 function selectWorkspace(baseUrl: string, userId: string) {
-  ovClient.setOptions({ baseUrl, apiKeyAuth: 'header' })
+  ovClient.setOptions({ baseUrl })
   ovClient.setConnection({
     accountId: 'team',
     adminApiKey: '',

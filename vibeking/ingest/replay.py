@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Replay normalized messages into VibeKing via the SDK HTTP client.
 
-``ConversationReplayClient`` is a thin, vikingbot-free wrapper over ``ov.AsyncHTTPClient``
+``ConversationReplayClient`` is a thin wrapper over ``ov.AsyncHTTPClient``
 (client-side, transport-agnostic: targets a local or remote server). ``SessionReplayer``
 drives the canonical recipe in idempotent batches:
 

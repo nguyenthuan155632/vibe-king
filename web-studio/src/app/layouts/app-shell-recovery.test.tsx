@@ -40,9 +40,6 @@ vi.mock('#/features/connection/hooks/use-studio-service', () => ({
     provider: state.provider,
   }),
 }))
-vi.mock('#/features/connection/hooks/use-studio-capabilities', () => ({
-  useStudioCapabilities: () => ({}),
-}))
 vi.mock('#/features/connection/hooks/use-app-connection', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   useAppConnection: () => ({
@@ -125,7 +122,7 @@ it.each([
   },
 )
 
-it.each(['opensource', 'volcengine'])(
+it.each(['opensource', 'unknown'])(
   'keeps the header connection menu reachable offline for %s',
   (provider) => {
     state.provider = provider

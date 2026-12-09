@@ -37,8 +37,8 @@ it('routes the home page to the workbench home', async () => {
   expect(screen.getByText('/home')).toBeTruthy()
 })
 
-it('routes hosted VibeKing connections to the filesystem', async () => {
-  state.provider = 'volcengine'
+it('routes unconfirmed connections to the filesystem', async () => {
+  state.provider = 'unknown'
   const Index = Route.options.component as ComponentType & {
     preload?: () => Promise<unknown>
   }

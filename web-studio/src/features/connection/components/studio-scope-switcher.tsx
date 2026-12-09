@@ -20,7 +20,6 @@ import {
   Building2Icon,
   CheckIcon,
   ChevronDownIcon,
-  CloudIcon,
   LoaderCircleIcon,
   PlusIcon,
   ServerIcon,
@@ -309,7 +308,7 @@ export function StudioScopeSwitcher({
           onOpenChange={changeOpen('connection')}
           label={t('connections.switch')}
           value={activeService?.name || host(connection.baseUrl)}
-          icon={provider === 'volcengine' ? CloudIcon : ServerIcon}
+          icon={ServerIcon}
         >
           <p className="px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">
             {t('connections.title')}

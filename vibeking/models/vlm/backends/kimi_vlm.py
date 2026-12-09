@@ -24,7 +24,7 @@ def _normalize_kimi_api_base(api_base: str | None) -> str:
 
 
 def normalize_kimi_config(config: Dict[str, Any]) -> Dict[str, Any]:
-    """Apply Kimi defaults; the embedded gateway imports credentials through this too."""
+    """Apply Kimi defaults."""
     normalized = dict(config)
     model = str(normalized.get("model") or DEFAULT_KIMI_MODEL).strip() or DEFAULT_KIMI_MODEL
     normalized["provider"] = "kimi"

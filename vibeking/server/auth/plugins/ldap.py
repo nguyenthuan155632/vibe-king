@@ -477,13 +477,3 @@ class LDAPAuthPlugin(AuthPlugin):
         self._mapper = IdentityMapper(self._config.identity)
 
         logger.info("LDAP auth plugin initialized")
-
-    def can_skip_api_key_for_bot_proxy(self) -> bool:
-        """LDAP does not declare bot-proxy compatibility until VikingBot
-        natively understands the ``ldap`` auth mode (mode inference, Basic
-        Auth credential propagation, and identity forwarding to bot tools).
-
-        Returning False here makes ``--with-bot`` fail fast with a clear
-        error instead of producing a silent auth-mode mismatch at runtime.
-        """
-        return False

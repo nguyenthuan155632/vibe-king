@@ -145,7 +145,7 @@ def test_http_observability_captures_public_error_without_reading_response_body(
 
 
 def test_route_template_keeps_mount_path_for_mounted_apps() -> None:
-    """A mounted sub-app (the embedded gateway) is labelled with its mount path, while
+    """A mounted sub-app is labelled with its mount path, while
     a root_path set before the server (a proxy prefix) stays out of the template."""
     from vibeking.observability.http_observability_middleware import scope_route_template
 

@@ -2,7 +2,6 @@ import { ErrorMessage } from '#/shared/components/error-message'
 import { SetupIdentityDirectory } from '#/features/connection/components/setup-identity-directory'
 import { useAppConnection } from '#/features/connection/hooks/use-app-connection'
 import { flushCredentialStorage } from '#/features/connection/lib/credential-storage'
-import { formatHostedIdentity } from '#/features/connection/lib/identity-label'
 import {
   StudioSetupError,
   StudioSetupRequestError,
@@ -83,10 +82,7 @@ export function ConnectionProfilesList({ editorId }: { editorId?: string }) {
           id: createRandomUuid(),
           name: '',
           connection: {
-            serviceSelection:
-              currentConnection.serviceSelection === 'volcengine'
-                ? 'volcengine'
-                : 'opensource',
+            serviceSelection: 'opensource',
             baseUrl: currentConnection.baseUrl,
             adminApiKey: '',
             apiKey: '',
@@ -121,9 +117,7 @@ export function ConnectionProfilesList({ editorId }: { editorId?: string }) {
         draft.connection.adminApiKey,
       ])
     : null
-  const hasControlKey =
-    draft?.connection.serviceSelection === 'opensource' &&
-    Boolean(draft.connection.adminApiKey.trim())
+  const hasControlKey = Boolean(draft?.connection.adminApiKey.trim())
   const [deleting, setDeleting] = React.useState<ConnectionProfile | null>(null)
   function closeEditor() {
     setDraft(null)
@@ -180,16 +174,7 @@ export function ConnectionProfilesList({ editorId }: { editorId?: string }) {
         }
       }
     }
-    saveProfile({
-      ...draft,
-      connection: {
-        ...connection,
-        adminApiKey:
-          connection.serviceSelection === 'volcengine'
-            ? ''
-            : connection.adminApiKey,
-      },
-    })
+    saveProfile({ ...draft, connection })
     if (isNew) activateProfile(draft.id)
     try {
       await flushCredentialStorage()
@@ -201,17 +186,12 @@ export function ConnectionProfilesList({ editorId }: { editorId?: string }) {
   const identityLabel = (profile: ConnectionProfile) =>
     studioMode === 'management'
       ? profile.connection.accountId
-      : profile.connection.serviceSelection === 'volcengine'
-        ? formatHostedIdentity(
-            profile.connection.accountId,
-            profile.connection.userId,
-          )
-        : `${profile.connection.accountId}/${profile.connection.userId}`
+      : `${profile.connection.accountId}/${profile.connection.userId}`
   const profileName = (profile: ConnectionProfile) =>
     studioMode === 'management' &&
     profile.name ===
       `${profile.connection.accountId}/${profile.connection.userId}`
-      ? t(`providers.${profile.connection.serviceSelection}`)
+      ? t('providers.opensource')
       : profile.name
   const renderProfile = (profile: ConnectionProfile) => (
     <div
@@ -224,14 +204,12 @@ export function ConnectionProfilesList({ editorId }: { editorId?: string }) {
           {identityLabel(profile) && (
             <span
               className="font-mono text-xs text-muted-foreground"
-              title={identityLabel(profile) ?? undefined}
+              title={identityLabel(profile)}
             >
               [{identityLabel(profile)}]
             </span>
           )}
-          <Badge variant="outline">
-            {t(`providers.${profile.connection.serviceSelection}`)}
-          </Badge>
+          <Badge variant="outline">{t('providers.opensource')}</Badge>
           {profile.id === activeProfileId && (
             <Badge
               variant="outline"
@@ -312,9 +290,7 @@ export function ConnectionProfilesList({ editorId }: { editorId?: string }) {
                             </span>
                           )}
                           <Badge variant="outline">
-                            {t(
-                              `providers.${primary.connection.serviceSelection}`,
-                            )}
+                            {t('providers.opensource')}
                           </Badge>
                           {group.some(
                             (profile) => profile.id === activeProfileId,
@@ -383,9 +359,6 @@ export function ConnectionProfilesList({ editorId }: { editorId?: string }) {
                   </Field>
                   {PROFILE_FIELDS.filter(
                     (field) =>
-                      (draft.connection.serviceSelection === 'opensource' ||
-                        field === 'baseUrl' ||
-                        field === 'apiKey') &&
                       !(
                         hasControlKey &&
                         (field === 'accountId' || field === 'userId')
@@ -400,10 +373,6 @@ export function ConnectionProfilesList({ editorId }: { editorId?: string }) {
                           id={`profile-${key}`}
                           className="h-10"
                           required={key === 'baseUrl'}
-                          readOnly={
-                            key === 'baseUrl' &&
-                            draft.connection.serviceSelection === 'volcengine'
-                          }
                           type={
                             key === 'apiKey' || key === 'adminApiKey'
                               ? 'password'

@@ -62,12 +62,12 @@ it.each(['user', 'unknown'] as const)(
     ).toBe(false)
   },
 )
-it('never grants hosted connections open source administration', () => {
+it('never grants unconfirmed connections administration', () => {
   expect(
     canOpenManagement({
       connection,
       role: 'root',
-      provider: 'volcengine',
+      provider: 'unknown',
       serverMode: 'api_key',
       isRoleLoading: false,
     }),

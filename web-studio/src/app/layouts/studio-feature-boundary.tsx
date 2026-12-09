@@ -1,5 +1,4 @@
 import { useAppConnection } from '#/features/connection/hooks/use-app-connection'
-import { useStudioCapabilities } from '#/features/connection/hooks/use-studio-capabilities'
 import { useStudioService } from '#/features/connection/hooks/use-studio-service'
 import {
   connectionSettingsPath,
@@ -26,11 +25,6 @@ export function StudioFeatureBoundary({ children }: { children: ReactNode }) {
   } = useAppConnection()
   const service = useStudioService()
   const feature = featureForPath(pathname)
-  const probe = feature && 'probe' in feature ? feature.probe : undefined
-  const cloudProbe =
-    service.ready && service.provider === 'volcengine' && Boolean(probe)
-  const capabilities = useStudioCapabilities()
-  const capability = feature ? capabilities[feature.id] : undefined
   if (isConnectionSettingsPath(pathname) || pathname === '/') return children
   let reason: string | undefined
   if (serverMode === 'trusted' && !connection.adminApiKey.trim())
@@ -50,16 +44,6 @@ export function StudioFeatureBoundary({ children }: { children: ReactNode }) {
     })
     if (serverMode === 'dev' || !permissions.canManageUsers)
       reason = 'managementRequired'
-  } else if (pathname.startsWith('/oauth') && service.provider !== 'opensource')
-    reason = 'unavailable'
-  else if (
-    feature?.domain === 'extensions' &&
-    service.provider !== 'opensource'
-  ) {
-    if (!probe) reason = 'unavailable'
-    else if (capability?.isPending) reason = 'checking'
-    else if (capability?.data !== 'supported')
-      reason = capability?.data ?? 'unknown'
   }
   if (
     !reason &&
@@ -94,11 +78,6 @@ export function StudioFeatureBoundary({ children }: { children: ReactNode }) {
         >
           {t('directory')}
         </Button>
-        {cloudProbe && reason !== 'checking' ? (
-          <Button variant="outline" onClick={() => void capability?.refetch()}>
-            {t('retry')}
-          </Button>
-        ) : null}
       </div>
     </section>
   )

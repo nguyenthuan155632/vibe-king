@@ -260,7 +260,7 @@ class _IdentityASGIMiddleware:
 
 
 # ---------------------------------------------------------------------------
-# MCP server tools (aligned with vikingbot/agent/tools/ov_file.py)
+# MCP server tools
 # ---------------------------------------------------------------------------
 
 mcp = FastMCP(
@@ -3048,7 +3048,7 @@ def _apply_portable_schemas() -> None:
 
 _apply_portable_schemas()
 # action is advertised as required: a direct MCP call without it is still answered as
-# text, while the gateway rejects it as it does a missing required argument of any tool.
+# text.
 # Property titles only repeat the names.
 _session_history_schema = mcp._tool_manager.get_tool("session_history").parameters
 _session_history_schema["required"] = ["action"]

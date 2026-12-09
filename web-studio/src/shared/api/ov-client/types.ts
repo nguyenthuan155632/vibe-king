@@ -1,7 +1,6 @@
 import type { AxiosInstance, AxiosResponse } from 'axios'
 
 import type { Client } from '#/gen/ov-client/client'
-import type { ApiKeyAuth } from '#/shared/api/auth'
 
 export const DEFAULT_API_KEY_STORAGE_KEY = 'ov_console_api_key'
 
@@ -16,7 +15,6 @@ export interface OvConnectionState {
 
 export interface OvClientOptions {
   credentialScope?: 'auto' | 'data' | 'control'
-  apiKeyAuth?: ApiKeyAuth
   apiKeyStorageKey?: string
   axios?: AxiosInstance
   baseUrl?: string
@@ -35,11 +33,7 @@ export interface OvClientAdapter {
     Required<
       Pick<
         OvClientOptions,
-        | 'apiKeyStorageKey'
-        | 'baseUrl'
-        | 'defaultTelemetry'
-        | 'apiKeyAuth'
-        | 'credentialScope'
+        'apiKeyStorageKey' | 'baseUrl' | 'defaultTelemetry' | 'credentialScope'
       >
     >
   >
@@ -48,22 +42,14 @@ export interface OvClientAdapter {
     next: Partial<
       Pick<
         OvClientOptions,
-        | 'apiKeyStorageKey'
-        | 'baseUrl'
-        | 'defaultTelemetry'
-        | 'apiKeyAuth'
-        | 'credentialScope'
+        'apiKeyStorageKey' | 'baseUrl' | 'defaultTelemetry' | 'credentialScope'
       >
     >,
   ) => Readonly<
     Required<
       Pick<
         OvClientOptions,
-        | 'apiKeyStorageKey'
-        | 'baseUrl'
-        | 'defaultTelemetry'
-        | 'apiKeyAuth'
-        | 'credentialScope'
+        'apiKeyStorageKey' | 'baseUrl' | 'defaultTelemetry' | 'credentialScope'
       >
     >
   >

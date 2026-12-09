@@ -75,44 +75,6 @@ it('uses Root for trusted data assertions only while preserving data-scope admin
   expect(readRequestHeader(requests[2], 'X-VibeKing-User')).toBe('')
 })
 
-it('uses the documented hosted Bearer credential and returns to source headers after switching', async () => {
-  const { client, requests } = createRecordingClient(
-    'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-  )
-  client.setConnection({ apiKey: 'user-key' })
-  await client.instance.get('/api/v1/fs/ls')
-  expect(requests[0].baseURL).toBe(
-    'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-  )
-  expect(readRequestHeader(requests[0], 'Authorization')).toBe(
-    'Bearer user-key',
-  )
-  expect(readRequestHeader(requests[0], 'X-API-Key')).toBe('')
-  client.setOptions({
-    baseUrl: 'https://proxy.example/vibeking',
-    apiKeyAuth: 'bearer',
-  })
-  await client.instance.get('/health', {
-    headers: { Authorization: 'Bearer candidate-key' },
-  })
-  expect(requests[1].baseURL).toBe('https://proxy.example/vibeking')
-  expect(readRequestHeader(requests[1], 'Authorization')).toBe(
-    'Bearer candidate-key',
-  )
-  client.setOptions({ baseUrl: 'http://localhost:19340' })
-  await client.instance.get('/api/v1/fs/ls')
-  expect(readRequestHeader(requests[2], 'X-API-Key')).toBe('user-key')
-  expect(requests[2].baseURL).toBe('http://localhost:19340')
-  expect(readRequestHeader(requests[2], 'Authorization')).toBe('')
-  client.setOptions({
-    baseUrl: 'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-  })
-  client.setConnection({ apiKey: '', adminApiKey: 'source-control-key' })
-  await client.instance.get('/api/v1/fs/ls')
-  expect(readRequestHeader(requests[3], 'Authorization')).toBe('')
-  expect(readRequestHeader(requests[3], 'X-API-Key')).toBe('')
-})
-
 describe('createOvClient API key selection', () => {
   it('uses the data API key for dashboard metrics when both keys are configured', async () => {
     const { client, requests } = createRecordingClient()

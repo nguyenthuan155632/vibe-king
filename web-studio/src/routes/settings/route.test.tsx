@@ -108,7 +108,7 @@ it('keeps service configuration out of connection settings for both providers', 
   const view = render(content())
   expect(screen.queryByRole('tab', { name: 'tabs.configuration' })).toBeNull()
   expect(screen.getByTestId('connection-profiles')).toBeTruthy()
-  serviceState.provider = 'volcengine'
+  serviceState.provider = 'unknown'
   view.rerender(content())
   expect(screen.queryByRole('tab', { name: 'tabs.configuration' })).toBeNull()
   expect(screen.queryByTestId('configuration-editor')).toBeNull()

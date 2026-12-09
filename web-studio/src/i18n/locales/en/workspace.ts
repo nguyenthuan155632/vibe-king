@@ -63,12 +63,8 @@ const workspace = {
       rootRequired: 'Service configuration requires a Root API Key.',
     },
     footer: {
-      agentIntegrations: 'Agent Integrations',
       beta: 'Beta',
       connection: 'Connection Settings',
-      docs: 'Documentation',
-      github: 'GitHub',
-      sdkApi: 'SDK & API',
       users: 'Users & Permissions',
       version: 'v{{version}}',
       versionTitle: 'VibeKing version',
@@ -140,7 +136,6 @@ const workspace = {
       groups: {
         services: 'Service management',
         operations: 'Activity',
-        resources: 'Resources',
         settings: 'Settings',
         connections: 'Connections',
         workspace: 'Workspace',
@@ -287,13 +282,9 @@ const workspace = {
       collapse: 'Collapse',
       title: 'Give your Agent experience and evolution capabilities',
       connect: 'Connect VibeKing to your Agent',
-      docs: 'View integration guide',
       install: 'Install the experience Skill for your Agent',
-      hint: 'Run this command in your terminal and select your Agent when prompted.',
-      copy: 'Copy install command',
-      view: 'View command',
-      copied: 'Install command copied',
-      copyFailed: 'Copy failed. Expand the command and copy it manually.',
+      installHint:
+        "Copy this folder from the VibeKing repository into your Agent's skills directory:",
       enable: 'Enable Agent Evolution',
       enableHint:
         'Ask an account administrator to enable Agent Evolution so future session commits can generate experiences.',
@@ -808,10 +799,6 @@ const workspace = {
       title: 'Saved connections',
     },
     serverAccountsTitle: 'Accounts',
-    provider: {
-      hosted: 'VolcEngine Hosted',
-      opensource: 'Open source',
-    },
     dialog: {
       accountLabel: 'Account',
       accountPlaceholder: 'team-account',

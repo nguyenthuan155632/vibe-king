@@ -98,10 +98,10 @@ describe('terminal import commands', () => {
   it('maps browser-safe resource URLs to the open-source resource API', () => {
     expect(
       parseAddResource(
-        `ov add-resource https://git.vibeking.invalid/vibe-king --to viking://resources/vibeking-repo --args '{"branch":"main"}'`,
+        `ov add-resource https://git.example.com/acme/repo --to viking://resources/vibeking-repo --args '{"branch":"main"}'`,
       ),
     ).toEqual({
-      path: 'https://git.vibeking.invalid/vibe-king',
+      path: 'https://git.example.com/acme/repo',
       to: 'viking://resources/vibeking-repo',
       args: { branch: 'main' },
     })

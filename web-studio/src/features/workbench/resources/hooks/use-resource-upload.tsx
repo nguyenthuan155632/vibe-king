@@ -137,7 +137,6 @@ function captureUploadConnection() {
       const current = ovClient.getConnection()
       return (
         currentOptions.baseUrl === options.baseUrl &&
-        currentOptions.apiKeyAuth === options.apiKeyAuth &&
         current.accountId === connection.accountId &&
         current.userId === connection.userId &&
         current.apiKey === connection.apiKey &&

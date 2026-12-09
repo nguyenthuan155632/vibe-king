@@ -7,7 +7,7 @@ describe('detectRemoteResourceKind', () => {
     ['https://example.feishu.cn/docx/doxcn123', 'feishu'],
     ['https://open.larksuite.com/wiki/wikcn123', 'feishu'],
     ['https://github.com/example-org/example-repo', 'git'],
-    ['git@github.com:volcengine/VibeKing.git', 'git'],
+    ['git@github.com:example/VibeKing.git', 'git'],
     ['https://gitlab.com/group/repo.git', 'git'],
     ['https://git.example.com/group/repo.git', 'git'],
     ['https://dev.azure.com/org/project/_git/repo', 'git'],

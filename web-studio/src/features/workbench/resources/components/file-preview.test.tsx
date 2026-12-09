@@ -1186,7 +1186,7 @@ describe('FilePreview complete-content editing', () => {
     cleanup()
     previewState.override = null
   })
-  it('loads the complete original before editing a limited hosted preview', async () => {
+  it('loads the complete original before editing a limited preview', async () => {
     previewState.override = {
       content: 'limited preview',
       fileType: 'text',

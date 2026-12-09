@@ -76,7 +76,7 @@ function UploadHarness({
             onAccepted,
             onCompleted,
             onFailed,
-            url: 'https://git.vibeking.invalid/vibe-king',
+            url: 'https://git.example.com/acme/repo',
           })
         }
       />

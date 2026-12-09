@@ -65,6 +65,3 @@ class DevAuthPlugin(AuthPlugin):
     async def initialize(self, app, service, config) -> None:
         """Dev mode does not need an APIKeyManager."""
         app.state.api_key_manager = None
-
-    def can_skip_api_key_for_bot_proxy(self) -> bool:
-        return True

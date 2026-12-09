@@ -66,7 +66,7 @@ _TERMINAL_STATUSES = frozenset({"completed", "failed", "cancelled"})
 _MAX_SOURCE_DIRECTORIES = 100
 
 # Sentinel --skill value that routes a Compile request to in-process memory
-# consolidation instead of the VikingBot agent path. It is not a real Skill URI.
+# consolidation instead of the Compile API. It is not a real Skill URI.
 MEMORY_COMPILE_SKILL = "memory"
 
 

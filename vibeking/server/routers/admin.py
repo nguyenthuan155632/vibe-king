@@ -968,7 +968,7 @@ async def restart_server(
                 "Cannot read the server startup configuration file"
             ) from exc
         # Runs after the accepted response has been sent. Uvicorn drains active
-        # requests and the CLI cleans up its managed Bot before replacing itself.
+        # requests before the CLI replaces itself.
         result = controller.request()
         background_tasks.add_task(controller.stop)
         response.headers["Cache-Control"] = "no-store"
@@ -1119,7 +1119,7 @@ async def list_users(
                 "user_id": user["user_id"],
                 "role": user["role"],
                 # A key prefix identifies a hash-only credential, which cannot
-                # be supplied to server-side Gateway or Bot Studio bindings.
+                # be read back.
                 **(
                     {"api_key_available": bool(user.get("api_key"))}
                     if ctx.role != Role.USER or user["user_id"] == ctx.user.user_id

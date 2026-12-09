@@ -1,10 +1,6 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""
-Simplified ReAct orchestrator for memory updates - single LLM call with tool use.
-
-Reference: bot/vikingbot/agent/loop.py AgentLoop structure
-"""
+"""Simplified ReAct orchestrator for memory updates - single LLM call with tool use."""
 
 import asyncio
 import json

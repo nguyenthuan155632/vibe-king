@@ -65,8 +65,7 @@ function Controls() {
             name: 'Cloud',
             connection: {
               ...source,
-              baseUrl: 'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-              serviceSelection: 'volcengine',
+              baseUrl: 'https://second.server.test/vibeking',
               apiKey: 'cloud-key',
             },
           })
@@ -98,7 +97,7 @@ it('saves without activation, switches credentials, clears cache and restores th
     version: '0.5.1',
     role: 'user',
     account_id: 'default',
-    user_id: headers.Authorization ? 'cloud-user' : 'alice',
+    user_id: headers['X-API-Key'] === 'cloud-key' ? 'cloud-user' : 'alice',
   }))
   const client = new QueryClient()
   const view = mount(client)
@@ -112,10 +111,8 @@ it('saves without activation, switches credentials, clears cache and restores th
     JSON.parse(localStorage.getItem(PROFILES_STORAGE_KEY)!).profiles,
   ).toHaveLength(1)
   fireEvent.click(screen.getByText('add'))
-  expect(ovClient.getOptions().apiKeyAuth).toBe('header')
   client.setQueryData(['old-files'], ['private-file'])
   fireEvent.click(screen.getByText('cloud'))
-  expect(ovClient.getOptions().apiKeyAuth).toBe('bearer')
   expect(ovClient.getConnection().apiKey).toBe('cloud-key')
   expect(client.getQueryData(['old-files'])).toBeUndefined()
   await waitFor(() =>
@@ -124,8 +121,8 @@ it('saves without activation, switches credentials, clears cache and restores th
     ),
   )
   expect(health).toHaveBeenCalledWith(
-    'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-    { Authorization: 'Bearer cloud-key' },
+    'https://second.server.test/vibeking',
+    expect.objectContaining({ 'X-API-Key': 'cloud-key' }),
     expect.any(AbortSignal),
   )
   view.unmount()
@@ -139,7 +136,6 @@ it('saves without activation, switches credentials, clears cache and restores th
   await waitFor(() =>
     expect(ovClient.getConnection().apiKey).toBe('source-key'),
   )
-  expect(ovClient.getOptions().apiKeyAuth).toBe('header')
   client.clear()
 })
 it('ignores an old pending health response after another profile is enabled', async () => {
@@ -192,7 +188,8 @@ it('a pending identity switch must not overwrite a newly enabled profile', async
           version: '0.5.1',
           role: 'user',
           account_id: 'default',
-          user_id: headers.Authorization ? 'cloud-user' : 'alice',
+          user_id:
+            headers['X-API-Key'] === 'cloud-key' ? 'cloud-user' : 'alice',
         }),
   )
   let api!: ReturnType<typeof useAppConnection>
@@ -225,8 +222,7 @@ it('a pending identity switch must not overwrite a newly enabled profile', async
       name: 'Cloud',
       connection: {
         ...source,
-        baseUrl: 'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-        serviceSelection: 'volcengine',
+        baseUrl: 'https://second.server.test/vibeking',
         apiKey: 'cloud-key',
       },
     })
@@ -255,7 +251,7 @@ it('rejects an identity switch started by an obsolete profile callback', async (
     version: '0.5.1',
     role: 'user',
     account_id: 'default',
-    user_id: headers.Authorization ? 'cloud-user' : 'alice',
+    user_id: headers['X-API-Key'] === 'cloud-key' ? 'cloud-user' : 'alice',
   }))
   let api!: ReturnType<typeof useAppConnection>
   function Capture() {
@@ -278,8 +274,7 @@ it('rejects an identity switch started by an obsolete profile callback', async (
       name: 'Cloud',
       connection: {
         ...source,
-        baseUrl: 'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-        serviceSelection: 'volcengine',
+        baseUrl: 'https://second.server.test/vibeking',
         apiKey: 'cloud-key',
       },
     })

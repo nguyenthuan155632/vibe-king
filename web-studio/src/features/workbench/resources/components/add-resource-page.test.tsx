@@ -75,11 +75,6 @@ describe('AddResourceForm watch options', () => {
     expect(screen.getByText('feishu.auth.title')).toBeTruthy()
     fireEvent.click(screen.getByText('configurationGuide.title'))
     expect(screen.getByText('feishu.configuration.server')).toBeTruthy()
-    expect(
-      screen
-        .getByRole('link', { name: /configurationGuide.documentation/ })
-        .getAttribute('href'),
-    ).toBe('https://docs.vibeking.invalid/en/guides/01-configuration#feishu')
 
     fireEvent.click(screen.getByRole('button', { name: /sourcePicker.feishu/ }))
     expect(screen.queryByText('sourcePicker.feishuHint')).toBeNull()
@@ -324,7 +319,7 @@ describe('AddResourceForm watch options', () => {
     })
 
     fireEvent.change(remoteUrlInput, {
-      target: { value: 'git@github.com:volcengine/VibeKing.git' },
+      target: { value: 'git@github.com:example/VibeKing.git' },
     })
 
     await waitFor(() =>
@@ -343,7 +338,7 @@ describe('AddResourceForm watch options', () => {
       onAccepted: undefined,
       onCompleted: undefined,
       onFailed: undefined,
-      url: 'git@github.com:volcengine/VibeKing.git',
+      url: 'git@github.com:example/VibeKing.git',
     })
   })
 

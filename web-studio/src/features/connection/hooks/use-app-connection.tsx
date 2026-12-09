@@ -271,9 +271,7 @@ export function AppConnectionProvider({
             : '/settings'
           : targetMode === 'management'
             ? '/admin'
-            : identifyServiceProvider(connection.baseUrl) === 'volcengine'
-              ? '/filesystem'
-              : '/home',
+            : '/home',
       })
     }
   }, [
@@ -385,8 +383,7 @@ export function AppConnectionProvider({
               }
             : healthUsesDataKey &&
                 mode !== 'trusted' &&
-                identifyServiceProvider(connection.baseUrl) === 'opensource' &&
-                connection.serviceSelection !== 'volcengine'
+                identifyServiceProvider(connection.baseUrl) === 'opensource'
               ? health.role === 'root' && connection.apiKey
                 ? { ...connection, adminApiKey: connection.apiKey, apiKey: '' }
                 : health.role === 'admin' &&

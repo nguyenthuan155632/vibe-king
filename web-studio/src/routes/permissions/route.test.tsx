@@ -68,7 +68,7 @@ beforeEach(() => {
   mocks.list.mockImplementation(async (uri: string) => ({
     entries:
       uri === root
-        ? ['im/', 'volcengine/']
+        ? ['im/', 'cloud/']
         : uri === `${root}im/`
           ? ['feishu/']
           : [],
@@ -153,7 +153,7 @@ it('refreshes ACL reports without a local directory cache', async () => {
   )
   mocks.accountId = 'other'
   refresh()
-  expect(await screen.findByRole('button', { name: 'volcengine' })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'cloud' })).toBeTruthy()
   expect(mocks.list).toHaveBeenCalledWith(root)
 })
 

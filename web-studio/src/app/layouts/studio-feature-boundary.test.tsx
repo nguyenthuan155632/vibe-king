@@ -5,9 +5,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
   pathname: '/compile',
-  provider: 'volcengine',
+  provider: 'opensource',
   ready: true,
-  capability: 'unavailable',
   role: 'admin',
   mode: 'api_key',
   controlKey: 'mock-admin',
@@ -34,17 +33,12 @@ vi.mock('#/features/connection/hooks/use-studio-service', () => ({
     isChecking: false,
   }),
 }))
-vi.mock('#/features/connection/hooks/use-studio-capabilities', () => ({
-  useStudioCapabilities: () => ({
-    compile: { data: state.capability, isPending: false, refetch: vi.fn() },
-  }),
-}))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
 }))
 afterEach(() => {
   cleanup()
-  state.provider = 'volcengine'
+  state.provider = 'opensource'
   state.ready = true
   state.mode = 'api_key'
   state.role = 'admin'
@@ -85,28 +79,7 @@ it('does not mount management pages in development mode', () => {
   expect(screen.queryByTestId('configuration child')).toBeNull()
   expect(screen.getByText('states.managementRequired.title')).toBeTruthy()
 })
-it('does not mount an incompatible extension or its effects through a deep link', () => {
-  state.pathname = '/compile'
-  state.capability = 'unavailable'
-  render(
-    <StudioFeatureBoundary>
-      <span data-testid="dangerous child" />
-    </StudioFeatureBoundary>,
-  )
-  expect(screen.queryByTestId('dangerous child')).toBeNull()
-  expect(screen.getByText('states.unavailable.title')).toBeTruthy()
-})
-it('does not grant management to a hosted admin data identity', () => {
-  state.pathname = '/admin/users/memory-templates'
-  render(
-    <StudioFeatureBoundary>
-      <span data-testid="management child" />
-    </StudioFeatureBoundary>,
-  )
-  expect(screen.queryByTestId('management child')).toBeNull()
-  expect(screen.getByText('states.managementRequired.title')).toBeTruthy()
-})
-it('keeps public directory access independent of extension capability failures', () => {
+it('mounts the public directory for a verified connection', () => {
   state.pathname = '/directory'
   render(
     <StudioFeatureBoundary>

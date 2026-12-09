@@ -29,6 +29,7 @@ import {
   normalizeOvClientError,
 } from '#/shared/api/ov-client/index'
 import { createRandomUuid } from '#/shared/lib/browser-crypto'
+import { isSupportedServiceSelection } from '#/shared/lib/studio-service'
 
 export const SETUP_STORAGE_KEY = 'ov_studio_setup'
 export const WORKSPACE_SESSION_KEY = 'ov_studio_workspace_selected'
@@ -64,13 +65,12 @@ export class StudioSetupRequestError extends Error {
   }
 }
 
-export const CLOUD_SETUP_URL =
-  'https://api.vikingdb.cn-beijing.volces.com/vibeking'
-
 function hasConnection(value: unknown, completed = false): boolean {
   if (!value || typeof value !== 'object') return false
   const c = value as Partial<ConnectionDraft>
   return (
+    // A connection saved for a removed service type is not a usable one.
+    isSupportedServiceSelection(c.serviceSelection) &&
     typeof c.baseUrl === 'string' &&
     isValidConnectionUrl(c.baseUrl) &&
     (completed ||
@@ -110,19 +110,24 @@ export function savedSetupConnections(): Array<{
       'profiles' in saved &&
       Array.isArray(saved.profiles)
     )
-      return saved.profiles.filter(
-        (
-          profile,
-        ): profile is {
-          id: string
-          name: string
-          connection: ConnectionDraft
-        } =>
-          profile &&
-          typeof profile.id === 'string' &&
-          typeof profile.name === 'string' &&
-          hasConnection(profile.connection, true),
-      )
+      return saved.profiles
+        .filter(
+          (
+            profile,
+          ): profile is {
+            id: string
+            name: string
+            connection: ConnectionDraft
+          } =>
+            profile &&
+            typeof profile.id === 'string' &&
+            typeof profile.name === 'string' &&
+            hasConnection(profile.connection, true),
+        )
+        .map((profile) => ({
+          ...profile,
+          connection: normalizeProfileConnection(profile.connection),
+        }))
     const legacy: unknown = JSON.parse(
       readCredentialStorage('ov_console_connection') || 'null',
     )
@@ -165,7 +170,6 @@ export async function verifyStudioSetup(
   })
   if (!isValidConnectionUrl(connection.baseUrl))
     throw new Error(i18n.t('studio:errors.invalidServerUrl'))
-  if (connection.serviceSelection === 'volcengine') connection.adminApiKey = ''
   let verifiedKey = connection.apiKey || connection.adminApiKey
   let health = await fetchConnectionHealth(
     connection,
@@ -206,21 +210,9 @@ export async function verifyStudioSetup(
     connection.adminApiKey = verifiedKey
     connection.apiKey = ''
     if (!connection.adminApiKey) throw new StudioSetupError('keyRequired')
-  } else if (
-    mode !== 'dev' &&
-    !connection.apiKey &&
-    !(connection.serviceSelection === 'opensource' && connection.adminApiKey)
-  )
+  } else if (mode !== 'dev' && !connection.apiKey && !connection.adminApiKey)
     throw new StudioSetupError('keyRequired')
-  if (connection.serviceSelection === 'volcengine') {
-    connection.accountId = ''
-    connection.userId = ''
-  }
-  if (
-    connection.serviceSelection === 'opensource' &&
-    health.role === 'root' &&
-    connection.apiKey
-  ) {
+  if (health.role === 'root' && connection.apiKey) {
     const rootKey = connection.apiKey
     const otherKey = connection.adminApiKey
     connection.adminApiKey = rootKey
@@ -238,18 +230,12 @@ export async function verifyStudioSetup(
       )
         throw new StudioSetupError('keyRequired')
     }
-  } else if (
-    connection.serviceSelection === 'opensource' &&
-    health.role === 'admin'
-  ) {
+  } else if (health.role === 'admin') {
     connection.adminApiKey ||= connection.apiKey
     connection.apiKey ||= connection.adminApiKey
   }
   const managementOnly =
-    mode === 'api_key' &&
-    connection.serviceSelection === 'opensource' &&
-    !connection.apiKey &&
-    Boolean(connection.adminApiKey)
+    mode === 'api_key' && !connection.apiKey && Boolean(connection.adminApiKey)
   const identity = readServerIdentity(health)
   // Control credentials do not identify a tenant data user. Root's default
   // identity is only a placeholder; an account-admin key binds the account,
@@ -308,7 +294,6 @@ export async function verifyStudioSetup(
 export function studioSetupDestination(
   connection: ConnectionDraft,
 ): '/filesystem' | '/admin' | '/home' {
-  if (connection.serviceSelection === 'volcengine') return '/filesystem'
   return resolveStudioEntry({
     connection,
     provider: 'opensource',

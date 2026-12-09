@@ -195,7 +195,7 @@ async def compile_embeddings(
 
     Target validation uses the same tenant identity and ACL checks as file reads.
     The configured embedder supplies provider concurrency/rate controls. Only model
-    identity and vectors cross the Bot/Server boundary; credentials never do.
+    identity and vectors cross the Runtime/Server boundary; credentials never do.
     """
     from vibeking.core.namespace import classify_uri
     from vibeking.models.embedder.base import embed_compat

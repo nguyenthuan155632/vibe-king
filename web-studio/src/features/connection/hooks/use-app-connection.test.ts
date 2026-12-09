@@ -374,45 +374,31 @@ describe('shouldRedirectToLoginOnApiError', () => {
 })
 
 describe('connection credential planes', () => {
-  it('uses the hosted data credential even when a source control credential remains configured', () => {
-    const connection = {
-      baseUrl: 'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-      apiKey: 'user-key',
-      adminApiKey: 'expired-control-key',
-      accountId: 'old-account',
-      userId: 'old-user',
-    }
-    expect(createConnectionHealthHeaders(connection, 'data')).toEqual({
-      Authorization: 'Bearer user-key',
-    })
-    expect(createConnectionHealthHeaders(connection, 'control')).toEqual({
-      Authorization: 'Bearer user-key',
-    })
-    expect(
-      createConnectionHealthHeaders({ ...connection, apiKey: '' }, 'data'),
-    ).toEqual({})
-  })
-  it('drops identity assertions when a custom domain is explicitly selected as hosted', () => {
+  it('sends each credential plane as an API key header with the asserted identity', () => {
     const connection = {
       baseUrl: 'https://proxy.example/vibeking',
-      serviceSelection: 'volcengine' as const,
+      serviceSelection: 'opensource' as const,
       apiKey: 'user-key',
-      adminApiKey: '',
+      adminApiKey: 'control-key',
       accountId: 'old-account',
       userId: 'old-user',
     }
     expect(createConnectionHealthHeaders(connection, 'data')).toEqual({
-      Authorization: 'Bearer user-key',
-    })
-    expect(
-      createConnectionHealthHeaders(
-        { ...connection, serviceSelection: 'opensource' },
-        'data',
-      ),
-    ).toMatchObject({
+      'X-API-Key': 'user-key',
       'X-VibeKing-Account': 'old-account',
       'X-VibeKing-User': 'old-user',
     })
+    expect(createConnectionHealthHeaders(connection, 'control')).toEqual({
+      'X-API-Key': 'control-key',
+      'X-VibeKing-Account': 'old-account',
+      'X-VibeKing-User': 'old-user',
+    })
+    expect(
+      createConnectionHealthHeaders(
+        { ...connection, apiKey: '', adminApiKey: '' },
+        'data',
+      ),
+    ).toEqual({})
   })
 })
 

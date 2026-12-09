@@ -1,11 +1,9 @@
 import { resolveStudioManagementCapabilities } from '#/features/connection/lib/studio-permissions'
-import { resolveApiKeyAuth } from '#/shared/api/auth'
 import {
-  classifyCapabilityError,
-  classifyCapabilityResponse,
   featureForPath,
   identifyServiceProvider,
   isStudioFeatureVisible,
+  isSupportedServiceSelection,
   resolveConfiguredServiceProvider,
 } from '#/shared/lib/studio-service'
 import { describe, expect, it } from 'vitest'
@@ -19,88 +17,39 @@ describe('service and permission boundaries', () => {
     'http://127.0.0.2:1933',
     'http://[::1]:1933',
     'http://203.0.113.1:1933',
+    'http://localhost:1933',
     'https://custom.company.example/vibeking',
-    'https://api.vikingdb.cn-beijing.volces.com.evil.example/vibeking',
-  ])(
-    'defaults non-hosted deployment %s to open source with header authentication',
-    (url) => {
-      expect(resolveConfiguredServiceProvider(url)).toBe('opensource')
-      expect(resolveApiKeyAuth(url)).toBe('header')
-      expect(resolveConfiguredServiceProvider(url, 'volcengine')).toBe(
-        'volcengine',
-      )
-      expect(resolveApiKeyAuth(url, 'volcengine')).toBe('bearer')
-    },
-  )
+  ])('treats deployment %s as a self-run server', (url) => {
+    expect(identifyServiceProvider(url)).toBe('opensource')
+    expect(resolveConfiguredServiceProvider(url)).toBe('opensource')
+    expect(resolveConfiguredServiceProvider(url, 'opensource')).toBe(
+      'opensource',
+    )
+  })
   it.each(['not a URL', '', 'file:///tmp/vibeking'])(
     'keeps ambiguous deployment %s unconfirmed',
     (url) => {
       expect(identifyServiceProvider(url)).toBe('unknown')
     },
   )
-  it('recognizes the official hosted URL without discarding its path', () => {
-    expect(
-      identifyServiceProvider(
-        'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-      ),
-    ).toBe('volcengine')
-    expect(
-      identifyServiceProvider(
-        'https://api.vikingdb.cn-beijing.volces.com.evil.example/vibeking',
-      ),
-    ).toBe('opensource')
-    expect(
-      identifyServiceProvider('https://custom.company.example/vibeking'),
-    ).toBe('opensource')
-    expect(identifyServiceProvider('http://localhost:1933')).toBe('opensource')
+  it('accepts only the service selections that still exist', () => {
+    for (const value of [undefined, 'auto', 'opensource'])
+      expect(isSupportedServiceSelection(value)).toBe(true)
+    for (const value of ['volcengine', 'other', null, 1])
+      expect(isSupportedServiceSelection(value)).toBe(false)
   })
-  it('requires an explicit, exact HTTPS binding for BytePlus', () => {
-    const trusted = 'https://byteplus.example/vibeking'
-    expect(identifyServiceProvider(trusted)).toBe('opensource')
-    expect(identifyServiceProvider(`${trusted}/`, trusted)).toBe('byteplus')
-    for (const url of [
-      'https://byteplus.example.invalid/vibeking',
-      'https://byteplus.example/other',
-      'https://byteplus.example:8443/vibeking',
-      'http://byteplus.example/vibeking',
-      `${trusted}?query=value`,
-      `${trusted}#fragment`,
-      `${trusted}?`,
-      `${trusted}#`,
-    ]) {
-      expect(identifyServiceProvider(url, trusted)).not.toBe('byteplus')
+  it('never maps an unknown admin/root data identity into native management', () => {
+    for (const role of ['admin', 'root'] as const) {
+      expect(
+        resolveStudioManagementCapabilities({
+          serviceProvider: 'unknown',
+          hasControlCredential: true,
+          isRoleLoading: false,
+          role,
+          serverMode: 'api_key',
+        }),
+      ).toEqual({ canManageAccounts: false, canManageUsers: false })
     }
-    expect(identifyServiceProvider(trusted, 'not a URL')).toBe('opensource')
-  })
-  it.each(['volcengine', 'byteplus', 'unknown'] as const)(
-    'never maps %s admin/root data identity into native management',
-    (serviceProvider) => {
-      for (const role of ['admin', 'root'] as const) {
-        expect(
-          resolveStudioManagementCapabilities({
-            serviceProvider,
-            hasControlCredential: true,
-            isRoleLoading: false,
-            role,
-            serverMode: 'api_key',
-          }),
-        ).toEqual({ canManageAccounts: false, canManageUsers: false })
-      }
-    },
-  )
-  it('distinguishes gateway blocking, user permission and uncertain failure', () => {
-    expect(
-      classifyCapabilityError({
-        statusCode: 403,
-        responseBody: { ResponseMetadata: { Error: { Code: 'ApiBlocked' } } },
-      }),
-    ).toBe('unavailable')
-    expect(
-      classifyCapabilityError({ statusCode: 403, code: 'PERMISSION_DENIED' }),
-    ).toBe('forbidden')
-    expect(classifyCapabilityError({ statusCode: 401 })).toBe('unknown')
-    expect(classifyCapabilityError({ statusCode: 500 })).toBe('unknown')
-    expect(classifyCapabilityError({})).toBe('unknown')
   })
   it('guards nested deep links with the same domain as navigation', () => {
     expect(featureForPath('/admin/users/memory-templates')?.domain).toBe(
@@ -111,101 +60,26 @@ describe('service and permission boundaries', () => {
   })
 })
 
-describe('hosted feature visibility', () => {
-  const monitoring = featureForPath('/monitoring')!
-  it.each([undefined, 'unknown', 'unavailable', 'forbidden'] as const)(
-    'hides an extension while its capability is %s',
-    (state) => {
-      expect(isStudioFeatureVisible('volcengine', monitoring, state)).toBe(
-        false,
-      )
-    },
-  )
-  it('shows only confirmed extensions, and keeps public workspace navigation', () => {
-    expect(isStudioFeatureVisible('volcengine', monitoring, 'supported')).toBe(
+describe('feature visibility', () => {
+  it.each([
+    '/home',
+    '/arranger',
+    '/compile',
+    '/monitoring',
+    '/admin/users',
+    '/filesystem',
+  ])('shows %s for a self-run server', (path) => {
+    expect(isStudioFeatureVisible('opensource', featureForPath(path)!)).toBe(
       true,
     )
-    expect(
-      isStudioFeatureVisible(
-        'volcengine',
-        featureForPath('/compile')!,
-        'supported',
-      ),
-    ).toBe(false)
-    expect(
-      isStudioFeatureVisible('volcengine', featureForPath('/directory')!),
-    ).toBe(true)
-    expect(
-      isStudioFeatureVisible(
-        'volcengine',
-        featureForPath('/admin/users')!,
-        'supported',
-      ),
-    ).toBe(false)
-    expect(isStudioFeatureVisible('unknown', monitoring)).toBe(false)
-    expect(
-      isStudioFeatureVisible('opensource', featureForPath('/filesystem')!),
-    ).toBe(true)
   })
-})
-
-describe('capability response contracts', () => {
-  it('does not enable a page for generic JSON or a successful HTTP error envelope', () => {
-    expect(classifyCapabilityResponse('watches', { message: 'proxy' })).toBe(
-      'unknown',
-    )
-    expect(
-      classifyCapabilityResponse('watches', {
-        status: 'error',
-        error: { code: 'ApiBlocked' },
-      }),
-    ).toBe('unavailable')
-    expect(
-      classifyCapabilityResponse('watches', {
-        ResponseMetadata: { Error: { Code: 'ApiBlocked' } },
-      }),
-    ).toBe('unavailable')
-    expect(classifyCapabilityResponse('watches', { result: [] })).toBe(
-      'unknown',
-    )
-    expect(
-      classifyCapabilityResponse('requestLogs', { result: { enabled: false } }),
-    ).toBe('unavailable')
-  })
-  it('checks the read contract each supported hosted page consumes', () => {
-    expect(
-      classifyCapabilityResponse('watches', {
-        status: 'ok',
-        result: { tasks: [] },
-      }),
-    ).toBe('supported')
-    expect(
-      classifyCapabilityResponse('requestLogs', {
-        result: { items: [], total: 0 },
-      }),
-    ).toBe('supported')
-    expect(
-      classifyCapabilityResponse('monitoring', {
-        result: { components: {}, is_healthy: true },
-      }),
-    ).toBe('supported')
-    expect(
-      classifyCapabilityResponse('monitoring', { result: { status: 'ok' } }),
-    ).toBe('unknown')
-  })
-  it.each(['/home', '/compile'])(
-    'keeps %s hidden until the entire hosted page is adapted',
-    (path) => {
-      expect(
-        isStudioFeatureVisible(
-          'volcengine',
-          featureForPath(path)!,
-          'supported',
-        ),
-      ).toBe(false)
-      expect(isStudioFeatureVisible('opensource', featureForPath(path)!)).toBe(
-        true,
+  it('keeps only workspace navigation while the server is unconfirmed', () => {
+    for (const path of ['/home', '/arranger', '/monitoring', '/admin/users'])
+      expect(isStudioFeatureVisible('unknown', featureForPath(path)!)).toBe(
+        false,
       )
-    },
-  )
+    expect(
+      isStudioFeatureVisible('unknown', featureForPath('/directory')!),
+    ).toBe(true)
+  })
 })

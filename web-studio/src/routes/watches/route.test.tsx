@@ -97,7 +97,7 @@ const watch: WatchTask = {
   isActive: true,
   lastExecutionTime: null,
   nextExecutionTime: '2026-08-11T00:00:00Z',
-  path: 'https://git.vibeking.invalid/vibe-king',
+  path: 'https://git.example.com/acme/repo',
   reason: '',
   taskId: 'watch-1',
   toUri: 'viking://resources/VibeKing',
@@ -136,8 +136,8 @@ afterEach(() => {
 })
 
 describe('WatchManagementPage', () => {
-  it('does not offer hosted write actions when only list access is verified', async () => {
-    service.provider = 'volcengine'
+  it('does not offer write actions for an unconfirmed service', async () => {
+    service.provider = 'unknown'
     renderPage()
     await screen.findByText(watch.path)
     for (const name of [

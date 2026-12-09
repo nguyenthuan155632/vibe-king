@@ -13,7 +13,7 @@ DEFAULT_GLM_MODEL = "glm-4.6v"
 
 
 def normalize_glm_config(config: Dict[str, Any]) -> Dict[str, Any]:
-    """Apply GLM defaults; the embedded gateway imports credentials through this too."""
+    """Apply GLM defaults."""
     normalized = dict(config)
     normalized["provider"] = "glm"
     normalized["model"] = normalized.get("model") or DEFAULT_GLM_MODEL

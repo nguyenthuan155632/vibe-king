@@ -11,7 +11,6 @@ import {
   CheckIcon,
   CableIcon,
   ChevronDownIcon,
-  GithubIcon,
   MoonIcon,
   PanelsTopLeftIcon,
   PlusIcon,
@@ -266,18 +265,6 @@ export function StudioSettingsMenu({
             </div>
           </div>
         </div>
-        <a
-          href="https://git.vibeking.invalid/vibe-king"
-          target="_blank"
-          rel="noreferrer"
-          className={cn(
-            MENU_ITEM,
-            'border-t border-border/60 text-muted-foreground',
-          )}
-        >
-          <GithubIcon className="size-4" />
-          {t('footer.github')}
-        </a>
       </PopoverContent>
     </Popover>
   )

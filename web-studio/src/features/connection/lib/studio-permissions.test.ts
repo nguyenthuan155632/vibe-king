@@ -91,14 +91,11 @@ describe('new management feature permissions', () => {
     ).toBe(true)
     expect(canEditStudioConfiguration({ ...input, role: 'admin' })).toBe(false)
   })
-  it.each(['volcengine', 'unknown'] as const)(
-    'never grants %s connections native management',
-    (serviceProvider) => {
-      expect(canEditStudioConfiguration({ ...input, serviceProvider })).toBe(
-        false,
-      )
-    },
-  )
+  it('never grants unknown connections native management', () => {
+    expect(
+      canEditStudioConfiguration({ ...input, serviceProvider: 'unknown' }),
+    ).toBe(false)
+  })
 })
 
 it('does not expose administration or server configuration in development mode', () => {

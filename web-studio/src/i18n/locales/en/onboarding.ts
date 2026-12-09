@@ -24,7 +24,6 @@ export default {
 
   openSourceConnection: 'OpenSource',
   cancel: 'Cancel',
-  exit: 'Exit Studio',
   connectionTitle: 'Connect to VibeKing.',
   connectionHint: 'Connect and verify an VibeKing service.',
 
@@ -45,7 +44,7 @@ export default {
   savedConnectionUnavailable:
     'This saved connection is unavailable. Choose another one or enter a new API Key.',
   newAddressHint: 'Enter a valid HTTP or HTTPS address to continue.',
-  hostedEndpoint: 'Service Address',
+  serviceAddress: 'Service Address',
   preferences: 'Preferences',
   connection: 'Connect a service',
   welcome: 'Welcome to\nVibeKing Studio',
@@ -69,7 +68,6 @@ export default {
   keyHelp:
     'Enter a User, Account Admin or Root key. Verification identifies its permissions and identity automatically. Development mode needs no key.',
   keyLabel: 'API Key',
-  hostedKeyHelp: 'Enter your User API Key to access your memories.',
   advanced: 'Advanced open-source connection (optional)',
   loadUsers: 'Load users in this account',
   loadingUsers: 'Loading users…',

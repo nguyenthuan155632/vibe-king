@@ -8,7 +8,6 @@ import pytest
 from vibeking.server.config import (
     ServerConfig,
     get_server_url_from_server_data,
-    load_bot_gateway_token,
     load_server_config,
 )
 
@@ -60,8 +59,6 @@ def test_load_server_config_preserves_supported_fields(tmp_path):
                     "executor_threads": 48,
                     "timeout_keep_alive": 120,
                     "auth_mode": "trusted",
-                    "with_bot": True,
-                    "bot_api_url": "http://localhost:19999",
                     "observability": {"metrics": {"exporters": {"prometheus": {"enabled": True}}}},
                 },
                 "storage": {"agfs": {"queuefs": {"mode": "worker"}}},
@@ -79,8 +76,6 @@ def test_load_server_config_preserves_supported_fields(tmp_path):
     assert config.executor_threads == 48
     assert config.timeout_keep_alive == 120
     assert config.auth_mode == "trusted"
-    assert config.with_bot is True
-    assert config.bot_api_url == "http://localhost:19999"
     assert config.observability.metrics.exporters.prometheus.enabled is True
     assert config.encryption_enabled is True
 
@@ -105,13 +100,6 @@ def test_load_server_config_rejects_negative_default_executor_size(tmp_path):
         match=r"server\.executor_threads",
     ):
         load_server_config(str(config_path))
-
-
-def test_load_bot_gateway_token_reads_token_from_bot_gateway_section(tmp_path):
-    config_path = tmp_path / "ov.conf"
-    config_path.write_text(json.dumps({"bot": {"gateway": {"token": "gateway-token"}}}))
-
-    assert load_bot_gateway_token(str(config_path)) == "gateway-token"
 
 
 def test_server_config_get_effective_auth_mode():

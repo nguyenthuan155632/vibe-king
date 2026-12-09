@@ -318,18 +318,6 @@
             "openclaw": {"enabled": false, "mode": "both", "user_field": "sender"}
         }
     },
-    "bot": {
-        "gateway": {
-            "host": "127.0.0.1",
-            "port": 18790,
-            "token": null
-        },
-        "ov_server": {
-            "server_url": null,
-            "api_key_type": "user",
-            "api_key": null
-        }
-    },
     "log": {
         "level": "INFO",
         "format": "%(asctime)s %(levelname)s %(name)s pid=%(process)d request_id=%(request_id)s trace_id=%(trace_id)s message=%(message)s",

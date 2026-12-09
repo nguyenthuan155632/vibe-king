@@ -91,7 +91,7 @@ async def verify(failure, enabled):
     class Runtime:
         def __init__(self, app, service, config, **kwargs):
             pass
-        async def start(self, token):
+        async def start(self):
             assert gc.get_freeze_count() == 0
             events.append("start")
             if failure == "start":

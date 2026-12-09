@@ -382,9 +382,6 @@ class TrustedAuthPlugin(AuthPlugin):
             finally:
                 self._api_key_manager = None
 
-    def can_skip_api_key_for_bot_proxy(self) -> bool:
-        return True
-
     def get_request_context_checks(
         self,
         path: str,

@@ -6,13 +6,7 @@ import { cleanup, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-const state = vi.hoisted(() => ({
-  connection: { baseUrl: 'http://oss.test', serviceSelection: 'opensource' },
-  fetchMessages: vi.fn(),
-}))
-vi.mock('#/features/connection/hooks/use-app-connection', () => ({
-  useAppConnection: () => ({ connection: state.connection }),
-}))
+const state = vi.hoisted(() => ({ fetchMessages: vi.fn() }))
 vi.mock('#/features/workbench/sessions/lib/api', async (original) => ({
   ...(await original<typeof SessionApi>()),
   fetchSession: vi.fn().mockResolvedValue({ commit_count: 1 }),
@@ -20,13 +14,9 @@ vi.mock('#/features/workbench/sessions/lib/api', async (original) => ({
 }))
 afterEach(cleanup)
 
-it('selects the matching history adapter without requiring the view to know transport', async () => {
-  state.connection = {
-    baseUrl: 'http://oss.test',
-    serviceSelection: 'opensource',
-  }
-  state.fetchMessages.mockImplementation(async (_id, _meta, source) => [
-    { id: source, role: 'user', parts: [{ type: 'text', text: source }] },
+it('loads session history through the archive API with the fetched session', async () => {
+  state.fetchMessages.mockResolvedValue([
+    { id: 'api', role: 'user', parts: [{ type: 'text', text: 'api' }] },
   ])
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -37,20 +27,10 @@ it('selects the matching history adapter without requiring the view to know tran
   try {
     const view = renderHook(() => useSessionMessages('s'), { wrapper })
     await waitFor(() => expect(view.result.current.data?.[0].id).toBe('api'))
-    state.connection = {
-      baseUrl: 'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-      serviceSelection: 'opensource',
-    }
-    view.rerender()
-    await waitFor(() =>
-      expect(view.result.current.data?.[0].id).toBe('content'),
-    )
-    state.connection = {
-      baseUrl: 'http://oss.test',
-      serviceSelection: 'opensource',
-    }
-    view.rerender()
-    await waitFor(() => expect(view.result.current.data?.[0].id).toBe('api'))
+    expect(state.fetchMessages.mock.lastCall).toEqual([
+      's',
+      { commit_count: 1 },
+    ])
   } finally {
     client.clear()
   }

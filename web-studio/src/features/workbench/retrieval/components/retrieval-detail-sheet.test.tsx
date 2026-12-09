@@ -15,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RetrievalDetailSheet } from '#/features/workbench/retrieval/components/retrieval-detail-sheet'
 import { resources } from '#/i18n/resources'
 
-const serviceState = vi.hoisted(() => ({ provider: 'volcengine' }))
+const serviceState = vi.hoisted(() => ({ provider: 'unknown' }))
 
 vi.mock('#/features/connection/hooks/use-studio-service', () => ({
   useStudioService: () => serviceState,
@@ -25,7 +25,7 @@ const t = ((key: string) => key) as TFunction<'retrieval'>
 
 afterEach(() => {
   cleanup()
-  serviceState.provider = 'volcengine'
+  serviceState.provider = 'unknown'
 })
 
 describe('RetrievalDetailSheet', () => {

@@ -36,7 +36,6 @@ function currentConnectionIdentity(): string {
   const connection = ovClient.getConnection()
   return JSON.stringify([
     options.baseUrl,
-    options.apiKeyAuth,
     connection.accountId,
     connection.userId,
     connection.apiKey,

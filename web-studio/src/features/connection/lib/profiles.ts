@@ -5,7 +5,10 @@ import {
 } from '#/features/connection/lib/credential-storage'
 import type { ConnectionDraft } from '#/features/connection/lib/types'
 import { createRandomUuid } from '#/shared/lib/browser-crypto'
-import { resolveConfiguredServiceProvider } from '#/shared/lib/studio-service'
+import {
+  isSupportedServiceSelection,
+  resolveConfiguredServiceProvider,
+} from '#/shared/lib/studio-service'
 
 export const PROFILES_STORAGE_KEY = 'ov_console_connection_profiles'
 
@@ -38,7 +41,8 @@ function isConnectionProfile(value: unknown): value is ConnectionProfile {
     ['accountId', 'userId', 'apiKey', 'adminApiKey', 'baseUrl'].every(
       (key) => typeof fields[key] === 'string',
     ) &&
-    ['opensource', 'volcengine'].includes(fields.serviceSelection as string)
+    // Profiles saved for a removed service type are dropped on load.
+    fields.serviceSelection === 'opensource'
   )
 }
 
@@ -53,10 +57,7 @@ function isSavedDataIdentity(value: unknown): value is SavedDataIdentity {
   if (!value || typeof value !== 'object') return false
   const entry = value as Record<string, unknown>
   return (
-    (entry.serviceSelection === undefined ||
-      entry.serviceSelection === 'auto' ||
-      entry.serviceSelection === 'opensource' ||
-      entry.serviceSelection === 'volcengine') &&
+    isSupportedServiceSelection(entry.serviceSelection) &&
     typeof entry.baseUrl === 'string' &&
     isValidConnectionUrl(entry.baseUrl) &&
     ['baseUrl', 'accountId', 'userId', 'apiKey'].every(
@@ -162,18 +163,11 @@ export function isValidConnectionUrl(value: string): boolean {
   }
 }
 
-// Display and runtime must use the same provider, including official hosted URLs.
+// Saved profiles always name the self-run server type explicitly.
 export function normalizeProfileConnection(
   connection: ConnectionDraft,
 ): ConnectionDraft {
-  const provider = resolveConfiguredServiceProvider(
-    connection.baseUrl,
-    connection.serviceSelection,
-  )
-  return {
-    ...connection,
-    serviceSelection: provider === 'volcengine' ? 'volcengine' : 'opensource',
-  }
+  return { ...connection, serviceSelection: 'opensource' }
 }
 
 export function connectionProfileFingerprint(

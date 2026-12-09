@@ -574,7 +574,7 @@ const activity = {
         },
         addSkill: {
           git: {
-            code: '/add-skill https://git.vibeking.invalid/vibe-king/tree/main/examples/compile/ov-compile-skills/daily-report',
+            code: '/add-skill https://github.com/your-org/your-repo/tree/main/skills/daily-report',
             description: 'Add a personal Skill from a GitHub directory',
           },
         },
@@ -640,8 +640,8 @@ const activity = {
             description: 'Open the add-resource form',
           },
           remote: {
-            code: `ov add-resource https://git.vibeking.invalid/vibe-king --to viking://resources/vibeking-repo --args '{"branch":"main"}'`,
-            description: 'Import the main branch of the VibeKing repository',
+            code: `ov add-resource https://github.com/your-org/your-repo --to viking://resources/your-repo --args '{"branch":"main"}'`,
+            description: 'Import the main branch of a Git repository',
           },
         },
         mkdir: {

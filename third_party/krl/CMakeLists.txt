@@ -11,8 +11,8 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|ARM64|arm64")
     # ARM compile options - use more conservative flags
     add_compile_options(-O2 -fPIC -fvisibility=hidden)
     
-    # Minimal set for OpenViking: only krl_L2sqr and krl_ipdis (float, single-vector)
-    # C++ sources following OpenViking code style
+    # Minimal set: only krl_L2sqr and krl_ipdis (float, single-vector)
+    # C++ sources following this project's code style
     set(KRL_SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/src/L2distance_simd.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/IPdistance_simd.cpp

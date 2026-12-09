@@ -108,7 +108,6 @@ function FilesystemWorkbench() {
   const { t } = useTranslation(['filesystem', 'resources'])
   const { provider } = useStudioService()
   const canUseLocalTools = provider === 'opensource'
-  const canUseCliPanel = canUseLocalTools || provider === 'volcengine'
   const { identityScopeKey } = useAppConnection()
   const search = routeApi.useSearch()
   const navigate = useNavigate({ from: '/filesystem' })
@@ -256,10 +255,6 @@ function FilesystemWorkbench() {
     },
     [identityScopeKey],
   )
-
-  useEffect(() => {
-    if (provider === 'volcengine') setRightCollapsed(false)
-  }, [provider])
 
   useEffect(() => {
     if (search.upload) {
@@ -709,7 +704,7 @@ function FilesystemWorkbench() {
                 </span>
               </Button>
             ) : null}
-            {canUseCliPanel ? (
+            {canUseLocalTools ? (
               <div className="flex shrink-0 items-center gap-1 lg:hidden">
                 <Button
                   type="button"
@@ -723,7 +718,7 @@ function FilesystemWorkbench() {
                 </Button>
               </div>
             ) : null}
-            {canUseCliPanel && rightCollapsed ? (
+            {canUseLocalTools && rightCollapsed ? (
               <Button
                 type="button"
                 size="icon-sm"
@@ -748,7 +743,7 @@ function FilesystemWorkbench() {
             />
           </div>
         </main>
-        {canUseCliPanel && !rightCollapsed ? (
+        {canUseLocalTools && !rightCollapsed ? (
           <FilesystemResizeHandle
             active={resizingPane === 'action'}
             label={t('resizeAction')}
@@ -756,7 +751,7 @@ function FilesystemWorkbench() {
           />
         ) : null}
 
-        {!isCompactLayout && canUseCliPanel && !rightCollapsed ? (
+        {!isCompactLayout && canUseLocalTools && !rightCollapsed ? (
           <aside className="hidden min-h-0 min-w-0 flex-col bg-muted/15 lg:flex lg:w-[var(--filesystem-right-width)] lg:min-w-[var(--filesystem-right-width)]">
             <FilesystemActionPanel
               currentUri={currentUri}
@@ -773,7 +768,7 @@ function FilesystemWorkbench() {
         ) : null}
       </div>
 
-      {canUseCliPanel && isCompactLayout ? (
+      {canUseLocalTools && isCompactLayout ? (
         <FilesystemMobileActionScreen
           currentUri={currentUri}
           entries={entries}

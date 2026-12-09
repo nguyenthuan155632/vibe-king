@@ -5,7 +5,7 @@ import {
   groupProfilesByService,
   isValidConnectionUrl,
   mergeConnectionProfiles,
-  normalizeProfileConnection,
+  PROFILES_STORAGE_KEY,
   persistConnectionProfiles,
   readConnectionProfiles,
   removeConnectionProfile,
@@ -23,7 +23,7 @@ const fallback: ConnectionDraft = {
   userId: 'alice',
 }
 afterEach(() => localStorage.clear())
-it('groups navigation by service address and provider regardless of credentials or identity', () => {
+it('groups navigation by service address regardless of credentials or identity', () => {
   const original = { id: 'first', name: 'Development', connection: fallback }
   const anotherUser = {
     id: 'second',
@@ -42,38 +42,65 @@ it('groups navigation by service address and provider regardless of credentials 
     id: 'path',
     connection: { ...fallback, baseUrl: `${fallback.baseUrl}/another-service` },
   }
-  const anotherProvider = {
-    ...original,
-    id: 'provider',
-    connection: { ...fallback, serviceSelection: 'volcengine' as const },
-  }
-  const profiles = [original, anotherUser, anotherPath, anotherProvider]
+  const profiles = [original, anotherUser, anotherPath]
   expect(groupProfilesByService(profiles)).toEqual([
     [original, anotherUser],
     [anotherPath],
-    [anotherProvider],
   ])
   // Grouping never merges stored credentials or rewrites the saved profiles.
-  expect(profiles).toHaveLength(4)
+  expect(profiles).toHaveLength(3)
   expect(anotherUser.connection.adminApiKey).toBe('')
 })
-it('aligns saved and restored provider labels with official hosted authentication', () => {
-  const hosted = {
-    ...fallback,
-    baseUrl: 'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-    serviceSelection: 'opensource' as const,
+it('drops saved profiles and identities of a service type that no longer exists', () => {
+  const kept = {
+    id: 'kept',
+    name: 'Kept',
+    connection: { ...fallback, serviceSelection: 'opensource' },
   }
-  expect(normalizeProfileConnection(hosted).serviceSelection).toBe('volcengine')
-  const state = readConnectionProfiles(fallback)
-  state.profiles[0].connection = hosted
-  persistConnectionProfiles(state)
+  localStorage.setItem(
+    PROFILES_STORAGE_KEY,
+    JSON.stringify({
+      activeId: 'removed',
+      profiles: [
+        {
+          id: 'removed',
+          name: 'Removed',
+          connection: { ...fallback, serviceSelection: 'volcengine' },
+        },
+        {
+          ...kept,
+          identities: [
+            { ...fallback, apiKey: 'kept-key' },
+            { ...fallback, apiKey: 'gone-key', serviceSelection: 'volcengine' },
+          ],
+        },
+      ],
+    }),
+  )
+  const restored = readConnectionProfiles(fallback)
+  expect(restored.activeId).toBe('kept')
+  expect(restored.profiles.map((profile) => profile.id)).toEqual(['kept'])
   expect(
-    readConnectionProfiles(fallback).profiles[0].connection.serviceSelection,
-  ).toBe('volcengine')
-  expect(
-    normalizeProfileConnection({ ...fallback, serviceSelection: 'volcengine' })
-      .serviceSelection,
-  ).toBe('volcengine')
+    restored.profiles[0].identities?.map((identity) => identity.apiKey),
+  ).toEqual(['kept-key'])
+})
+it('falls back to the default profile when only removed service types were saved', () => {
+  localStorage.setItem(
+    PROFILES_STORAGE_KEY,
+    JSON.stringify({
+      activeId: 'removed',
+      profiles: [
+        {
+          id: 'removed',
+          name: 'Removed',
+          connection: { ...fallback, serviceSelection: 'volcengine' },
+        },
+      ],
+    }),
+  )
+  expect(readConnectionProfiles(fallback).profiles.map((p) => p.id)).toEqual([
+    'default',
+  ])
 })
 it.each(['', 'not-url', 'file:///tmp/ov', 'https://name:secret@example.com'])(
   'rejects invalid or credential-bearing address %s',
@@ -81,12 +108,12 @@ it.each(['', 'not-url', 'file:///tmp/ov', 'https://name:secret@example.com'])(
     expect(isValidConnectionUrl(value)).toBe(false)
   },
 )
-it.each([
-  'http://10.0.0.1:1933',
-  ' https://api.vikingdb.cn-beijing.volces.com/vibeking/ ',
-])('accepts service address %s', (value) => {
-  expect(isValidConnectionUrl(value)).toBe(true)
-})
+it.each(['http://10.0.0.1:1933', ' https://server.example/vibeking/ '])(
+  'accepts service address %s',
+  (value) => {
+    expect(isValidConnectionUrl(value)).toBe(true)
+  },
+)
 it('migrates the legacy connection with credentials and an explicit service type', () => {
   const value = readConnectionProfiles(fallback)
   expect(value.profiles[0].connection).toEqual({
@@ -94,11 +121,9 @@ it('migrates the legacy connection with credentials and an explicit service type
     serviceSelection: 'opensource',
   })
   expect(
-    readConnectionProfiles({
-      ...fallback,
-      baseUrl: 'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-    }).profiles[0].connection.serviceSelection,
-  ).toBe('volcengine')
+    readConnectionProfiles({ ...fallback, serviceSelection: 'auto' })
+      .profiles[0].connection.serviceSelection,
+  ).toBe('opensource')
 })
 it('restores the enabled profile and merges multi-window profile changes without losing edits', () => {
   const value = readConnectionProfiles(fallback)
@@ -107,7 +132,8 @@ it('restores the enabled profile and merges multi-window profile changes without
     name: 'Cloud',
     connection: {
       ...fallback,
-      serviceSelection: 'volcengine',
+      serviceSelection: 'opensource',
+      baseUrl: 'https://second.server.test',
       apiKey: 'cloud-key',
     },
   })

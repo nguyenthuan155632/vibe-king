@@ -1071,22 +1071,19 @@ it('edits uppercase VikingDB credentials with the correct auth controls', async 
   ).toMatchObject({ provider: 'VIKINGDB', sk: 'rotated-sk' })
 })
 
-it.each(['volcengine', 'unknown'])(
-  'does not read server configuration for a %s root identity',
-  (provider) => {
-    state.provider = provider
-    const client = new QueryClient()
-    render(
-      <QueryClientProvider client={client}>
-        <ServerConfigurationEditor />
-      </QueryClientProvider>,
-    )
-    expect(state.get).not.toHaveBeenCalled()
-    expect(state.save).not.toHaveBeenCalled()
-    expect(state.restart).not.toHaveBeenCalled()
-    client.clear()
-  },
-)
+it('does not read server configuration for an unknown root identity', () => {
+  state.provider = 'unknown'
+  const client = new QueryClient()
+  render(
+    <QueryClientProvider client={client}>
+      <ServerConfigurationEditor />
+    </QueryClientProvider>,
+  )
+  expect(state.get).not.toHaveBeenCalled()
+  expect(state.save).not.toHaveBeenCalled()
+  expect(state.restart).not.toHaveBeenCalled()
+  client.clear()
+})
 
 it('drags VLM models into priority order and preserves complete credentials on save', async () => {
   mount()

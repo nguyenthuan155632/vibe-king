@@ -91,7 +91,7 @@ export async function diffSnapshot(
       missingTarget: result.change_type === 'deleted',
     }
   } catch (error) {
-    // Hosted connections expose snapshot/show but may not route snapshot/diff.
+    // Some servers expose snapshot/show but do not route snapshot/diff.
     if (normalizeOvClientError(error).statusCode !== 404) throw error
     const [older, newer] = await Promise.all([
       from

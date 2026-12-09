@@ -2112,23 +2112,6 @@ def _wizard_server(current: dict[str, Any] | None = None) -> dict[str, Any] | No
     return {"host": "0.0.0.0", "port": port, "root_api_key": root_api_key}
 
 
-def _prompt_gateway_access(server: dict[str, Any], gateway: dict[str, Any]) -> None:
-    """Remote servers choose whether users may configure upstreams themselves."""
-    if not (server.get("root_api_key") or server.get("auth_mode") == "api_key"):
-        return
-    allow_users = _prompt_confirm(
-        "Allow users to configure their own gateway upstreams?",
-        default=not bool(gateway.get("management_key")),
-    )
-    if allow_users:
-        gateway.pop("management_key", None)
-    elif not gateway.get("management_key"):
-        gateway["management_key"] = "ovgm_" + secrets.token_urlsafe(32)
-        print(f"\n  {_green('Generated gateway management key — copy it to unlock editing:')}")
-        print(f"\n    {_bold(gateway['management_key'])}\n")
-        print(f"  {_dim('Saved in ov.conf (gateway.management_key).')}")
-
-
 def _wizard_query_planner(config_dict: dict[str, Any], ollama_running: bool | None = None) -> None:
     """Optionally configure a lightweight local query-planner model.
 
@@ -2334,14 +2317,6 @@ def _update_existing_config(config_path: Path, section: str) -> int:
             updated_server.pop("auth_mode", None)
             updated_server.pop("root_api_key", None)
         data["server"] = updated_server
-        gateway = _config_section(data, "gateway")
-        if gateway.get("enabled"):
-            # Local dev has no restricted configuration; remote asks who may configure.
-            if server_dict.get("host") == "127.0.0.1":
-                gateway.pop("management_key", None)
-            else:
-                _prompt_gateway_access(updated_server, gateway)
-            data["gateway"] = gateway
 
     print(f"\n  {_bold('Change:')} {old_summary}")
     print(f"      {_cyan('→')}    {new_summary}")

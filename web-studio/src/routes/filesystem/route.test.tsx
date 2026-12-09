@@ -162,8 +162,8 @@ describe('filesystem context tree refresh', () => {
     expect(mocks.dataManagement.mock.lastCall?.[0].isDirectory).toBe(true)
   })
 
-  it('offers OVPack on hosted resource directories too', async () => {
-    mocks.provider = 'volcengine'
+  it('offers OVPack on resource directories of an unconfirmed service too', async () => {
+    mocks.provider = 'unknown'
     mocks.search = {
       file: 'viking://resources/preferences/response-tone.md',
       uri: 'viking://resources/preferences/',
@@ -179,8 +179,8 @@ describe('filesystem context tree refresh', () => {
     expect(mocks.dataManagement.mock.lastCall?.[0].isDirectory).toBe(true)
   })
 
-  it('shows only the CLI tab for hosted reads while keeping local tools unavailable', async () => {
-    mocks.provider = 'volcengine'
+  it('keeps the action panel and local tools unavailable for an unconfirmed service', async () => {
+    mocks.provider = 'unknown'
     mocks.search = { file: firstFile, uri: parentDirectory }
     render(<FilesystemRoute />)
     await userEvent.click(
@@ -196,9 +196,8 @@ describe('filesystem context tree refresh', () => {
     expect(mocks.preview.mock.lastCall?.[0].readOnly).not.toBe(true)
     expect(mocks.preview.mock.lastCall?.[0].defaultReadLimit).toBe(10000)
     expect(mocks.uploadProvider.mock.lastCall?.[0]).toBe(false)
-    expect(mocks.terminal).toHaveBeenCalled()
-    expect(screen.getAllByRole('tab')).toHaveLength(1)
-    expect(screen.getByRole('tab', { name: 'tabs.terminal' })).toBeTruthy()
+    expect(mocks.terminal).not.toHaveBeenCalled()
+    expect(screen.queryAllByRole('tab')).toHaveLength(0)
     expect(screen.queryByText('addResource.title')).toBeNull()
   })
 

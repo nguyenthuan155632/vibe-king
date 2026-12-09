@@ -1,39 +1,14 @@
-import {
-  ChevronDownIcon,
-  ChevronUpIcon,
-  CopyIcon,
-  ExternalLinkIcon,
-  SparklesIcon,
-} from 'lucide-react'
+import { ChevronDownIcon, ChevronUpIcon, SparklesIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
-import { copyTextToClipboard } from '#/shared/lib/clipboard'
 import { Button } from '#/shared/ui/button'
-import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverTitle,
-  PopoverTrigger,
-} from '#/shared/ui/popover'
 
-const INSTALL_COMMAND =
-  'npx skills add https://git.vibeking.invalid/vibe-king/tree/main/examples/skills/ov-experience-memory'
+const SKILL_FOLDER = 'examples/skills/ov-experience-memory'
 
 export function ExperienceSetupGuide() {
   const [expanded, setExpanded] = useState(false)
   const { t } = useTranslation('agentExperiencePage')
-
-  async function copyCommand() {
-    try {
-      await copyTextToClipboard(INSTALL_COMMAND)
-      toast.success(t('setup.copied'))
-    } catch {
-      toast.error(t('setup.copyFailed'))
-    }
-  }
 
   return (
     <section
@@ -63,67 +38,18 @@ export function ExperienceSetupGuide() {
           <li className="flex flex-wrap items-center gap-3 py-3">
             <StepNumber number={1} />
             <span>{t('setup.connect')}</span>
-            <Button
-              render={
-                <a
-                  href={`https://docs.vibeking.invalid/en/agent-integrations/01-overview`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
-              }
-              nativeButton={false}
-              variant="outline"
-              size="sm"
-            >
-              {t('setup.docs')}
-              <ExternalLinkIcon />
-            </Button>
           </li>
           <li className="py-3">
             <div className="flex flex-wrap items-center gap-3">
               <StepNumber number={2} />
               <span>{t('setup.install')}</span>
-              <Popover>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-primary"
-                    />
-                  }
-                >
-                  {t('setup.view')}
-                </PopoverTrigger>
-                <PopoverContent
-                  className="w-[min(28rem,calc(100vw-2rem))]"
-                  sideOffset={8}
-                >
-                  <PopoverTitle>{t('setup.install')}</PopoverTitle>
-                  <PopoverDescription>{t('setup.hint')}</PopoverDescription>
-                  <pre className="rounded-lg border bg-muted/50 p-4 text-xs leading-6 whitespace-pre-wrap break-all select-text">
-                    <code>{INSTALL_COMMAND}</code>
-                  </pre>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-fit text-primary"
-                    onClick={() => void copyCommand()}
-                  >
-                    <CopyIcon />
-                    {t('setup.copy')}
-                  </Button>
-                </PopoverContent>
-              </Popover>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void copyCommand()}
-              >
-                <CopyIcon />
-                {t('setup.copy')}
-              </Button>
             </div>
+            <p className="mt-2 text-muted-foreground sm:ml-9">
+              {t('setup.installHint')}{' '}
+              <code className="rounded border bg-muted/50 px-1.5 py-0.5 text-xs break-all select-text">
+                {SKILL_FOLDER}
+              </code>
+            </p>
           </li>
           <li className="py-3">
             <div className="flex flex-wrap items-center gap-3">

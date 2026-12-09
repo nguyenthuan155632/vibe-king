@@ -15,17 +15,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.exceptions import ExceptionMiddleware
+from starlette.routing import Match, Route
 
 from vibeking.observability.http_error_context import capture_public_http_error
 from vibeking.server.config import (
     ServerConfig,
-    load_bot_gateway_token,
     load_server_config,
     validate_server_config,
 )
 from vibeking.server.dependencies import set_server_config
 from vibeking.server.error_mapping import map_exception
-from vibeking.server.gateway_host import ScopedRoute, create_embedded_gateway
 from vibeking.server.identity import Role
 from vibeking.server.models import ERROR_CODE_TO_HTTP_STATUS, ErrorInfo, Response
 from vibeking.server.profile_middleware import ProfileMiddleware
@@ -70,15 +69,23 @@ from vibeking_cli.utils.config import (
     resolve_config_path,
 )
 from vibeking_cli.utils.logger import configure_server_logging
-from vibeking_gateway.config import MOUNT_PATH as GATEWAY_MOUNT_PATH
 
 logger = get_logger(__name__)
 
 WORKER_HOST_ENV = "VIBEKING_WORKER_HOST"
 WORKER_PORT_ENV = "VIBEKING_WORKER_PORT"
-WORKER_WITH_BOT_ENV = "VIBEKING_WORKER_WITH_BOT"
-WORKER_BOT_API_URL_ENV = "VIBEKING_WORKER_BOT_API_URL"
 WORKER_ROLES_ENV = "VIBEKING_WORKER_ROLES"
+
+
+class ScopedRoute(Route):
+    """Expose the selected route through ``scope["route"]``, matching
+    ``APIRoute.matches``, so outer observability can resolve the static route template."""
+
+    def matches(self, scope):
+        match, child_scope = super().matches(scope)
+        if match != Match.NONE:
+            child_scope["route"] = self
+        return match, child_scope
 
 
 def _configure_default_executor(config: ServerConfig) -> None:
@@ -101,7 +108,7 @@ def _configure_default_executor(config: ServerConfig) -> None:
 
 
 def create_worker_app() -> FastAPI:
-    """Load file config and replay parent-process Bot CLI overrides."""
+    """Load file config and replay parent-process CLI overrides."""
     configure_server_logging(bootstrap=True)
     resolved_config_path = resolve_config_path(
         None,
@@ -111,12 +118,6 @@ def create_worker_app() -> FastAPI:
     config_path = str(resolved_config_path) if resolved_config_path is not None else None
     config = load_server_config(config_path)
     configure_server_logging()
-    with_bot = os.environ.get(WORKER_WITH_BOT_ENV)
-    if with_bot is not None:
-        config.with_bot = with_bot == "1"
-    bot_api_url = os.environ.get(WORKER_BOT_API_URL_ENV)
-    if bot_api_url is not None:
-        config.bot_api_url = bot_api_url
     if WORKER_HOST_ENV in os.environ:
         config.host = os.environ[WORKER_HOST_ENV] or None
     if WORKER_PORT_ENV in os.environ:
@@ -227,11 +228,8 @@ def create_app(
         )
 
     validate_server_config(config)
-    if config.with_bot:
-        raise ValueError("VikingBot is not part of this build; remove server.with_bot")
     config = config.model_copy(deep=True)
     api_enabled = "api" in config.roles
-    bot_gateway_token = load_bot_gateway_token() if config.with_bot else ""
     owns_service = service is None
 
     @asynccontextmanager
@@ -247,7 +245,7 @@ def create_app(
         runtime = ServerRuntime(app, service, config, owns_service=owns_service)
         app.state.server_runtime = runtime
         try:
-            await runtime.start(bot_gateway_token)
+            await runtime.start()
             from vibeking.server.startup_gc import startup_gc_freeze
 
             with startup_gc_freeze(config.gc_freeze_on_startup):
@@ -275,7 +273,6 @@ def create_app(
     app.state.restart_controller = RestartController()
     app.state.api_key_manager = None
     app.state.deletion_service = None
-    app.state.gateway_app = None
     set_server_config(config)
 
     # Body dump middleware must be registered BEFORE observability so it ends up
@@ -292,8 +289,6 @@ def create_app(
 
         @app.middleware("http")
         async def dump_http_body(request: Request, call_next: Callable):
-            if request.url.path.startswith(GATEWAY_MOUNT_PATH + "/"):
-                return await call_next(request)
             return await _dump_body_fn(request, call_next)
 
         logger.info(
@@ -625,12 +620,5 @@ def create_app(
     app.routes.append(
         ScopedRoute("/mcp", endpoint=create_mcp_app(), methods=["GET", "POST", "DELETE"])
     )
-
-    app.state.gateway_app = create_embedded_gateway(
-        get_vibeking_config(), config, lambda: service
-    )
-    if app.state.gateway_app is not None:
-        # The gateway answers every method and its own WebSocket upgrades below this prefix.
-        app.mount(GATEWAY_MOUNT_PATH, app.state.gateway_app)
 
     return app

@@ -48,18 +48,14 @@ afterEach(() => {
   vi.resetAllMocks()
 })
 
-it('offers administrator guidance for unconfigured execution', async () => {
+it('explains unconfigured execution without linking elsewhere', async () => {
   api.fetchCapabilities.mockResolvedValue({
     can_create: false,
     reason_code: 'NOT_CONFIGURED',
   })
   const page = mount()
   expect(await page.findByText('capability.notConfigured')).toBeTruthy()
-  expect(
-    page
-      .getByRole('link', { name: 'capability.adminGuide' })
-      .getAttribute('href'),
-  ).toContain('/en/api/23-agent-runtime')
+  expect(page.queryByRole('link')).toBeNull()
   expect(page.queryByText('capability.keyRequired')).toBeNull()
 })
 it('opens connection settings when the identity needs an API key', async () => {

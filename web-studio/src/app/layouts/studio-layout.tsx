@@ -9,7 +9,6 @@ import {
 import { GeneratedCredentialDialog } from '#/features/connection/components/generated-credential-dialog'
 import { StudioVersion } from '#/features/connection/components/studio-version'
 import { useAppConnection } from '#/features/connection/hooks/use-app-connection'
-import { useStudioCapabilities } from '#/features/connection/hooks/use-studio-capabilities'
 import { useStudioMode } from '#/features/connection/hooks/use-studio-mode'
 import { useStudioService } from '#/features/connection/hooks/use-studio-service'
 import {
@@ -38,7 +37,7 @@ import {
   SidebarTrigger,
 } from '#/shared/ui/sidebar'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { BookOpenIcon, BotIcon, BracesIcon, KeyRoundIcon } from 'lucide-react'
+import { KeyRoundIcon } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -48,9 +47,6 @@ export function StudioLayout({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
-  const agentIntegrationsHref =
-    'https://docs.vibeking.invalid/en/agent-integrations/01-overview'
-  const sdkApiHref = 'https://docs.vibeking.invalid/en/api/01-overview'
   const [crossDeviceVerifyOpen, setCrossDeviceVerifyOpen] =
     React.useState(false)
   const { connectionRole, serverMode, studioMode } = useAppConnection()
@@ -68,17 +64,10 @@ export function StudioLayout({ children }: { children: React.ReactNode }) {
     pathname === '/oauth/verify' ||
     pathname.startsWith('/oauth/verify/') ||
     pathname === '/admin/oauth/verify'
-  const capabilities = useStudioCapabilities()
   const visibleNavItems = NAV_ITEMS.filter((item) => {
     const feature = featureForPath(item.to)
     return (
-      !feature ||
-      (service.ready &&
-        isStudioFeatureVisible(
-          provider,
-          feature,
-          capabilities[feature.id]?.data,
-        ))
+      !feature || (service.ready && isStudioFeatureVisible(provider, feature))
     )
   })
 
@@ -199,66 +188,6 @@ export function StudioLayout({ children }: { children: React.ReactNode }) {
                           {t('navigation.crossDeviceVerify.title', {
                             ns: 'appShell',
                           })}
-                        </span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ) : null}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-
-            <SidebarGroup className="pb-1">
-              <SidebarGroupLabel className="h-7 px-2 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
-                {t('sidebar.groups.resources', { ns: 'appShell' })}
-              </SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                      render={
-                        <a
-                          href="https://docs.vibeking.invalid/"
-                          target="_blank"
-                          rel="noreferrer"
-                        />
-                      }
-                      tooltip={t('footer.docs', { ns: 'appShell' })}
-                      className="h-9"
-                    >
-                      <BookOpenIcon />
-                      <span>{t('footer.docs', { ns: 'appShell' })}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                      render={
-                        <a href={sdkApiHref} target="_blank" rel="noreferrer" />
-                      }
-                      tooltip={t('footer.sdkApi', { ns: 'appShell' })}
-                      className="h-9"
-                    >
-                      <BracesIcon />
-                      <span>{t('footer.sdkApi', { ns: 'appShell' })}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  {provider === 'opensource' ? (
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        render={
-                          <a
-                            href={agentIntegrationsHref}
-                            target="_blank"
-                            rel="noreferrer"
-                          />
-                        }
-                        tooltip={t('footer.agentIntegrations', {
-                          ns: 'appShell',
-                        })}
-                        className="h-9"
-                      >
-                        <BotIcon />
-                        <span>
-                          {t('footer.agentIntegrations', { ns: 'appShell' })}
                         </span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>

@@ -1588,11 +1588,11 @@ int krl_inner_product_ny_with_handle(
         break;
     }
   } else if (kdh->data_bits == 16) {
-    // fp16 path not built in minimal KRL for OpenViking
+    // fp16 path not built in minimal KRL
     std::printf("Error: INVALPARAM in krl_inner_product_ny_with_handle (fp16 not supported)\n");
     return INVALPARAM;
   } else {
-    // int8 path not built in minimal KRL for OpenViking
+    // int8 path not built in minimal KRL
     std::printf("Error: INVALPARAM in krl_inner_product_ny_with_handle (int8 not supported)\n");
     return INVALPARAM;
   }

@@ -2,6 +2,7 @@
 import {
   completeStudioSetup,
   needsStudioSetup,
+  savedSetupConnections,
   SETUP_STORAGE_KEY,
   studioSetupDestination,
   StudioSetupRequestError,
@@ -101,6 +102,20 @@ describe('first-use detection', () => {
     expect(saved.activeId).toBe(saved.profiles[0].id)
     expect(needsStudioSetup()).toBe(false)
   })
+  it('asks for setup again when only a removed service type was saved', () => {
+    const removed = { ...draft, serviceSelection: 'volcengine' }
+    localStorage.setItem(
+      PROFILES_STORAGE_KEY,
+      JSON.stringify({
+        activeId: 'removed',
+        profiles: [{ id: 'removed', name: 'Removed', connection: removed }],
+      }),
+    )
+    localStorage.setItem('ov_console_connection', JSON.stringify(removed))
+    localStorage.setItem(SETUP_STORAGE_KEY, 'complete')
+    expect(savedSetupConnections()).toEqual([])
+    expect(needsStudioSetup()).toBe(true)
+  })
   it('retains other saved workspaces when selecting a new connection', async () => {
     localStorage.setItem(
       PROFILES_STORAGE_KEY,
@@ -112,15 +127,14 @@ describe('first-use detection', () => {
     await completeStudioSetup(
       {
         ...draft,
-        serviceSelection: 'volcengine',
-        baseUrl: 'https://hosted.test',
+        baseUrl: 'https://other.test',
       },
-      'Volcengine',
+      'Other',
     )
     const saved = JSON.parse(localStorage.getItem(PROFILES_STORAGE_KEY) || '{}')
     expect(saved.profiles).toHaveLength(2)
     expect(saved.profiles[0].name).toBe('Original')
-    expect(saved.profiles[1].connection.serviceSelection).toBe('volcengine')
+    expect(saved.profiles[1].connection.baseUrl).toBe('https://other.test')
   })
   it('keeps the selected profile when saved profiles share an address', async () => {
     localStorage.setItem(
@@ -144,15 +158,15 @@ describe('first-use detection', () => {
     expect(saved.profiles[1].connection.apiKey).toBe('updated-key')
   })
   it('keeps both workspaces when a new connection uses an existing service address', async () => {
-    const hosted = {
+    const shared = {
       ...draft,
-      serviceSelection: 'volcengine' as const,
-      baseUrl: 'https://hosted.test',
+      serviceSelection: 'opensource' as const,
+      baseUrl: 'https://shared.test',
     }
-    await completeStudioSetup({ ...hosted, apiKey: 'alice-key' }, 'Alice')
+    await completeStudioSetup({ ...shared, apiKey: 'alice-key' }, 'Alice')
     const first = JSON.parse(localStorage.getItem(PROFILES_STORAGE_KEY) || '{}')
 
-    await completeStudioSetup({ ...hosted, apiKey: 'bob-key' }, 'Bob')
+    await completeStudioSetup({ ...shared, apiKey: 'bob-key' }, 'Bob')
     const saved = JSON.parse(localStorage.getItem(PROFILES_STORAGE_KEY) || '{}')
     expect(saved.profiles).toHaveLength(2)
     expect(saved.profiles[0]).toEqual(first.profiles[0])
@@ -179,54 +193,6 @@ describe('verification', () => {
     expect(error.statusCode).toBe(402)
     expect(error.message).toContain('HTTP 402')
     expect(error.message).not.toContain('synthetic-key')
-  })
-  it('uses hosted Bearer credentials and service-returned identity before checking private data', async () => {
-    get
-      .mockResolvedValueOnce({
-        data: {
-          status: 'ok',
-          version: 'cloud',
-          auth_mode: 'api_key',
-          account_id: 'tenant',
-          user_id: 'alice',
-        },
-      })
-      .mockResolvedValueOnce({
-        status: 200,
-        headers: {},
-        data: { status: 'ok', result: [] },
-      })
-    const c = await verifyStudioSetup(
-      {
-        ...draft,
-        serviceSelection: 'volcengine',
-        adminApiKey: 'never-send-control',
-      },
-      new AbortController().signal,
-    )
-    expect(c.userId).toBe('alice')
-    expect(c.adminApiKey).toBe('')
-    expect(vi.mocked(createClient).mock.calls[0][0]?.headers).toEqual({
-      Authorization: 'Bearer synthetic-key',
-    })
-    expect(get.mock.calls[1][0].query.uri).toBe('viking://~/')
-  })
-  it('does not invent a hosted identity when health omits it', async () => {
-    get
-      .mockResolvedValueOnce({
-        data: { version: 'test', auth_mode: 'api_key' },
-      })
-      .mockResolvedValueOnce({
-        status: 200,
-        headers: {},
-        data: { status: 'ok', result: [] },
-      })
-    const connection = await verifyStudioSetup(
-      { ...draft, serviceSelection: 'volcengine' },
-      new AbortController().signal,
-    )
-    expect(connection.accountId).toBe('')
-    expect(connection.userId).toBe('')
   })
   it('rejects HTML health responses instead of accepting the Studio URL', async () => {
     get.mockResolvedValueOnce({ data: '<html></html>' })
@@ -348,28 +314,8 @@ describe('management bootstrap', () => {
     ).rejects.toThrow('Forbidden')
     expect(localStorage.getItem(PROFILES_STORAGE_KEY)).toBeNull()
   })
-  it('does not use a hosted control credential as a user credential', async () => {
-    get.mockResolvedValueOnce({
-      data: { version: 'test', auth_mode: 'api_key', role: 'root' },
-    })
-    await expect(
-      verifyStudioSetup(
-        {
-          ...draft,
-          serviceSelection: 'volcengine',
-          apiKey: '',
-          adminApiKey: 'synthetic-control',
-        },
-        new AbortController().signal,
-      ),
-    ).rejects.toThrow('keyRequired')
-    expect(get).toHaveBeenCalledTimes(1)
-  })
   it('keeps data connections on their normal landing page', async () => {
     expect(studioSetupDestination(draft)).toBe('/home')
-    expect(
-      studioSetupDestination({ ...draft, serviceSelection: 'volcengine' }),
-    ).toBe('/filesystem')
   })
 })
 

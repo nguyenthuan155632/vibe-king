@@ -111,7 +111,6 @@ export default {
     keyRequired:
       'This connection needs an VibeKing API key to submit a compile task. Check connection settings.',
     connection: 'Open connection settings',
-    adminGuide: 'Administrator setup guide',
     technical:
       'Administrators can configure an Agent Runtime (compile_api.base_url). Credential requirements are determined by the server.',
   },

@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { useAppConnection } from '#/features/connection/hooks/use-app-connection'
 import {
   deleteSession,
   fetchSession,
@@ -8,7 +7,6 @@ import {
   fetchSessionMessages,
   fetchSessions,
 } from '#/features/workbench/sessions/lib/api'
-import { resolveSessionHistorySource } from '#/features/workbench/sessions/lib/history-source'
 import type { SessionMemoryDiff } from '#/features/workbench/sessions/lib/memory-diff'
 import type { Message } from '#/features/workbench/sessions/lib/types/message'
 import type { SessionMeta } from '@ov-server/api/v1/sessions'
@@ -58,19 +56,17 @@ export function useSession(sessionId: string | undefined) {
 
 /** Fetch message history for a session. */
 export function useSessionMessages(sessionId: string | undefined) {
-  const { connection } = useAppConnection()
-  const historySource = resolveSessionHistorySource(connection)
   const queryClient = useQueryClient()
 
   return useQuery<Message[]>({
-    queryKey: [...SESSIONS_KEY, sessionId, 'messages', historySource],
+    queryKey: [...SESSIONS_KEY, sessionId, 'messages'],
     queryFn: async () => {
       const session = await queryClient.fetchQuery({
         queryFn: () => fetchSession(sessionId!),
         queryKey: [...SESSIONS_KEY, sessionId],
         staleTime: 15_000,
       })
-      return fetchSessionMessages(sessionId!, session, historySource)
+      return fetchSessionMessages(sessionId!, session)
     },
     enabled: Boolean(sessionId),
     staleTime: 30_000, // cache for 30s to avoid flash on session switch

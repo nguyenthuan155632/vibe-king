@@ -112,7 +112,6 @@ const studio = {
     replacedMatches: 'replaced $ matches',
   },
   oauthClient: 'MCP client',
-  localConnection: 'Local VibeKing',
   profiles: {
     managementHint:
       'Accepts a Root or Account Admin API Key. Root can manage all Accounts; Account Admin can manage only its own Account.',
@@ -171,14 +170,11 @@ const studio = {
   },
   providers: {
     opensource: 'Open Source',
-    volcengine: 'VolcEngine Hosted',
     unknown: 'Service type unconfirmed',
     checking: 'Checking connection…',
   },
-  serviceType: 'Service Type',
   auto: 'Detect automatically',
   connectionSettings: 'Connection settings',
-  retry: 'Retry',
   loading: 'Loading…',
   empty: 'This directory is empty.',
   selectFile: 'Select a file to preview its content.',
@@ -213,24 +209,9 @@ const studio = {
         'Management is available for connections with an authorized management key.',
     },
     unknownProvider: {
-      title: 'Confirm the service type',
+      title: 'Check the service address',
       description:
-        'This custom address has no confirmed provider. Select the service type in connection settings to continue.',
-    },
-    unavailable: {
-      title: 'This service does not expose this feature',
-      description:
-        'You can continue browsing your directory and other available features.',
-    },
-    forbidden: {
-      title: 'Your identity cannot access this feature',
-      description:
-        'This connection does not grant the required read permission.',
-    },
-    unknown: {
-      title: 'Availability is not confirmed',
-      description:
-        'The extension contract has not been verified for this connection. Your workspace remains available.',
+        'This address is not a valid HTTP or HTTPS service URL. Correct it in connection settings to continue.',
     },
   },
 } as const

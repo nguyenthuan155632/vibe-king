@@ -387,13 +387,3 @@ class OIDCAuthPlugin(AuthPlugin):
             "OIDC auth plugin initialized",
             extra={"target_id": safe_uri_for_log(self._config.issuer)},
         )
-
-    def can_skip_api_key_for_bot_proxy(self) -> bool:
-        """OIDC does not declare bot-proxy compatibility until VikingBot
-        natively understands the ``oidc`` auth mode and can propagate the
-        bearer token to downstream tool calls.
-
-        Returning False here makes ``--with-bot`` fail fast with a clear
-        error instead of producing a silent auth-mode mismatch at runtime.
-        """
-        return False

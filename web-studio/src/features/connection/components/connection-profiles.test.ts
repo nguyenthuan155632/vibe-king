@@ -76,7 +76,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 
-const hosted = (
+const savedProfile = (
   id: string,
   accountId: string,
   userId = 'wld2',
@@ -85,8 +85,8 @@ const hosted = (
   id,
   name: id,
   connection: {
-    serviceSelection: 'volcengine',
-    baseUrl: 'https://api.vikingdb.cn-beijing.volces.com/vibeking',
+    serviceSelection: 'opensource',
+    baseUrl: 'https://server.example/vibeking',
     apiKey,
     adminApiKey: '',
     accountId,
@@ -108,10 +108,10 @@ afterEach(() => {
 
 it('groups identical connections without losing any saved profile', () => {
   const profiles = [
-    hosted('duplicate', 'study'),
-    hosted('active', 'study'),
-    hosted('other-user', 'study', 'alice'),
-    hosted('other-space', 'production'),
+    savedProfile('duplicate', 'study'),
+    savedProfile('active', 'study'),
+    savedProfile('other-user', 'study', 'alice'),
+    savedProfile('other-space', 'production'),
   ]
   expect(
     groupedConnectionProfiles(profiles, 'active').map((group) =>
@@ -122,8 +122,8 @@ it('groups identical connections without losing any saved profile', () => {
 
 it('keeps unverified default identities separate when their keys differ', () => {
   connectionState.profiles = [
-    hosted('active', 'default', 'default', 'first-key'),
-    hosted('other', 'default', 'default', 'second-key'),
+    savedProfile('active', 'default', 'default', 'first-key'),
+    savedProfile('other', 'default', 'default', 'second-key'),
   ]
 
   expect(
@@ -143,23 +143,8 @@ it('keeps unverified default identities separate when their keys differ', () => 
   expect(connectionState.activateProfile).toHaveBeenCalledWith('other')
 })
 
-it('compacts default/default and shows other hosted account/user identities', () => {
-  connectionState.profiles = [
-    hosted('personal', 'default', 'default'),
-    hosted('enterprise-alice', 'study', 'alice'),
-    hosted('enterprise-bob', 'study', 'bob'),
-  ]
-
-  render(React.createElement(ConnectionProfilesList))
-
-  expect(screen.getByText('[default]')).toBeTruthy()
-  expect(screen.queryByText('[default/default]')).toBeNull()
-  expect(screen.getByText('[study/alice]')).toBeTruthy()
-  expect(screen.getByText('[study/bob]')).toBeTruthy()
-})
-
 it('shows only Account scope in management connection rows and duplicate summaries', () => {
-  const profile = hosted('Default', 'team', 'alice')
+  const profile = savedProfile('Default', 'team', 'alice')
   connectionState.profiles = [
     profile,
     { ...profile, id: 'duplicate', name: 'team/alice' },
@@ -181,8 +166,8 @@ it('shows only Account scope in management connection rows and duplicate summari
 
 it('lets every record in an identical connection group be managed', () => {
   connectionState.profiles = [
-    hosted('duplicate', 'default', 'default'),
-    hosted('active', 'default', 'default'),
+    savedProfile('duplicate', 'default', 'default'),
+    savedProfile('active', 'default', 'default'),
   ]
 
   const { container } = render(React.createElement(ConnectionProfilesList))
@@ -191,13 +176,12 @@ it('lets every record in an identical connection group be managed', () => {
   expect(group?.open).toBe(false)
   expect(within(group!).getByText('profiles.title · 2')).toBeTruthy()
   expect(
-    within(group!.querySelector('summary')!).getByText('[default]'),
+    within(group!.querySelector('summary')!).getByText('[default/default]'),
   ).toBeTruthy()
 
   fireEvent.click(group!.querySelector('summary')!)
   expect(group?.open).toBe(true)
-  expect(within(group!).queryAllByText('[default]')).toHaveLength(3)
-  expect(within(group!).queryByText('[default/default]')).toBeNull()
+  expect(within(group!).queryAllByText('[default/default]')).toHaveLength(3)
   expect(
     within(group!).getAllByRole('button', { name: 'profiles.edit' }),
   ).toHaveLength(2)
@@ -219,13 +203,12 @@ it('routes adding a profile to its dedicated configuration page', () => {
   expect(connectionState.saveProfile).not.toHaveBeenCalled()
 })
 
-it('preserves a saved hosted proxy address when editing its name', () => {
-  const profile = hosted('proxy', 'team', 'alice')
-  profile.connection.baseUrl = 'https://hosted-proxy.example/vibeking'
+it('preserves a saved address when editing its name', () => {
+  const profile = savedProfile('proxy', 'team', 'alice')
+  profile.connection.baseUrl = 'https://proxy.example/vibeking'
   connectionState.profiles = [profile]
   render(React.createElement(ConnectionProfilesList, { editorId: profile.id }))
-  const address = screen.getByDisplayValue(profile.connection.baseUrl)
-  expect(address.hasAttribute('readonly')).toBe(true)
+  expect(screen.getByDisplayValue(profile.connection.baseUrl)).toBeTruthy()
   fireEvent.change(screen.getByLabelText('profiles.name'), {
     target: { value: 'Renamed' },
   })
@@ -238,8 +221,7 @@ it('preserves a saved hosted proxy address when editing its name', () => {
 })
 
 function selectDirectoryUser() {
-  const profile = hosted('active', 'team', 'alice', 'alice-key')
-  profile.connection.serviceSelection = 'opensource'
+  const profile = savedProfile('active', 'team', 'alice', 'alice-key')
   profile.connection.baseUrl = 'https://service.example'
   profile.connection.adminApiKey = 'root-key'
   connectionState.profiles = [profile]
@@ -362,7 +344,7 @@ it('verifies a new connection before saving and activating it inside the connect
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 it('navigates editing to a dedicated configuration URL instead of opening a modal', () => {
-  connectionState.profiles = [hosted('active', 'team')]
+  connectionState.profiles = [savedProfile('active', 'team')]
   render(React.createElement(ConnectionProfilesList))
   fireEvent.click(screen.getByRole('button', { name: 'profiles.edit' }))
   expect(connectionState.navigate).toHaveBeenCalledWith({

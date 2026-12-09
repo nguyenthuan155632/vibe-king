@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Convert ``NormalizedMessage`` -> OV ``AddMessageRequest`` payload dict.
 
-Mirrors vikingbot's ``_normalize_session_messages`` shape (text/tool parts, peer_id
-safe-naming). Conversation memory is driven by user/assistant TEXT; tool I/O is treated
+Uses text/tool parts and peer_id safe-naming. Conversation memory is driven by user/assistant TEXT; tool I/O is treated
 as low-value and dropped by the adapters, so most messages carry a single text part.
 """
 

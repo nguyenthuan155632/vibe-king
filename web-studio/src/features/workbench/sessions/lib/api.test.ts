@@ -85,7 +85,7 @@ describe('fetchSessionMessages', () => {
     })
   })
 
-  it('reads hosted current context without requesting optional archives', async () => {
+  it('reads current context without requesting optional archives', async () => {
     getSessionIdContextMock.mockReturnValue(
       response({ messages: [message('current', 'readable')] }),
     )
@@ -97,7 +97,7 @@ describe('fetchSessionMessages', () => {
       }),
     )
     const result = await fetchSessionMessages(
-      'hosted-session',
+      'archived-session',
       { commit_count: 2 } as Parameters<typeof fetchSessionMessages>[1],
       'none',
     )
@@ -147,7 +147,7 @@ describe('fetchSessionMessages', () => {
     },
   )
 
-  it('loads hosted archives through content read when current context is empty', async () => {
+  it('loads archives through content read when current context is empty', async () => {
     getSessionIdContextMock.mockReturnValue(response({ messages: [] }))
     getContentReadMock.mockReturnValue(
       response(
@@ -160,10 +160,10 @@ describe('fetchSessionMessages', () => {
       ),
     )
     const result = await fetchSessionMessages(
-      'hosted-session',
+      'archived-session',
       {
         commit_count: 1,
-        uri: 'viking://user/wulv/sessions/hosted-session/',
+        uri: 'viking://user/wulv/sessions/archived-session/',
       } as Parameters<typeof fetchSessionMessages>[1],
       'content',
     )
@@ -171,7 +171,7 @@ describe('fetchSessionMessages', () => {
     expect(getSessionIdArchiveByArchiveIdMock).not.toHaveBeenCalled()
     expect(getContentReadMock).toHaveBeenCalledWith({
       query: {
-        uri: 'viking://user/wulv/sessions/hosted-session/history/archive_001/messages.jsonl',
+        uri: 'viking://user/wulv/sessions/archived-session/history/archive_001/messages.jsonl',
         offset: 0,
         limit: -1,
         raw: true,
@@ -179,7 +179,7 @@ describe('fetchSessionMessages', () => {
     })
   })
 
-  it('merges hosted archives in order and deduplicates retained current messages', async () => {
+  it('merges content archives in order and deduplicates retained current messages', async () => {
     getSessionIdContextMock.mockReturnValue(
       response({ messages: [message('2', 'two'), message('3', 'three')] }),
     )

@@ -83,11 +83,10 @@ class ServerRuntime:
             manager=self.app.state.api_key_manager,
             oauth_store=getattr(self.app.state, "oauth_store", None),
             usage_audit_runtime=getattr(self.app.state, "usage_audit_runtime", None),
-            gateway_app=self.app.state.gateway_app,
             require_registered_identity=self.config.get_effective_auth_mode() == "api_key",
         )
 
-    async def start(self, bot_gateway_token: str) -> None:
+    async def start(self) -> None:
         from vibeking.server.temp_upload_store import TempUploadStore
 
         app, service, config, stack = self.app, self.service, self.config, self._stack
@@ -95,8 +94,6 @@ class ServerRuntime:
         service.pack_tasks.upload_store = TempUploadStore.build(app.state.config)
         set_service(service)
         await service.initialize()
-        if config.with_bot:
-            service.compile.configure_local_backend(config.bot_api_url, bot_gateway_token)
 
         from vibeking.metrics.global_api import (
             init_metrics_from_server_config,
@@ -156,23 +153,12 @@ class ServerRuntime:
 
             await self._mcp_stack.enter_async_context(mcp_lifespan())
             stack.push_async_callback(self._mcp_stack.aclose)
-        gateway = app.state.gateway_app
-        if gateway is not None:
-            await stack.enter_async_context(gateway.router.lifespan_context(gateway))
         await self.wire()
         await service.recover()
         manager = app.state.api_key_manager
         if manager is not None and service._config.reconcile_system_assets_on_startup:
             count = await service.reconcile_system_assets(manager)
             logger.info("Reconciled system assets for %d active accounts", count)
-        if (
-            gateway is not None
-            and config.get_effective_auth_mode() == "dev"
-            and service._config.enable_default_resources
-        ):
-            from vibeking_gateway.app import seed_defaults
-
-            await seed_defaults(gateway, "default")
         await service.start_background(
             queue_worker="queue_worker" in config.roles,
             scheduler="scheduler" in config.roles,

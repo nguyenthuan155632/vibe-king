@@ -106,7 +106,7 @@ async function fetchArchiveFileMessages(
   session: SessionMeta,
   archiveId: string,
 ): Promise<Message[]> {
-  // Use the server's session URI: hosted user space names need not match user IDs.
+  // Use the server's session URI: user space names need not match user IDs.
   if (!session.uri) {
     throw new OvClientError({
       code: 'INVALID_SESSION_ARCHIVE',

@@ -3179,11 +3179,11 @@ int krl_L2sqr_ny_with_handle(const KRLDistanceHandle *kdh, float *dis, const flo
         break;
     }
   } else if (kdh->data_bits == 16) {
-    // fp16 path not built in minimal KRL for OpenViking
+    // fp16 path not built in minimal KRL
     std::printf("Error: INVALPARAM in krl_L2sqr_ny_with_handle (fp16 not supported)\n");
     return INVALPARAM;
   } else {
-    // u8 path not built in minimal KRL for OpenViking
+    // u8 path not built in minimal KRL
     std::printf("Error: INVALPARAM in krl_L2sqr_ny_with_handle (u8 not supported)\n");
     return INVALPARAM;
   }

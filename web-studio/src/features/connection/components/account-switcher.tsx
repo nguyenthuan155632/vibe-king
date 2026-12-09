@@ -21,7 +21,6 @@ import { toast } from 'sonner'
 import { useAppConnection } from '#/features/connection/hooks/use-app-connection'
 import { useStudioService } from '#/features/connection/hooks/use-studio-service'
 import { DEFAULT_USER_ID } from '#/features/connection/lib/admin-options'
-import { formatHostedIdentity } from '#/features/connection/lib/identity-label'
 import type { ConnectionProfile } from '#/features/connection/lib/profiles'
 import { connectionProfileFingerprint } from '#/features/connection/lib/profiles'
 import { resolveStudioManagementCapabilities } from '#/features/connection/lib/studio-permissions'
@@ -68,7 +67,6 @@ function currentRuntimeIdentity(): string {
   const connection = ovClient.getConnection()
   return JSON.stringify([
     options.baseUrl,
-    options.apiKeyAuth,
     connection.accountId,
     connection.userId,
     connection.apiKey,
@@ -358,13 +356,9 @@ export function AccountSwitcher({
       : currentService
   const selected = groups.get(selectedKey)!
   const titleFor = (c: ConnectionProfile['connection']) =>
-    c.serviceSelection === 'volcengine'
-      ? t('provider.hosted')
-      : serviceHost(c.baseUrl)
+    serviceHost(c.baseUrl)
   const identityFor = (c: ConnectionProfile['connection']) =>
-    c.serviceSelection === 'volcengine'
-      ? formatHostedIdentity(c.accountId, c.userId) || t('unset')
-      : `${c.accountId}/${c.userId}`
+    `${c.accountId}/${c.userId}`
   const visibleGroups = [...groups].filter(([, group]) =>
     `${titleFor(group.connection)} ${group.connection.baseUrl}`
       .toLowerCase()
@@ -483,10 +477,6 @@ export function AccountSwitcher({
               </div>
               <div className="max-h-72 flex-1 overflow-y-auto px-1.5 pb-2">
                 {visibleGroups.map(([key, group]) => {
-                  const Icon =
-                    group.connection.serviceSelection === 'volcengine'
-                      ? CloudIcon
-                      : ServerIcon
                   return (
                     <button
                       key={key}
@@ -504,7 +494,7 @@ export function AccountSwitcher({
                         key === selectedKey && 'bg-accent',
                       )}
                     >
-                      <Icon className="size-4 shrink-0 text-muted-foreground" />
+                      <ServerIcon className="size-4 shrink-0 text-muted-foreground" />
                       <span className="min-w-0 truncate font-medium">
                         {titleFor(group.connection)}
                       </span>

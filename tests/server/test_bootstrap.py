@@ -58,76 +58,19 @@ def test_main_resolves_cli_host_and_preserves_config_port(
     assert f"VibeKing HTTP Server is running on {expected_host}:1933" in capsys.readouterr().out
 
 
-def test_main_enables_bot_logging_when_with_bot_comes_from_config(monkeypatch):
-    config = ServerConfig(host="127.0.0.1", port=1933, with_bot=True)
-    captured: dict[str, object] = {}
-    bot_process = object()
-
-    monkeypatch.setattr(bootstrap, "load_server_config", lambda config_path: config)
-    monkeypatch.setattr(bootstrap, "create_app", lambda config, **kwargs: "app")
-    monkeypatch.setattr(bootstrap, "configure_uvicorn_logging", lambda: None)
-    monkeypatch.setattr(
-        VibeKingConfigSingleton,
-        "initialize",
-        classmethod(lambda cls, config_path: None),
-    )
-    monkeypatch.setattr(
-        bootstrap.argparse.ArgumentParser,
-        "parse_args",
-        lambda self: SimpleNamespace(
-            host=None,
-            port=None,
-            config=None,
-            workers=None,
-            bot=False,
-            with_bot=False,
-            bot_port=bootstrap.VIKINGBOT_DEFAULT_PORT,
-            enable_bot_logging=None,
-            bot_log_dir="/tmp/bot-logs",
-        ),
-    )
-    monkeypatch.setattr(bootstrap, "_abort_if_port_in_use", lambda port, label: None)
-
-    def _fake_start(enable_logging, log_dir, port, **kwargs):
-        captured.update(
-            {
-                "enable_logging": enable_logging,
-                "log_dir": log_dir,
-                "port": port,
-            }
-        )
-        return bot_process
-
-    monkeypatch.setattr(bootstrap, "_start_vikingbot_gateway", _fake_start)
-    monkeypatch.setattr(bootstrap, "_stop_vikingbot_gateway", lambda process: None)
-    monkeypatch.setattr(bootstrap, "_run_restartable_server", lambda *args, **kwargs: False)
-
-    bootstrap.main()
-
-    assert captured == {
-        "enable_logging": True,
-        "log_dir": "/tmp/bot-logs",
-        "port": bootstrap.VIKINGBOT_DEFAULT_PORT,
-    }
-
-
-def test_bot_alias_propagates_resolved_config_to_workers(monkeypatch):
+def test_main_propagates_resolved_config_to_workers(monkeypatch):
     config = ServerConfig(host="127.0.0.1", port=1933)
     captured = {}
     original_parse_args = bootstrap.argparse.ArgumentParser.parse_args
 
-    def parse_bot_alias(parser):
-        args = original_parse_args(parser, ["--bot", "--workers", "2", "--bot-port", "19000"])
-        captured["with_bot"] = args.with_bot
-        return args
-
-    monkeypatch.setattr(bootstrap.argparse.ArgumentParser, "parse_args", parse_bot_alias)
+    monkeypatch.setattr(
+        bootstrap.argparse.ArgumentParser,
+        "parse_args",
+        lambda parser: original_parse_args(parser, ["--workers", "2"]),
+    )
     monkeypatch.setattr(bootstrap, "load_server_config", lambda config_path: config)
     monkeypatch.setattr(bootstrap, "create_app", lambda config, **kwargs: "parent-app")
     monkeypatch.setattr(bootstrap, "configure_uvicorn_logging", lambda: None)
-    monkeypatch.setattr(bootstrap, "_abort_if_port_in_use", lambda port, label: None)
-    monkeypatch.setattr(bootstrap, "_start_vikingbot_gateway", lambda *args, **kwargs: object())
-    monkeypatch.setattr(bootstrap, "_stop_vikingbot_gateway", lambda process: None)
     monkeypatch.setattr(
         VibeKingConfigSingleton,
         "initialize",
@@ -146,18 +89,13 @@ def test_bot_alias_propagates_resolved_config_to_workers(monkeypatch):
     with monkeypatch.context() as worker_env:
         worker_env.delenv(app_module.WORKER_HOST_ENV, raising=False)
         worker_env.delenv(app_module.WORKER_PORT_ENV, raising=False)
-        worker_env.delenv(app_module.WORKER_WITH_BOT_ENV, raising=False)
-        worker_env.delenv(app_module.WORKER_BOT_API_URL_ENV, raising=False)
         worker_env.delenv(app_module.WORKER_ROLES_ENV, raising=False)
 
         bootstrap.main()
 
-        assert captured["with_bot"] is True
         assert captured["app"] == "vibeking.server.app:create_worker_app"
         assert os.environ[app_module.WORKER_HOST_ENV] == config.host
         assert os.environ[app_module.WORKER_PORT_ENV] == str(config.port)
-        assert os.environ[app_module.WORKER_WITH_BOT_ENV] == "1"
-        assert os.environ[app_module.WORKER_BOT_API_URL_ENV] == "http://127.0.0.1:19000"
         assert os.environ[app_module.WORKER_ROLES_ENV] == "api,queue_worker,scheduler"
 
 
@@ -184,11 +122,6 @@ def test_main_prints_safe_config_diagnostics_on_validation_error(monkeypatch, ca
             port=None,
             config="/tmp/ov.conf",
             workers=None,
-            bot=False,
-            with_bot=False,
-            bot_url="http://localhost:18790",
-            enable_bot_logging=None,
-            bot_log_dir="/tmp/bot-logs",
         ),
     )
 
@@ -204,13 +137,11 @@ def test_main_prints_safe_config_diagnostics_on_validation_error(monkeypatch, ca
     assert "examples/ov.conf.example" in err
 
 
-def test_worker_factory_replays_bot_overrides(monkeypatch):
-    config = ServerConfig(with_bot=False, bot_api_url="http://from-config")
+def test_worker_factory_replays_cli_overrides(monkeypatch):
+    config = ServerConfig()
     captured = {}
     monkeypatch.setenv(app_module.WORKER_HOST_ENV, "::")
     monkeypatch.setenv(app_module.WORKER_PORT_ENV, "1999")
-    monkeypatch.setenv(app_module.WORKER_WITH_BOT_ENV, "1")
-    monkeypatch.setenv(app_module.WORKER_BOT_API_URL_ENV, "http://127.0.0.1:19000")
     monkeypatch.setenv(app_module.WORKER_ROLES_ENV, "api,scheduler")
     monkeypatch.setattr(
         app_module,
@@ -240,8 +171,6 @@ def test_worker_factory_replays_bot_overrides(monkeypatch):
 
     assert worker_config.host == "::"
     assert worker_config.port == 1999
-    assert worker_config.with_bot is True
-    assert worker_config.bot_api_url == "http://127.0.0.1:19000"
     assert worker_config.roles == ["api", "scheduler"]
     assert captured == {
         "load_path": "/tmp/worker-ov.conf",
@@ -328,11 +257,10 @@ def test_main_restart_cleans_up_managed_children_and_preserves_launch_command(
     config = ServerConfig(
         host="127.0.0.1",
         port=1933,
-        with_bot=True,
         ttl_adapter={"enabled": True},
     )
     steps = []
-    monkeypatch.setattr(sys, "argv", ["vibeking-server", "--with-bot", "--bot-port", "19000"])
+    monkeypatch.setattr(sys, "argv", ["vibeking-server", "--port", "1933"])
     original_argv = [sys.executable, "/venv/bin/vibeking-server", *sys.argv[1:]]
     monkeypatch.setattr(sys, "orig_argv", original_argv)
     monkeypatch.setattr(bootstrap, "load_server_config", lambda path: config)
@@ -360,11 +288,6 @@ def test_main_restart_cleans_up_managed_children_and_preserves_launch_command(
         return "app"
 
     monkeypatch.setattr(bootstrap, "create_app", create_app)
-    monkeypatch.setattr(bootstrap, "_abort_if_port_in_use", lambda *a: None)
-    monkeypatch.setattr(bootstrap, "_start_vikingbot_gateway", lambda *a, **kw: "bot")
-    monkeypatch.setattr(
-        bootstrap, "_stop_vikingbot_gateway", lambda bot: steps.append(("stop", bot))
-    )
     monkeypatch.setattr(
         bootstrap,
         "_start_expiry_publisher",
@@ -381,7 +304,6 @@ def test_main_restart_cleans_up_managed_children_and_preserves_launch_command(
     lifecycle = [
         ("start", Path("/tmp/explicit.conf")),
         ("stop", "publisher"),
-        ("stop", "bot"),
     ]
     if app_startup_fails:
         with pytest.raises(RuntimeError, match="application initialization failed"):

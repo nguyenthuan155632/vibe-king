@@ -90,7 +90,6 @@ it('does not add a skill when the runtime connection changes before React unmoun
   )
   let baseUrl = 'http://source.test'
   vi.spyOn(ovClient, 'getOptions').mockImplementation(() => ({
-    apiKeyAuth: 'header',
     apiKeyStorageKey: 'test',
     credentialScope: 'data',
     baseUrl,

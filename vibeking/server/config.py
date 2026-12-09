@@ -309,7 +309,6 @@ class MetricsConfig(BaseModel):
     """Metrics subsystem configuration."""
 
     enabled: bool = False
-    bot_data_path: Optional[str] = None
     account_dimension: MetricsAccountDimensionConfig = Field(
         default_factory=MetricsAccountDimensionConfig
     )
@@ -520,8 +519,6 @@ class ServerConfig(BaseModel):
     ldap: Optional[LDAPConfig] = None
     profile_enabled: bool = False
     cors_origins: List[str] = Field(default_factory=lambda: ["*"])
-    with_bot: bool = False  # Enable Bot API proxy to Vikingbot
-    bot_api_url: str = "http://localhost:18790"  # Vikingbot OpenAPIChannel URL (default port)
     encryption_enabled: bool = False  # Whether file-level AES encryption is enabled
     api_key_hashing_enabled: bool = False  # Whether API key Argon2id hashing is enabled (default: false, rely on file encryption)
     # When true, poll the shared key store and reload the in-memory index on change so
@@ -583,8 +580,8 @@ def map_bind_host_to_loopback(host: str) -> str:
     ``server.host`` configures the address the server binds/listens on. A
     wildcard bind address such as ``0.0.0.0`` (or IPv6 ``::``) is valid to
     listen on but is *not* a destination a client can connect to. Clients that
-    derive a connect URL from the configured host (the bot proxy, the bot's
-    own config loader, ``doctor``) must translate the wildcard to loopback:
+    derive a connect URL from the configured host must translate the wildcard
+    to loopback:
 
     - ``"0.0.0.0"``, ``""``, ``"*"``   -> ``"127.0.0.1"``
     - ``"::"``, ``"::0"``, ``"[::]"``  -> ``"[::1]"``
@@ -758,22 +755,6 @@ def load_server_config(config_path: Optional[str] = None) -> ServerConfig:
             ),
         }
     )
-
-
-def load_bot_gateway_token(config_path: Optional[str] = None) -> str:
-    """Load bot gateway token from ov.conf bot.gateway.token."""
-    path = resolve_config_path(config_path, VIBEKING_CONFIG_ENV, DEFAULT_OV_CONF)
-    if path is None:
-        return ""
-
-    data = load_json_config(path)
-    bot_config = data.get("bot", {})
-    if not isinstance(bot_config, dict):
-        return ""
-    gateway_config = bot_config.get("gateway", {})
-    if not isinstance(gateway_config, dict):
-        return ""
-    return gateway_config.get("token", "") or ""
 
 
 def validate_server_config(config: ServerConfig) -> None:
