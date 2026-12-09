@@ -503,8 +503,9 @@ async def test_legacy_task_work_settlement(
     for module in ("task_tracker", "external_task_service"):
         monkeypatch.setattr(f"vibeking.service.{module}.get_task_tracker", lambda: tracker)
     external = ExternalTaskService()
-    provider = CompileService(CompileApiConfig(), external, setup.fs)
-    provider.configure_local_backend("http://localhost:1", "")
+    provider = CompileService(
+        CompileApiConfig(base_url="http://localhost:1"), external, setup.fs
+    )
     provider.configure_lifecycle(CompileLifecycle(setup.store, setup.fs))
     provider.submit = AsyncMock(return_value="new-session")
     provider.get = AsyncMock(return_value=ExternalTaskSnapshot(status="completed"))

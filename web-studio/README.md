@@ -315,23 +315,6 @@ server {
 
 Do not set `VITE_OV_BASE_URL` to `https://ov.example.com/web-studio`. `/web-studio/` is only the frontend mount path; VibeKing API requests should still go to `https://ov.example.com/api/*`.
 
-### 6. Docker Server Dependency
-
-The official VibeKing image can be used as the API server dependency:
-
-```bash
-# Prefer ghcr.io. If it is hard to reach, use registry.vibeking.invalid/vibeking:latest
-docker run -d \
-  --name vibeking \
-  -p 1933:1933 \
-  -p 8020:8020 \
-  -v ~/.vibeking:/app/.vibeking \
-  --restart unless-stopped \
-  registry.vibeking.invalid/vibeking:latest
-```
-
-Web Studio static files are still built and hosted separately unless your deployment image or platform explicitly bundles `web-studio/dist`.
-
 ## Troubleshooting
 
 ### Client Generation Cannot Fetch OpenAPI

@@ -46,7 +46,6 @@ class OVCLIConfig(BaseModel):
     verbose: Optional[bool] = None
     upload: Optional[OVCLIUploadConfig] = None
     extra_headers: Optional[Dict[str, str]] = None
-    gateway_token: Optional[str] = None
     # Client-side harness plugin settings, owned by the memory plugins. Kept
     # opaque so a harness can add its own knobs without touching this schema.
     plugin: Optional[Dict[str, Any]] = None
@@ -69,6 +68,8 @@ class OVCLIConfig(BaseModel):
             extra_header = data.pop("extra_header", None)
             if extra_header is not None and "extra_headers" not in data:
                 data["extra_headers"] = extra_header
+            # No longer used; dropped so existing files keep loading.
+            data.pop("gateway_token", None)
         return data
 
     @model_validator(mode="after")

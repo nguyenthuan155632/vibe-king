@@ -1,6 +1,6 @@
 use crate::cli::{Cli, Commands, CompileCommands, ObserverCommands, SnapshotCmd};
 use crate::handlers;
-use clap::{CommandFactory, Parser};
+use clap::Parser;
 
 #[test]
 fn cli_parses_global_identity_override_flags() {
@@ -219,33 +219,6 @@ fn cli_parses_grep_context_lines() {
 fn cli_find_and_search_reject_removed_peer_id_flag() {
     assert!(Cli::try_parse_from(["ov", "find", "invoice", "--peer-id", "peer-a"]).is_err());
     assert!(Cli::try_parse_from(["ov", "search", "invoice", "--peer-id", "peer-a"]).is_err());
-}
-
-#[test]
-fn cli_chat_sender_uses_long_flag_and_session_keeps_short_s() {
-    Cli::command().debug_assert();
-
-    let cli = Cli::try_parse_from([
-        "ov",
-        "chat",
-        "-s",
-        "session-1",
-        "--sender",
-        "agent-1",
-        "--message",
-        "hello",
-    ])
-    .expect("chat flags should parse without short alias conflicts");
-
-    match cli.command {
-        Commands::Chat {
-            session, sender, ..
-        } => {
-            assert_eq!(session.as_deref(), Some("session-1"));
-            assert_eq!(sender, "agent-1");
-        }
-        _ => panic!("expected chat command"),
-    }
 }
 
 #[test]

@@ -6,7 +6,6 @@ use crate::cli::{
     UploadCliOptions, WatchCommands,
 };
 use crate::commands;
-use crate::config;
 use crate::error::{self, Result};
 use crate::handlers;
 use crate::vibeking_assets;
@@ -623,38 +622,6 @@ pub(super) async fn dispatch(
         Commands::Acl { action } => handlers::handle_acl(action, ctx).await,
         Commands::AddMemory { content } => handlers::handle_add_memory(content, ctx).await,
         Commands::Tui { uri } => handlers::handle_tui(uri, ctx).await,
-        Commands::Chat {
-            message,
-            session,
-            sender,
-            stream,
-            no_format,
-            no_history,
-        } => {
-            let session_id = session.or_else(|| config::get_or_create_machine_id().ok());
-            let endpoint = if let Ok(env_endpoint) = std::env::var("VIKINGBOT_ENDPOINT") {
-                Some(env_endpoint)
-            } else if let Ok(config_url) = std::env::var("VIBEKING_URL") {
-                Some(format!("{}/bot/v1", config_url))
-            } else {
-                None
-            };
-            let api_key = std::env::var("VIKINGBOT_API_KEY").ok();
-            let cmd = commands::chat::ChatCommand {
-                endpoint,
-                api_key,
-                account: ctx.config.account.clone(),
-                user: ctx.config.user.clone(),
-                actor_peer_id: ctx.config.effective_actor_peer_id(),
-                session: session_id,
-                sender,
-                message,
-                stream,
-                no_format,
-                no_history,
-            };
-            cmd.run().await
-        }
         Commands::Compile {
             command,
             compile_name,

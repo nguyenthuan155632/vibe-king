@@ -1255,38 +1255,7 @@ pub(crate) enum Commands {
         #[arg(default_value = "/", value_name = "uri")]
         uri: String,
     },
-    /// [Interactive] Chat with vikingbot agent
-    Chat {
-        /// Message to send to the agent
-        #[arg(short, long, value_name = "text", help_heading = "Common options")]
-        message: Option<String>,
-        /// Session ID (defaults to machine unique ID)
-        #[arg(short, long, value_name = "id", help_heading = "Common options")]
-        session: Option<String>,
-        /// Sender ID
-        #[arg(
-            long,
-            default_value = "user",
-            value_name = "id",
-            help_heading = "Advanced options"
-        )]
-        sender: String,
-        /// Stream the response (default: true)
-        #[arg(
-            long,
-            default_value_t = true,
-            value_name = "bool",
-            help_heading = "Advanced options"
-        )]
-        stream: bool,
-        /// Disable rich formatting / markdown rendering
-        #[arg(long, help_heading = "Common options")]
-        no_format: bool,
-        /// Disable command history
-        #[arg(long, help_heading = "Advanced options")]
-        no_history: bool,
-    },
-    /// [Interactive] Compile source materials with a VikingBot Skill
+    /// [Interactive] Compile source materials with a Skill
     #[command(subcommand_negates_reqs = true, args_conflicts_with_subcommands = true)]
     Compile {
         #[command(subcommand)]

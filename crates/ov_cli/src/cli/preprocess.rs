@@ -335,7 +335,6 @@ fn is_top_level_server_command(command: &str) -> bool {
             | "import"
             | "restore"
             | "tui"
-            | "chat"
             | "wait"
             | "status"
             | "health"

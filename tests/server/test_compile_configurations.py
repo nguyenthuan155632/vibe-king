@@ -64,9 +64,11 @@ async def test_compile_source_directory_limit(service, app, client, monkeypatch)
 
 @pytest.mark.parametrize("source", ["viking://resources", "viking://user/"])
 @pytest.mark.parametrize("saved", [False, True])
-async def test_compile_rejects_root_sources(service, client, source, saved):
+async def test_compile_rejects_root_sources(service, app, client, monkeypatch, source, saved):
     """Reject a namespace root in any source position and suggest concrete directories."""
-    service.compile.configure_local_backend("http://localhost:1", "")
+    monkeypatch.setattr(service.compile._config, "base_url", "http://localhost:1")
+    ctx = RequestContext(user=service.user, role=Role.USER, api_key="compile-key")
+    app.dependency_overrides[get_request_context] = lambda: ctx
     path = "/api/v1/compile/create" if saved else "/api/v1/compile"
     body = {**(SAVED_INPUTS if saved else INPUTS), "from": [SOURCE, source]}
 
@@ -82,7 +84,7 @@ async def test_compile_rejects_root_sources(service, client, source, saved):
 @pytest.mark.parametrize("body", [b'{"error":{"message":"Ark unavailable"}}', b"unavailable"])
 async def test_compile_runtime_424_is_non_retryable(service, monkeypatch, body):
     """Runtime 424 preserves request context even when the response is not JSON."""
-    service.compile.configure_local_backend("http://localhost:1", "")
+    monkeypatch.setattr(service.compile._config, "base_url", "http://localhost:1")
     request = AsyncMock(return_value=httpx.Response(424, content=body))
     monkeypatch.setattr(httpx.AsyncClient, "request", request)
     with pytest.raises(CompileDependencyFailure, match=r"HTTP 424 /runtime/v1/tasks/status") as exc:
@@ -238,7 +240,7 @@ async def prepare(service, app, monkeypatch):
     monkeypatch.setattr(
         service.viking_fs, "_schedule_restore_reindex_for_paths", AsyncMock(return_value=None)
     )
-    service.compile.configure_local_backend("http://localhost:1", "")
+    monkeypatch.setattr(service.compile._config, "base_url", "http://localhost:1")
     runtime = SimpleNamespace(status="completed", calls=[])
 
     async def generate(body, **kwargs):
@@ -416,7 +418,9 @@ async def test_named_configuration_conflicts_and_lookup_permissions(
 
 async def test_same_name_configuration_and_runs_are_user_scoped(service, app, client, monkeypatch):
     ctx, _ = await prepare(service, app, monkeypatch)
-    other = RequestContext(user=UserIdentifier(ctx.account_id, "another-owner"), role=Role.USER)
+    other = RequestContext(
+        user=UserIdentifier(ctx.account_id, "another-owner"), role=Role.USER, api_key="other-key"
+    )
     name = SAVED_INPUTS["compile_name"]
     task_ids = []
     app.dependency_overrides[get_request_context] = lambda: actor
@@ -990,7 +994,14 @@ async def test_scheduled_execution_shares_entry_times_and_failed_slots(service, 
     scheduler.save_credential = AsyncMock(return_value={"ciphertext": "test"})
     executor = RequestContext(user=UserIdentifier(ctx.account_id, "executor"), role=Role.USER)
     scheduler._executor = AsyncMock(
-        return_value=(executor, {"account_id": ctx.account_id, "user_id": executor.user.user_id})
+        return_value=(
+            executor,
+            {
+                "api_key": "executor-key",
+                "account_id": ctx.account_id,
+                "user_id": executor.user.user_id,
+            },
+        )
     )
     service.compile.configure_scheduler(scheduler)
     rule = {"frequency": "daily", "hour": 10}
@@ -1100,7 +1111,10 @@ async def test_configuration_update_preserves_times_and_retry_payload(service, a
     ]
     request = CompileRequest(compile_name=compile_name)
     task = await service.compile.create(
-        request, ctx=ctx, connection={}, idempotency_key="compile-frozen-config"
+        request,
+        ctx=ctx,
+        connection={"api_key": ctx.api_key},
+        idempotency_key="compile-frozen-config",
     )
     async with store.edit(ctx.account_id, ctx.user.user_id, compile_name) as record:
         record["progress"] = {"source_commit": "old-success"}
@@ -1152,7 +1166,10 @@ async def test_configuration_update_preserves_times_and_retry_payload(service, a
     assert switched["task_first_create_time"] == created_at
     assert switched["last_run_time"] == task.created_at
     recovered = await service.compile.create(
-        request, ctx=ctx, connection={}, idempotency_key="compile-frozen-config"
+        request,
+        ctx=ctx,
+        connection={"api_key": ctx.api_key},
+        idempotency_key="compile-frozen-config",
     )
     assert recovered.task_id == task.task_id
     run = await store.get_run(ctx.account_id, ctx.user.user_id, compile_name, task.task_id)
@@ -1204,7 +1221,7 @@ async def test_configuration_private_args_round_trip_and_update(
         )
 
     task = await service.compile.create(
-        CompileRequest(compile_name=compile_name), connection={}, ctx=ctx
+        CompileRequest(compile_name=compile_name), connection={"api_key": ctx.api_key}, ctx=ctx
     )
     auth = await service.compile._tasks._task_auth(task.task_id, ctx.account_id, ctx.user.user_id)
     assert (
@@ -1234,7 +1251,9 @@ async def test_owned_run_metadata_and_output_permissions(service, app, client, m
     store = compiler.lifecycle.store
     name = SAVED_INPUTS["compile_name"]
     await client.post("/api/v1/compile/create", json=SAVED_INPUTS)
-    task = await compiler.create(CompileRequest(compile_name=name), connection={}, ctx=ctx)
+    task = await compiler.create(
+        CompileRequest(compile_name=name), connection={"api_key": ctx.api_key}, ctx=ctx
+    )
     monkeypatch.setattr(service.viking_fs, "_can_access_many", AsyncMock(return_value={}))
 
     config = await compiler.get_config(name, ctx)

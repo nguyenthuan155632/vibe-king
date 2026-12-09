@@ -7,7 +7,6 @@ use crate::error::{Error, Result};
 const VIBEKING_CLI_CONFIG_ENV: &str = "VIBEKING_CLI_CONFIG_FILE";
 pub const DEFAULT_CUSTOM_PORT: &str = "1933";
 pub const DEFAULT_CUSTOM_URL: &str = "http://127.0.0.1:1933";
-pub const GATEWAY_TOKEN_HEADER: &str = "X-Gateway-Token";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UploadConfig {
@@ -87,8 +86,6 @@ pub struct Config {
     )]
     pub extra_headers: Option<HashMap<String, String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub gateway_token: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub auth_mode: Option<String>,
     /// LDAP username for authentication.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -125,7 +122,6 @@ pub(crate) const KNOWN_CONFIG_KEYS: &[&str] = &[
     "upload",
     "extra_headers",
     "extra_header",
-    "gateway_token",
     "auth_mode",
     "ldap_username",
     "ldap_password",
@@ -213,7 +209,6 @@ impl Default for Config {
             profile: false,
             upload: UploadConfig::default(),
             extra_headers: None,
-            gateway_token: None,
             auth_mode: None,
             ldap_username: None,
             ldap_password: None,
@@ -306,27 +301,8 @@ impl Config {
         self.actor_peer_id.clone().or_else(|| self.agent_id.clone())
     }
 
-    pub(crate) fn effective_gateway_token(&self) -> Option<String> {
-        self.gateway_token
-            .as_deref()
-            .map(str::trim)
-            .filter(|token| !token.is_empty())
-            .map(ToString::to_string)
-            .or_else(|| {
-                self.extra_headers.as_ref().and_then(|headers| {
-                    headers
-                        .iter()
-                        .find(|(key, _)| key.eq_ignore_ascii_case(GATEWAY_TOKEN_HEADER))
-                        .map(|(_, value)| value.trim())
-                        .filter(|value| !value.is_empty())
-                        .map(ToString::to_string)
-                })
-            })
-    }
-
     pub(crate) fn effective_extra_headers(&self) -> Option<HashMap<String, String>> {
-        let mut headers = self.extra_headers.clone().unwrap_or_default();
-        headers.retain(|key, _| !key.eq_ignore_ascii_case(GATEWAY_TOKEN_HEADER));
+        let headers = self.extra_headers.clone().unwrap_or_default();
         if headers.is_empty() {
             None
         } else {
@@ -424,16 +400,6 @@ pub fn display_config_home() -> String {
     path.display().to_string()
 }
 
-/// Get a unique machine ID using machine-uid crate.
-///
-/// Uses the system's machine ID, falls back to "default" if unavailable.
-pub fn get_or_create_machine_id() -> Result<String> {
-    match machine_uid::get() {
-        Ok(id) => Ok(id),
-        Err(_) => Ok("default".to_string()),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use crate::error::Error;
@@ -465,7 +431,6 @@ mod tests {
                 exclude: Some("e".into()),
             },
             extra_headers: Some(std::collections::HashMap::new()),
-            gateway_token: Some("t".into()),
             auth_mode: Some("m".into()),
             ldap_username: Some("n".into()),
             ldap_password: Some("w".into()),
@@ -582,21 +547,22 @@ mod tests {
         }
     }
 
+    // The key is no longer used, but config files written by older versions
+    // may still carry it.
     #[test]
-    fn config_reserves_gateway_tokens_for_the_challenge() {
+    fn config_with_a_retired_gateway_token_key_still_loads() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("ovcli.conf");
-        for document in [
-            r#"{"gateway_token":"gateway-secret"}"#,
-            r#"{"extra_header":{"x-Gateway-Token":"gateway-secret"}}"#,
-        ] {
-            std::fs::write(&path, document).unwrap();
-            let config = Config::load_required_from_path(&path).unwrap();
-            assert_eq!(
-                config.effective_gateway_token().as_deref(),
-                Some("gateway-secret")
-            );
-            assert!(config.effective_extra_headers().is_none());
-        }
+        std::fs::write(
+            &path,
+            r#"{"url":"http://local","api_key":"k","gateway_token":"old-token"}"#,
+        )
+        .unwrap();
+
+        let config = Config::load_required_from_path(&path).unwrap();
+
+        assert_eq!(config.url, "http://local");
+        assert_eq!(config.api_key.as_deref(), Some("k"));
+        assert!(config.effective_extra_headers().is_none());
     }
 }

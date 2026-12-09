@@ -1,9 +1,6 @@
 ---
 name: vibeking-rule-search
 description: Retrieve applicable VibeKing Rules and check compliance. Use when planning an action or response subject to task-specific constraints.
-metadata:
-  vikingbot:
-    always: true
 ---
 
 # VibeKing Rule Search

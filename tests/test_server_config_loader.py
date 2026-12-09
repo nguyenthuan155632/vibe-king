@@ -7,8 +7,8 @@ import pytest
 
 from vibeking.server.config import (
     ServerConfig,
-    get_server_url_from_server_data,
     load_server_config,
+    map_bind_host_to_loopback,
 )
 
 
@@ -128,12 +128,8 @@ def test_server_config_get_effective_auth_mode():
         ("vibeking.local", "vibeking.local"),
     ],
 )
-def test_server_url_resolves_raw_and_runtime_bind_hosts(host, expected):
-    raw = {"host": host, "port": 1933}
-    validated = ServerConfig(host=host, port=1944)
-
-    assert get_server_url_from_server_data(raw) == f"http://{expected}:1933"
-    assert get_server_url_from_server_data(validated) == f"http://{expected}:1944"
+def test_bind_host_maps_to_connectable_loopback(host, expected):
+    assert map_bind_host_to_loopback(host) == expected
 
 
 def test_load_server_config_preserves_metrics_account_dimension_fields(tmp_path):

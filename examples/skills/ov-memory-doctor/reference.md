@@ -122,7 +122,7 @@ Startup failures (printed by the server; exit 1 unless noted):
 
 Runtime signatures in the server log: `Dimension mismatch` (config), `Dense vector dimension mismatch` (writes dropped), `Credential … failed with auth` and `Backup VLM also failed` (VLM key), `Embedding circuit breaker is open` (provider down, messages re-queued).
 
-`vibeking-server doctor` (same as `ov doctor`) checks Config, Python, Native Engine, AGFS, Authentication, Embedding (live probe), VLM (key presence only), Ollama, VikingBot and Disk. Text only, exit 1 on FAIL, needs the server's Python environment; the bare Rust `ov` binary (npm / cargo install) reports `unknown command`.
+`vibeking-server doctor` (same as `ov doctor`) checks Config, Python, Native Engine, AGFS, Authentication, Embedding (live probe), VLM (key presence only), Ollama and Disk. Text only, exit 1 on FAIL, needs the server's Python environment; the bare Rust `ov` binary (npm / cargo install) reports `unknown command`.
 
 ## Symptom catalogue
 

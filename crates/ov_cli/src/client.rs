@@ -216,11 +216,6 @@ impl HttpClient {
         }
     }
 
-    pub fn with_gateway_token(mut self, gateway_token: Option<String>) -> Self {
-        self.base = self.base.with_gateway_token(gateway_token);
-        self
-    }
-
     /// Cap backup/export downloads in decimal MB/s; zero restores unlimited downloads.
     pub fn with_pack_download_mbps(mut self, rate: f64) -> Result<Self> {
         validate_download_mbps(rate).map_err(Error::Client)?;
@@ -247,17 +242,17 @@ impl HttpClient {
         request: reqwest::RequestBuilder,
     ) -> Result<reqwest::Response> {
         if self.pack_download_http.is_none() {
-            return self.base.send_request(request, "HTTP download request failed").await;
+            return request
+                .send()
+                .await
+                .map_err(|e| Error::from_reqwest("HTTP download request failed", e));
         }
         // Limit header/server-preparation waits, but exclude deliberate pacing
         // from the download timeout. Each subsequent network read is bounded.
-        tokio::time::timeout(
-            self.timeout,
-            self.base
-                .send_request(request, "HTTP download request failed"),
-        )
-        .await
-        .map_err(|_| Error::Timeout("Waiting for OVPack response headers".into()))?
+        tokio::time::timeout(self.timeout, request.send())
+            .await
+            .map_err(|_| Error::Timeout("Waiting for OVPack response headers".into()))?
+            .map_err(|e| Error::from_reqwest("HTTP download request failed", e))
     }
 
     pub fn with_auth_mode(mut self, auth_mode: Option<String>) -> Self {
@@ -679,10 +674,10 @@ impl HttpClient {
             .get(&url)
             .headers(self.base.build_headers())
             .query(&params);
-        let response = self
-            .base
-            .send_request(request, "HTTP request failed")
-            .await?;
+        let response = request
+            .send()
+            .await
+            .map_err(|e| Error::from_reqwest("HTTP request failed", e))?;
 
         let status = response.status();
         if !status.is_success() {
@@ -2844,10 +2839,10 @@ impl HttpClient {
             .get(&url)
             .headers(self.base.build_headers())
             .query(&query);
-        let response = self
-            .base
-            .send_request(request, "HTTP request failed")
-            .await?;
+        let response = request
+            .send()
+            .await
+            .map_err(|e| Error::from_reqwest("HTTP request failed", e))?;
 
         let status = response.status();
         let content_type = response
@@ -3176,42 +3171,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn export_retries_only_gateway_challenges_without_leaking_the_token() {
-        let directory = tempfile::tempdir().unwrap();
-        let destination = directory.path().join("backup.ovpack");
-        std::fs::write(&destination, b"previous export").unwrap();
-
-        for marked in [false, true] {
-            let (url, requests) = spawn_gateway_challenge_server(marked).await;
-            let client = HttpClient::new(url, None, None, None, None, 5.0, true, None)
-                .with_gateway_token(Some("gateway-secret".into()));
-            let result = client
-                .export_ovpack(
-                    "viking://resources",
-                    Some(destination.to_str().unwrap()),
-                    false,
-                    None,
-                    false,
-                )
-                .await;
-            let requests = requests.await.unwrap();
-            assert_eq!(requests.len(), if marked { 2 } else { 1 });
-            for request in &requests {
-                assert!(request.starts_with("POST /api/v1/pack/export?profile=0 "));
-            }
-            assert!(!requests[0].to_ascii_lowercase().contains("x-gateway-token"));
-            if marked {
-                assert_eq!(result.unwrap()["file"], destination.to_str().unwrap());
-                assert_eq!(std::fs::read(&destination).unwrap(), b"exported archive");
-                assert!(requests[1].to_ascii_lowercase().contains("x-gateway-token: gateway-secret"));
-            } else {
-                assert!(matches!(result.unwrap_err(), crate::error::Error::Api { status: Some(401), .. }));
-                assert_eq!(std::fs::read(&destination).unwrap(), b"previous export");
-            }
-        }
-    }
-
-    #[tokio::test]
     async fn compile_configuration_creation_and_named_execution() {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
@@ -3471,46 +3430,6 @@ mod tests {
                 body
             );
             let _ = stream.write_all(response.as_bytes()).await;
-        });
-
-        (format!("http://{addr}"), request_rx)
-    }
-
-    async fn spawn_gateway_challenge_server(marked: bool) -> (String, oneshot::Receiver<Vec<String>>) {
-        let listener = TcpListener::bind("127.0.0.1:0")
-            .await
-            .expect("test server should bind");
-        let addr = listener.local_addr().expect("test server should have addr");
-        let (request_tx, request_rx) = oneshot::channel();
-
-        tokio::spawn(async move {
-            let mut requests = Vec::new();
-            for attempt in 0..if marked { 2 } else { 1 } {
-                let Ok((mut stream, _)) = listener.accept().await else {
-                    return;
-                };
-                let mut buffer = vec![0; 4096];
-                let Ok(read) = stream.read(&mut buffer).await else {
-                    return;
-                };
-                requests.push(String::from_utf8_lossy(&buffer[..read]).to_string());
-
-                let (status, marker, body) = if attempt == 0 {
-                    (
-                        "401 Unauthorized",
-                        if marked { "X-VikingBot-Gateway: true\r\n" } else { "" },
-                        r#"{"detail":"X-Gateway-Token header required"}"#,
-                    )
-                } else {
-                    ("200 OK", "", "exported archive")
-                };
-                let response = format!(
-                    "HTTP/1.1 {status}\r\ncontent-type: application/json\r\n{marker}content-length: {}\r\nconnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = stream.write_all(response.as_bytes()).await;
-            }
-            let _ = request_tx.send(requests);
         });
 
         (format!("http://{addr}"), request_rx)

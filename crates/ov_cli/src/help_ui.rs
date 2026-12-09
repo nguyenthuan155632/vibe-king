@@ -89,7 +89,6 @@ const IMPORT_EXPORT_SESSIONS: &[HelpCommand] = help_commands![
 
 const INTERACTIVE_ADMIN: &[HelpCommand] = help_commands![
     "tui",
-    "chat",
     "compile",
     "admin",
     "system",
@@ -937,26 +936,8 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         }],
     },
     CommandHelpSpec {
-        path: &["chat"],
-        purpose: "Chat with the vikingbot agent.",
-        examples: &[
-            HelpItem {
-                label: "ov chat",
-                description: "Start interactive chat.",
-            },
-            HelpItem {
-                label: "ov chat --message \"summarize project ACME\"",
-                description: "Send one message.",
-            },
-        ],
-        next_steps: &[HelpItem {
-            label: "ov find \"topic\"",
-            description: "Search context directly.",
-        }],
-    },
-    CommandHelpSpec {
         path: &["compile"],
-        purpose: "Use a VikingBot Skill to transform materials into reports, JSON, Wiki pages or other Skill-defined files, or `ov compile memory` to consolidate existing memories in place.",
+        purpose: "Use a Skill to transform materials into reports, JSON, Wiki pages or other Skill-defined files, or `ov compile memory` to consolidate existing memories in place.",
         examples: &[
             HelpItem {
                 label: "ov compile create --compile-name weekly-wiki --from viking://resources/weekly --to viking://resources/wiki --skill viking://agent/skills/monthly_wiki",

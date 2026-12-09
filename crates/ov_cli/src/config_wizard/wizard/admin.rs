@@ -277,7 +277,6 @@ pub(super) fn root_admin_client(config: &Config, root_api_key: &str) -> BaseClie
         config.profile,
         config.effective_extra_headers(),
     )
-    .with_gateway_token(config.effective_gateway_token())
 }
 
 pub(super) async fn list_root_accounts(client: &BaseClient) -> Result<Vec<RootAccountSummary>> {

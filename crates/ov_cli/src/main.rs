@@ -22,7 +22,6 @@ mod status_ui;
 mod terminal_ui;
 mod theme;
 mod tui;
-mod utils;
 
 pub use cli_context::CliContext;
 

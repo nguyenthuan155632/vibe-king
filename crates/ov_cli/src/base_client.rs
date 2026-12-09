@@ -13,8 +13,6 @@ use indicatif::{ProgressBar, ProgressStyle};
 
 use crate::error::{Error, Result};
 
-const GATEWAY_MARKER_HEADER: &str = "X-VikingBot-Gateway";
-const GATEWAY_TOKEN_HEADER: &str = "X-Gateway-Token";
 
 #[cfg(test)]
 thread_local! {
@@ -285,7 +283,6 @@ pub struct BaseClient {
     pub(crate) actor_peer_id: Option<String>,
     pub(crate) profile_enabled: bool,
     pub(crate) extra_headers: Option<std::collections::HashMap<String, String>>,
-    gateway_token: Option<String>,
     auth_mode: Option<String>,
     ldap_username: Option<String>,
     ldap_password: Option<String>,
@@ -317,7 +314,6 @@ impl BaseClient {
             actor_peer_id,
             profile_enabled,
             extra_headers,
-            gateway_token: None,
             auth_mode: None,
             ldap_username: None,
             ldap_password: None,
@@ -344,13 +340,6 @@ impl BaseClient {
         self.oidc_token = token
             .map(|t| t.trim().to_string())
             .filter(|t| !t.is_empty());
-        self
-    }
-
-    pub fn with_gateway_token(mut self, gateway_token: Option<String>) -> Self {
-        self.gateway_token = gateway_token
-            .map(|token| token.trim().to_string())
-            .filter(|token| !token.is_empty());
         self
     }
 
@@ -459,63 +448,6 @@ impl BaseClient {
         headers
     }
 
-    fn is_gateway_token_challenge(response: &reqwest::Response) -> bool {
-        response.status() == StatusCode::UNAUTHORIZED
-            && response
-                .headers()
-                .get(GATEWAY_MARKER_HEADER)
-                .and_then(|value| value.to_str().ok())
-                .is_some_and(|value| value.eq_ignore_ascii_case("true"))
-    }
-
-    pub(crate) async fn send_request(
-        &self,
-        request: reqwest::RequestBuilder,
-        error_context: &str,
-    ) -> Result<reqwest::Response> {
-        let retry = request.try_clone();
-        let response = request
-            .send()
-            .await
-            .map_err(|e| Error::from_reqwest(error_context, e))?;
-        if !Self::is_gateway_token_challenge(&response) {
-            return Ok(response);
-        }
-
-        let Some(gateway_token) = self.gateway_token.as_deref() else {
-            return Ok(response);
-        };
-        let Some(retry) = retry else {
-            return Ok(response);
-        };
-        retry
-            .header(GATEWAY_TOKEN_HEADER, gateway_token)
-            .send()
-            .await
-            .map_err(|e| Error::from_reqwest(error_context, e))
-    }
-
-    async fn headers_for_uncloneable_request(&self) -> Result<reqwest::header::HeaderMap> {
-        let mut headers = self.build_headers();
-        let Some(gateway_token) = self.gateway_token.as_deref() else {
-            return Ok(headers);
-        };
-        let health_url = format!("{}/health", self.base_url);
-        let response = self
-            .http
-            .get(health_url)
-            .headers(headers.clone())
-            .send()
-            .await
-            .map_err(|e| Error::from_reqwest("Gateway detection request failed", e))?;
-        if Self::is_gateway_token_challenge(&response) {
-            if let Ok(value) = reqwest::header::HeaderValue::from_str(gateway_token) {
-                headers.insert(GATEWAY_TOKEN_HEADER, value);
-            }
-        }
-        Ok(headers)
-    }
-
     pub(crate) async fn handle_response<T: DeserializeOwned + 'static>(
         &self,
         response: reqwest::Response,
@@ -588,7 +520,10 @@ impl BaseClient {
             .get(&url)
             .headers(self.build_headers())
             .query(&params);
-        let response = self.send_request(request, "HTTP request failed").await?;
+        let response = request
+            .send()
+            .await
+            .map_err(|e| Error::from_reqwest("HTTP request failed", e))?;
 
         self.handle_response(response).await
     }
@@ -609,7 +544,10 @@ impl BaseClient {
         } else {
             request
         };
-        let response = self.send_request(request, "HTTP request failed").await?;
+        let response = request
+            .send()
+            .await
+            .map_err(|e| Error::from_reqwest("HTTP request failed", e))?;
 
         self.handle_response(response).await
     }
@@ -633,7 +571,10 @@ impl BaseClient {
         } else {
             request
         };
-        let response = self.send_request(request, "HTTP request failed").await?;
+        let response = request
+            .send()
+            .await
+            .map_err(|e| Error::from_reqwest("HTTP request failed", e))?;
 
         self.handle_response(response).await
     }
@@ -650,7 +591,10 @@ impl BaseClient {
         } else {
             request
         };
-        let response = self.send_request(request, "HTTP request failed").await?;
+        let response = request
+            .send()
+            .await
+            .map_err(|e| Error::from_reqwest("HTTP request failed", e))?;
 
         self.handle_response(response).await
     }
@@ -667,7 +611,10 @@ impl BaseClient {
             .delete(&url)
             .headers(self.build_headers())
             .query(&params);
-        let response = self.send_request(request, "HTTP request failed").await?;
+        let response = request
+            .send()
+            .await
+            .map_err(|e| Error::from_reqwest("HTTP request failed", e))?;
 
         self.handle_response(response).await
     }
@@ -688,7 +635,10 @@ impl BaseClient {
         } else {
             request
         };
-        let response = self.send_request(request, "HTTP request failed").await?;
+        let response = request
+            .send()
+            .await
+            .map_err(|e| Error::from_reqwest("HTTP request failed", e))?;
 
         self.handle_response(response).await
     }
@@ -707,7 +657,10 @@ impl BaseClient {
             .headers(self.build_headers())
             .query(&params)
             .json(body);
-        let response = self.send_request(request, "HTTP request failed").await?;
+        let response = request
+            .send()
+            .await
+            .map_err(|e| Error::from_reqwest("HTTP request failed", e))?;
 
         self.handle_response(response).await
     }
@@ -726,7 +679,10 @@ impl BaseClient {
             .headers(self.build_headers())
             .query(&params)
             .json(body);
-        let response = self.send_request(request, "HTTP request failed").await?;
+        let response = request
+            .send()
+            .await
+            .map_err(|e| Error::from_reqwest("HTTP request failed", e))?;
 
         self.handle_response(response).await
     }
@@ -1122,7 +1078,7 @@ impl<'a> FileUploader<'a> {
             form = form.text("upload_mode", upload_mode.clone());
         }
 
-        let mut headers = self.client.headers_for_uncloneable_request().await?;
+        let mut headers = self.client.build_headers();
         headers.remove(reqwest::header::CONTENT_TYPE);
 
         let upload_timeout = TimeoutConfig::for_upload().calculate(file_path)?;
@@ -1181,7 +1137,7 @@ impl<'a> FileUploader<'a> {
             form = form.text("upload_mode", upload_mode.clone());
         }
 
-        let mut headers = self.client.headers_for_uncloneable_request().await?;
+        let mut headers = self.client.build_headers();
         headers.remove(reqwest::header::CONTENT_TYPE);
 
         let upload_timeout = TimeoutConfig::for_upload().calculate(file_path)?;

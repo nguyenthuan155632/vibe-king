@@ -25,7 +25,6 @@ class ClientConfig:
     timeout: float
     profile_enabled: bool
     extra_headers: dict[str, str]
-    gateway_token: Optional[str]
     upload_mode: Optional[str]
     # LDAP authentication (None when auth mode is not LDAP)
     auth_mode: Optional[str]
@@ -46,7 +45,6 @@ class OVCLIConfig:
     timeout: float
     profile: bool
     extra_headers: dict[str, str]
-    gateway_token: Optional[str]
     upload_mode: Optional[str]
     output: Optional[str]
     # LDAP authentication
@@ -153,7 +151,6 @@ def load_ovcli_config(config_path: Optional[str] = None) -> Optional[OVCLIConfig
             "show_progress",
             "verbose",
             "root_api_key",
-            "gateway_token",
             "plugin",
             # Authentication
             "auth_mode",
@@ -162,6 +159,8 @@ def load_ovcli_config(config_path: Optional[str] = None) -> Optional[OVCLIConfig
             "ldap_password",
             # OIDC
             "oidc_token",
+            # No longer used; still accepted so existing files keep loading.
+            "gateway_token",
         }
         unknown_keys = sorted(set(data) - allowed_keys)
         if unknown_keys:
@@ -212,7 +211,6 @@ def load_ovcli_config(config_path: Optional[str] = None) -> Optional[OVCLIConfig
             timeout=60.0 if timeout is None else timeout,
             profile=False if profile is None else profile,
             extra_headers=_parse_extra_headers(extra_headers_value, path="ovcli.extra_headers"),
-            gateway_token=_optional_string(data.get("gateway_token"), path="ovcli.gateway_token"),
             upload_mode=upload_mode,
             output=_optional_string(data.get("output"), path="ovcli.output"),
             auth_mode=auth_mode,
@@ -311,14 +309,6 @@ def resolve_client_config(
     resolved_extra_headers = dict(extra_headers) if extra_headers is not None else {}
     if extra_headers is None and cli_config is not None:
         resolved_extra_headers = dict(cli_config.extra_headers)
-    resolved_gateway_token = None
-    if (
-        cli_config is not None
-        and cli_config.url
-        and resolved_url
-        and cli_config.url.rstrip("/") == resolved_url.rstrip("/")
-    ):
-        resolved_gateway_token = cli_config.gateway_token
 
     resolved_upload_mode = upload_mode
     if resolved_upload_mode is None and cli_config is not None:
@@ -338,7 +328,6 @@ def resolve_client_config(
         timeout=resolved_timeout,
         profile_enabled=resolved_profile_enabled,
         extra_headers=resolved_extra_headers,
-        gateway_token=resolved_gateway_token,
         upload_mode=resolved_upload_mode,
         auth_mode=resolved_auth_mode,
         ldap_username=resolved_ldap_username,

@@ -14,17 +14,6 @@ def test_main_package_versioning_ignores_non_main_release_tags() -> None:
     )
 
 
-def test_python_sdk_versioning_uses_sdk_only_at_sign_tags() -> None:
-    pyproject = (ROOT / "sdk/python/pyproject.toml").read_text()
-
-    assert 'tag_regex = "^python-sdk@(?P<version>[0-9]+(?:\\\\.[0-9]+)*)$"' in pyproject
-    assert (
-        'git_describe_command = "git describe --dirty --tags --long --match python-sdk@*"'
-        in pyproject
-    )
-    assert "python-sdk/v" not in pyproject
-
-
 def test_build_support_versioning_uses_main_release_tags_only(monkeypatch) -> None:
     from scripts.build_support import versioning
 
@@ -44,22 +33,3 @@ def test_build_support_versioning_uses_main_release_tags_only(monkeypatch) -> No
         captured_kwargs["git_describe_command"]
         == "git describe --dirty --tags --long --match v[0-9]*"
     )
-
-
-def test_release_build_pins_cli_and_wheel_to_git_version() -> None:
-    workflow = (ROOT / ".github/workflows/_build.yml").read_text()
-
-    resolve_command = (
-        "env -u VIBEKING_VERSION "
-        "-u SETUPTOOLS_SCM_PRETEND_VERSION_FOR_VIBEKING "
-        "uv run --no-sync python -c"
-    )
-    pretend_version_export = (
-        'echo "SETUPTOOLS_SCM_PRETEND_VERSION_FOR_VIBEKING=$VIBEKING_VERSION" >> "$GITHUB_ENV"'
-    )
-
-    assert workflow.count(resolve_command) == 2
-    assert workflow.count(pretend_version_export) == 2
-    assert workflow.count('git describe --tags --exact-match "$GITHUB_SHA"') == 2
-    assert workflow.count("rm -f vibeking/_version.py") == 2
-    assert workflow.count("rm -rf vibeking.egg-info") == 2

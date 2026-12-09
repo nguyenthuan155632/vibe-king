@@ -115,8 +115,6 @@ ERROR_CODE_TO_EXCEPTION = {
     "UNKNOWN": VibeKingError,
 }
 
-GATEWAY_MARKER_HEADER = "X-VikingBot-Gateway"
-GATEWAY_TOKEN_HEADER = "X-Gateway-Token"
 _SESSION_CONFIG_UNSET = object()
 _OptionsT = TypeVar("_OptionsT", bound=Mapping[str, Any])
 
@@ -394,7 +392,6 @@ class AsyncHTTPClient:
         self._account = config.account
         self._user_id = config.user
         self._actor_peer_id = config.actor_peer_id
-        self._gateway_token = config.gateway_token
         self._timeout = config.timeout
         self._extra_headers = config.extra_headers
         self._profile_enabled = config.profile_enabled
@@ -454,28 +451,6 @@ class AsyncHTTPClient:
         self._http = httpx.AsyncClient(**client_kwargs)
         self._observer = _HTTPObserver(self)
 
-    @staticmethod
-    def _has_header(headers: Dict[str, str], name: str) -> bool:
-        return any(key.lower() == name.lower() for key in headers)
-
-    @staticmethod
-    def _is_gateway_token_challenge(response: httpx.Response) -> bool:
-        return (
-            getattr(response, "status_code", None) == httpx.codes.UNAUTHORIZED
-            and getattr(response, "headers", {}).get(GATEWAY_MARKER_HEADER, "").lower() == "true"
-        )
-
-    def _has_explicit_gateway_header(self, headers: Dict[str, str]) -> bool:
-        return self._has_header(self._extra_headers, GATEWAY_TOKEN_HEADER) or self._has_header(
-            headers, GATEWAY_TOKEN_HEADER
-        )
-
-    async def _gateway_token_required(self) -> bool:
-        if self._http is None:
-            raise RuntimeError("Client is not initialized")
-        response = await self._http.get("/health")
-        return self._is_gateway_token_challenge(response)
-
     async def _send_http_request(
         self,
         method: str,
@@ -509,7 +484,6 @@ class AsyncHTTPClient:
         request_kwargs = dict(kwargs)
         headers = _request_actor_peer_headers()
         headers.update(dict(request_kwargs.pop("headers", {}) or {}))
-        has_explicit_gateway_header = self._has_explicit_gateway_header(headers)
 
         stream_method = getattr(self._http, "stream", None)
         if not callable(stream_method):
@@ -527,53 +501,38 @@ class AsyncHTTPClient:
             _atomic_write_bytes(target_path, content)
             return
 
-        async def _attempt(attempt_headers: Dict[str, str]) -> bool:
-            call_kwargs = dict(request_kwargs)
-            if attempt_headers:
-                call_kwargs["headers"] = attempt_headers
-            async with stream_method(method, url, **call_kwargs) as response:
-                if (
-                    self._is_gateway_token_challenge(response)
-                    and self._gateway_token
-                    and not has_explicit_gateway_header
-                    and GATEWAY_TOKEN_HEADER not in attempt_headers
-                ):
-                    await response.aread()
-                    return False
-                if not response.is_success:
-                    await response.aread()
-                    self._handle_response(response)
-                target_path.parent.mkdir(parents=True, exist_ok=True)
-                fd, tmp_name = tempfile.mkstemp(
-                    prefix=f".{target_path.name}-",
-                    suffix=".tmp",
-                    dir=str(target_path.parent),
-                )
-                hasher = hashlib.sha256() if expected_sha256 is not None else None
-                try:
-                    with os.fdopen(fd, "wb") as handle:
-                        async for chunk in response.aiter_bytes(chunk_size=1024 * 1024):
-                            if hasher is not None:
-                                hasher.update(chunk)
-                            handle.write(chunk)
-                    if expected_sha256 is not None and hasher is not None:
-                        actual = hasher.hexdigest()
-                        if actual != expected_sha256.lower():
-                            raise ValueError(
-                                f"Downloaded OVPack checksum mismatch for {target_path}: "
-                                f"expected {expected_sha256}, got {actual}"
-                            )
-                    os.replace(tmp_name, target_path)
-                except BaseException:
-                    with suppress(OSError):
-                        os.unlink(tmp_name)
-                    raise
-                return True
-
-        if not await _attempt(headers):
-            retry_headers = dict(headers)
-            retry_headers[GATEWAY_TOKEN_HEADER] = self._gateway_token or ""
-            await _attempt(retry_headers)
+        call_kwargs = dict(request_kwargs)
+        if headers:
+            call_kwargs["headers"] = headers
+        async with stream_method(method, url, **call_kwargs) as response:
+            if not response.is_success:
+                await response.aread()
+                self._handle_response(response)
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp_name = tempfile.mkstemp(
+                prefix=f".{target_path.name}-",
+                suffix=".tmp",
+                dir=str(target_path.parent),
+            )
+            hasher = hashlib.sha256() if expected_sha256 is not None else None
+            try:
+                with os.fdopen(fd, "wb") as handle:
+                    async for chunk in response.aiter_bytes(chunk_size=1024 * 1024):
+                        if hasher is not None:
+                            hasher.update(chunk)
+                        handle.write(chunk)
+                if expected_sha256 is not None and hasher is not None:
+                    actual = hasher.hexdigest()
+                    if actual != expected_sha256.lower():
+                        raise ValueError(
+                            f"Downloaded OVPack checksum mismatch for {target_path}: "
+                            f"expected {expected_sha256}, got {actual}"
+                        )
+                os.replace(tmp_name, target_path)
+            except BaseException:
+                with suppress(OSError):
+                    os.unlink(tmp_name)
+                raise
 
     async def _request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
         if self._http is None:
@@ -584,30 +543,8 @@ class AsyncHTTPClient:
         if self._request_id:
             headers["X-Request-ID"] = self._request_id
         headers.update(dict(request_kwargs.pop("headers", {}) or {}))
-        has_explicit_gateway_header = self._has_explicit_gateway_header(headers)
 
-        # Multipart streams cannot be replayed safely after the first request. Probe the
-        # endpoint before sending them so a Gateway token is attached only when challenged.
-        if (
-            request_kwargs.get("files") is not None
-            and self._gateway_token
-            and not has_explicit_gateway_header
-            and await self._gateway_token_required()
-        ):
-            headers[GATEWAY_TOKEN_HEADER] = self._gateway_token
-
-        response = await self._send_http_request(method, url, headers, request_kwargs)
-        if (
-            not self._is_gateway_token_challenge(response)
-            or not self._gateway_token
-            or has_explicit_gateway_header
-            or request_kwargs.get("files") is not None
-        ):
-            return response
-
-        retry_headers = dict(headers)
-        retry_headers[GATEWAY_TOKEN_HEADER] = self._gateway_token
-        return await self._send_http_request(method, url, retry_headers, request_kwargs)
+        return await self._send_http_request(method, url, headers, request_kwargs)
 
     def with_options(self, *, request_id: Optional[str] = None) -> "AsyncHTTPClient":
         """Return a request-scoped view that shares this client's HTTP connection pool.

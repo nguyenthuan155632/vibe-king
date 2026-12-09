@@ -497,7 +497,6 @@ fn is_contextual_top_level_command(command: &str) -> bool {
             | "import"
             | "restore"
             | "tui"
-            | "chat"
             | "wait"
             | "status"
             | "health"

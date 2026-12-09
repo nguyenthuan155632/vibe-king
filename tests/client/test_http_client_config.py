@@ -93,7 +93,7 @@ async def test_legacy_config_aliases_are_applied_to_requests(
     assert request.extensions["timeout"]["read"] == 12.5
 
 
-async def test_legacy_gateway_token_stays_bound_to_configured_server(isolated_config, requests):
+async def test_config_with_legacy_gateway_token_still_loads(isolated_config, requests):
     isolated_config.write_text(
         json.dumps(
             {

@@ -18,13 +18,12 @@ from vibeking_cli.session.user_id import UserIdentifier
 from tests.test_task_tracker import _FakeAgfs
 
 
-def test_local_compile_uses_configured_poll_interval():
+def test_compile_uses_configured_poll_interval():
     from vibeking.service.compile_service import CompileService
     from vibeking_cli.utils.config.vibe_king_config import CompileApiConfig
 
-    config = CompileApiConfig(poll_interval_ms=250)
+    config = CompileApiConfig(base_url="http://localhost:1", poll_interval_ms=250)
     service = CompileService(config, ExternalTaskService(), SimpleNamespace())
-    service.configure_local_backend("http://localhost:1", "")
 
     assert service.poll_interval_seconds == 0.25
 

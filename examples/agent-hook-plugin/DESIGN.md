@@ -21,14 +21,13 @@ A host module (`hosts/<id>/host.mjs`) describes the host and decides nothing. It
 
 ## Server Feature Table
 
-`lib/server-features.json` names each VibeKing server capability a client depends on, with the first server version that has it. The gateway and the plugins answer "does this server have X" from this one table: `lib/server-features.mjs` reads it for the plugins (`supports(feature, version)`, `featureStatus`, `healthVersion`), and `vibeking_gateway/client.py` reads a copy the sync writes into the gateway package (`vibeking_gateway/server-features.json`; `supports(feature, version)`, `VikingClient.supports(key, feature)`). The copy is committed, and CI fails a pull request whose copy differs from the source; a plugin gets the table only with a module that reads it.
+`lib/server-features.json` names each VibeKing server capability a client depends on, with the first server version that has it. The plugins answer "does this server have X" from this one table: `lib/server-features.mjs` reads it (`supports(feature, version)`, `featureStatus`, `healthVersion`).
 
 Adding a row:
 
 1. Add `"name": "X.Y.Z"` to `lib/server-features.json`.
 2. Add `"name"` to the `ServerFeature` union in `lib/server-features.d.mts`, so TypeScript callers can name it.
-3. Run `node examples/memory-plugin-shared/sync.mjs` and commit the regenerated `vibeking_gateway/server-features.json` with the source.
-4. Add boundary cases for the row (the version itself, the release before it, a development build of it) to `tests/fixtures/server_feature_versions.json`.
+3. Add boundary cases for the row (the version itself, the release before it, a development build of it) to `tests/fixtures/server_feature_versions.json`.
 
 Rules for a row:
 

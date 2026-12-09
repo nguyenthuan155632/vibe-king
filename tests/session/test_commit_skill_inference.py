@@ -470,10 +470,10 @@ def test_skill_loader_preserves_metadata():
             "name": "lark-ov-compile-progress",
             "description": "Track OV Compile progress",
             "content": "Use lark-cli.",
-            "metadata": {"vikingbot": {"requires": {"bins": ["lark-cli"]}}},
+            "metadata": {"runner": {"requires": {"bins": ["lark-cli"]}}},
         }
     )
 
     assert SkillLoader.parse(skill_md)["metadata"] == {
-        "vikingbot": {"requires": {"bins": ["lark-cli"]}}
+        "runner": {"requires": {"bins": ["lark-cli"]}}
     }

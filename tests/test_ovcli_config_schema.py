@@ -35,6 +35,17 @@ def test_plugin_section_is_accepted(load, tmp_path):
 
 
 @LOADERS
+def test_legacy_gateway_token_is_ignored(load, tmp_path):
+    path = tmp_path / "ovcli.conf"
+    path.write_text(json.dumps({"url": "http://localhost:1933", "gateway_token": "old-token"}))
+
+    config = load(str(path))
+
+    assert config.url == "http://localhost:1933"
+    assert not hasattr(config, "gateway_token")
+
+
+@LOADERS
 def test_unknown_field_is_still_rejected(load, tmp_path):
     path = tmp_path / "ovcli.conf"
     path.write_text(json.dumps({"url": "http://localhost:1933", "nonsense": 1}))

@@ -2,9 +2,7 @@
  * Which VibeKing server capabilities a server has, by its version.
  *
  * `server-features.json` lists each capability a client depends on with the
- * first server version that has it; the gateway ships the same file
- * (`vibeking_gateway/server-features.json`), and the sync keeps both copies
- * byte-identical. Callers ask `supports` before using a capability; they do
+ * first server version that has it. Callers ask `supports` before using a capability; they do
  * not infer support from a 404.
  *
  * Exports:

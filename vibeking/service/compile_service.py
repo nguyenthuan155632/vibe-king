@@ -289,7 +289,6 @@ class _CompileEndpoint:
     gateway_token: str
     http_timeout_seconds: float
     poll_interval_ms: int
-    local: bool = False
 
 
 class CompileAPIClient:
@@ -399,7 +398,6 @@ class CompileAPIClient:
         try:
             async with httpx.AsyncClient(
                 timeout=self._endpoint.http_timeout_seconds,
-                trust_env=not self._endpoint.local,
                 follow_redirects=False,
             ) as client:
                 response = await client.request(
@@ -495,7 +493,6 @@ class CompileService:
         self._config = config
         self._tasks = tasks
         self._fs = fs
-        self._local_endpoint: _CompileEndpoint | None = None
         self._memory_runner: MemoryCompileRunner | None = None
         self._lifecycle: CompileLifecycle | None = None
         self._scheduler: Any = None
@@ -530,17 +527,6 @@ class CompileService:
     def serialization_key(self, payload: Mapping[str, Any]) -> str:
         return payload["to"]
 
-    def configure_local_backend(self, base_url: str, gateway_token: str) -> None:
-        if self._config.base_url:
-            return
-        self._local_endpoint = _CompileEndpoint(
-            base_url=base_url.rstrip("/"),
-            gateway_token=gateway_token,
-            http_timeout_seconds=10.0,
-            poll_interval_ms=self._config.poll_interval_ms,
-            local=True,
-        )
-
     def _endpoint(self) -> _CompileEndpoint:
         if self._config.base_url:
             return _CompileEndpoint(
@@ -549,8 +535,6 @@ class CompileService:
                 http_timeout_seconds=self._config.http_timeout_seconds,
                 poll_interval_ms=self._config.poll_interval_ms,
             )
-        if self._local_endpoint is not None:
-            return self._local_endpoint
         raise UnavailableError("compile API", "compile_api.base_url is not configured")
 
     def _client(self) -> CompileAPIClient:
@@ -558,10 +542,10 @@ class CompileService:
 
     def capabilities(self, ctx: RequestContext) -> dict[str, Any]:
         try:
-            endpoint = self._endpoint()
+            self._endpoint()
         except UnavailableError:
             return {"configured": False, "can_create": False, "reason_code": "NOT_CONFIGURED"}
-        allowed = endpoint.local or bool(ctx.api_key)
+        allowed = bool(ctx.api_key)
         return {
             "configured": True,
             "can_create": allowed,
@@ -824,8 +808,8 @@ class CompileService:
                         existing, locked_record=locked_record, executor_user_id=ctx.user.user_id
                     )
                 return existing
-        endpoint = self._endpoint()
-        if not endpoint.local and not str(connection.get("api_key") or "").strip():
+        self._endpoint()
+        if not str(connection.get("api_key") or "").strip():
             raise UnauthenticatedError("Compile requires a forwardable VibeKing API key")
         normalized = await self._normalize_request(inputs, ctx)
         assert normalized.to is not None

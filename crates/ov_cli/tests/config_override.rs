@@ -113,7 +113,7 @@ fn connected_status_uses_the_selected_config_and_command_identity() {
     let dir = tempfile::tempdir().unwrap();
     seed(dir.path(), "ovcli.conf", "http://default.invalid");
     let selected = "ovcli.conf.selected";
-    let cases: [(Value, &[&str], [Option<&str>; 4]); 5] = [
+    let cases: [(Value, &[&str], [Option<&str>; 4]); 4] = [
         (
             json!({
                 "api_key": "user-key", "root_api_key": "root-key", "account": "acme",
@@ -168,11 +168,6 @@ fn connected_status_uses_the_selected_config_and_command_identity() {
             json!({"account": "acme", "user": "alice"}),
             &["status"],
             [None, Some("acme"), Some("alice"), None],
-        ),
-        (
-            json!({"api_key": "root-key", "gateway_token": "gateway-secret"}),
-            &["status"],
-            [Some("root-key"), None, None, None],
         ),
     ];
 
@@ -249,6 +244,5 @@ fn connected_status_uses_the_selected_config_and_command_identity() {
             headers.get("authorization").copied(),
             has_extra.then_some("Bearer token")
         );
-        assert!(!headers.contains_key("x-gateway-token"));
     }
 }

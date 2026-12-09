@@ -598,19 +598,6 @@ def map_bind_host_to_loopback(host: str) -> str:
     return host
 
 
-def get_server_url_from_server_data(server_data: object) -> str:
-    """Return the loopback URL clients use for the configured VibeKing server."""
-    if isinstance(server_data, dict):
-        host_value = server_data.get("host")
-        port_value = server_data.get("port")
-    else:
-        host_value = getattr(server_data, "host", None)
-        port_value = getattr(server_data, "port", None)
-    host = map_bind_host_to_loopback(str(host_value or "127.0.0.1"))
-    port = str(port_value or "1933").strip()
-    return f"http://{host}:{port}"
-
-
 def _inherit_otel_service_names(server_data: Dict[str, Any], service_name: str) -> None:
     """Fill omitted OTel service_name fields from the top-level service name."""
     if "observability" not in server_data:

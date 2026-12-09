@@ -78,8 +78,7 @@ impl CliContext {
             timeout_secs.unwrap_or(self.config.timeout),
             self.profile.unwrap_or(self.config.profile),
             self.config.effective_extra_headers(),
-        )
-        .with_gateway_token(self.config.effective_gateway_token());
+        );
 
         // Add LDAP or OIDC authentication if configured
         if let Some(auth_mode) = &self.config.auth_mode {

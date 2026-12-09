@@ -187,7 +187,6 @@ ov session commit s1 --no-event-tags
 ### Interactive
 
 - `tui` - Interactive file explorer.
-- `chat` - Chat with the vikingbot agent.
 
 ### Status And Observability
 

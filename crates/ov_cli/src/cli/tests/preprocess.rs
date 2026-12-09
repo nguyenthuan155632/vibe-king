@@ -71,7 +71,6 @@ fn pre_parse_config_gate_covers_known_top_level_server_commands() {
         "import",
         "restore",
         "tui",
-        "chat",
         "wait",
         "status",
         "health",

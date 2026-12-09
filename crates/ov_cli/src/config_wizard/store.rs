@@ -668,7 +668,7 @@ pub(crate) fn normalize_custom_url(url: &str) -> String {
 pub fn redacted_config_value(config: &Config) -> Result<Value> {
     let mut value = serde_json::to_value(config)?;
     if let Some(object) = value.as_object_mut() {
-        for key in ["api_key", "root_api_key", "gateway_token"] {
+        for key in ["api_key", "root_api_key"] {
             if object.get(key).is_some_and(|value| !value.is_null()) {
                 object.insert(key.to_string(), Value::String("********".to_string()));
             }
@@ -720,8 +720,7 @@ pub(crate) async fn validate_candidate_config_with_role(
         timeout,
         config.profile,
         config.effective_extra_headers(),
-    )
-    .with_gateway_token(config.effective_gateway_token());
+    );
 
     let value: Value = client.get("/health", &[]).await?;
     if value
@@ -1036,7 +1035,7 @@ mod tests {
         fs::write(
             &path,
             serde_json::json!({
-                "url": "http://local", "api_key": "old-key", "gateway_token": "old-token",
+                "url": "http://local", "api_key": "old-key", "root_api_key": "old-root",
             })
             .to_string(),
         )
@@ -1047,7 +1046,7 @@ mod tests {
         let written = read_json(&path);
         assert_eq!(written["api_key"], "new-key");
         assert!(
-            written.get("gateway_token").is_none(),
+            written.get("root_api_key").is_none(),
             "a modeled key cleared to None must not come back from the old file",
         );
         fs::remove_dir_all(&dir).ok();
@@ -1104,18 +1103,17 @@ mod tests {
     }
 
     #[test]
-    fn redacted_config_masks_gateway_and_header_secrets() {
+    fn redacted_config_masks_key_and_header_secrets() {
         let mut config = sample_config("http://local", Some("api-secret"));
-        config.gateway_token = Some("gateway-secret".to_string());
         config.extra_headers = Some(std::collections::HashMap::from([
             ("Authorization".to_string(), "Bearer secret".to_string()),
-            ("X-Gateway-Token".to_string(), "header-secret".to_string()),
+            ("X-Custom-Token".to_string(), "header-secret".to_string()),
         ]));
 
         let redacted = super::redacted_config_value(&config).unwrap();
-        assert_eq!(redacted["gateway_token"], "********");
+        assert_eq!(redacted["api_key"], "********");
         assert_eq!(redacted["extra_headers"]["Authorization"], "********");
-        assert_eq!(redacted["extra_headers"]["X-Gateway-Token"], "********");
+        assert_eq!(redacted["extra_headers"]["X-Custom-Token"], "********");
     }
 
     fn write_config(path: &Path, config: &Config) {
