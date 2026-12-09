@@ -566,7 +566,7 @@ class LiteLLMVLMProvider(VLMBase):
             max_tokens=max_tokens,
             reasoning_effort=reasoning_effort,
         )
-        # 用 tracer.info 打印请求（人类可读格式）
+        # Log the request with tracer.info (human-readable format)
         tracer.info(
             "llm_input_messages="
             + format_messages(redact_image_data_urls(kwargs.get("messages", [])))

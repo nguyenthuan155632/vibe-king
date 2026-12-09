@@ -20,7 +20,6 @@ use uuid::Uuid;
 
 use crate::base_client::api_error_from_body;
 use crate::config::Config;
-use crate::i18n::{Language, copy};
 use crate::theme;
 use crate::utils;
 
@@ -161,7 +160,6 @@ struct ChatVibeKingInfo {
 impl ChatCommand {
     /// Execute the chat command
     pub async fn execute(&self) -> Result<()> {
-        let language = Language::current();
         let client = Client::builder()
             .timeout(Duration::from_secs(300))
             .build()
@@ -188,21 +186,14 @@ impl ChatCommand {
 
         if let Some(message) = &self.message {
             if let Some(warning) = auth_warning {
-                eprint!("{}", render_chat_warning(warning, language));
+                eprint!("{}", render_chat_warning(warning));
             }
             // Single message mode
             self.send_message(&client, &endpoint, message, &auth).await
         } else {
             // Interactive mode
-            self.run_interactive(
-                &client,
-                &endpoint,
-                &auth,
-                auth_warning,
-                &vibeking_info,
-                language,
-            )
-            .await
+            self.run_interactive(&client, &endpoint, &auth, auth_warning, &vibeking_info)
+                .await
         }
     }
 
@@ -523,7 +514,7 @@ impl ChatCommand {
                                     response_id = Some(rid.to_string());
                                 }
                                 if let Some(err) = obj.get("error").and_then(|e| e.as_str()) {
-                                    print_chat_error(Language::current(), err);
+                                    print_chat_error(err);
                                 }
                             }
                         }
@@ -535,10 +526,7 @@ impl ChatCommand {
         if let Some(response_id) = response_id {
             eprintln!(
                 "{}",
-                chat_detail_line(
-                    copy(Language::current(), "Response ID", "响应 ID"),
-                    muted_value(&response_id),
-                )
+                chat_detail_line("Response ID", muted_value(&response_id),)
             );
         }
 
@@ -559,7 +547,6 @@ impl ChatCommand {
         auth: &ChatAuth,
         auth_warning: Option<ChatAuthWarning>,
         vibeking_info: &ChatVibeKingInfo,
-        language: Language,
     ) -> Result<()> {
         print!(
             "{}",
@@ -569,7 +556,6 @@ impl ChatCommand {
                 &self.sender,
                 auth_warning,
                 vibeking_info,
-                language,
             )
         );
 
@@ -591,7 +577,7 @@ impl ChatCommand {
 
         loop {
             // Read input with rustyline
-            let prompt = format!("{} ", theme::prompt(copy(language, "You:", "你：")).bold());
+            let prompt = format!("{} ", theme::prompt("You:").bold());
             match rl.readline(&prompt) {
                 Ok(line) => {
                     let input: &str = line.trim();
@@ -607,7 +593,7 @@ impl ChatCommand {
 
                     // Check for exit
                     if input.eq_ignore_ascii_case("exit") || input.eq_ignore_ascii_case("quit") {
-                        println!("\n{}", theme::muted(copy(language, "Goodbye.", "已退出。")));
+                        println!("\n{}", theme::muted("Goodbye."));
                         break;
                     }
 
@@ -618,28 +604,22 @@ impl ChatCommand {
                     {
                         Ok(_) => {}
                         Err(e) => {
-                            print_chat_error(language, &e.to_string());
+                            print_chat_error(&e.to_string());
                         }
                     }
                 }
                 Err(ReadlineError::Interrupted) => {
                     // Ctrl+C
-                    println!("\n{}", theme::muted(copy(language, "Goodbye.", "已退出。")));
+                    println!("\n{}", theme::muted("Goodbye."));
                     break;
                 }
                 Err(ReadlineError::Eof) => {
                     // Ctrl+D
-                    println!("\n{}", theme::muted(copy(language, "Goodbye.", "已退出。")));
+                    println!("\n{}", theme::muted("Goodbye."));
                     break;
                 }
                 Err(e) => {
-                    print_chat_error(
-                        language,
-                        &format!(
-                            "{}: {e}",
-                            copy(language, "Failed to read input", "读取输入失败")
-                        ),
-                    );
+                    print_chat_error(&format!("Failed to read input: {e}"));
                     break;
                 }
             }
@@ -813,7 +793,7 @@ impl ChatCommand {
                                     response_id = Some(rid.to_string());
                                 }
                                 if let Some(err) = obj.get("error").and_then(|e| e.as_str()) {
-                                    print_chat_error(Language::current(), err);
+                                    print_chat_error(err);
                                 }
                             }
                         }
@@ -825,10 +805,7 @@ impl ChatCommand {
         if let Some(response_id) = response_id {
             eprintln!(
                 "{}",
-                chat_detail_line(
-                    copy(Language::current(), "Response ID", "响应 ID"),
-                    muted_value(&response_id),
-                )
+                chat_detail_line("Response ID", muted_value(&response_id),)
             );
         }
 
@@ -851,12 +828,12 @@ impl ChatCommand {
         match event.event.as_str() {
             "reasoning" => {
                 if let Some(content) = event.data.as_str() {
-                    print_reasoning(content, Language::current());
+                    print_reasoning(content);
                 }
             }
             "tool_call" => {
                 if let Some(content) = event.data.as_str() {
-                    print_tool_call(content, Language::current());
+                    print_tool_call(content);
                 }
             }
             "tool_result" => {
@@ -866,7 +843,7 @@ impl ChatCommand {
                     } else {
                         content.to_string()
                     };
-                    print_tool_result(&truncated, Language::current());
+                    print_tool_result(&truncated);
                 }
             }
             "iteration" => {
@@ -885,7 +862,6 @@ impl ChatCommand {
             return;
         }
 
-        let language = Language::current();
         if let Some(events) = events {
             for event in events {
                 if let (Some(etype), Some(data)) = (
@@ -895,11 +871,11 @@ impl ChatCommand {
                     match etype {
                         "reasoning" => {
                             let content = data.as_str().unwrap_or("");
-                            print_reasoning(content, language);
+                            print_reasoning(content);
                         }
                         "tool_call" => {
                             let content = data.as_str().unwrap_or("");
-                            print_tool_call(content, language);
+                            print_tool_call(content);
                         }
                         "tool_result" => {
                             let content = data.as_str().unwrap_or("");
@@ -908,7 +884,7 @@ impl ChatCommand {
                             } else {
                                 content.to_string()
                             };
-                            print_tool_result(&truncated, language);
+                            print_tool_result(&truncated);
                         }
                         _ => {}
                     }
@@ -924,10 +900,7 @@ impl ChatCommand {
             return;
         }
 
-        println!(
-            "{}",
-            theme::heading(copy(Language::current(), "VikingBot", "VikingBot")).bold()
-        );
+        println!("{}", theme::heading("VikingBot").bold());
 
         // Try to render markdown, fall back to plain text
         render_markdown(message);
@@ -952,130 +925,83 @@ fn render_chat_banner(
     sender: &str,
     warning: Option<ChatAuthWarning>,
     vibeking_info: &ChatVibeKingInfo,
-    language: Language,
 ) -> String {
-    let mut lines = vec![chat_title(language)];
+    let mut lines = vec![chat_title()];
 
     if let Some(warning) = warning {
         lines.push(String::new());
-        lines.push(chat_section_title(copy(language, "Warning", "警告")));
-        lines.extend(chat_warning_lines(warning, language));
+        lines.push(chat_section_title("Warning"));
+        lines.extend(chat_warning_lines(warning));
     }
 
     lines.push(String::new());
-    lines.push(chat_section_title(copy(language, "Connection", "连接")));
-    lines.push(chat_detail_line(
-        copy(language, "Endpoint", "端点"),
-        value_text(endpoint),
-    ));
+    lines.push(chat_section_title("Connection"));
+    lines.push(chat_detail_line("Endpoint", value_text(endpoint)));
     lines.push(chat_detail_line(
         "VibeKing",
-        enabled_value(vibeking_info.enabled, language),
+        enabled_value(vibeking_info.enabled),
     ));
     lines.push(chat_detail_line(
-        copy(language, "OV Server", "OV Server"),
+        "OV Server",
         match vibeking_info.server_url.as_deref() {
             Some(server_url) => value_text(server_url),
-            None => muted_value(copy(language, "not configured", "未配置")),
+            None => muted_value("not configured"),
         },
     ));
     lines.push(chat_detail_line(
-        copy(language, "Session", "会话"),
+        "Session",
         match session {
             Some(session) => value_text(session),
-            None => muted_value(copy(language, "new session", "新会话")),
+            None => muted_value("new session"),
         },
     ));
-    lines.push(chat_detail_line(
-        copy(language, "Sender", "发送者"),
-        plain_value(sender),
-    ));
+    lines.push(chat_detail_line("Sender", plain_value(sender)));
 
     lines.push(String::new());
-    lines.push(chat_section_title(copy(language, "Controls", "操作")));
-    lines.push(chat_action_line(
-        "exit / quit",
-        copy(language, "End the chat", "退出对话"),
-    ));
-    lines.push(chat_action_line(
-        "Ctrl+C",
-        copy(language, "End the chat", "退出对话"),
-    ));
+    lines.push(chat_section_title("Controls"));
+    lines.push(chat_action_line("exit / quit", "End the chat"));
+    lines.push(chat_action_line("Ctrl+C", "End the chat"));
 
     format!("{}\n", lines.join("\n"))
 }
 
-fn render_chat_warning(warning: ChatAuthWarning, language: Language) -> String {
-    let mut lines = vec![chat_section_title(copy(language, "Warning", "警告"))];
-    lines.extend(chat_warning_lines(warning, language));
+fn render_chat_warning(warning: ChatAuthWarning) -> String {
+    let mut lines = vec![chat_section_title("Warning")];
+    lines.extend(chat_warning_lines(warning));
     format!("{}\n", lines.join("\n"))
 }
 
-fn chat_warning_lines(warning: ChatAuthWarning, language: Language) -> Vec<String> {
-    let (issue, fix) = chat_warning_copy(warning, language);
+fn chat_warning_lines(warning: ChatAuthWarning) -> Vec<String> {
+    let (issue, fix) = chat_warning_copy(warning);
     vec![
-        chat_detail_line(copy(language, "Issue", "问题"), warning_value(issue)),
-        chat_detail_line(copy(language, "Fix", "处理"), muted_value(fix)),
+        chat_detail_line("Issue", warning_value(issue)),
+        chat_detail_line("Fix", muted_value(fix)),
     ]
 }
 
-fn chat_warning_copy(warning: ChatAuthWarning, language: Language) -> (&'static str, &'static str) {
+fn chat_warning_copy(warning: ChatAuthWarning) -> (&'static str, &'static str) {
     match warning {
         ChatAuthWarning::MissingUserKey => (
-            copy(
-                language,
-                "VibeKing server is in api_key mode and requires a User/Admin API key",
-                "VibeKing server 是 api_key 模式，需使用 User/Admin API Key 访问",
-            ),
-            copy(
-                language,
-                "Set api_key in ovcli.conf, or pass --api-key.",
-                "在 ovcli.conf 配置 api_key，或传 --api-key。",
-            ),
+            "VibeKing server is in api_key mode and requires a User/Admin API key",
+            "Set api_key in ovcli.conf, or pass --api-key.",
         ),
         ChatAuthWarning::CannotValidateKey => (
-            copy(
-                language,
-                "Configured API key could not be validated",
-                "当前 API Key 无法验证",
-            ),
-            copy(
-                language,
-                "Memory and file tools may be unavailable; check the key.",
-                "memory/file tools 可能不可用，请检查 API Key。",
-            ),
+            "Configured API key could not be validated",
+            "Memory and file tools may be unavailable; check the key.",
         ),
         ChatAuthWarning::RootKey => (
-            copy(
-                language,
-                "VibeKing server is in api_key mode and requires a User/Admin API key. The current request uses root_api_key, so VikingBot cannot use VibeKing features correctly.",
-                "VibeKing server 是 api_key 模式，需使用 User/Admin API Key 访问。当前请求实际使用的是 root_api_key，bot 将无法正常使用 VibeKing 功能。",
-            ),
-            copy(
-                language,
-                "Set api_key in ovcli.conf to a User/Admin API key.",
-                "请在 ovcli.conf 中配置 api_key 为 User/Admin API Key。",
-            ),
+            "VibeKing server is in api_key mode and requires a User/Admin API key. The current request uses root_api_key, so VikingBot cannot use VibeKing features correctly.",
+            "Set api_key in ovcli.conf to a User/Admin API key.",
         ),
         ChatAuthWarning::InvalidUserKey => (
-            copy(
-                language,
-                "Configured key is not a usable User/Admin API key",
-                "当前 API Key 不是可用的 User/Admin API Key",
-            ),
-            copy(
-                language,
-                "Update api_key in ovcli.conf, or pass --api-key.",
-                "更新 ovcli.conf 的 api_key，或传 --api-key。",
-            ),
+            "Configured key is not a usable User/Admin API key",
+            "Update api_key in ovcli.conf, or pass --api-key.",
         ),
     }
 }
 
-fn chat_title(language: Language) -> String {
-    theme::brand_title(copy(language, "VIKINGBOT CHAT", "VIKINGBOT 对话"))
-        .bold()
-        .to_string()
+fn chat_title() -> String {
+    theme::brand_title("VIKINGBOT CHAT").bold().to_string()
 }
 
 fn chat_section_title(title: &str) -> String {
@@ -1108,13 +1034,11 @@ fn warning_value(value: &str) -> String {
     theme::warning(value).bold().to_string()
 }
 
-fn enabled_value(enabled: bool, language: Language) -> String {
+fn enabled_value(enabled: bool) -> String {
     if enabled {
-        theme::success(copy(language, "Yes", "是"))
-            .bold()
-            .to_string()
+        theme::success("Yes").bold().to_string()
     } else {
-        theme::muted(copy(language, "No", "否")).to_string()
+        theme::muted("No").to_string()
     }
 }
 
@@ -1126,30 +1050,26 @@ fn pad_to_display_width(value: &str, width: usize) -> String {
     )
 }
 
-fn print_chat_error(language: Language, message: &str) {
-    eprintln!(
-        "{} {}",
-        theme::error(copy(language, "Error:", "错误：")).bold(),
-        theme::body(message)
-    );
+fn print_chat_error(message: &str) {
+    eprintln!("{} {}", theme::error("Error:").bold(), theme::body(message));
 }
 
-fn print_reasoning(content: &str, language: Language) {
+fn print_reasoning(content: &str) {
     println!(
         "  {} {}",
-        theme::muted(format!("{}:", copy(language, "Think", "思考"))),
+        theme::muted("Think:"),
         theme::muted(format!("{}...", utils::truncate_utf8(content, 200)))
     );
 }
 
-fn print_tool_call(content: &str, language: Language) {
+fn print_tool_call(content: &str) {
     if let Some(paren_idx) = content.find('(') {
         let tool_name = &content[..paren_idx];
         let args = &content[paren_idx..];
         println!(
             "  {} {} {}{}",
             theme::muted("├─"),
-            theme::muted(format!("{}:", copy(language, "Calling", "调用"))),
+            theme::muted("Calling:"),
             theme::command(tool_name).bold(),
             theme::muted(args)
         );
@@ -1157,17 +1077,17 @@ fn print_tool_call(content: &str, language: Language) {
         println!(
             "  {} {} {}",
             theme::muted("├─"),
-            theme::muted(format!("{}:", copy(language, "Calling", "调用"))),
+            theme::muted("Calling:"),
             theme::body(content)
         );
     }
 }
 
-fn print_tool_result(content: &str, language: Language) {
+fn print_tool_result(content: &str) {
     println!(
         "  {} {} {}",
         theme::muted("└─"),
-        theme::muted(format!("{}:", copy(language, "Result", "结果"))),
+        theme::muted("Result:"),
         theme::body(content)
     );
 }
@@ -1427,7 +1347,7 @@ mod tests {
     }
 
     #[test]
-    fn chat_banner_renders_aligned_english_summary() {
+    fn chat_banner_renders_aligned_summary() {
         let vibeking_info = ChatVibeKingInfo {
             enabled: true,
             server_url: Some("http://localhost:18791".to_string()),
@@ -1438,7 +1358,6 @@ mod tests {
             "user",
             Some(ChatAuthWarning::RootKey),
             &vibeking_info,
-            Language::En,
         );
         let plain = strip_ansi(&rendered);
 
@@ -1455,48 +1374,6 @@ mod tests {
         assert!(plain.contains("Session     session-1"));
         assert!(plain.contains("Controls"));
         assert!(plain.contains("exit / quit     End the chat"));
-    }
-
-    #[test]
-    fn chat_banner_renders_chinese_copy() {
-        let vibeking_info = ChatVibeKingInfo {
-            enabled: false,
-            server_url: None,
-        };
-        let rendered = render_chat_banner(
-            "http://localhost:18791/bot/v1",
-            None,
-            "user",
-            Some(ChatAuthWarning::MissingUserKey),
-            &vibeking_info,
-            Language::ZhCn,
-        );
-        let plain = strip_ansi(&rendered);
-
-        assert!(plain.contains("VIKINGBOT 对话"));
-        assert!(plain.contains("警告"));
-        assert!(plain.contains("VibeKing server 是 api_key 模式"));
-        assert!(plain.contains("连接"));
-        assert!(plain.contains("端点"));
-        assert!(plain.contains("VibeKing"));
-        assert!(plain.contains("否"));
-        assert!(plain.contains("OV Server   未配置"));
-        assert!(plain.contains("新会话"));
-        assert!(plain.contains("操作"));
-        assert!(plain.contains("退出对话"));
-    }
-
-    #[test]
-    fn root_key_warning_tells_user_to_edit_ovcli_api_key_in_chinese() {
-        let rendered = render_chat_warning(ChatAuthWarning::RootKey, Language::ZhCn);
-        let plain = strip_ansi(&rendered);
-
-        assert!(plain.contains("问题"));
-        assert!(plain.contains("VibeKing server 是 api_key 模式"));
-        assert!(plain.contains("当前请求实际使用的是 root_api_key"));
-        assert!(plain.contains("bot 将无法正常使用 VibeKing 功能"));
-        assert!(plain.contains("处理"));
-        assert!(plain.contains("请在 ovcli.conf 中配置 api_key 为 User/Admin API Key。"));
     }
 
     #[test]

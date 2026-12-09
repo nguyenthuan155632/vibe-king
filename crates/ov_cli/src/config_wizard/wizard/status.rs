@@ -5,7 +5,6 @@ use crate::base_client::BaseClient;
 use crate::config::Config;
 use crate::config_wizard::store::{ConfigEntry, ConfigKind, ConfigStore};
 use crate::error::Result;
-use crate::i18n::{Language, copy};
 use crate::terminal_ui::{RenderedRegion, display_width};
 use crate::theme::{self, Rgb};
 use colored::Colorize;
@@ -17,8 +16,6 @@ use std::path::Path;
 use unicode_width::UnicodeWidthChar;
 
 const HEADER_TAGLINE: &str = "Context Database for AI Agents";
-
-const HEADER_TAGLINE_ZH: &str = "AI Agent 上下文数据库";
 
 const STATUS_BOX_PROBE_TIMEOUT_SECS: f64 = 3.0;
 
@@ -102,12 +99,8 @@ fn compact_status_box_width() -> usize {
 
 fn status_box_title(mode: StatusBoxMode) -> &'static str {
     match mode {
-        StatusBoxMode::Full => copy(Language::current(), HEADER_TAGLINE, HEADER_TAGLINE_ZH),
-        StatusBoxMode::Compact => copy(
-            Language::current(),
-            "VibeKing | Context Database for AI Agents",
-            "VibeKing | AI Agent 上下文数据库",
-        ),
+        StatusBoxMode::Full => HEADER_TAGLINE,
+        StatusBoxMode::Compact => "VibeKing | Context Database for AI Agents",
     }
 }
 
@@ -150,13 +143,7 @@ pub(super) enum StatusBoxMode {
 }
 
 pub(super) fn compact_kind_label(kind: ConfigKind) -> &'static str {
-    match Language::current() {
-        Language::En => kind.compact_label(),
-        Language::ZhCn => match kind {
-            ConfigKind::VibeKingService => "VibeKing 服务",
-            ConfigKind::Custom => "自定义",
-        },
-    }
+    kind.compact_label()
 }
 
 pub(super) fn print_full_header(mode: StatusBoxMode) {
@@ -612,25 +599,14 @@ enum RuntimeConnectionStatus {
 
 impl RuntimeConnectionStatus {
     fn plain(self) -> &'static str {
-        match Language::current() {
-            Language::En => match self {
-                Self::Checking => "Checking...",
-                Self::NotConfigured => "Not configured",
-                Self::ConnectedHealthy => "Connected (Healthy)",
-                Self::ConnectedUnhealthy => "Connected (Unhealthy)",
-                Self::Unreachable => "Unreachable",
-                #[cfg(test)]
-                Self::Unknown => "Unknown",
-            },
-            Language::ZhCn => match self {
-                Self::Checking => "检查中...",
-                Self::NotConfigured => "未配置",
-                Self::ConnectedHealthy => "已连接（健康）",
-                Self::ConnectedUnhealthy => "已连接（不健康）",
-                Self::Unreachable => "无法连接",
-                #[cfg(test)]
-                Self::Unknown => "未知",
-            },
+        match self {
+            Self::Checking => "Checking...",
+            Self::NotConfigured => "Not configured",
+            Self::ConnectedHealthy => "Connected (Healthy)",
+            Self::ConnectedUnhealthy => "Connected (Unhealthy)",
+            Self::Unreachable => "Unreachable",
+            #[cfg(test)]
+            Self::Unknown => "Unknown",
         }
     }
 
@@ -660,15 +636,15 @@ impl StatusBoxDetail {
     fn plain(&self) -> String {
         match self {
             Self::Active { name, kind } => match kind {
-                Some(kind) => format!("{} {name} {kind}", status_label("Active:")),
-                None => format!("{} {name}", status_label("Active:")),
+                Some(kind) => format!("Active: {name} {kind}"),
+                None => format!("Active: {name}"),
             },
             Self::Status { connection } => {
-                format!("{} {}", status_label("Status:"), connection.plain())
+                format!("Status: {}", connection.plain())
             }
             Self::Model { label, value } => format!("{label}: {value}"),
-            Self::Saved { count } => format!("{} {count}", status_label("Saved configs:")),
-            Self::Home { path } => format!("{} {path}", status_label("Config home:")),
+            Self::Saved { count } => format!("Saved configs: {count}"),
+            Self::Home { path } => format!("Config home: {path}"),
         }
     }
 
@@ -677,7 +653,7 @@ impl StatusBoxDetail {
             Self::Active { name, kind } => {
                 let mut rendered = format!(
                     "{} {}",
-                    theme::muted(status_label("Active:")),
+                    theme::muted("Active:"),
                     theme::config_name(name).bold()
                 );
                 if let Some(kind) = kind {
@@ -687,11 +663,7 @@ impl StatusBoxDetail {
                 rendered
             }
             Self::Status { connection } => {
-                format!(
-                    "{} {}",
-                    theme::muted(status_label("Status:")),
-                    connection.styled()
-                )
+                format!("{} {}", theme::muted("Status:"), connection.styled())
             }
             Self::Model { label, value } => {
                 let value = if value == unknown_copy() {
@@ -704,28 +676,18 @@ impl StatusBoxDetail {
             Self::Saved { count } => {
                 format!(
                     "{} {}",
-                    theme::muted(status_label("Saved configs:")),
+                    theme::muted("Saved configs:"),
                     theme::strong(count)
                 )
             }
             Self::Home { path } => {
                 format!(
                     "{} {}",
-                    theme::muted(status_label("Config home:")),
+                    theme::muted("Config home:"),
                     theme::sky_value(path).bold()
                 )
             }
         }
-    }
-}
-
-fn status_label(label: &'static str) -> &'static str {
-    match (Language::current(), label) {
-        (Language::ZhCn, "Active:") => "当前配置：",
-        (Language::ZhCn, "Status:") => "状态：",
-        (Language::ZhCn, "Saved configs:") => "已保存配置：",
-        (Language::ZhCn, "Config home:") => "配置目录：",
-        _ => label,
     }
 }
 
@@ -783,14 +745,14 @@ fn status_box_details(
 
 fn model_placeholder(connection: RuntimeConnectionStatus) -> String {
     if connection == RuntimeConnectionStatus::Checking {
-        copy(Language::current(), "Checking...", "检查中...").to_string()
+        "Checking...".to_string()
     } else {
         unknown_copy().to_string()
     }
 }
 
 fn unknown_copy() -> &'static str {
-    copy(Language::current(), "Unknown", "未知")
+    "Unknown"
 }
 
 fn status_box_right_rows(

@@ -482,11 +482,7 @@ export const CLIENT_DOCS: Record<ClientId, DocsSection> = {
 }
 
 /** A gateway docs section, in the UI language. */
-export function gatewayDocsUrl(
-  section: DocsSection,
-  language?: string,
-): string {
-  const locale = language?.startsWith('zh') ? 'zh' : 'en'
+export function gatewayDocsUrl(section: DocsSection): string {
   const { page, id } = DOCS_SECTIONS[section]
-  return `https://docs.vibeking.invalid/${locale}/${DOCS_PAGES[page]}#${id}`
+  return `https://docs.vibeking.invalid/en/${DOCS_PAGES[page]}#${id}`
 }

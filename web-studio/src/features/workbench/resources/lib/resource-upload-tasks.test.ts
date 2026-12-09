@@ -50,14 +50,14 @@ describe('mergeServerTasks', () => {
     expect(task.errorDetail).toBe('provider overloaded')
   })
 
-  it('refreshes a generated fallback when the locale changes', () => {
+  it('refreshes a generated fallback when the fallback text changes', () => {
     const [task] = mergeServerTasks(
       [previousTask('Processing failed', 'fallback')],
       [serverRecord()],
-      { cancelled: '已取消', failed: '处理失败' },
+      { cancelled: 'Stopped', failed: 'Could not process' },
     )
 
-    expect(task.errorMessage).toBe('处理失败')
+    expect(task.errorMessage).toBe('Could not process')
     expect(task.errorMessageOrigin).toBe('fallback')
     expect(task.errorDetail).toBeNull()
   })
@@ -66,18 +66,18 @@ describe('mergeServerTasks', () => {
     const [task] = mergeServerTasks(
       [],
       [serverRecord('resource processing failed')],
-      { cancelled: '已取消', failed: '处理失败' },
+      { cancelled: 'Stopped', failed: 'Could not process' },
     )
 
-    expect(task.errorMessage).toBe('处理失败')
+    expect(task.errorMessage).toBe('Could not process')
     expect(task.errorMessageOrigin).toBe('fallback')
     expect(task.errorDetail).toBe('resource processing failed')
   })
 
   it('preserves a detailed server error', () => {
     const [task] = mergeServerTasks([], [serverRecord('provider overloaded')], {
-      cancelled: '已取消',
-      failed: '处理失败',
+      cancelled: 'Stopped',
+      failed: 'Could not process',
     })
 
     expect(task.errorMessage).toBe('provider overloaded')
@@ -89,7 +89,7 @@ describe('mergeServerTasks', () => {
     const [task] = mergeServerTasks(
       [previousTask('provider overloaded', 'server', 'provider overloaded')],
       [serverRecord('resource processing failed')],
-      { cancelled: '已取消', failed: '处理失败' },
+      { cancelled: 'Stopped', failed: 'Could not process' },
     )
 
     expect(task.errorMessage).toBe('provider overloaded')

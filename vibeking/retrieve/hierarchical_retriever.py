@@ -149,7 +149,7 @@ class HierarchicalRetriever:
         if image_query and level is None:
             level = [2]
 
-        # 创建 proxy 包装器，绑定当前 ctx
+        # Create the proxy wrapper bound to the current ctx
         vector_proxy = VikingDBManagerProxy(self.vector_store, ctx)
 
         target_dirs = [d for d in (query.target_directories or []) if d]

@@ -488,7 +488,7 @@ class TestLocalGGUFPresets:
 
 class TestCloudProviderOrdering:
     def test_volcengine_is_first_and_default(self):
-        assert CLOUD_PROVIDERS[0].label == "VolcEngine (火山引擎)"
+        assert CLOUD_PROVIDERS[0].label == "VolcEngine"
         assert CLOUD_PROVIDERS[0].provider == "volcengine"
 
     def test_byteplus_is_second(self):
@@ -519,7 +519,7 @@ class TestVolcenginePlans:
 
         with patch("vibeking_cli.setup_wizard._prompt_choice", return_value=2) as mock_choice:
             plan = _select_access_plan(
-                "VolcEngine (火山引擎)", VOLCENGINE_PLANS, VOLCENGINE_PLANS[1].api_base
+                "VolcEngine", VOLCENGINE_PLANS, VOLCENGINE_PLANS[1].api_base
             )
         assert plan is VOLCENGINE_PLANS[1]
         assert mock_choice.call_args.kwargs.get("default") == 2
@@ -529,7 +529,7 @@ class TestVolcenginePlans:
 
         custom = "https://proxy.volces.com/custom/v3"
         with patch("vibeking_cli.setup_wizard._prompt_choice", return_value=4) as mock_choice:
-            plan = _select_access_plan("VolcEngine (火山引擎)", VOLCENGINE_PLANS, custom)
+            plan = _select_access_plan("VolcEngine", VOLCENGINE_PLANS, custom)
         assert plan.api_base == custom
         options = mock_choice.call_args.args[1]
         assert len(options) == len(VOLCENGINE_PLANS) + 1
@@ -540,7 +540,7 @@ class TestVolcenginePlans:
 
         with patch("vibeking_cli.setup_wizard._prompt_choice", return_value=0):
             assert (
-                _select_access_plan("VolcEngine (火山引擎)", VOLCENGINE_PLANS, allow_back=True)
+                _select_access_plan("VolcEngine", VOLCENGINE_PLANS, allow_back=True)
                 is _GO_BACK
             )
 

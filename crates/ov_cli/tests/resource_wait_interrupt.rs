@@ -65,19 +65,15 @@ async fn ctrl_c_exits_130_without_cancelling_server_task() {
             });
             let dir = tempfile::tempdir().unwrap();
             std::fs::write(dir.path().join("ovcli.conf"), json!({"url":url,"output":config_output}).to_string()).unwrap();
-            std::fs::create_dir(dir.path().join(".vibeking")).unwrap();
-            std::fs::write(dir.path().join(".vibeking/ovcli.settings.conf"),
-                json!({"language":"en"}).to_string()).unwrap();
             let mut args = vec!["add-resource", "https://example.com/docs",
                 "--to", "viking://resources/demo/docs", "--wait"];
             if let Some(format) = cli_output {
                 args.extend(["--output", format]);
             }
             let child = Command::new(env!("CARGO_BIN_EXE_ov"))
-                // Isolate saved language settings from the user's real home.
+                // Isolate the run from the user's real home.
                 .env("HOME", dir.path())
                 .env("VIBEKING_CLI_CONFIG_FILE", dir.path().join("ovcli.conf"))
-                .env("VIBEKING_LANG", "en")
                 .env("NO_COLOR", "1")
                 .args(&args)
                 .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped())
@@ -91,7 +87,7 @@ async fn ctrl_c_exits_130_without_cancelling_server_task() {
             assert!(output.stdout.is_empty());
             let stderr = String::from_utf8(output.stderr).unwrap();
             if json_output {
-                // 显式参数或配置选择 JSON 时，stderr 必须是完整错误 envelope。
+                // When an explicit argument or the config selects JSON, stderr must be a complete error envelope.
                 let envelope: serde_json::Value = serde_json::from_str(&stderr)
                     .unwrap_or_else(|e| panic!("stderr must be a JSON envelope ({e}): {stderr}"));
                 assert_eq!(envelope["ok"], false, "{stderr}");

@@ -4,15 +4,15 @@ import { describe, expect, it } from 'vitest'
 import { localizeObserverStatusBlocks } from '#/features/workbench/monitoring/lib/localize-observer-status'
 
 const translations: Record<string, string> = {
-  'detail.columns.contextType': '上下文类型',
-  'detail.columns.metric': '指标',
-  'detail.columns.queries': '查询次数',
-  'detail.columns.value': '数值',
-  'detail.metrics.totalOperations': '操作总数',
-  'detail.statusText.mount': '挂载点：{{path}}（插件：{{plugin}}）',
-  'detail.values.total': '合计',
-  'detail.values.unknown': '未知',
-  'queue.totalRow': '合计',
+  'detail.columns.contextType': 'Context kind',
+  'detail.columns.metric': 'Measure',
+  'detail.columns.queries': 'Query count',
+  'detail.columns.value': 'Reading',
+  'detail.metrics.totalOperations': 'All operations',
+  'detail.statusText.mount': 'Mount point {{path}} [plugin {{plugin}}]',
+  'detail.values.total': 'Sum',
+  'detail.values.unknown': 'Not classified',
+  'queue.totalRow': 'Sum',
 }
 
 const t = ((key: string, options?: Record<string, unknown>) => {
@@ -50,21 +50,21 @@ describe('localizeObserverStatusBlocks', () => {
       ),
     ).toEqual([
       {
-        headers: ['指标', '数值'],
+        headers: ['Measure', 'Reading'],
         kind: 'table',
-        rows: [['操作总数', '12']],
+        rows: [['All operations', '12']],
       },
       {
-        headers: ['上下文类型', '查询次数'],
+        headers: ['Context kind', 'Query count'],
         kind: 'table',
         rows: [
-          ['未知', '8'],
+          ['Not classified', '8'],
           ['resource', '4'],
         ],
       },
       {
         kind: 'text',
-        value: '挂载点：/local（插件：localfs）',
+        value: 'Mount point /local [plugin localfs]',
       },
     ])
   })
@@ -82,7 +82,7 @@ describe('localizeObserverStatusBlocks', () => {
     )
 
     expect(block).toMatchObject({
-      rows: [['合计', '合计', 'TOTAL', 'TOTAL', 'TOTAL']],
+      rows: [['Sum', 'Sum', 'TOTAL', 'TOTAL', 'TOTAL']],
     })
   })
 })

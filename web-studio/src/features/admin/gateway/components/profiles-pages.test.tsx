@@ -261,7 +261,7 @@ describe('profile list', () => {
       chatCard.getByText('profiles.summary.compactionOn {"percent":"90%"}'),
     ).toBeTruthy()
     expect(chatCard.getByText('profiles.unused')).toBeTruthy()
-    expect(hrefsOf('docs.link')).toEqual([gatewayDocsUrl('profiles', 'en')])
+    expect(hrefsOf('docs.link')).toEqual([gatewayDocsUrl('profiles')])
   })
 
   it('keeps tool counts unknown until the catalog loads', async () => {
@@ -417,7 +417,7 @@ describe('profile editor', () => {
           'agentWindows',
           'tools',
         ] as const
-      ).map((section) => gatewayDocsUrl(section, 'en')),
+      ).map((section) => gatewayDocsUrl(section)),
     )
 
     expect(

@@ -65,6 +65,8 @@ function getToolResultsById(parts: MessagePart[]): Map<string, ToolResultPart> {
   )
 }
 
+// Earlier Studio versions appended the selected context resource to stored
+// messages with these Chinese lead-ins; hide it when showing old sessions.
 function stripLegacyContextSuffix(text: string): string {
   return text
     .replace(/\n\n当前选中的上下文资源：\s*viking:\/\/[\s\S]*$/u, '')

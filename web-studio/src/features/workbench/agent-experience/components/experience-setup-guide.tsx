@@ -24,8 +24,7 @@ const INSTALL_COMMAND =
 
 export function ExperienceSetupGuide() {
   const [expanded, setExpanded] = useState(false)
-  const { t, i18n } = useTranslation('agentExperiencePage')
-  const docsLanguage = i18n.language.startsWith('zh') ? 'zh' : 'en'
+  const { t } = useTranslation('agentExperiencePage')
 
   async function copyCommand() {
     try {
@@ -67,7 +66,7 @@ export function ExperienceSetupGuide() {
             <Button
               render={
                 <a
-                  href={`https://docs.vibeking.invalid/${docsLanguage}/agent-integrations/01-overview`}
+                  href={`https://docs.vibeking.invalid/en/agent-integrations/01-overview`}
                   target="_blank"
                   rel="noopener noreferrer"
                 />

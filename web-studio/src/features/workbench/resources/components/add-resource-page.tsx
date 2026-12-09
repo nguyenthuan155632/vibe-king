@@ -99,7 +99,7 @@ export function AddResourceForm({
   onSubmitted?: () => void
   watchRequired?: boolean
 } = {}) {
-  const { i18n, t } = useTranslation('addResource')
+  const { t } = useTranslation('addResource')
   const { enqueueUploads, startRemote, resetRemote, remoteState } =
     useResourceUpload()
 
@@ -127,9 +127,8 @@ export function AddResourceForm({
     useState<WebResourceOptionsValue>(DEFAULT_WEB_OPTIONS)
   const [additionalOptions, setAdditionalOptions] =
     useState<AdditionalResourceOptionsValue>(DEFAULT_ADDITIONAL_OPTIONS)
-  const feishuConfigurationUrl = i18n.resolvedLanguage?.startsWith('zh')
-    ? 'https://docs.vibeking.invalid/zh/guides/01-configuration#feishu'
-    : 'https://docs.vibeking.invalid/en/guides/01-configuration#feishu'
+  const feishuConfigurationUrl =
+    'https://docs.vibeking.invalid/en/guides/01-configuration#feishu'
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [dirPickerOpen, setDirPickerOpen] = useState(false)
 

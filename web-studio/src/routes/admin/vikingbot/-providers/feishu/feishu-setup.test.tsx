@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { Connection } from '#/features/admin/vikingbot/api'
 import { FeishuSetup } from '#/features/admin/vikingbot/providers/feishu/feishu-setup'
-import zh from '#/i18n/locales/zh-CN/vikingbot'
+import en from '#/i18n/locales/en/vikingbot'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -27,7 +27,7 @@ vi.mock('#/features/connection/hooks/use-app-connection', () => ({
 }))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string) => (zh as Record<string, unknown>)[key] || key,
+    t: (key: string) => (en as Record<string, unknown>)[key] || key,
   }),
 }))
 afterEach(() => {
@@ -64,7 +64,7 @@ const connection: Connection = {
 it('allows closing a saved connection without claiming publication', () => {
   show(connection)
   expect(
-    screen.getByRole<HTMLButtonElement>('button', { name: zh.finish }).disabled,
+    screen.getByRole<HTMLButtonElement>('button', { name: en.finish }).disabled,
   ).toBe(false)
 })
 it('does not require outbound verification to close setup', () => {
@@ -81,7 +81,7 @@ it('does not require outbound verification to close setup', () => {
     },
   })
   expect(
-    screen.getByRole<HTMLButtonElement>('button', { name: zh.finish }).disabled,
+    screen.getByRole<HTMLButtonElement>('button', { name: en.finish }).disabled,
   ).toBe(false)
 })
 it('keeps completion available after successful delivery', () => {
@@ -98,7 +98,7 @@ it('keeps completion available after successful delivery', () => {
     },
   })
   expect(
-    screen.getByRole<HTMLButtonElement>('button', { name: zh.finish }).disabled,
+    screen.getByRole<HTMLButtonElement>('button', { name: en.finish }).disabled,
   ).toBe(false)
 })
 it('preserves credentials after validation failure and blocks duplicate submission', async () => {
@@ -110,33 +110,33 @@ it('preserves credentials after validation failure and blocks duplicate submissi
       }),
   )
   const changed = show()
-  fireEvent.change(screen.getByLabelText<HTMLInputElement>(zh.appId), {
+  fireEvent.change(screen.getByLabelText<HTMLInputElement>(en.appId), {
     target: { value: 'cli_test' },
   })
-  fireEvent.change(screen.getByLabelText<HTMLInputElement>(zh.appSecret), {
+  fireEvent.change(screen.getByLabelText<HTMLInputElement>(en.appSecret), {
     target: { value: 'secret' },
   })
   await screen.findByRole('option', { name: 'bot-user' })
-  fireEvent.change(screen.getByLabelText<HTMLSelectElement>(zh.runtimeUser), {
+  fireEvent.change(screen.getByLabelText<HTMLSelectElement>(en.runtimeUser), {
     target: { value: 'bot-user' },
   })
-  fireEvent.change(screen.getByLabelText(zh.replyMode), {
+  fireEvent.change(screen.getByLabelText(en.replyMode), {
     target: { value: 'false' },
   })
   fireEvent.click(
-    screen.getByRole<HTMLButtonElement>('button', { name: zh.connect }),
+    screen.getByRole<HTMLButtonElement>('button', { name: en.connect }),
   )
   await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
   expect(api.create).toHaveBeenCalledWith(
     expect.objectContaining({ settings: { thread_require_mention: false } }),
   )
   expect(
-    screen.getByRole<HTMLButtonElement>('button', { name: zh.connect })
+    screen.getByRole<HTMLButtonElement>('button', { name: en.connect })
       .disabled,
   ).toBe(true)
   reject(new Error('Rejected'))
   await screen.findByRole('alert')
-  expect(screen.getByLabelText<HTMLInputElement>(zh.appSecret).value).toBe(
+  expect(screen.getByLabelText<HTMLInputElement>(en.appSecret).value).toBe(
     'secret',
   )
   expect(changed).not.toHaveBeenCalled()
@@ -150,25 +150,25 @@ it.each([
   async ({ users }) => {
     api.users.mockResolvedValueOnce(users)
     show()
-    await screen.findByRole('link', { name: zh.manageUsers })
-    fireEvent.change(screen.getByLabelText(zh.appId), {
+    await screen.findByRole('link', { name: en.manageUsers })
+    fireEvent.change(screen.getByLabelText(en.appId), {
       target: { value: 'cli_test' },
     })
-    fireEvent.change(screen.getByLabelText(zh.appSecret), {
+    fireEvent.change(screen.getByLabelText(en.appSecret), {
       target: { value: 'secret' },
     })
     const submit = screen.getByRole<HTMLButtonElement>('button', {
-      name: zh.connect,
+      name: en.connect,
     })
     expect(submit.disabled).toBe(true)
     api.users.mockResolvedValueOnce([{ user_id: 'recovered', available: true }])
-    fireEvent.click(screen.getByRole('button', { name: zh.retry }))
+    fireEvent.click(screen.getByRole('button', { name: en.retry }))
     await waitFor(() =>
       expect(
-        screen.getByLabelText<HTMLSelectElement>(zh.runtimeUser).value,
+        screen.getByLabelText<HTMLSelectElement>(en.runtimeUser).value,
       ).toBe('recovered'),
     )
     expect(submit.disabled).toBe(false)
-    expect(screen.queryByRole('link', { name: zh.manageUsers })).toBeNull()
+    expect(screen.queryByRole('link', { name: en.manageUsers })).toBeNull()
   },
 )

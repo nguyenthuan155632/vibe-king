@@ -26,7 +26,7 @@ class SumOp(MergeOpBase):
         return f"add for '{field_description}'"
 
     async def apply(self, current_value: Any, patch_value: Any) -> Any:
-        # None 或空值保留原值
+        # None or an empty value keeps the original value
         if patch_value is None or patch_value == "":
             return current_value
         if current_value is None:

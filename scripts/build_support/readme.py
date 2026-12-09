@@ -58,7 +58,7 @@ def rewrite_relative_urls(markdown: str, ref: str = DEFAULT_REF) -> str:
 
 
 def pypi_long_description(readme_path: Path, ref: str = DEFAULT_REF) -> str:
-    """PyPI 复用 README 时移除仅适用于 GitHub 展示的云服务 UTM。"""
+    """Strip cloud-service UTM parameters meant only for GitHub when PyPI reuses the README."""
 
     def without_github_utm(target: str) -> str:
         try:

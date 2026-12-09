@@ -348,7 +348,7 @@ def resolve_client_config(
 
 
 def get_basic_auth_header(username: str, password: str) -> str:
-    """生成 HTTP Basic Auth header 值."""
+    """Build the HTTP Basic Auth header value."""
     credentials = f"{username}:{password}".encode("utf-8")
     encoded = base64.b64encode(credentials).decode("ascii")
     return f"Basic {encoded}"

@@ -1332,7 +1332,7 @@ impl HttpClient {
                         return Ok(result);
                     }
                     Some("cancelled") => {
-                        // 服务端取消任务时会清空 result 和 error，需显式保留取消语义。
+                        // The server clears result and error when it cancels a task, so keep the cancellation explicit.
                         return Err(Error::Api {
                             code: Some("CANCELLED".into()),
                             message: format!(

@@ -304,7 +304,7 @@ async fn failed_tasks_are_terminal() {
 
 #[tokio::test]
 async fn cancelled_tasks_surface_a_cancelled_code() {
-    // 使用 mark_cancelled 的真实响应形状：result 和 error 均为空。
+    // Use the real response shape of mark_cancelled: result and error are both empty.
     let (client, peer) = server(vec![(
         200,
         json!({"status":"ok","result":{"status":"cancelled","error":null,"result":null}}),

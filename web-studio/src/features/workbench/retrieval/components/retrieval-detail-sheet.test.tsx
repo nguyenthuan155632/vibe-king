@@ -50,8 +50,7 @@ describe('RetrievalDetailSheet', () => {
 
   it.each([
     ['en', 'Open in Filesystem', 'viking://resources/guide.md', 2],
-    ['zh-CN', '在文件系统中打开', 'viking://resources/guide.md', 2],
-    ['zh-CN', '在文件系统中打开', 'viking://resources/guide/.abstract.md', 0],
+    ['en', 'Open in Filesystem', 'viking://resources/guide/.abstract.md', 0],
     ['en', 'Open in Filesystem', 'viking://resources/guide/.overview.md', 1],
   ])(
     'links to the selected file with its translated label in %s for %s: %s (L%s)',

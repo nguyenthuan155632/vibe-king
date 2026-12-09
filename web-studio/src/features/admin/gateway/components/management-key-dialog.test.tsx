@@ -73,7 +73,7 @@ it('explains where to find a lost key and links to how to reset it', async () =>
     screen
       .getByRole('link', { name: 'management.resetDocs' })
       .getAttribute('href'),
-  ).toBe(gatewayDocsUrl('lostManagementKey', 'en'))
+  ).toBe(gatewayDocsUrl('lostManagementKey'))
 })
 it('rejects client keys in the management field without sending them', async () => {
   open()

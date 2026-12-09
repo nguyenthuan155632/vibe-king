@@ -17,7 +17,7 @@ extensions:
     strategy: semantic
 ---
 
-这是 VibeKing 相关项目的 PR 贡献规范集合。`
+Résumé of the PR contribution rules for VibeKing projects.`
 
 describe('parseOkfSidecarMarkdown', () => {
   it.each(['.abstract.md', '.overview.md'])(
@@ -29,7 +29,7 @@ describe('parseOkfSidecarMarkdown', () => {
           sample,
         ),
       ).toEqual({
-        body: '这是 VibeKing 相关项目的 PR 贡献规范集合。',
+        body: 'Résumé of the PR contribution rules for VibeKing projects.',
         metadata: {
           directory: 'viking://resources/vibeking-contribute/',
           freshness: {

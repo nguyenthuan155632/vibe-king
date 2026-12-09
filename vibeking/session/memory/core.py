@@ -1,11 +1,11 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
 """
-Extract Context Provider - 抽象接口
+Extract Context Provider - abstract interface
 
-定义 ExtractLoop 使用的 Provider 接口，支持两种场景：
-1. SessionExtractContextProvider - 从会话消息提取记忆
-2. ConsolidationExtractContextProvider - 定时整理已有记忆
+Defines the provider interface used by ExtractLoop, supporting two scenarios:
+1. SessionExtractContextProvider - extracts memories from session messages
+2. ConsolidationExtractContextProvider - periodically consolidates existing memories
 """
 
 from abc import ABC, abstractmethod
@@ -15,21 +15,21 @@ from vibeking.server.identity import RequestContext
 
 
 class ExtractContextProvider(ABC):
-    """Extract Context Provider 接口"""
+    """Extract Context Provider interface"""
 
     @abstractmethod
     def instruction(self) -> str:
         """
-        指令 - Provider 相关，包含 goal、conversation 等
+        Instruction - provider specific, including goal, conversation, etc.
 
         Returns:
-            完整的指令描述
+            The full instruction text
         """
         pass
 
     async def prepare_extraction_messages(self) -> None:
         """
-        在构建 prompt、ranges 和 ExtractContext 之前准备 extraction-only messages。
+        Prepare extraction-only messages before building the prompt, ranges and ExtractContext.
         """
         return None
 
@@ -38,38 +38,38 @@ class ExtractContextProvider(ABC):
         self,
     ) -> List[Dict]:
         """
-        执行 prefetch
+        Run prefetch
 
         Args:
             ctx: RequestContext
             viking_fs: VikingFS
-            transaction_handle: 事务句柄
-            vlm: VLM 实例
+            transaction_handle: Transaction handle
+            vlm: VLM instance
 
         Returns:
-            预取的 tool call messages 列表
+            List of prefetched tool call messages
         """
         pass
 
     @abstractmethod
     def get_tools(self) -> List[str]:
         """
-        获取可用的工具列表
+        Get the list of available tools
 
         Returns:
-            工具名称列表
+            List of tool names
         """
         pass
 
     @abstractmethod
     def get_memory_schemas(self, ctx: RequestContext) -> List[Any]:
         """
-        获取需要参与的 memory schemas
+        Get the participating memory schemas
 
         Args:
             ctx: RequestContext
 
         Returns:
-            需要参与的 MemoryTypeSchema 列表
+            List of participating MemoryTypeSchema objects
         """
         pass

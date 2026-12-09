@@ -165,12 +165,12 @@ fn status_box_frame_uses_compact_mode_when_full_art_would_not_fit() {
 }
 
 #[test]
-fn status_box_cjk_lines_align_to_display_width() {
+fn status_box_wide_character_lines_align_to_display_width() {
     let width = status_box_width();
-    let title = box_title_line("AI Agent 上下文数据库", width);
+    let title = box_title_line("AI Agent ＤＡＴＡＢＡＳＥ", width);
     let content = box_content_line(
         "",
-        "当前配置： VPS_ROOT (自定义)",
+        "Ａｃｔｉｖｅ： VPS_ROOT (Ｃｕｓｔｏｍ)",
         width,
         StatusBoxMode::Full,
     );

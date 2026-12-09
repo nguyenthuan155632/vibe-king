@@ -744,22 +744,22 @@ def exponential_backoff_retry(
     logger=None,
 ) -> T:
     """
-    指数退避重试函数
+    Retry a function with exponential backoff
 
     Args:
-        func: 要执行的函数
-        max_wait: 最大总等待时间（秒）
-        base_delay: 基础延迟时间（秒）
-        max_delay: 单次最大延迟时间（秒）
-        jitter: 是否添加随机抖动
-        is_retryable: 判断异常是否可重试的函数
-        logger: 日志记录器
+        func: Function to execute
+        max_wait: Maximum total wait time (seconds)
+        base_delay: Base delay (seconds)
+        max_delay: Maximum delay per attempt (seconds)
+        jitter: Whether to add random jitter
+        is_retryable: Function deciding whether an exception is retryable
+        logger: Logger
 
     Returns:
-        函数执行结果
+        The function's result
 
     Raises:
-        最后一次尝试的异常
+        The exception from the last attempt
     """
     start_time = time.time()
     attempt = 0

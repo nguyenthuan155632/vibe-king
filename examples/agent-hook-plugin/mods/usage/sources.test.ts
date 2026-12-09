@@ -10,8 +10,8 @@ import {
   urisIn,
 } from "./sources";
 
-const EVENT = "viking://user/t/memories/events/2026/10/03/web版本未更新排查请求.md";
-const PREF = "viking://user/t/memories/preferences/me/按钮状态.md";
+const EVENT = "viking://user/t/memories/events/2026/10/03/web_version_not_updated_request.md";
+const PREF = "viking://user/t/memories/preferences/me/button_state.md";
 const DOC = "viking://resources/team/release-checklist.md";
 
 describe("recall", () => {
@@ -25,7 +25,7 @@ describe("recall", () => {
       { uri: PREF, score: 0.62 },
       { uri: DOC, score: 0.31 },
     ]);
-    expect(parseRecall(`- 发布流程 来源：${DOC}\n- 同上 来源：${DOC}`)).toEqual([
+    expect(parseRecall(`- release process source: ${DOC}\n- same as above source: ${DOC}`)).toEqual([
       { uri: DOC, score: 0 },
     ]);
   });
@@ -58,8 +58,8 @@ describe("tool calls", () => {
 
   test("output URIs: wrapped CLI lines are joined, scopes and directories dropped", () => {
     const out = `1. memory · score 0.43
-   viking://user/t/memories/events/2026/10/03/web版本
-   未更新排查请求.md
+   viking://user/t/memories/events/2026/10/03/web_version
+   _not_updated_request.md
    see viking://resources and viking://resources/team/
 2. ${DOC}`;
     expect(urisIn(out)).toEqual([EVENT, DOC]);
@@ -81,7 +81,7 @@ describe("one answer", () => {
     expect(summaryLine(c)).toBe(
       "OV · 3 sources · 1 preference · 1 past event · 1 team doc · 1 read in full",
     );
-    expect(titleOf(EVENT)).toBe("10/3 web版本未更新排查请求");
+    expect(titleOf(EVENT)).toBe("10/3 web_version_not_updated_request");
   });
 
   test("a title with a literal % does not throw", () => {

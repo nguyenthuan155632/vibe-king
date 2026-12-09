@@ -4,28 +4,26 @@ use super::admin::select_user_with_root_key;
 use super::credentials::{
     CustomKeyMode, IdentityMode, ValidatedConfig, api_key_label, custom_api_key_helper_lines,
     custom_api_key_input_helper_lines, custom_api_key_input_label, custom_key_mode_for_selection,
-    custom_key_mode_labels_for_language, custom_validation_failure_choices_for_language,
-    empty_to_none, vibeking_service_api_key_helper_lines,
-    vibeking_service_validation_failure_choices_for_language, prompt_identity_value,
-    provider_labels, root_key_redirect_helper_lines, root_key_redirect_labels,
-    root_key_used_for_normal_commands, should_confirm_detected_root_key,
+    custom_key_mode_labels, custom_validation_failure_choices, empty_to_none,
+    prompt_identity_value, provider_labels, root_key_redirect_helper_lines,
+    root_key_redirect_labels, root_key_used_for_normal_commands, should_confirm_detected_root_key,
     should_confirm_detected_user_key, should_prompt_root_identity, user_key_redirect_helper_lines,
-    user_key_redirect_labels, validate_draft,
+    user_key_redirect_labels, validate_draft, vibeking_service_api_key_helper_lines,
+    vibeking_service_validation_failure_choices,
 };
 use super::profiles::{
     SaveAction, SaveActionSet, add_config_name_label, allocate_config_name,
-    current_server_url_default, ensure_add_config_save_name, localized_validation_error,
-    prompt_add_config_name, prompt_save_action, save_config, section_add,
+    current_server_url_default, ensure_add_config_save_name, prompt_add_config_name,
+    prompt_save_action, save_config, section_add,
 };
 use super::prompts::{
     InputValueLabel, LiveRegion, PromptResult, print_cancelled, prompt_select, prompt_text,
 };
 use crate::config_wizard::store::{
     ApiKeyRole, BYTEPLUS_SERVICE_URL, ConfigDraft, ConfigKind, ConfigStore, IdentityField,
-    VIBEKING_SERVICE_URL, custom_allows_empty_api_key,
+    VIBEKING_SERVICE_URL, custom_allows_empty_api_key, validation_error_copy,
 };
 use crate::error::Result;
-use crate::i18n::{Language, copy};
 use crate::theme;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -65,12 +63,8 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
             Stage::Kind => match prompt_select(
                 ui,
                 section_add(),
-                copy(
-                    Language::current(),
-                    "Where should this CLI connect?",
-                    "CLI 要连接到哪里？",
-                ),
-                &provider_labels(Language::current()),
+                "Where should this CLI connect?",
+                &provider_labels(),
                 0,
                 &[],
             )? {
@@ -101,12 +95,12 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                 let default = match managed_provider {
                     Some(ManagedProvider::Volcengine) => 0,
                     Some(ManagedProvider::BytePlus) => 1,
-                    None => usize::from(Language::current() == Language::En),
+                    None => 1,
                 };
                 match prompt_select(
                     ui,
                     section_add(),
-                    copy(Language::current(), "Cloud provider", "云服务商"),
+                    "Cloud provider",
                     &["Volcengine", "BytePlus"],
                     default,
                     &[],
@@ -177,7 +171,7 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
             Stage::Url => match prompt_text(
                 ui,
                 section_add(),
-                copy(Language::current(), "Server URL", "服务器 URL"),
+                "Server URL",
                 Some(&url),
                 Some(InputValueLabel::Default),
                 false,
@@ -196,12 +190,11 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
             },
             Stage::KeyMode => {
                 let allow_empty_api_key = custom_allows_empty_api_key(&url);
-                let labels =
-                    custom_key_mode_labels_for_language(allow_empty_api_key, Language::current());
+                let labels = custom_key_mode_labels(allow_empty_api_key);
                 match prompt_select(
                     ui,
                     section_add(),
-                    copy(Language::current(), "API key type", "API Key 类型"),
+                    "API key type",
                     &labels,
                     0,
                     &custom_api_key_helper_lines(allow_empty_api_key),
@@ -286,7 +279,7 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                 match prompt_identity_value(
                     ui,
                     section_add(),
-                    copy(Language::current(), "Account ID", "账户 ID"),
+                    "Account ID",
                     IdentityField::Account,
                     mode,
                 )? {
@@ -313,7 +306,7 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                 match prompt_identity_value(
                     ui,
                     section_add(),
-                    copy(Language::current(), "User ID", "用户 ID"),
+                    "User ID",
                     IdentityField::User,
                     mode,
                 )? {
@@ -384,11 +377,7 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                             match prompt_select(
                                 ui,
                                 section_add(),
-                                copy(
-                                    Language::current(),
-                                    "This key has root access. Configure as root key?",
-                                    "此 Key 拥有 Root 权限。配置为 Root Key？",
-                                ),
+                                "This key has root access. Configure as root key?",
                                 &root_key_redirect_labels(),
                                 0,
                                 &root_key_redirect_helper_lines(),
@@ -421,11 +410,7 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                             match prompt_select(
                                 ui,
                                 section_add(),
-                                copy(
-                                    Language::current(),
-                                    "This key is a user API key. Configure as user key?",
-                                    "此 Key 是用户 API Key。配置为用户 Key？",
-                                ),
+                                "This key is a user API key. Configure as user key?",
                                 &user_key_redirect_labels(),
                                 0,
                                 &user_key_redirect_helper_lines(),
@@ -486,7 +471,7 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                         match prompt_save_action(
                             ui,
                             section_add(),
-                            copy(Language::current(), "Save config?", "保存配置？"),
+                            "Save config?",
                             SaveActionSet::Add,
                             0,
                         )? {
@@ -523,26 +508,17 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                         }
                     }
                     Err(error) => {
-                        let helper_lines = vec![
-                            theme::error(localized_validation_error(kind, &error)).to_string(),
-                        ];
+                        let helper_lines =
+                            vec![theme::error(validation_error_copy(kind, &error)).to_string()];
                         let choices: Vec<&str> = if kind == ConfigKind::VibeKingService {
-                            vibeking_service_validation_failure_choices_for_language(
-                                Language::current(),
-                            )
-                            .to_vec()
+                            vibeking_service_validation_failure_choices().to_vec()
                         } else {
-                            custom_validation_failure_choices_for_language(Language::current())
-                                .to_vec()
+                            custom_validation_failure_choices().to_vec()
                         };
                         match prompt_select(
                             ui,
                             section_add(),
-                            copy(
-                                Language::current(),
-                                "Validation failed. What next?",
-                                "验证失败，下一步？",
-                            ),
+                            "Validation failed. What next?",
                             &choices,
                             0,
                             &helper_lines,

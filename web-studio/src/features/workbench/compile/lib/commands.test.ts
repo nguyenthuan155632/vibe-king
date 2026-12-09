@@ -17,7 +17,7 @@ import { compileSuggestions } from '#/features/workbench/compile/lib/suggestions
 describe('Compile command grammar', () => {
   it('round trips paths, quotes, spaces and unicode without shell execution', () => {
     const request = {
-      from: ['viking://resources/团队 资料', "viking://resources/John's"],
+      from: ['viking://resources/équipe données', "viking://resources/John's"],
       to: 'viking://resources/wiki',
       skill: 'viking://agent/skills/wiki',
       instruction: 'Keep "quotes" and $literal `text`',

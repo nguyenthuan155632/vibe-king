@@ -4,7 +4,7 @@
 
 TTL execution is provided by the optional, default-off Redis implementation in
 ``vibeking.ttl``. The runtime configuration manager publishes policies at the
-cluster (库/实例) and account (数据空间) scopes. No Redis-free backend is provided.
+cluster (database/instance) and account (data space) scopes. No Redis-free backend is provided.
 
 A policy value is either a positive integer number of days or the literal
 ``"disabled"``. An absent node means "inherit"; ``"disabled"`` stops the

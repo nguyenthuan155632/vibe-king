@@ -1,6 +1,5 @@
 use crate::client::{CompileAccepted, HttpClient};
 use crate::error::{Error, Result};
-use crate::i18n::{Language, copy};
 use crate::output::{OutputFormat, output_success};
 use serde_json::{Map, Value};
 
@@ -56,11 +55,7 @@ pub async fn run(
         if !memory_mode {
             eprintln!(
                 "{}",
-                copy(
-                    Language::current(),
-                    "ov compile --from … is no longer recommended. Use ov compile create --compile-name <name> with your inputs, then ov compile --compile-name <name>. Refer to https://docs.vibeking.invalid/en/getting-started/13-compile#submit-compilation",
-                    "ov compile --from … 已不再推荐。请用 ov compile create --compile-name <名称> 保存参数，再用 ov compile --compile-name <名称> 运行。详情可见 https://docs.vibeking.invalid/zh/getting-started/13-compile#提交编译",
-                )
+                "ov compile --from … is no longer recommended. Use ov compile create --compile-name <name> with your inputs, then ov compile --compile-name <name>. Refer to https://docs.vibeking.invalid/en/getting-started/13-compile#submit-compilation"
             );
         }
         render_accepted(&accepted, to.trim(), output_format, compact);

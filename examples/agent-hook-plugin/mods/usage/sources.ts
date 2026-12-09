@@ -41,7 +41,7 @@ export function urisIn(text: string): string[] {
 export type Recalled = { uri: string; score: number };
 
 // What auto-recall injected for a prompt: <memory uri score> items, or the
-// digest form's "- summary 来源：viking://..." lines.
+// digest form's "- summary source: viking://..." lines.
 export function parseRecall(text: string): Recalled[] {
   const items: Recalled[] = [];
   for (const m of text.matchAll(/<memory\s([^>]*?)\/?>/g)) {

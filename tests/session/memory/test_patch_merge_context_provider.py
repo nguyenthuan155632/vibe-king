@@ -454,8 +454,6 @@ def test_patch_merge_context_provider_instruction_mentions_path_field_normalizat
     assert "directory/filename fields" in instruction
     assert "schema identifiers" in instruction
     assert "book not books" in instruction
-    assert "Chinese" in instruction
-    assert "书籍 not 书/图书" in instruction
     assert "verified duplicate existing file" in instruction
     assert "put it in delete_ids" in instruction
 

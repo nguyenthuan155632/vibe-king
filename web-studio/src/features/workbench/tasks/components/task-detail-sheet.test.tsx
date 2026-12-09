@@ -17,7 +17,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TaskDetailSheet } from '#/features/workbench/tasks/components/task-detail-sheet'
 import type { TaskRecord } from '#/features/workbench/tasks/lib/task-record'
 import en from '#/i18n/locales/en/workspace'
-import zh from '#/i18n/locales/zh-CN/workspace'
 
 const api = vi.hoisted(() => ({ getTask: vi.fn(), copy: vi.fn() }))
 vi.mock('#/shared/api/ov-client/index', () => ({
@@ -53,17 +52,14 @@ const task: TaskRecord = {
 const clients: QueryClient[] = []
 
 async function showDetail(
-  language = 'en',
   identity = 'acme/alice',
   existingClient?: QueryClient,
 ) {
   const i18n = createInstance()
   await i18n.init({
-    lng: language,
-    fallbackLng: 'en',
+    lng: 'en',
     resources: {
       en: { tasksPage: en.tasksPage },
-      zh: { tasksPage: zh.tasksPage },
     },
   })
   const client =
@@ -102,43 +98,39 @@ afterEach(() => {
 })
 
 describe('recorded task execution events', () => {
-  it.each(['en', 'zh'])(
-    'shows and copies backend events in %s without synthetic lines',
-    async (language) => {
-      localStorage.setItem(
-        'ov_studio_task_history',
-        JSON.stringify([{ ...task, resource_id: 'stale-private-session' }]),
-      )
-      await showDetail(language)
-      const title = language === 'en' ? 'Task execution log' : '任务执行日志'
-      const events = await screen.findByRole('region', { name: title })
-      expect(api.getTask).toHaveBeenCalledWith({
-        path: { task_id: 'task-1' },
-        query: { include_events: true },
-      })
-      expect(within(events).getAllByRole('listitem')).toHaveLength(1)
-      expect(events.querySelector('time')?.dateTime).toBe(
-        '2026-09-09T01:00:59.123Z',
-      )
-      expect(screen.queryByText('stale-private-session')).toBeNull()
-      expect(events.textContent).not.toContain('WorkerThread')
-      fireEvent.click(
-        within(events).getByRole('button', {
-          name: language === 'en' ? 'Copy events' : '复制事件',
-        }),
-      )
-      await waitFor(() => expect(api.copy).toHaveBeenCalledOnce())
-      const copied = api.copy.mock.calls[0][0]
-      expect(copied).toContain('task-1')
-      expect(copied).toContain('session-1')
-      expect(copied).toContain('2026-09-09T01:00:59.123Z')
-      expect(copied).not.toContain('2026-09-09T01:00:00Z')
-      expect(copied).toContain(
-        language === 'en' ? '2 earlier events' : '2 条事件',
-      )
-      expect(copied).toContain(language === 'en' ? 'tracking began' : '仅包含')
-    },
-  )
+  it('shows and copies backend events without synthetic lines', async () => {
+    localStorage.setItem(
+      'ov_studio_task_history',
+      JSON.stringify([{ ...task, resource_id: 'stale-private-session' }]),
+    )
+    await showDetail()
+    const events = await screen.findByRole('region', {
+      name: 'Task execution log',
+    })
+    expect(api.getTask).toHaveBeenCalledWith({
+      path: { task_id: 'task-1' },
+      query: { include_events: true },
+    })
+    expect(within(events).getAllByRole('listitem')).toHaveLength(1)
+    expect(events.querySelector('time')?.dateTime).toBe(
+      '2026-09-09T01:00:59.123Z',
+    )
+    expect(screen.queryByText('stale-private-session')).toBeNull()
+    expect(events.textContent).not.toContain('WorkerThread')
+    fireEvent.click(
+      within(events).getByRole('button', {
+        name: 'Copy events',
+      }),
+    )
+    await waitFor(() => expect(api.copy).toHaveBeenCalledOnce())
+    const copied = api.copy.mock.calls[0][0]
+    expect(copied).toContain('task-1')
+    expect(copied).toContain('session-1')
+    expect(copied).toContain('2026-09-09T01:00:59.123Z')
+    expect(copied).not.toContain('2026-09-09T01:00:00Z')
+    expect(copied).toContain('2 earlier events')
+    expect(copied).toContain('tracking began')
+  })
 
   it.each([
     [undefined, 'The server did not provide task events.'],
@@ -180,7 +172,7 @@ describe('recorded task execution events', () => {
     expect(await screen.findByText('future_process_event')).toBeDefined()
     first.unmount()
     api.getTask.mockRejectedValue(new Error('NOT_FOUND: task not visible'))
-    await showDetail('en', 'acme/bob', first.client)
+    await showDetail('acme/bob', first.client)
     expect(await screen.findByText('NOT_FOUND: task not visible')).toBeDefined()
     expect(screen.queryByText('future_process_event')).toBeNull()
   })

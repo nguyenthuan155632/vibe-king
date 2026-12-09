@@ -1,114 +1,114 @@
 # VikingVectorIndex
 
-VibeKing 项目的高性能向量数据库模块，专为 AI Agent 场景设计，提供向量存储、检索和聚合分析能力。
+A high-performance vector database module for the VibeKing project, designed for AI Agent scenarios. It provides vector storage, retrieval, and aggregation analysis.
 
-## 特性
+## Features
 
-- **混合向量检索**：支持密集向量（Dense）和稀疏向量（Sparse）的混合搜索
-- **多模态支持**：支持文本、图像、视频的向量化和检索
-- **丰富的搜索方式**：向量搜索、ID搜索、标量搜索、随机搜索、关键词搜索
-- **数据聚合分析**：支持总计数、分组计数、过滤聚合等分析操作
-- **灵活的存储模式**：支持内存模式（Volatile）和持久化模式（Persistent）
-- **TTL 自动过期**：支持数据生存时间管理，自动清理过期数据
-- **索引自动重建**：后台任务自动检测和重建索引
-- **高性能**：核心引擎基于 C++ 实现，使用 Python abi3 扩展绑定
-- **线程安全**：关键数据结构支持并发访问
+- **Hybrid vector retrieval**: Hybrid search over dense and sparse vectors
+- **Multimodal support**: Vectorization and retrieval of text, images, and video
+- **Rich search methods**: Vector search, ID search, scalar search, random search, and keyword search
+- **Data aggregation analysis**: Total count, grouped count, filtered aggregation, and other analysis operations
+- **Flexible storage modes**: In-memory mode (Volatile) and persistent mode (Persistent)
+- **Automatic TTL expiration**: Time-to-live management with automatic cleanup of expired data
+- **Automatic index rebuild**: Background tasks detect and rebuild indexes automatically
+- **High performance**: The core engine is implemented in C++ and bound through a Python abi3 extension
+- **Thread safety**: Key data structures support concurrent access
 
-## 架构原理
+## Architecture
 
-### 整体架构
+### Overall Architecture
 
-VikingVectorIndex 采用分层架构设计：
+VikingVectorIndex uses a layered architecture:
 
 ```
-Application Layer (用户代码/API)
+Application Layer (user code/API)
          ↓
-Collection Layer (集合管理、数据操作、索引协调)
+Collection Layer (collection management, data operations, index coordination)
          ↓
    ┌─────┴─────┐
    ↓           ↓
 Index Layer  Storage Layer
-(向量检索)    (三表存储)
+(retrieval)  (three tables)
    ↓           ↓
-C++ Engine (abi3 绑定)
+C++ Engine (abi3 binding)
 ```
 
-### 三表存储模型
+### Three-Table Storage Model
 
-VikingVectorIndex 使用三张表分离不同职责：
+VikingVectorIndex uses three tables to separate responsibilities:
 
-**C 表 (Candidate Table)**
-- 存储最新的向量和标量数据
+**C Table (Candidate Table)**
+- Stores the latest vector and scalar data
 - Key: `label` (uint64)
-- Value: 向量 + 字段 + 过期时间
+- Value: vector + fields + expiration time
 
-**D 表 (Delta Table)**
-- 记录数据变更历史 (PUT/DELETE)
-- 用于索引增量更新和崩溃恢复
+**D Table (Delta Table)**
+- Records the data change history (PUT/DELETE)
+- Used for incremental index updates and crash recovery
 - Key: `timestamp_label`
-- 定期清理：保留最旧索引版本之后的记录
+- Periodic cleanup: keeps the records newer than the oldest index version
 
-**T 表 (TTL Table)**
-- 按过期时间排序，加速 TTL 清理
+**T Table (TTL Table)**
+- Sorted by expiration time to speed up TTL cleanup
 - Key: `expire_timestamp_label`
-- 后台任务定期扫描并删除过期数据
+- A background task periodically scans for and deletes expired data
 
-### 索引机制
+### Indexing
 
-**VolatileIndex (内存索引)**
-- 数据全部在内存，重启后丢失
-- 支持增量更新，定期重建压缩空间
-- 适合：测试环境、临时数据
+**VolatileIndex (in-memory index)**
+- All data lives in memory and is lost on restart
+- Supports incremental updates, with periodic rebuilds to reclaim space
+- Suited to: test environments, temporary data
 
-**PersistentIndex (持久化索引)**
-- 多版本快照机制，每次持久化创建新版本目录
-- 崩溃恢复：加载最新版本 + 应用增量更新
-- 后台定期持久化和清理旧版本
+**PersistentIndex (persistent index)**
+- Multi-version snapshots: each persist creates a new version directory
+- Crash recovery: load the latest version + apply incremental updates
+- Persists periodically in the background and cleans up old versions
 
-版本目录结构：
+Version directory layout:
 ```
 versions/
-  1704067200000000000/           # 版本快照
-  1704067200000000000.write_done # 完成标记
+    1704067200000000000/           # Version snapshot
+    1704067200000000000.write_done # Completion marker
 ```
 
-### 核心数据流
+### Core Data Flow
 
-**插入流程**：
+**Insert flow**:
 ```
-用户数据 → 验证 → 生成label → 向量化
+User data → validate → generate label → vectorize
   ↓
-写入C/D/T表 → 通知所有索引更新
+Write to C/D/T tables → notify all indexes to update
   ↓
-C++引擎更新向量索引和标量索引
+C++ engine updates the vector index and scalar index
 ```
 
-**搜索流程**：
+**Search flow**:
 ```
-查询向量 → 索引检索 + 标量过滤
+Query vector → index retrieval + scalar filtering
   ↓
-返回labels和scores → 从C表批量获取完整数据
+Return labels and scores → batch-fetch full data from the C table
   ↓
-构造SearchResult返回
+Build and return SearchResult
 ```
 
-### 性能优化
+### Performance Optimizations
 
-- **批量操作**：减少 I/O 次数
-- **增量更新**：避免全量重建索引
-- **C++ 加速**：向量计算使用 SIMD 优化
-- **多版本快照**：写入不阻塞读取
-- **延迟清理**：批量回收空间
+- **Batch operations**: Fewer I/O round trips
+- **Incremental updates**: Avoid full index rebuilds
+- **C++ acceleration**: Vector computation is SIMD-optimized
+- **Multi-version snapshots**: Writes do not block reads
+- **Deferred cleanup**: Space is reclaimed in batches
 
-## 快速开始
+## Quick Start
 
-### 完整示例：从零开始
+### Complete Example: From Scratch
 
 ```python
 from vibeking.storage.vectordb.collection.local_collection import get_or_create_local_collection
 import random
 
-# Step 1: 定义集合元数据
+# Step 1: Define the collection metadata
 collection_meta_data = {
     "CollectionName": "demo_collection",
     "Fields": [
@@ -121,12 +121,12 @@ collection_meta_data = {
     ],
 }
 
-# Step 2: 创建集合（内存模式）
+# Step 2: Create the collection (in-memory mode)
 collection = get_or_create_local_collection(meta_data=collection_meta_data)
-# 或创建持久化模式
+# Or create it in persistent mode
 # collection = get_or_create_local_collection(meta_data=collection_meta_data, path="./demo_db/")
 
-# Step 3: 准备测试数据
+# Step 3: Prepare test data
 data_list = []
 categories = ["tech", "science", "art", "sports", "music"]
 for i in range(1, 101):
@@ -139,11 +139,11 @@ for i in range(1, 101):
         "priority": random.randint(1, 10)
     })
 
-# Step 4: 插入数据
+# Step 4: Insert data
 result = collection.upsert_data(data_list)
 print(f"Successfully inserted {len(result.ids)} documents")
 
-# Step 5: 创建索引
+# Step 5: Create an index
 index_meta_data = {
     "IndexName": "demo_index",
     "VectorIndex": {
@@ -155,7 +155,7 @@ index_meta_data = {
 collection.create_index("demo_index", index_meta_data)
 print("Index created successfully")
 
-# Step 6: 向量搜索
+# Step 6: Vector search
 query_vector = [random.random() for _ in range(128)]
 search_result = collection.search_by_vector(
     index_name="demo_index",
@@ -167,7 +167,7 @@ print("\n=== Search Results ===")
 for item in search_result.data:
     print(f"ID: {item.id}, Score: {item.score:.4f}")
 
-# Step 7: 带过滤条件的搜索
+# Step 7: Search with a filter
 search_result = collection.search_by_vector(
     index_name="demo_index",
     dense_vector=query_vector,
@@ -181,20 +181,20 @@ for item in search_result.data:
     print(f"ID: {item.id}, Category: {item.fields.get('category')}, "
           f"Score: {item.score:.4f}, Text: {item.fields.get('text')}")
 
-# Step 8: 清理资源
+# Step 8: Clean up resources
 collection.close()
 ```
 
-## Collection API 详细用例
+## Collection API Usage Examples
 
-### 1. 创建和管理集合
+### 1. Creating and Managing Collections
 
-#### 1.1 创建内存集合
+#### 1.1 Create an In-Memory Collection
 
 ```python
 from vibeking.storage.vectordb.collection.local_collection import get_or_create_local_collection
 
-# 定义集合元数据
+# Define the collection metadata
 meta_data = {
     "CollectionName": "my_collection",
     "Fields": [
@@ -204,17 +204,17 @@ meta_data = {
     ],
 }
 
-# 创建内存集合（进程结束后数据丢失）
+# Create an in-memory collection (data is lost when the process exits)
 collection = get_or_create_local_collection(meta_data=meta_data)
 print(f"Collection '{collection.get_meta_data()['CollectionName']}' created in memory")
 ```
 
-#### 1.2 创建持久化集合
+#### 1.2 Create a Persistent Collection
 
 ```python
 import os
 
-# 创建持久化集合
+# Create a persistent collection
 persist_path = "./vectordb_data/my_persistent_collection"
 os.makedirs(persist_path, exist_ok=True)
 
@@ -224,21 +224,21 @@ collection = get_or_create_local_collection(
 )
 print(f"Persistent collection created at: {persist_path}")
 
-# 关闭集合
+# Close the collection
 collection.close()
 
-# 重新打开集合（数据自动恢复）
+# Reopen the collection (data is restored automatically)
 collection = get_or_create_local_collection(path=persist_path)
 print("Collection reopened with all data restored")
 ```
 
-#### 1.3 配置 TTL 和索引维护间隔
+#### 1.3 Configure TTL and Index Maintenance Intervals
 
 ```python
-# 自定义 TTL 清理和索引维护间隔
+# Customize the TTL cleanup and index maintenance intervals
 config = {
-    "ttl_cleanup_seconds": 10,        # TTL 清理间隔 10 秒
-    "index_maintenance_seconds": 60   # 索引维护间隔 60 秒
+    "ttl_cleanup_seconds": 10,        # TTL cleanup interval: 10 seconds
+    "index_maintenance_seconds": 60   # Index maintenance interval: 60 seconds
 }
 
 collection = get_or_create_local_collection(
@@ -249,10 +249,10 @@ collection = get_or_create_local_collection(
 print(f"Collection created with custom config: TTL cleanup every {config['ttl_cleanup_seconds']}s")
 ```
 
-#### 1.4 更新集合元数据
+#### 1.4 Update Collection Metadata
 
 ```python
-# 添加新字段
+# Add a new field
 collection.update(
     fields=[
         {
@@ -268,21 +268,21 @@ collection.update(
     ]
 )
 
-# 验证新字段
+# Verify the new field
 meta = collection.get_meta_data()
 print(f"Collection now has {len(meta['Fields'])} fields")
 for field in meta['Fields']:
     print(f"  - {field['FieldName']}: {field['FieldType']}")
 ```
 
-### 2. 数据操作
+### 2. Data Operations
 
-#### 2.1 插入/更新数据（Upsert）
+#### 2.1 Insert/Update Data (Upsert)
 
 ```python
 import time
 
-# 准备数据
+# Prepare data
 data_list = [
     {
         "id": 1,
@@ -307,11 +307,11 @@ data_list = [
     }
 ]
 
-# 插入数据
+# Insert data
 result = collection.upsert_data(data_list)
 print(f"Inserted IDs: {result.ids}")
 
-# 更新数据（相同 ID）
+# Update data (same ID)
 update_data = [
     {
         "id": 1,
@@ -325,12 +325,12 @@ result = collection.upsert_data(update_data)
 print(f"Updated IDs: {result.ids}")
 ```
 
-#### 2.2 插入带 TTL 的数据
+#### 2.2 Insert Data with a TTL
 
 ```python
 import time
 
-# 插入 5 秒后过期的数据
+# Insert data that expires after 5 seconds
 ttl_data = [
     {
         "id": 100,
@@ -344,24 +344,24 @@ ttl_data = [
 result = collection.upsert_data(ttl_data, ttl=5)
 print(f"Inserted temporary data with ID: {result.ids}")
 
-# 立即获取数据（成功）
+# Fetch the data immediately (succeeds)
 fetch_result = collection.fetch_data([100])
 print(f"Immediately fetched: {len(fetch_result.items)} items")
 
-# 等待 TTL 过期
+# Wait for the TTL to expire
 print("Waiting 10 seconds for TTL expiration...")
 time.sleep(10)
 
-# 再次获取（失败）
+# Fetch again (fails)
 fetch_result = collection.fetch_data([100])
 print(f"After TTL expiration: {fetch_result.ids_not_exist}")
 ```
 
-#### 2.3 批量获取数据
+#### 2.3 Fetch Data in Batches
 
 ```python
-# 获取多条数据
-primary_keys = [1, 2, 3, 999]  # 999 不存在
+# Fetch multiple records
+primary_keys = [1, 2, 3, 999]  # 999 does not exist
 fetch_result = collection.fetch_data(primary_keys)
 
 print(f"Found {len(fetch_result.items)} items")
@@ -371,41 +371,41 @@ for item in fetch_result.items:
 print(f"Not found IDs: {fetch_result.ids_not_exist}")
 ```
 
-#### 2.4 删除数据
+#### 2.4 Delete Data
 
 ```python
-# 删除单条数据
+# Delete a single record
 collection.delete_data(primary_keys=[2])
 print("Deleted ID: 2")
 
-# 删除多条数据
+# Delete multiple records
 collection.delete_data(primary_keys=[3, 100])
 print("Deleted IDs: 3, 100")
 
-# 验证删除
+# Verify the deletion
 fetch_result = collection.fetch_data([1, 2, 3])
 print(f"Remaining items: {len(fetch_result.items)}")
 print(f"Not found: {fetch_result.ids_not_exist}")
 ```
 
-#### 2.5 清空所有数据
+#### 2.5 Clear All Data
 
 ```python
-# 删除所有数据（保留集合和索引结构）
+# Delete all data (the collection and index structure are kept)
 collection.delete_all_data()
 print("All data deleted")
 
-# 验证
+# Verify
 fetch_result = collection.fetch_data([1])
 print(f"Items after delete_all: {len(fetch_result.items)}")
 ```
 
-### 3. 索引管理
+### 3. Index Management
 
-#### 3.1 创建不同类型的索引
+#### 3.1 Create Different Types of Indexes
 
 ```python
-# 创建基本向量索引
+# Create a basic vector index
 basic_index_meta = {
     "IndexName": "basic_index",
     "VectorIndex": {
@@ -415,7 +415,7 @@ basic_index_meta = {
 }
 collection.create_index("basic_index", basic_index_meta)
 
-# 创建带标量索引的向量索引
+# Create a vector index with a scalar index
 scalar_index_meta = {
     "IndexName": "scalar_index",
     "VectorIndex": {
@@ -426,7 +426,7 @@ scalar_index_meta = {
 }
 collection.create_index("scalar_index", scalar_index_meta)
 
-# 创建混合索引（密集+稀疏向量）
+# Create a hybrid index (dense + sparse vectors)
 hybrid_index_meta = {
     "IndexName": "hybrid_index",
     "VectorIndex": {
@@ -437,58 +437,58 @@ hybrid_index_meta = {
 }
 collection.create_index("hybrid_index", hybrid_index_meta)
 
-# 列出所有索引
+# List all indexes
 indexes = collection.list_indexes()
 print(f"Total indexes: {len(indexes)}")
 for idx_name in indexes:
     print(f"  - {idx_name}")
 ```
 
-#### 磁盘索引格式与 cosine 分数
+#### On-Disk Index Format and Cosine Scores
 
-本地 `index_meta.json` 的 `VectorIndex` 保存的是引擎内部表示。用户设置 `"Distance": "cosine"` 时，磁盘上会写成 `"Distance": "ip"` 加 `"NormalizeVector": true`，表示归一化后的内积，即 **cosine**。只有 `"NormalizeVector": false` 的 IP 索引才是普通内积。离线检查、审计或备份工具必须同时读取这两个字段，不能仅凭 `"Distance": "ip"` 判断 cosine 分数变更不适用。
+The `VectorIndex` section of the local `index_meta.json` stores the engine's internal representation. When a user sets `"Distance": "cosine"`, it is written to disk as `"Distance": "ip"` plus `"NormalizeVector": true`, meaning inner product over normalized vectors, i.e. **cosine**. Only an IP index with `"NormalizeVector": false` is a plain inner product. Offline inspection, audit, or backup tools must read both fields; they must not conclude from `"Distance": "ip"` alone that the cosine score change does not apply.
 
-`IndexMeta._get_user_meta()` 会反向转换；`collection.get_index_meta_data(index_name)` 返回用户可见的 `"Distance": "cosine"`。这个磁盘格式不记录引擎分数尺度：从 v0.4.22 起，local 的纯 dense cosine 分数使用 `clamp((cosine_similarity + 1) / 2, 0, 1)`，无需重建已有索引。普通 IP 分数不变，仍为内积。稀疏融合、时间衰减和 rerank 等处理后的分数不能直接套用此公式。
+`IndexMeta._get_user_meta()` performs the reverse conversion; `collection.get_index_meta_data(index_name)` returns the user-facing `"Distance": "cosine"`. This on-disk format does not record the engine's score scale: starting with v0.4.22, local pure dense cosine scores use `clamp((cosine_similarity + 1) / 2, 0, 1)`, with no need to rebuild existing indexes. Plain IP scores are unchanged and remain the inner product. Scores post-processed by sparse fusion, time decay, rerank, and similar steps cannot use this formula directly.
 
-运行时可通过 [`GET /api/v1/observer/vikingdb?format=json`](../../../docs/zh/api/18-observer.md#observer-vikingdb) 查询当前账户索引的实际 metric 和纯 dense 分数尺度。
+At runtime, the actual metric and pure dense score scale of the current account's indexes can be queried via [`GET /api/v1/observer/vikingdb?format=json`](../../../docs/en/api/18-observer.md#observer-vikingdb).
 
-#### 3.2 更新索引
+#### 3.2 Update an Index
 
 ```python
-# 更新索引的标量字段和描述
+# Update the index's scalar fields and description
 collection.update_index(
     index_name="basic_index",
     scalar_index=["text", "tags"],
     description="Updated basic index with text and tags fields"
 )
 
-# 获取索引元数据
+# Get the index metadata
 index_meta = collection.get_index_meta_data("basic_index")
 print(f"Index: {index_meta['IndexName']}")
 print(f"Description: {index_meta.get('Description', 'N/A')}")
 print(f"Scalar Index: {index_meta.get('ScalarIndex', [])}")
 ```
 
-#### 3.3 删除索引
+#### 3.3 Drop an Index
 
 ```python
-# 删除索引（不影响数据）
+# Drop the index (data is not affected)
 collection.drop_index("hybrid_index")
 print("Index 'hybrid_index' dropped")
 
-# 验证
+# Verify
 remaining_indexes = collection.list_indexes()
 print(f"Remaining indexes: {remaining_indexes}")
 ```
 
-### 4. 向量搜索
+### 4. Vector Search
 
-#### 4.1 基本向量搜索
+#### 4.1 Basic Vector Search
 
 ```python
 import random
 
-# 准备测试数据
+# Prepare test data
 test_data = [
     {"id": i, "vector": [random.random() for _ in range(128)],
      "text": f"Document {i}", "category": ["tech", "science", "art"][i % 3]}
@@ -496,14 +496,14 @@ test_data = [
 ]
 collection.upsert_data(test_data)
 
-# 创建索引
+# Create an index
 collection.create_index("test_index", {
     "IndexName": "test_index",
     "VectorIndex": {"IndexType": "flat", "Distance": "ip"},
     "ScalarIndex": ["category"]
 })
 
-# 执行向量搜索
+# Run a vector search
 query_vector = [random.random() for _ in range(128)]
 result = collection.search_by_vector(
     index_name="test_index",
@@ -516,10 +516,10 @@ for i, item in enumerate(result.data, 1):
     print(f"{i}. ID: {item.id}, Score: {item.score:.4f}")
 ```
 
-#### 4.2 带过滤条件的向量搜索
+#### 4.2 Vector Search with a Filter
 
 ```python
-# 过滤特定类别
+# Filter on a specific category
 result = collection.search_by_vector(
     index_name="test_index",
     dense_vector=query_vector,
@@ -534,10 +534,10 @@ for item in result.data:
           f"Text: {item.fields['text']}, Score: {item.score:.4f}")
 ```
 
-#### 4.3 范围过滤搜索
+#### 4.3 Range-Filtered Search
 
 ```python
-# 添加带优先级的数据
+# Add data with priorities
 priority_data = [
     {"id": i, "vector": [random.random() for _ in range(128)],
      "text": f"Priority doc {i}", "priority": i}
@@ -545,7 +545,7 @@ priority_data = [
 ]
 collection.upsert_data(priority_data)
 
-# 搜索优先级在 5-15 之间的文档
+# Search for documents with a priority between 5 and 15
 result = collection.search_by_vector(
     index_name="test_index",
     dense_vector=query_vector,
@@ -560,10 +560,10 @@ for item in result.data:
           f"Score: {item.score:.4f}")
 ```
 
-#### 4.4 分页搜索
+#### 4.4 Paginated Search
 
 ```python
-# 第一页（前 10 条）
+# First page (first 10 results)
 page1 = collection.search_by_vector(
     index_name="test_index",
     dense_vector=query_vector,
@@ -576,7 +576,7 @@ print("\n=== Page 1 (offset=0, limit=10) ===")
 for item in page1.data:
     print(f"ID: {item.id}, Text: {item.fields['text']}")
 
-# 第二页（10-20 条）
+# Second page (results 10-20)
 page2 = collection.search_by_vector(
     index_name="test_index",
     dense_vector=query_vector,
@@ -590,12 +590,12 @@ for item in page2.data:
     print(f"ID: {item.id}, Text: {item.fields['text']}")
 ```
 
-### 5. 其他搜索方式
+### 5. Other Search Methods
 
-#### 5.1 通过 ID 搜索相似文档
+#### 5.1 Search for Similar Documents by ID
 
 ```python
-# 使用 ID=5 的向量搜索相似文档
+# Use the vector of ID=5 to search for similar documents
 result = collection.search_by_id(
     index_name="test_index",
     id=5,
@@ -608,10 +608,10 @@ for item in result.data:
     print(f"ID: {item.id}, Text: {item.fields['text']}, Score: {item.score:.4f}")
 ```
 
-#### 5.2 随机搜索
+#### 5.2 Random Search
 
 ```python
-# 随机获取 10 条文档
+# Fetch 10 random documents
 result = collection.search_by_random(
     index_name="test_index",
     limit=10,
@@ -623,7 +623,7 @@ for item in result.data:
     print(f"ID: {item.id}, Category: {item.fields.get('category')}, "
           f"Text: {item.fields['text']}")
 
-# 带过滤的随机搜索
+# Random search with a filter
 result = collection.search_by_random(
     index_name="test_index",
     limit=5,
@@ -636,10 +636,10 @@ for item in result.data:
     print(f"ID: {item.id}, Text: {item.fields['text']}")
 ```
 
-#### 5.3 标量字段排序搜索
+#### 5.3 Search Sorted by a Scalar Field
 
 ```python
-# 按优先级降序排列
+# Sort by priority in descending order
 result = collection.search_by_scalar(
     index_name="test_index",
     field="priority",
@@ -653,7 +653,7 @@ for item in result.data:
     print(f"ID: {item.id}, Priority: {item.fields['priority']}, "
           f"Score: {item.score}")
 
-# 按优先级升序排列，带过滤
+# Sort by priority in ascending order, with a filter
 result = collection.search_by_scalar(
     index_name="test_index",
     field="priority",
@@ -669,12 +669,12 @@ for item in result.data:
           f"Score: {item.score}")
 ```
 
-### 6. 数据聚合分析
+### 6. Data Aggregation Analysis
 
-#### 6.1 总计数
+#### 6.1 Total Count
 
 ```python
-# 获取索引中的总文档数
+# Get the total number of documents in the index
 agg_result = collection.aggregate_data(
     index_name="test_index",
     op="count"
@@ -684,10 +684,10 @@ print(f"\n=== Total Document Count ===")
 print(f"Total: {agg_result.total_count}")
 ```
 
-#### 6.2 分组计数
+#### 6.2 Grouped Count
 
 ```python
-# 按类别分组统计
+# Count grouped by category
 agg_result = collection.aggregate_data(
     index_name="test_index",
     op="count",
@@ -699,10 +699,10 @@ for group in agg_result.groups:
     print(f"{group['value']}: {group['count']}")
 ```
 
-#### 6.3 带过滤条件的聚合
+#### 6.3 Aggregation with a Filter
 
 ```python
-# 统计优先级 >= 10 的文档，按类别分组
+# Count documents with priority >= 10, grouped by category
 agg_result = collection.aggregate_data(
     index_name="test_index",
     op="count",
@@ -715,10 +715,10 @@ for group in agg_result.groups:
     print(f"{group['value']}: {group['count']}")
 ```
 
-#### 6.4 聚合后过滤
+#### 6.4 Filtering After Aggregation
 
 ```python
-# 统计每个类别的文档数，只返回数量 >= 5 的类别
+# Count the documents in each category, returning only categories with a count >= 5
 agg_result = collection.aggregate_data(
     index_name="test_index",
     op="count",
@@ -731,12 +731,12 @@ for group in agg_result.groups:
     print(f"{group['value']}: {group['count']}")
 ```
 
-### 7. 高级特性
+### 7. Advanced Features
 
-#### 7.1 自动 ID 生成
+#### 7.1 Automatic ID Generation
 
 ```python
-# 不指定主键的集合（使用自动生成的 AUTO_ID）
+# A collection without a primary key (uses an auto-generated AUTO_ID)
 auto_id_meta = {
     "CollectionName": "auto_id_collection",
     "Fields": [
@@ -747,7 +747,7 @@ auto_id_meta = {
 
 auto_collection = get_or_create_local_collection(meta_data=auto_id_meta)
 
-# 插入数据（无需指定 ID）
+# Insert data (no ID needed)
 data = [
     {"content": "Document A", "embedding": [random.random() for _ in range(64)]},
     {"content": "Document B", "embedding": [random.random() for _ in range(64)]},
@@ -758,7 +758,7 @@ result = auto_collection.upsert_data(data)
 auto_ids = result.ids
 print(f"Auto-generated IDs: {auto_ids}")
 
-# 使用自动生成的 ID 获取数据
+# Fetch data using the auto-generated IDs
 fetch_result = auto_collection.fetch_data(auto_ids[:2])
 print(f"\nFetched {len(fetch_result.items)} items using auto-generated IDs")
 for item in fetch_result.items:
@@ -767,12 +767,12 @@ for item in fetch_result.items:
 auto_collection.close()
 ```
 
-#### 7.2 向量归一化
+#### 7.2 Vector Normalization
 
 ```python
 import math
 
-# 创建支持向量归一化的集合
+# Create a collection with vector normalization
 normalized_meta = {
     "CollectionName": "normalized_vectors",
     "Fields": [
@@ -780,23 +780,23 @@ normalized_meta = {
         {"FieldName": "vector", "FieldType": "vector", "Dim": 128},
     ],
     "VectorIndex": {
-        "NormalizeVector": True  # 启用向量归一化
+        "NormalizeVector": True  # Enable vector normalization
     }
 }
 
 norm_collection = get_or_create_local_collection(meta_data=normalized_meta)
 
-# 插入非归一化向量（系统会自动归一化）
+# Insert non-normalized vectors (the system normalizes them automatically)
 raw_vector = [i * 0.1 for i in range(128)]
 norm_collection.upsert_data([{"id": 1, "vector": raw_vector}])
 
-# 创建索引
+# Create an index
 norm_collection.create_index("norm_index", {
     "IndexName": "norm_index",
     "VectorIndex": {"IndexType": "flat", "Distance": "ip"}
 })
 
-# 搜索时向量也会自动归一化
+# Query vectors are also normalized automatically at search time
 query = [i * 0.05 for i in range(128)]
 result = norm_collection.search_by_vector(
     index_name="norm_index",
@@ -810,53 +810,53 @@ print(f"Search result score: {result.data[0].score:.4f}")
 norm_collection.close()
 ```
 
-## 过滤条件详解
+## Filter Conditions in Detail
 
-### 支持的操作符
+### Supported Operators
 
-#### 1. `must` - 值必须在列表中
+#### 1. `must` - Value Must Be in the List
 
 ```python
-# 单个值
+# Single value
 filters = {"op": "must", "field": "category", "conds": ["tech"]}
 
-# 多个值（OR 关系）
+# Multiple values (OR relationship)
 filters = {"op": "must", "field": "status", "conds": ["active", "pending", "review"]}
 ```
 
-#### 2. `range` - 范围查询
+#### 2. `range` - Range Query
 
 ```python
-# 大于等于
+# Greater than or equal to
 filters = {"op": "range", "field": "score", "gte": 0.5}
 
-# 小于等于
+# Less than or equal to
 filters = {"op": "range", "field": "priority", "lte": 10}
 
-# 范围（闭区间）
+# Range (closed interval)
 filters = {"op": "range", "field": "age", "gte": 18, "lte": 65}
 
-# 大于
+# Greater than
 filters = {"op": "range", "field": "price", "gt": 100}
 
-# 小于
+# Less than
 filters = {"op": "range", "field": "discount", "lt": 0.5}
 ```
 
-#### 3. `time_range` - 时间范围查询（date_time）
+#### 3. `time_range` - Time Range Query (date_time)
 
-`date_time` 字段使用 `datetime.isoformat()` 格式，例如 `2026-02-06T12:34:56.123456`。
-不带时区的时间会按**本地时区**解析。
+`date_time` fields use the `datetime.isoformat()` format, for example `2026-02-06T12:34:56.123456`.
+Times without a time zone are parsed in the **local time zone**.
 
 ```python
-# 大于等于（ISO 时间字符串）
+# Greater than or equal to (ISO time string)
 filters = {
     "op": "time_range",
     "field": "created_at",
     "gte": "2026-02-01T00:00:00"
 }
 
-# 时间范围（闭区间）
+# Time range (closed interval)
 filters = {
     "op": "time_range",
     "field": "created_at",
@@ -865,13 +865,13 @@ filters = {
 }
 ```
 
-#### 4. `geo_range` - 地理范围查询（geo_point）
+#### 4. `geo_range` - Geographic Range Query (geo_point)
 
-`geo_point` 字段写入格式为 `"longitude,latitude"`，其中：
+`geo_point` fields are written in the format `"longitude,latitude"`, where:
 - `longitude` ∈ (-180, 180)
 - `latitude` ∈ (-90, 90)
 
-`radius` 支持 `m` 和 `km` 单位。
+`radius` supports the units `m` and `km`.
 
 ```python
 filters = {
@@ -882,10 +882,10 @@ filters = {
 }
 ```
 
-### 复杂过滤示例
+### Complex Filter Examples
 
 ```python
-# 示例1: 查找特定类别且高优先级的文档
+# Example 1: Find high-priority documents in a specific category
 result = collection.search_by_vector(
     index_name="test_index",
     dense_vector=query_vector,
@@ -897,7 +897,7 @@ result = collection.search_by_vector(
     limit=10
 )
 
-# 示例2: 查找特定分数范围的文档
+# Example 2: Find documents within a specific score range
 result = collection.search_by_vector(
     index_name="test_index",
     dense_vector=query_vector,
@@ -911,63 +911,63 @@ result = collection.search_by_vector(
 )
 ```
 
-## 最佳实践
+## Best Practices
 
-### 1. 选择合适的存储模式
+### 1. Choose the Right Storage Mode
 
-- **内存模式**：适合临时数据、测试环境、性能敏感场景
-- **持久化模式**：适合生产环境、数据需要持久保存的场景
+- **In-memory mode**: Suited to temporary data, test environments, and performance-sensitive scenarios
+- **Persistent mode**: Suited to production environments and data that must be kept durably
 
-### 2. 索引设计
+### 2. Index Design
 
-- 为常用的过滤字段创建标量索引
-- 根据向量类型选择合适的距离度量（IP 或 L2）
-- 归一化向量时使用 IP 距离
+- Create scalar indexes on frequently filtered fields
+- Choose a distance metric that fits the vector type (IP or L2)
+- Use IP distance with normalized vectors
 
-### 3. 性能优化
+### 3. Performance Optimization
 
-- 使用批量操作减少 I/O 次数
-- 合理设置 limit 和 offset 进行分页
-- 避免频繁的 delete_all 操作
-- 对于大数据集，使用过滤条件缩小搜索范围
+- Use batch operations to reduce I/O round trips
+- Set limit and offset sensibly for pagination
+- Avoid frequent delete_all operations
+- For large datasets, use filters to narrow the search scope
 
-### 4. 资源管理
+### 4. Resource Management
 
-- Collection 由持有它的 Adapter 或 Project 显式调用 `collection.close()` 释放资源；重新打开同一路径前必须完成关闭。对象析构不执行关闭。
-- 合理设置 TTL 自动清理过期数据
-- 定期监控索引大小和内存使用
+- The Adapter or Project that owns a Collection must call `collection.close()` explicitly to release its resources; the close must complete before the same path is reopened. Object destruction does not close the collection.
+- Set TTLs sensibly so that expired data is cleaned up automatically
+- Monitor index size and memory usage regularly
 
-## API 参考
+## API Reference
 
-### Collection 方法
+### Collection Methods
 
-| 方法 | 说明 | 返回值 |
+| Method | Description | Returns |
 |------|------|--------|
-| `create_index(name, meta)` | 创建索引 | Index |
-| `drop_index(name)` | 删除索引 | None |
-| `list_indexes()` | 列出所有索引 | List[str] |
-| `get_index_meta_data(name)` | 获取索引元数据 | Dict |
-| `update_index(name, scalar_index, description)` | 更新索引 | None |
-| `upsert_data(data_list, ttl)` | 插入/更新数据 | UpsertResult |
-| `fetch_data(primary_keys)` | 获取数据 | FetchResult |
-| `delete_data(primary_keys)` | 删除数据 | None |
-| `delete_all_data()` | 删除所有数据 | None |
-| `search_by_vector(...)` | 向量搜索 | SearchResult |
-| `search_by_id(...)` | ID 搜索 | SearchResult |
-| `search_by_random(...)` | 随机搜索 | SearchResult |
-| `search_by_scalar(...)` | 标量排序搜索 | SearchResult |
-| `search_by_keywords(...)` | 关键词搜索 | SearchResult |
-| `search_by_multimodal(...)` | 多模态搜索 | SearchResult |
-| `aggregate_data(...)` | 数据聚合 | AggregateResult |
-| `get_meta_data()` | 获取集合元数据 | Dict |
-| `update(fields)` | 更新集合字段 | None |
-| `close()` | 关闭集合 | None |
-| `drop()` | 删除集合 | None |
+| `create_index(name, meta)` | Create an index | Index |
+| `drop_index(name)` | Drop an index | None |
+| `list_indexes()` | List all indexes | List[str] |
+| `get_index_meta_data(name)` | Get index metadata | Dict |
+| `update_index(name, scalar_index, description)` | Update an index | None |
+| `upsert_data(data_list, ttl)` | Insert/update data | UpsertResult |
+| `fetch_data(primary_keys)` | Fetch data | FetchResult |
+| `delete_data(primary_keys)` | Delete data | None |
+| `delete_all_data()` | Delete all data | None |
+| `search_by_vector(...)` | Vector search | SearchResult |
+| `search_by_id(...)` | ID search | SearchResult |
+| `search_by_random(...)` | Random search | SearchResult |
+| `search_by_scalar(...)` | Scalar-sorted search | SearchResult |
+| `search_by_keywords(...)` | Keyword search | SearchResult |
+| `search_by_multimodal(...)` | Multimodal search | SearchResult |
+| `aggregate_data(...)` | Data aggregation | AggregateResult |
+| `get_meta_data()` | Get collection metadata | Dict |
+| `update(fields)` | Update collection fields | None |
+| `close()` | Close the collection | None |
+| `drop()` | Drop the collection | None |
 
-## 贡献
+## Contributing
 
-欢迎提交 Issue 和 Pull Request！
+Issues and Pull Requests are welcome!
 
-## 许可证
+## License
 
-本项目遵循 VibeKing 项目的许可证协议。
+This project is released under the license of the VibeKing project.

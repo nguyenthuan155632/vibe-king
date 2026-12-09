@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { FeishuConnect } from '#/features/admin/vikingbot/providers/feishu/connect'
-import zh from '#/i18n/locales/zh-CN/vikingbot'
+import en from '#/i18n/locales/en/vikingbot'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -36,7 +36,7 @@ vi.mock('#/features/connection/hooks/use-app-connection', () => ({
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) =>
-      key.split('.').reduce<any>((value, part) => value?.[part], zh) || key,
+      key.split('.').reduce<any>((value, part) => value?.[part], en) || key,
   }),
 }))
 const run = {
@@ -78,13 +78,13 @@ function show() {
 }
 it('selects the sole user and starts without app credentials', async () => {
   show()
-  const button = await screen.findByRole('button', { name: zh.qr.start })
+  const button = await screen.findByRole('button', { name: en.qr.start })
   await waitFor(() =>
     expect((button as HTMLButtonElement).disabled).toBe(false),
   )
   expect(screen.queryByLabelText('App Secret')).toBeNull()
   fireEvent.click(button)
-  await screen.findByText(zh.qr.states.waiting_for_scan)
+  await screen.findByText(en.qr.states.waiting_for_scan)
   expect(api.start).toHaveBeenCalledWith(
     expect.objectContaining({
       user_id: 'bot',
@@ -93,19 +93,19 @@ it('selects the sole user and starts without app credentials', async () => {
       settings: { thread_require_mention: true },
     }),
   )
-  expect(screen.getByTitle(zh.qr.scan)).toBeTruthy()
+  expect(screen.getByTitle(en.qr.scan)).toBeTruthy()
 })
 it('restores active tasks instead of creating another app', async () => {
   api.current.mockResolvedValue(run)
   show()
-  await screen.findByText(zh.qr.states.waiting_for_scan)
+  await screen.findByText(en.qr.states.waiting_for_scan)
   expect(api.start).not.toHaveBeenCalled()
-  expect(screen.queryByRole('button', { name: zh.qr.start })).toBeNull()
+  expect(screen.queryByRole('button', { name: en.qr.start })).toBeNull()
 })
 it('locks duplicate start requests', async () => {
   api.start.mockReturnValue(new Promise(() => {}))
   show()
-  const button = await screen.findByRole('button', { name: zh.qr.start })
+  const button = await screen.findByRole('button', { name: en.qr.start })
   await waitFor(() =>
     expect((button as HTMLButtonElement).disabled).toBe(false),
   )
@@ -118,17 +118,17 @@ it('hides expired QR and offers explicit retry', async () => {
   api.current.mockResolvedValue(expired)
   api.get.mockResolvedValue(expired)
   show()
-  await screen.findByText(zh.qr.states.expired)
-  expect(screen.queryByTitle(zh.qr.scan)).toBeNull()
-  expect(screen.getByRole('button', { name: zh.qr.retryScan })).toBeTruthy()
+  await screen.findByText(en.qr.states.expired)
+  expect(screen.queryByTitle(en.qr.scan)).toBeNull()
+  expect(screen.getByRole('button', { name: en.qr.retryScan })).toBeTruthy()
 })
 it('does not offer group completion while awaiting approval', async () => {
   const approval = { ...run, qr: undefined, state: 'awaiting_approval' }
   api.current.mockResolvedValue(approval)
   api.get.mockResolvedValue(approval)
   show()
-  await screen.findByText(zh.qr.states.awaiting_approval)
-  expect(screen.queryByRole('button', { name: zh.test })).toBeNull()
+  await screen.findByText(en.qr.states.awaiting_approval)
+  expect(screen.queryByRole('button', { name: en.test })).toBeNull()
 })
 it('does not retry uncertain creation', async () => {
   const failed = {
@@ -141,8 +141,8 @@ it('does not retry uncertain creation', async () => {
   api.current.mockResolvedValue(failed)
   api.get.mockResolvedValue(failed)
   show()
-  await screen.findByText(zh.qr.errors.creation_uncertain)
-  expect(screen.queryByRole('button', { name: zh.qr.retryScan })).toBeNull()
+  await screen.findByText(en.qr.errors.creation_uncertain)
+  expect(screen.queryByRole('button', { name: en.qr.retryScan })).toBeNull()
 })
 
 it('works on HTTP dev hosts without crypto.randomUUID', async () => {
@@ -150,7 +150,7 @@ it('works on HTTP dev hosts without crypto.randomUUID', async () => {
     getRandomValues: crypto.getRandomValues.bind(crypto),
   })
   show()
-  const button = await screen.findByRole('button', { name: zh.qr.start })
+  const button = await screen.findByRole('button', { name: en.qr.start })
   await waitFor(() =>
     expect((button as HTMLButtonElement).disabled).toBe(false),
   )
@@ -163,11 +163,11 @@ it('works on HTTP dev hosts without crypto.randomUUID', async () => {
 
 it('passes the selected group reply mode to QR onboarding', async () => {
   show()
-  const button = await screen.findByRole('button', { name: zh.qr.start })
+  const button = await screen.findByRole('button', { name: en.qr.start })
   await waitFor(() =>
     expect((button as HTMLButtonElement).disabled).toBe(false),
   )
-  fireEvent.change(screen.getByLabelText(zh.replyMode), {
+  fireEvent.change(screen.getByLabelText(en.replyMode), {
     target: { value: 'false' },
   })
   fireEvent.click(button)
@@ -186,19 +186,19 @@ it.each([
   async ({ users }) => {
     api.users.mockResolvedValueOnce(users)
     show()
-    await screen.findByRole('link', { name: zh.manageUsers })
+    await screen.findByRole('link', { name: en.manageUsers })
     const submit = screen.getByRole<HTMLButtonElement>('button', {
-      name: zh.qr.start,
+      name: en.qr.start,
     })
     expect(submit.disabled).toBe(true)
     api.users.mockResolvedValueOnce([{ user_id: 'recovered', available: true }])
-    fireEvent.click(screen.getByRole('button', { name: zh.retry }))
+    fireEvent.click(screen.getByRole('button', { name: en.retry }))
     await waitFor(() =>
       expect(
-        screen.getByLabelText<HTMLSelectElement>(zh.runtimeUser).value,
+        screen.getByLabelText<HTMLSelectElement>(en.runtimeUser).value,
       ).toBe('recovered'),
     )
     expect(submit.disabled).toBe(false)
-    expect(screen.queryByRole('link', { name: zh.manageUsers })).toBeNull()
+    expect(screen.queryByRole('link', { name: en.manageUsers })).toBeNull()
   },
 )

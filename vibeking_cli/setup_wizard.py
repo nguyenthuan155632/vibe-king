@@ -733,7 +733,7 @@ class CloudProvider:
 
 CLOUD_PROVIDERS: list[CloudProvider] = [
     CloudProvider(
-        "VolcEngine (火山引擎)",
+        "VolcEngine",
         "volcengine",
         "https://ark.cn-beijing.volces.com/api/v3",
         "doubao-embedding-vision-251215",
@@ -822,7 +822,7 @@ BYTEPLUS_PLANS: list[AccessPlan] = [
 # domain identifies the provider's own endpoints (both share the "volcengine"
 # provider string, so the domain is what tells them apart).
 _PLAN_MENUS: dict[str, tuple[str, list[AccessPlan]]] = {
-    "VolcEngine (火山引擎)": ("volces.com", VOLCENGINE_PLANS),
+    "VolcEngine": ("volces.com", VOLCENGINE_PLANS),
     "BytePlus": ("bytepluses.com", BYTEPLUS_PLANS),
 }
 
@@ -887,7 +887,7 @@ def _select_access_plan(
 
 
 _WIZARD_VLM_OPTIONS: list[tuple[str, str]] = [
-    ("VolcEngine (火山引擎)", "(API)"),
+    ("VolcEngine", "(API)"),
     ("BytePlus", "(API)"),
     ("OpenAI", "(API)"),
     ("OpenAI Codex", "(Subscription)"),
@@ -1832,7 +1832,7 @@ def _wizard_volcengine() -> dict[str, Any] | object:
         probe_models,
     )
 
-    _rule("VolcEngine account setup · 火山账号授权配置")
+    _rule("VolcEngine account setup")
     print("  Sign in to VolcEngine in your browser to configure VLM and embedding.")
     print("  Model activation, real-name verification and billing remain with VolcEngine.")
     try:
@@ -2492,7 +2492,7 @@ def run_init() -> int:
                 ("Recommended local setup", "(all-Ollama, sized to your RAM, one confirm)"),
                 ("Manual", "(edit ov.conf directly)"),
                 (
-                    "VolcEngine account setup (火山账号授权配置)",
+                    "VolcEngine account setup",
                     "(sign in once for VLM & embedding)",
                 ),
             ],

@@ -1,29 +1,22 @@
 import i18n from 'i18next'
-import LanguageDetector from 'i18next-browser-languagedetector'
 
-import { defaultLanguage, resources, supportedLanguages } from './resources'
-import { syncManifestLanguage } from './manifest'
+import { defaultLanguage, resources } from './resources'
 
-i18n.use(LanguageDetector).init({
+i18n.init({
   defaultNS: 'common',
   fallbackLng: defaultLanguage,
+  lng: defaultLanguage,
   interpolation: {
     escapeValue: false,
   },
   ns: Object.keys(resources[defaultLanguage]),
   resources,
   returnNull: false,
-  supportedLngs: supportedLanguages,
+  supportedLngs: [defaultLanguage],
 })
 
 export default i18n
 
-function syncDocumentLanguage() {
-  if (typeof document !== 'undefined') {
-    document.documentElement.lang = i18n.resolvedLanguage ?? defaultLanguage
-    syncManifestLanguage(document.documentElement.lang)
-  }
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = defaultLanguage
 }
-
-i18n.on('languageChanged', syncDocumentLanguage)
-syncDocumentLanguage()

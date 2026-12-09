@@ -1067,14 +1067,14 @@ class MarkdownParser(BaseParser):
 
     @staticmethod
     def _doc_landing(layout: Dict[str, str]) -> Tuple[str, bool]:
-        """目标 .md 入库后的落点（相对其磁盘父目录），完全由真实 layout 推断，不对
-        parser 是否目录化做任何假设：
+        """Where the target .md lands after ingestion (relative to its on-disk parent directory),
+        inferred entirely from the real layout, with no assumption about whether the parser uses directories:
 
-        - 所有 section 收拢在同一公共目录下 → (该目录, True)，链接指向目录；
-        - 否则即单个裸文件（如未来小 .md 不再拆成目录）→ (该文件, False)，指向文件。
+        - all sections sit under one common directory -> (that directory, True), the link points to the directory;
+        - otherwise a single bare file (e.g. if small .md files are no longer split into a directory) -> (that file, False), pointing to the file.
 
-        落点是文件还是目录、叫什么，全部由 in-memory parse 出来的 layout 结构决定；
-        parse_content 怎么改，这里自动跟随。
+        Whether it lands as a file or a directory, and its name, is decided by the layout parsed in memory;
+        this follows any change to parse_content automatically.
         """
         keys = list(layout)
         first_segs = {k.split("/", 1)[0] for k in keys}

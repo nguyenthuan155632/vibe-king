@@ -24,8 +24,8 @@ export function DocsLink({
   variant = 'button',
   className,
 }: DocsLinkProps) {
-  const { t, i18n } = useTranslation('gateway')
-  const href = gatewayDocsUrl(section, i18n.resolvedLanguage)
+  const { t } = useTranslation('gateway')
+  const href = gatewayDocsUrl(section)
   if (variant === 'text')
     return (
       <a

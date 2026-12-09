@@ -36,7 +36,7 @@ Format rules:
 - Start every bullet with "- ".
 - Write in the language of the user query.
 - End every bullet with its source, copied verbatim from the fragments above:
-  "来源：viking://..." or "source: viking://...". Never edit, shorten, or invent a URI.
+  "source: viking://...". Never edit, shorten, or invent a URI.
 - Output the digest body only. No preamble, no closing remark.
 
 If nothing above is relevant to the query, output exactly: ${NO_RELEVANT_MEMORY}`;

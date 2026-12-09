@@ -13,7 +13,7 @@ dist-ssr
 __unconfig*
 todos.json
 
-# 根目录的 gitignore 有一些不合理的规则，在这里覆盖掉
+# Override some overly broad rules from the root .gitignore
 !src/lib/
 !src/lib/**
 

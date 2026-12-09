@@ -160,7 +160,7 @@ def memory_maintenance_notice(
 
 
 def optimize_search_result(result: Any, limit: int = 10) -> Any:
-    """优化搜索结果以减少 Token 消耗，并过滤掉抽象文件。"""
+    """Optimize search results to reduce token usage and filter out abstract files."""
     if isinstance(result, dict) and "error" in result:
         return {"error": extract_error_summary(result["error"])}
     if isinstance(result, dict) and "memories" in result:
@@ -177,12 +177,12 @@ def optimize_search_result(result: Any, limit: int = 10) -> Any:
 
 
 def optimize_tool_result(tool_name: str, result: Any) -> Any:
-    """优化工具结果以减少 Token 消耗。"""
+    """Optimize tool results to reduce token usage."""
     if isinstance(result, dict) and "error" in result:
         return {"error": extract_error_summary(result["error"])}
     if tool_name == "search" and isinstance(result, dict) and "memories" in result:
         return optimize_search_result(result)
-    # 对 read 工具返回的 dict，如果包含 content 字段，则截断 content
+    # For a dict returned by the read tool, truncate content when a content field is present
     if tool_name == "read" and isinstance(result, dict) and "content" in result:
         result = result.copy()
         result["content"] = MemoryFileUtils.truncate_content(result["content"])
@@ -408,7 +408,7 @@ class MemorySearchTool(MemoryTool):
                 target_uri = ctx.default_search_uris
             limit = kwargs.get("limit", 10)
             request_ctx = ctx.request_ctx if ctx else None
-            # 多搜索 10 个，过滤抽象文件后再截断
+            # Search 10 extra, then truncate after filtering abstract files
             search_result = await ctx.viking_fs.search(
                 query,
                 target_uri=target_uri,

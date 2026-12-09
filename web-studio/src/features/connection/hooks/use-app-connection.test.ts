@@ -13,26 +13,16 @@ import {
   synchronizeConnectionRuntime,
   synchronizeResolvedDataIdentity,
 } from '#/features/connection/lib/connection-runtime'
-import i18n from '#/i18n'
+import '#/i18n'
 import { ovClient } from '#/shared/api/ov-client/index'
 
 const acceptClientError = () => true
 
 describe('createConnectionError', () => {
-  it('reads the active locale when the asynchronous error is created', async () => {
-    const originalLanguage = i18n.resolvedLanguage || i18n.language
-    try {
-      await i18n.changeLanguage('en')
-      const english = createConnectionError('credentialMismatch').message
-
-      await i18n.changeLanguage('zh-CN')
-      const chinese = createConnectionError('credentialMismatch').message
-
-      expect(chinese).toBe('所选凭证与目标账号和用户不匹配。')
-      expect(chinese).not.toBe(english)
-    } finally {
-      await i18n.changeLanguage(originalLanguage)
-    }
+  it('translates the message when the asynchronous error is created', () => {
+    expect(createConnectionError('credentialMismatch').message).toBe(
+      'The selected credential does not match the target account and user.',
+    )
   })
 })
 

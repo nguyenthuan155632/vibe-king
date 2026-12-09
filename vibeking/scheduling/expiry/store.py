@@ -26,25 +26,25 @@ from .models import (
 
 
 class ExpiryStore(Protocol):
-    """Expiry 调度的持久化契约。
+    """Persistence contract for expiry scheduling.
 
-    Protocol 只约束调用方式，不提供公共实现。Redis 和 SQLite 后端需要各自保证
-    发布、领取和租约操作的原子性。
+    The Protocol only constrains how it is called and provides no shared implementation. The Redis
+    and SQLite backends must each guarantee atomic publish, claim and lease operations.
     """
 
-    # 生命周期与命名空间校验。namespace 中的分片参数一旦创建便不可变更。
+    # Lifecycle and namespace validation. Shard parameters in a namespace are immutable once created.
     async def open(self) -> None: ...
 
     async def close(self) -> None: ...
 
     async def ensure_namespace(self, spec: NamespaceSpec) -> None: ...
 
-    # lazy consumer 的启用状态必须持久化，以便进程重启后恢复对应消费者。
+    # The enabled state of a lazy consumer must be persisted so the consumer is restored after a restart.
     def consumer_enabled(self, item_type: str) -> bool: ...
 
     async def enable_consumer(self, item_type: str) -> None: ...
 
-    # 上报入口：source 保存到期时间，metadata 保存执行回调所需的资源身份。
+    # Report entry point: source stores the expiry time, metadata stores the resource identity the callback needs.
     async def ensure_metadata(self, item_id: str, task: ExpiryRegistration) -> None: ...
 
     async def read_metadata(self, item_id: str) -> ItemMetadata | None: ...
@@ -69,7 +69,7 @@ class ExpiryStore(Protocol):
         delete_metadata: bool = True,
     ) -> None: ...
 
-    # Publisher 按分片和分钟推进。发布 bucket 与推进 progress 必须原子完成。
+    # The publisher advances per shard and per minute. Publishing a bucket and advancing progress must be atomic.
     async def read_progress(self, shard_id: int) -> int: ...
 
     async def read_scan_window(self, shard_id: int) -> ShardWindow: ...
@@ -114,10 +114,10 @@ class ExpiryStore(Protocol):
         self, shard_id: int, *, after: RegistryCursor | None, limit: int
     ) -> RegistryPage: ...
 
-    # 时间必须来自后端的一致时钟；Redis 使用服务端时间，SQLite 使用宿主机时间。
+    # Time must come from the backend's consistent clock; Redis uses server time, SQLite uses host time.
     async def read_time_ms(self) -> int: ...
 
-    # Consumer 通过 CAS 领取、重试或确认 bucket item，避免并发进程重复修改状态。
+    # Consumers claim, retry or ack bucket items via CAS so concurrent processes do not modify state twice.
     async def read_bucket_page(
         self,
         bucket: BucketRef,
@@ -149,7 +149,7 @@ class ExpiryStore(Protocol):
 
     async def remove_registration_if_empty(self, bucket: BucketRef) -> bool: ...
 
-    # 分片租约：只有持有相同 token 的进程才能续租、校验或释放 owner。
+    # Shard lease: only the process holding the same token may renew, verify or release the owner.
     async def try_acquire_owner(
         self,
         role: OwnerRole,

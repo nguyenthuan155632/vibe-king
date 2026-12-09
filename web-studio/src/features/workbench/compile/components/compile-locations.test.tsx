@@ -106,10 +106,10 @@ it('browses for a destination and allows editing a new folder path', async () =>
     'viking://resources/project',
   )
   fireEvent.change(page.getByRole('textbox', { name: 'target *' }), {
-    target: { value: 'viking://resources/project/项目知识库' },
+    target: { value: 'viking://resources/project/base-de-données' },
   })
   expect(page.getByTestId('destination').textContent).toBe(
-    'viking://resources/project/项目知识库',
+    'viking://resources/project/base-de-données',
   )
   await waitFor(() => expect(page.getByText('targetNew')).toBeTruthy())
 })
@@ -160,9 +160,9 @@ it('appends browsed folders without duplicates and preserves paths on cancel', (
 })
 
 it('copies complete current paths without changing the form', async () => {
-  const uri = 'viking://resources/项目/会议记录'
+  const uri = 'viking://resources/café/résumé'
   const page = mount(uri)
-  const destination = 'viking://resources/知识库'
+  const destination = 'viking://resources/bibliothèque'
   fireEvent.change(page.getByRole('textbox', { name: 'target *' }), {
     target: { value: destination },
   })

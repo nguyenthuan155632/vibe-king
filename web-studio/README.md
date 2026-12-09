@@ -1,7 +1,5 @@
 # VibeKing Web Studio
 
-English / [中文](README_CN.md)
-
 Web Studio is the React/Vite frontend workspace for VibeKing. It is a static single page application for resource management, retrieval, bot-backed sessions, and operational diagnostics.
 
 Web Studio does not embed VibeKing storage, indexing, retrieval, task queues, or VikingBot runtime. It must connect to a running VibeKing Server.
@@ -166,7 +164,7 @@ src/styles.css           Global styles and design tokens
 types/ov-server/         Supplemental typed server-result subsets
 ```
 
-Implementation belongs to its feature; routes only assemble pages, validate search parameters and redirect. See [frontend architecture](./docs/frontend-structure.md) for ownership and dependency rules. Follow the [internationalization guide](./CONTRIBUTING.md) for user-visible text.
+Implementation belongs to its feature; routes only assemble pages, validate search parameters and redirect. Ownership and dependency rules are checked by `script/architecture.test.ts`. Follow the [internationalization guide](./CONTRIBUTING.md) for user-visible text.
 
 ## Deployment
 

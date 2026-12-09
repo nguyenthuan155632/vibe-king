@@ -1,118 +1,118 @@
 # VikingDB FastAPI Server
 
-重构后的 VikingDB Collection Server，使用 FastAPI 替代 Flask。
+The refactored VikingDB Collection Server, using FastAPI in place of Flask.
 
-## 文件说明
+## Files
 
-- **app_models.py**: Pydantic 数据模型定义 (替代 Flask-RESTful 的 reqparse)
-- **api_fastapi.py**: FastAPI 路由和 API 端点 (替代 Flask-RESTful 的 Resource 类)
-- **server_fastapi.py**: FastAPI 主服务器文件 (替代 Flask 应用)
+- **app_models.py**: Pydantic data model definitions (replaces Flask-RESTful's reqparse)
+- **api_fastapi.py**: FastAPI routes and API endpoints (replaces Flask-RESTful's Resource classes)
+- **server_fastapi.py**: Main FastAPI server file (replaces the Flask application)
 
-## 安装依赖
+## Install Dependencies
 
 ```bash
 pip install fastapi uvicorn pydantic
 ```
 
-## 运行服务
+## Run the Service
 
-### 方式 1: 直接运行
+### Option 1: Run Directly
 ```bash
 cd vibeking/storage/vectordb/service
 python server_fastapi.py
 ```
 
-### 方式 2: 使用 uvicorn 运行
+### Option 2: Run with uvicorn
 ```bash
 cd vibeking/storage/vectordb/service
 uvicorn server_fastapi:app --host 0.0.0.0 --port 5000 --reload
 ```
 
-## 配置
+## Configuration
 
-### 环境变量
-- `VIKINGDB_PERSIST_PATH`: 数据持久化路径，默认为 `./vikingdb_data/`
-  - 设置为空字符串使用 volatile mode (内存模式)
-  - 设置为路径使用 persistent mode (持久化模式)
+### Environment Variables
+- `VIKINGDB_PERSIST_PATH`: Data persistence path, defaults to `./vikingdb_data/`
+  - Set to an empty string to use volatile mode (in-memory)
+  - Set to a path to use persistent mode
 
-示例:
+Example:
 ```bash
 export VIKINGDB_PERSIST_PATH="./my_data_path/"
 python server_fastapi.py
 ```
 
-## API 文档
+## API Documentation
 
-FastAPI 自动生成交互式 API 文档:
+FastAPI generates interactive API documentation automatically:
 
 - **Swagger UI**: http://localhost:5000/docs
 - **ReDoc**: http://localhost:5000/redoc
 
-## API 端点
+## API Endpoints
 
 ### Collection APIs
-- `POST /CreateVikingdbCollection` - 创建 Collection
-- `POST /UpdateVikingdbCollection` - 更新 Collection
-- `GET /GetVikingdbCollection` - 获取 Collection 信息
-- `GET /ListVikingdbCollection` - 列出所有 Collections
-- `POST /DeleteVikingdbCollection` - 删除 Collection
+- `POST /CreateVikingdbCollection` - Create a Collection
+- `POST /UpdateVikingdbCollection` - Update a Collection
+- `GET /GetVikingdbCollection` - Get Collection information
+- `GET /ListVikingdbCollection` - List all Collections
+- `POST /DeleteVikingdbCollection` - Delete a Collection
 
 ### Data APIs
-- `POST /api/vikingdb/data/upsert` - 写入/更新数据
-- `GET /api/vikingdb/data/fetch_in_collection` - 获取数据
-- `POST /api/vikingdb/data/delete` - 删除数据
+- `POST /api/vikingdb/data/upsert` - Write/update data
+- `GET /api/vikingdb/data/fetch_in_collection` - Fetch data
+- `POST /api/vikingdb/data/delete` - Delete data
 
 ### Index APIs
-- `POST /CreateVikingdbIndex` - 创建索引
-- `POST /UpdateVikingdbIndex` - 更新索引
-- `GET /GetVikingdbIndex` - 获取索引信息
-- `GET /ListVikingdbIndex` - 列出所有索引
-- `POST /DeleteVikingdbIndex` - 删除索引
+- `POST /CreateVikingdbIndex` - Create an index
+- `POST /UpdateVikingdbIndex` - Update an index
+- `GET /GetVikingdbIndex` - Get index information
+- `GET /ListVikingdbIndex` - List all indexes
+- `POST /DeleteVikingdbIndex` - Delete an index
 
 ### Search APIs
-- `POST /api/vikingdb/data/search/vector` - 向量搜索
-- `POST /api/vikingdb/data/search/id` - 通过 ID 搜索
-- `POST /api/vikingdb/data/search/multi_modal` - 多模态搜索
-- `POST /api/vikingdb/data/search/scalar` - 标量字段搜索
-- `POST /api/vikingdb/data/search/random` - 随机搜索
-- `POST /api/vikingdb/data/search/keywords` - 关键词搜索
+- `POST /api/vikingdb/data/search/vector` - Vector search
+- `POST /api/vikingdb/data/search/id` - Search by ID
+- `POST /api/vikingdb/data/search/multi_modal` - Multimodal search
+- `POST /api/vikingdb/data/search/scalar` - Scalar field search
+- `POST /api/vikingdb/data/search/random` - Random search
+- `POST /api/vikingdb/data/search/keywords` - Keyword search
 
-### 健康检查
-- `GET /` - 根端点
-- `GET /health` - 健康检查端点
+### Health Checks
+- `GET /` - Root endpoint
+- `GET /health` - Health check endpoint
 
-## 主要改进
+## Key Improvements
 
-### 1. 现代化框架
-- 使用 FastAPI 替代 Flask，性能更好
-- 支持异步操作
-- 自动生成 OpenAPI 文档
+### 1. Modern Framework
+- Uses FastAPI in place of Flask, with better performance
+- Supports asynchronous operations
+- Generates OpenAPI documentation automatically
 
-### 2. 类型安全
-- 使用 Pydantic 模型进行请求验证
-- 自动类型检查和数据验证
-- 更好的 IDE 支持
+### 2. Type Safety
+- Uses Pydantic models for request validation
+- Automatic type checking and data validation
+- Better IDE support
 
-### 3. 更好的开发体验
-- 自动交互式 API 文档 (Swagger UI)
-- 请求和响应的自动验证
-- 更清晰的错误消息
+### 3. Better Developer Experience
+- Automatic interactive API documentation (Swagger UI)
+- Automatic validation of requests and responses
+- Clearer error messages
 
-### 4. 性能提升
-- FastAPI 基于 Starlette 和 Pydantic，性能优于 Flask
-- 支持异步处理
-- 更高效的请求处理
+### 4. Performance Gains
+- FastAPI is built on Starlette and Pydantic and outperforms Flask
+- Supports asynchronous processing
+- More efficient request handling
 
-## 与原 Flask 版本的兼容性
+## Compatibility with the Original Flask Version
 
-API 端点路径和请求/响应格式与原 Flask 版本完全兼容，可以无缝切换。
+The API endpoint paths and request/response formats are fully compatible with the original Flask version, so you can switch over seamlessly.
 
-## 测试
+## Testing
 
-使用 curl 测试:
+Test with curl:
 
 ```bash
-# 创建 Collection
+# Create a Collection
 curl -X POST "http://localhost:5000/CreateVikingdbCollection" \
   -H "Content-Type: application/json" \
   -d '{
@@ -122,17 +122,17 @@ curl -X POST "http://localhost:5000/CreateVikingdbCollection" \
     "Fields": "[{\"FieldName\":\"id\",\"FieldType\":\"int64\",\"IsPrimaryKey\":true},{\"FieldName\":\"text\",\"FieldType\":\"string\"}]"
   }'
 
-# 获取健康状态
+# Check health status
 curl "http://localhost:5000/health"
 ```
 
-使用 Python requests:
+With Python requests:
 
 ```python
 import requests
 import json
 
-# 创建 Collection
+# Create a Collection
 response = requests.post(
     "http://localhost:5000/CreateVikingdbCollection",
     json={

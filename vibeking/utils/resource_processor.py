@@ -1167,7 +1167,7 @@ class ResourceProcessor:
             # ============ Phase 3.5: Source commit + resource lock ============
             root_uri = result.get("root_uri")
             temp_uri = result.get("temp_uri")  # temp_doc_uri
-            original_temp_uri = temp_uri  # 保存原始 temp_uri 用于最终输出
+            original_temp_uri = temp_uri  # Keep the original temp_uri for the final output
             candidate_uri = getattr(context_tree, "_candidate_uri", None) if context_tree else None
             resource_lock: Optional[Dict[str, Any]] = preacquired_lock
             target_preexisting = False
@@ -1336,7 +1336,7 @@ class ResourceProcessor:
                 if post_result.get("warnings"):
                     result.setdefault("warnings", []).extend(post_result["warnings"])
 
-            # 恢复原始 temp_uri 用于输出
+            # Restore the original temp_uri for output
             if original_temp_uri is not None:
                 result["temp_uri"] = original_temp_uri
 

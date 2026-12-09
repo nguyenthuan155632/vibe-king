@@ -16,7 +16,6 @@ mod error_ui;
 mod handlers;
 mod health_ui;
 mod help_ui;
-mod i18n;
 mod vibeking_assets;
 mod output;
 mod status_ui;

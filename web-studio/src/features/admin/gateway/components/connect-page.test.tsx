@@ -15,15 +15,7 @@ import {
   screen,
   within,
 } from '@testing-library/react'
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import i18n from '#/i18n'
 
@@ -167,10 +159,6 @@ function clientNav() {
   return within(screen.getByRole('navigation', { name: 'Clients' }))
 }
 
-beforeAll(async () => {
-  await i18n.changeLanguage('en')
-})
-
 it('gives every snippet of every client a step', () => {
   for (const client of CLIENT_IDS) {
     const ids = clientSnippets(client, { baseUrl: PUBLIC.base_url }).map(
@@ -203,17 +191,17 @@ describe('ConnectPage', () => {
     expect(screen.getByText('https://gw.example.com/gateway/v1')).toBeTruthy()
     expect(screen.queryByText(/public_url/)).toBeNull()
     expect(linkTo('Manage keys')).toBe('/admin/gateway/keys')
-    expect(linkTo('Full guide')).toBe(gatewayDocsUrl('claudeCode', 'en'))
+    expect(linkTo('Full guide')).toBe(gatewayDocsUrl('claudeCode'))
     // Each reference card links its docs section.
     expect(
       screen
         .getAllByText('Learn more')
         .map((node) => node.closest('a')?.getAttribute('href')),
     ).toEqual([
-      gatewayDocsUrl('conversations', 'en'),
-      gatewayDocsUrl('providerKey', 'en'),
-      gatewayDocsUrl('contextHeader', 'en'),
-      gatewayDocsUrl('pluginDetected', 'en'),
+      gatewayDocsUrl('conversations'),
+      gatewayDocsUrl('providerKey'),
+      gatewayDocsUrl('contextHeader'),
+      gatewayDocsUrl('pluginDetected'),
     ])
   })
 
@@ -251,7 +239,7 @@ describe('ConnectPage', () => {
     const docs = within(screen.getByText(title).parentElement as HTMLElement)
     expect(
       docs.getByText('Learn more').closest('a')?.getAttribute('href'),
-    ).toBe(gatewayDocsUrl('publicAddress', 'en'))
+    ).toBe(gatewayDocsUrl('publicAddress'))
   })
 
   it('points a standalone gateway at gateway.conf instead of ov.conf', async () => {
@@ -317,7 +305,7 @@ describe('ConnectPage', () => {
     expect(screen.queryByText(/^Add an upstream for/)).toBeNull()
     expect(screen.getByText('<model>')).toBeTruthy()
     // The full guide opens the picked client's section.
-    expect(linkTo('Full guide')).toBe(gatewayDocsUrl('codex', 'en'))
+    expect(linkTo('Full guide')).toBe(gatewayDocsUrl('codex'))
   })
 
   it('falls back to Claude Code for an unknown client', async () => {

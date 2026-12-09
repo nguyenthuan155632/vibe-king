@@ -5,7 +5,6 @@ use crate::{
     config::{Config, display_config_home},
     config_wizard::ConfigKind,
     error::Error,
-    i18n::{Language, copy},
     theme,
 };
 
@@ -22,73 +21,30 @@ pub(crate) struct SwitchConfigRow {
 }
 
 pub(crate) fn render_validate_success(config: &Config, active_name: Option<&str>) -> String {
-    render_validate_success_with_language(config, active_name, Language::current())
-}
-
-pub(crate) fn render_validate_success_with_language(
-    config: &Config,
-    active_name: Option<&str>,
-    language: Language,
-) -> String {
     let mut lines = Vec::new();
-    let kind = kind_label(ConfigKind::from_config(config), language);
-    let active = active_name.unwrap_or_else(|| unknown(language));
+    let kind = kind_label(ConfigKind::from_config(config));
+    let active = active_name.unwrap_or(unknown());
 
-    lines.push(title(copy(
-        language,
-        "VIBEKING CONFIG CHECK",
-        "VIBEKING 配置检查",
-    )));
+    lines.push(title("VIBEKING CONFIG CHECK"));
     lines.push(String::new());
-    lines.push(section(copy(language, "Config", "配置")));
+    lines.push(section("Config"));
+    lines.push(detail_line("Active", active_value(active, kind)));
+    lines.push(detail_line("Server", path_value(&config.url)));
     lines.push(detail_line(
-        copy(language, "Active", "当前配置"),
-        active_value(active, kind),
-    ));
-    lines.push(detail_line(
-        copy(language, "Server", "服务器"),
-        path_value(&config.url),
-    ));
-    lines.push(detail_line(
-        copy(language, "Config home", "配置目录"),
+        "Config home",
         path_value(&display_config_home()),
     ));
     lines.push(String::new());
-    lines.push(section(copy(language, "Checks", "检查项")));
-    lines.push(detail_line(
-        copy(language, "Config file", "配置文件"),
-        ok_value(copy(language, "valid", "有效")),
-    ));
-    lines.push(detail_line(
-        copy(language, "Server", "服务器"),
-        ok_value(copy(language, "reachable", "可连接")),
-    ));
-    lines.push(detail_line(
-        copy(language, "Auth", "认证"),
-        ok_value(copy(language, "accepted", "已通过")),
-    ));
-    lines.push(detail_line(
-        copy(language, "Health", "健康状态"),
-        ok_value(copy(language, "healthy", "健康")),
-    ));
+    lines.push(section("Checks"));
+    lines.push(detail_line("Config file", ok_value("valid")));
+    lines.push(detail_line("Server", ok_value("reachable")));
+    lines.push(detail_line("Auth", ok_value("accepted")));
+    lines.push(detail_line("Health", ok_value("healthy")));
     lines.push(String::new());
-    lines.push(section(copy(language, "Next", "下一步")));
-    lines.push(action_line(
-        "ov status",
-        copy(language, "Full system diagnostics", "查看完整系统诊断"),
-    ));
-    lines.push(action_line(
-        "ov config switch",
-        copy(language, "Use another config", "切换到其他配置"),
-    ));
-    lines.push(action_line(
-        "ov config",
-        copy(
-            language,
-            "Add, edit, or delete configs",
-            "添加、编辑或删除配置",
-        ),
-    ));
+    lines.push(section("Next"));
+    lines.push(action_line("ov status", "Full system diagnostics"));
+    lines.push(action_line("ov config switch", "Use another config"));
+    lines.push(action_line("ov config", "Add, edit, or delete configs"));
 
     format!("{}\n", lines.join("\n"))
 }
@@ -98,77 +54,34 @@ pub(crate) fn render_validate_failure(
     active_name: Option<&str>,
     error: &Error,
 ) -> String {
-    render_validate_failure_with_language(config, active_name, error, Language::current())
-}
-
-pub(crate) fn render_validate_failure_with_language(
-    config: &Config,
-    active_name: Option<&str>,
-    error: &Error,
-    language: Language,
-) -> String {
     let mut lines = Vec::new();
-    let kind = kind_label(ConfigKind::from_config(config), language);
-    let active = active_name.unwrap_or_else(|| unknown(language));
+    let kind = kind_label(ConfigKind::from_config(config));
+    let active = active_name.unwrap_or(unknown());
     let classification = ValidationFailureKind::from_error(error);
 
-    lines.push(title(copy(
-        language,
-        "VIBEKING CONFIG CHECK",
-        "VIBEKING 配置检查",
-    )));
+    lines.push(title("VIBEKING CONFIG CHECK"));
     lines.push(String::new());
-    lines.push(section(copy(language, "Config", "配置")));
+    lines.push(section("Config"));
+    lines.push(detail_line("Active", active_value(active, kind)));
+    lines.push(detail_line("Server", path_value(&config.url)));
     lines.push(detail_line(
-        copy(language, "Active", "当前配置"),
-        active_value(active, kind),
-    ));
-    lines.push(detail_line(
-        copy(language, "Server", "服务器"),
-        path_value(&config.url),
-    ));
-    lines.push(detail_line(
-        copy(language, "Config home", "配置目录"),
+        "Config home",
         path_value(&display_config_home()),
     ));
     lines.push(String::new());
-    lines.push(section(copy(language, "Checks", "检查项")));
-    lines.push(detail_line(
-        copy(language, "Config file", "配置文件"),
-        ok_value(copy(language, "valid", "有效")),
-    ));
-    lines.push(detail_line(
-        copy(language, "Server", "服务器"),
-        classification.server_check(language),
-    ));
-    lines.push(detail_line(
-        copy(language, "Auth", "认证"),
-        classification.auth_check(language),
-    ));
-    lines.push(detail_line(
-        copy(language, "Health", "健康状态"),
-        classification.health_check(language),
-    ));
+    lines.push(section("Checks"));
+    lines.push(detail_line("Config file", ok_value("valid")));
+    lines.push(detail_line("Server", classification.server_check()));
+    lines.push(detail_line("Auth", classification.auth_check()));
+    lines.push(detail_line("Health", classification.health_check()));
     lines.push(String::new());
-    lines.push(section(copy(language, "Issue", "问题")));
-    lines.push(format!(
-        "  {}",
-        theme::error(classification.message(language))
-    ));
+    lines.push(section("Issue"));
+    lines.push(format!("  {}", theme::error(classification.message())));
     lines.push(String::new());
-    lines.push(section(copy(language, "Try", "可以尝试")));
-    lines.push(action_line(
-        "ov health",
-        copy(language, "Quick server probe", "快速检查服务器"),
-    ));
-    lines.push(action_line(
-        "ov config",
-        copy(language, "Edit this config", "编辑当前配置"),
-    ));
-    lines.push(action_line(
-        "ov config switch",
-        copy(language, "Use another config", "切换到其他配置"),
-    ));
+    lines.push(section("Try"));
+    lines.push(action_line("ov health", "Quick server probe"));
+    lines.push(action_line("ov config", "Edit this config"));
+    lines.push(action_line("ov config switch", "Use another config"));
 
     format!("{}\n", lines.join("\n"))
 }
@@ -178,27 +91,22 @@ pub(crate) fn render_switch_header(
     active_kind: Option<ConfigKind>,
     invalid_config_names: &[String],
 ) -> String {
-    let language = Language::current();
     let mut lines = Vec::new();
-    lines.push(title(copy(
-        language,
-        "VIBEKING CONFIG SWITCH",
-        "VIBEKING 配置切换",
-    )));
+    lines.push(title("VIBEKING CONFIG SWITCH"));
     lines.push(String::new());
     match (active_name, active_kind) {
         (Some(name), Some(kind)) => lines.push(format!(
             "{} {}",
-            theme::muted(copy(language, "Active:", "当前配置：")),
-            active_value(name, kind_label(kind, language))
+            theme::muted("Active:"),
+            active_value(name, kind_label(kind))
         )),
         _ => lines.push(format!(
             "{} {}",
-            theme::muted(copy(language, "Active:", "当前配置：")),
-            unknown_value(copy(language, "none", "无"))
+            theme::muted("Active:"),
+            unknown_value("none")
         )),
     }
-    if let Some(warning) = invalid_saved_configs_notice(language, invalid_config_names) {
+    if let Some(warning) = invalid_saved_configs_notice(invalid_config_names) {
         lines.push(String::new());
         lines.push(warning);
     }
@@ -206,19 +114,12 @@ pub(crate) fn render_switch_header(
 }
 
 pub(crate) fn switch_labels(rows: &[SwitchConfigRow]) -> Vec<String> {
-    let language = Language::current();
     rows.iter()
         .map(|row| {
             let name = theme::command(pad_to_display_width(&row.name, NAME_WIDTH)).bold();
-            let kind = theme::strong(pad_to_display_width(
-                kind_label(row.kind, language),
-                KIND_WIDTH,
-            ));
+            let kind = theme::strong(pad_to_display_width(kind_label(row.kind), KIND_WIDTH));
             if row.is_active {
-                format!(
-                    "{name}{kind}{}",
-                    theme::error(copy(language, "[Active]", "[当前]")).bold()
-                )
+                format!("{name}{kind}{}", theme::error("[Active]").bold())
             } else {
                 format!("{name}{kind}")
             }
@@ -227,28 +128,15 @@ pub(crate) fn switch_labels(rows: &[SwitchConfigRow]) -> Vec<String> {
 }
 
 pub(crate) fn render_no_saved_configs(invalid_config_names: &[String]) -> String {
-    let language = Language::current();
     let mut lines = Vec::new();
-    lines.push(title(copy(
-        language,
-        "VIBEKING CONFIG SWITCH",
-        "VIBEKING 配置切换",
-    )));
+    lines.push(title("VIBEKING CONFIG SWITCH"));
     lines.push(String::new());
-    lines.push(section(copy(
-        language,
-        "No saved configs",
-        "没有已保存配置",
-    )));
+    lines.push(section("No saved configs"));
     lines.push(format!(
         "  {}",
-        theme::muted(copy(
-            language,
-            "Run ov config to add and save a config first.",
-            "请先运行 ov config 添加并保存配置。",
-        ))
+        theme::muted("Run ov config to add and save a config first.")
     ));
-    if let Some(warning) = invalid_saved_configs_notice(language, invalid_config_names) {
+    if let Some(warning) = invalid_saved_configs_notice(invalid_config_names) {
         lines.push(String::new());
         lines.push(warning);
     }
@@ -256,95 +144,55 @@ pub(crate) fn render_no_saved_configs(invalid_config_names: &[String]) -> String
 }
 
 pub(crate) fn render_switch_success(name: &str) -> String {
-    let language = Language::current();
     format!(
         "{} {}\n{}\n",
         theme::success("✓").bold(),
-        theme::success(copy_switch_success(language, name)).bold(),
-        format!(
-            "  {}",
-            theme::muted(copy(
-                language,
-                "Run ov status to inspect it.",
-                "运行 ov status 查看状态。"
-            ))
-        )
+        theme::success(copy_switch_success(name)).bold(),
+        format!("  {}", theme::muted("Run ov status to inspect it."))
     )
 }
 
 pub(crate) fn render_switch_validation_failure(name: &str, error: &Error) -> String {
-    let language = Language::current();
     let classification = ValidationFailureKind::from_error(error);
     format!(
         "{}\n\n{}\n  {}\n  {}\n\n{}",
-        title(copy(
-            language,
-            "VIBEKING CONFIG SWITCH",
-            "VIBEKING 配置切换"
-        )),
-        section(copy(language, "Issue", "问题")),
-        theme::error(copy_target_validation_failed(language, name)),
-        theme::muted(classification.message(language)),
-        action_line(
-            "ov config",
-            copy(language, "Edit this config", "编辑这个配置")
-        )
+        title("VIBEKING CONFIG SWITCH"),
+        section("Issue"),
+        theme::error(copy_target_validation_failed(name)),
+        theme::muted(classification.message()),
+        action_line("ov config", "Edit this config")
     )
 }
 
-fn unknown(language: Language) -> &'static str {
-    copy(language, "unknown", "未知")
+fn unknown() -> &'static str {
+    "unknown"
 }
 
-fn kind_label(kind: ConfigKind, language: Language) -> &'static str {
-    match language {
-        Language::En => kind.compact_label(),
-        Language::ZhCn => match kind {
-            ConfigKind::VibeKingService => "VibeKing 服务",
-            ConfigKind::Custom => "自定义",
-        },
-    }
+fn kind_label(kind: ConfigKind) -> &'static str {
+    kind.compact_label()
 }
 
-fn copy_switch_success(language: Language, name: &str) -> String {
-    match language {
-        Language::En => format!("Switched active config to '{name}'."),
-        Language::ZhCn => format!("已切换当前配置为 '{name}'。"),
-    }
+fn copy_switch_success(name: &str) -> String {
+    format!("Switched active config to '{name}'.")
 }
 
-fn copy_target_validation_failed(language: Language, name: &str) -> String {
-    match language {
-        Language::En => format!("Target config '{name}' failed validation."),
-        Language::ZhCn => format!("目标配置 '{name}' 验证失败。"),
-    }
+fn copy_target_validation_failed(name: &str) -> String {
+    format!("Target config '{name}' failed validation.")
 }
 
-fn invalid_saved_configs_notice(
-    language: Language,
-    invalid_config_names: &[String],
-) -> Option<String> {
+fn invalid_saved_configs_notice(invalid_config_names: &[String]) -> Option<String> {
     if invalid_config_names.is_empty() {
         return None;
     }
 
     let names = invalid_config_names.join(", ");
-    Some(match language {
-        Language::En => format!(
-            "  {}",
-            theme::warning(format!(
-                "Note: Saved configs with damaged JSON structure were skipped: {names}."
-            ))
-            .bold()
-        ),
-        Language::ZhCn => format!(
-            "  {}",
-            theme::warning(format!(
-                "提示：以下已保存配置因 JSON 结构损坏已跳过：{names}。"
-            ))
-            .bold()
-        ),
-    })
+    Some(format!(
+        "  {}",
+        theme::warning(format!(
+            "Note: Saved configs with damaged JSON structure were skipped: {names}."
+        ))
+        .bold()
+    ))
 }
 
 fn title(value: &str) -> String {
@@ -421,52 +269,39 @@ impl ValidationFailureKind {
         }
     }
 
-    fn server_check(self, language: Language) -> String {
+    fn server_check(self) -> String {
         match self {
-            Self::Network => fail_value(copy(language, "unreachable", "无法连接")),
-            Self::Timeout => fail_value(copy(language, "timed out", "超时")),
-            Self::Auth | Self::Unhealthy => ok_value(copy(language, "reachable", "可连接")),
-            Self::Other => warn_value(unknown(language)),
+            Self::Network => fail_value("unreachable"),
+            Self::Timeout => fail_value("timed out"),
+            Self::Auth | Self::Unhealthy => ok_value("reachable"),
+            Self::Other => warn_value(unknown()),
         }
     }
 
-    fn auth_check(self, language: Language) -> String {
+    fn auth_check(self) -> String {
         match self {
-            Self::Auth => fail_value(copy(language, "rejected", "被拒绝")),
-            Self::Network | Self::Timeout => warn_value(copy(language, "not checked", "未检查")),
-            Self::Unhealthy => ok_value(copy(language, "accepted", "已通过")),
-            Self::Other => warn_value(unknown(language)),
+            Self::Auth => fail_value("rejected"),
+            Self::Network | Self::Timeout => warn_value("not checked"),
+            Self::Unhealthy => ok_value("accepted"),
+            Self::Other => warn_value(unknown()),
         }
     }
 
-    fn health_check(self, language: Language) -> String {
+    fn health_check(self) -> String {
         match self {
-            Self::Unhealthy => fail_value(copy(language, "unhealthy", "不健康")),
-            Self::Network | Self::Timeout | Self::Auth => {
-                warn_value(copy(language, "not checked", "未检查"))
-            }
-            Self::Other => warn_value(unknown(language)),
+            Self::Unhealthy => fail_value("unhealthy"),
+            Self::Network | Self::Timeout | Self::Auth => warn_value("not checked"),
+            Self::Other => warn_value(unknown()),
         }
     }
 
-    fn message(self, language: Language) -> &'static str {
-        match language {
-            Language::En => match self {
-                Self::Network => "Could not reach the configured VibeKing server.",
-                Self::Timeout => {
-                    "VibeKing did not respond before the configured timeout expired."
-                }
-                Self::Auth => "VibeKing rejected the API key for this config.",
-                Self::Unhealthy => "VibeKing is reachable but reported an unhealthy state.",
-                Self::Other => "The active config could not be validated.",
-            },
-            Language::ZhCn => match self {
-                Self::Network => "无法连接已配置的 VibeKing 服务器。",
-                Self::Timeout => "VibeKing 未在配置的超时时间内响应。",
-                Self::Auth => "VibeKing 拒绝了这个配置的 API Key。",
-                Self::Unhealthy => "服务器可连接，但健康状态异常。",
-                Self::Other => "当前配置验证失败。",
-            },
+    fn message(self) -> &'static str {
+        match self {
+            Self::Network => "Could not reach the configured VibeKing server.",
+            Self::Timeout => "VibeKing did not respond before the configured timeout expired.",
+            Self::Auth => "VibeKing rejected the API key for this config.",
+            Self::Unhealthy => "VibeKing is reachable but reported an unhealthy state.",
+            Self::Other => "The active config could not be validated.",
         }
     }
 }

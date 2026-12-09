@@ -135,8 +135,10 @@ async def test_write_replaces_resource_and_preserves_manual_conflict_resolution(
     assert resolution["state"] == "fixed" and resolution["fix_time"] > 0
     assert resolution["match_text"] == expected_anchor
     assert resolution["match_text"] in edited
-    assert resolution["fix_plan"] == ("用户手动解决内容冲突，修正后的内容如正文所示")
-    assert resolution["resolution_basis"] == "人工修复"
+    assert resolution["fix_plan"] == (
+        "Content conflict resolved manually by the user; the corrected content is shown in the body"
+    )
+    assert resolution["resolution_basis"] == "Manual fix"
     assert resolution["resolved_by"] == "alice"
     assert set(resolution) == set(conflict) | {
         "fix_time",

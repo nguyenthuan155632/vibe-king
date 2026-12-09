@@ -339,7 +339,7 @@ describe('enabling the gateway from Studio', () => {
     ).toBeNull()
     expect(
       screen.getByText('docs.link').closest('a')?.getAttribute('href'),
-    ).toBe(gatewayDocsUrl('enableGateway', 'en'))
+    ).toBe(gatewayDocsUrl('enableGateway'))
   })
 
   it('reports a rejected configuration that the server rolled back', async () => {
@@ -391,6 +391,6 @@ describe('enabling the gateway from Studio', () => {
     expect(screen.getByText(/"enabled":true/)).toBeTruthy()
     expect(
       screen.getByText('docs.link').closest('a')?.getAttribute('href'),
-    ).toBe(gatewayDocsUrl('enableGateway', 'en'))
+    ).toBe(gatewayDocsUrl('enableGateway'))
   })
 })

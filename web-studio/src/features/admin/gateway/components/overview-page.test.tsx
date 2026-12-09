@@ -19,7 +19,6 @@ import {
 } from '@testing-library/react'
 import { toast } from 'sonner'
 import {
-  afterAll,
   afterEach,
   beforeAll,
   beforeEach,
@@ -29,7 +28,7 @@ import {
   vi,
 } from 'vitest'
 
-import i18n from '#/i18n'
+import '#/i18n'
 
 import { OverviewPage } from '#/features/admin/gateway/components/overview-page'
 import type * as Api from '#/features/admin/gateway/lib/api'
@@ -253,14 +252,10 @@ function renderOverview() {
   )
 }
 
-beforeAll(async () => {
-  await i18n.changeLanguage('en')
+beforeAll(() => {
   // jsdom applies no CSS, so queries would also find the copies that tables
   // show only below `md`; leave those out and test the desktop layout.
   configure({ defaultIgnore: 'script, style, .md\\:hidden, .md\\:hidden *' })
-})
-afterAll(async () => {
-  await i18n.changeLanguage('en')
 })
 beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
@@ -390,11 +385,11 @@ describe('OverviewPage', () => {
     ])
     // Each problem links the docs section that troubleshoots it.
     expect(hrefsOf('Troubleshooting')).toEqual([
-      gatewayDocsUrl('vibekingDegraded', 'en'),
-      gatewayDocsUrl('notSaved', 'en'),
-      gatewayDocsUrl('degradedRequests', 'en'),
+      gatewayDocsUrl('vibekingDegraded'),
+      gatewayDocsUrl('notSaved'),
+      gatewayDocsUrl('degradedRequests'),
     ])
-    expect(hrefOf('Docs')).toBe(gatewayDocsUrl('overview', 'en'))
+    expect(hrefOf('Docs')).toBe(gatewayDocsUrl('overview'))
 
     const reasons = screen
       .getAllByText(/^(Upstream switched|VibeKing plugin in use)$/, {
@@ -562,9 +557,7 @@ describe('OverviewPage', () => {
       'deadbeefcafe0001',
     )
     expect(screen.queryByText(/cache hits lately/)).toBeNull()
-    expect(hrefsOf('Troubleshooting')).toContain(
-      gatewayDocsUrl('cacheHitRate', 'en'),
-    )
+    expect(hrefsOf('Troubleshooting')).toContain(gatewayDocsUrl('cacheHitRate'))
   })
 
   it('points Anthropic conversations that never write the cache at cache_control', async () => {
@@ -624,25 +617,20 @@ describe('OverviewPage', () => {
     expect(await screen.findByText('92%')).toBeTruthy()
   })
 
-  it('uses the current locale for the recommended profile name', async () => {
-    await i18n.changeLanguage('zh-CN')
-    try {
-      api.getOverview.mockResolvedValue(EMPTY_OVERVIEW)
-      renderOverview()
-      api.saveProfile.mockResolvedValue({
-        ...PROFILE_DEFAULTS,
-        name: '默认',
-        id: 'p1',
-        revision: 1,
-      })
-      fireEvent.click(
-        await screen.findByRole('button', { name: '使用推荐设置' }),
-      )
-      await waitFor(() => expect(api.saveProfile).toHaveBeenCalledTimes(1))
-      expect(api.saveProfile.mock.calls[0][2].name).toBe('默认')
-    } finally {
-      await i18n.changeLanguage('en')
-    }
+  it('uses the translated name for the recommended profile', async () => {
+    api.getOverview.mockResolvedValue(EMPTY_OVERVIEW)
+    renderOverview()
+    api.saveProfile.mockResolvedValue({
+      ...PROFILE_DEFAULTS,
+      name: 'Default',
+      id: 'p1',
+      revision: 1,
+    })
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Use recommended' }),
+    )
+    await waitFor(() => expect(api.saveProfile).toHaveBeenCalledTimes(1))
+    expect(api.saveProfile.mock.calls[0][2].name).toBe('Default')
   })
 })
 
@@ -725,7 +713,7 @@ describe('OverviewPage quick mode', () => {
         { name: 'Get a key' },
       ),
     ).toBeTruthy()
-    expect(hrefsOf('Learn more')).toContain(gatewayDocsUrl('quickMode', 'en'))
+    expect(hrefsOf('Learn more')).toContain(gatewayDocsUrl('quickMode'))
     api.listKeys.mockResolvedValue([ISSUED])
     fireEvent.click(await quickButton())
 

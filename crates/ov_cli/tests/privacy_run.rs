@@ -22,7 +22,6 @@ fn privacy(dir: &Path, url: &str) -> Command {
         .env("HOME", dir)
         .env("USERPROFILE", dir)
         .env("VIBEKING_CLI_CONFIG_FILE", config)
-        .env("VIBEKING_LANG", "en")
         .env_remove("VIBEKING_PRIVACY_RUN_STRICT")
         .arg("privacy")
         .kill_on_drop(true);

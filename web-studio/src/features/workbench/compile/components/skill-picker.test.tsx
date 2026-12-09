@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { SkillPicker } from '#/features/workbench/compile/components/skill-picker'
-import zh from '#/i18n/locales/zh-CN/compile'
+import en from '#/i18n/locales/en/compile'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type * as ReactI18next from 'react-i18next'
@@ -10,7 +10,7 @@ vi.mock('react-i18next', async (importOriginal) => ({
   ...(await importOriginal<typeof ReactI18next>()),
   useTranslation: () => ({
     t: (key: string) =>
-      key.split('.').reduce((value: any, part) => value?.[part], zh) ?? key,
+      key.split('.').reduce((value: any, part) => value?.[part], en) ?? key,
   }),
 }))
 
@@ -40,12 +40,12 @@ it('previews requirements using the keyboard without selecting until Enter', asy
   render(<SkillPicker skills={skills} value="" onChange={onChange} />)
   await user.tab()
   await user.keyboard('{ArrowDown}')
-  const search = await screen.findByRole('combobox', { name: '搜索 Skill' })
-  await user.type(search, '会话')
+  const search = await screen.findByRole('combobox', { name: en.skillSearch })
+  await user.type(search, 'weekly')
   await user.keyboard('{ArrowDown}')
-  const details = within(screen.getByRole('region', { name: '能力说明' }))
+  const details = within(screen.getByRole('region', { name: en.skillPreview }))
   expect(details.getByText(/sessions_root/)).toBeTruthy()
-  expect(details.getByText(/默认输出英文/)).toBeTruthy()
+  expect(details.getByText(/English output by default/)).toBeTruthy()
   expect(onChange).not.toHaveBeenCalled()
   expect(screen.getByRole('option').textContent).not.toContain('sessions_root')
   await user.keyboard('{Enter}')
@@ -60,9 +60,9 @@ it('does not show stale skill details when search has no matches', async () => {
   await user.tab()
   await user.keyboard('{ArrowDown}')
   await user.type(
-    await screen.findByRole('combobox', { name: '搜索 Skill' }),
+    await screen.findByRole('combobox', { name: en.skillSearch }),
     'no-such-skill',
   )
-  expect(screen.getByText(zh.noMatchingSkills)).toBeTruthy()
-  expect(screen.queryByRole('region', { name: '能力说明' })).toBeNull()
+  expect(screen.getByText(en.noMatchingSkills)).toBeTruthy()
+  expect(screen.queryByRole('region', { name: en.skillPreview })).toBeNull()
 })

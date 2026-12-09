@@ -1,6 +1,6 @@
 use crate::cli::preprocess::{
-    CliInvocation, find_command_index, first_command_token, named_compile_conflict,
-    plain_help_misuse, pre_parse_requires_cli_config_file, preprocess_privacy_args,
+    CliInvocation, find_command_index, named_compile_conflict, plain_help_misuse,
+    pre_parse_requires_cli_config_file, preprocess_privacy_args,
 };
 use crate::cli::tests::os_args;
 use crate::output::OutputFormat;
@@ -207,36 +207,12 @@ fn pre_parse_config_gate_allows_non_server_and_unknown_commands() {
         &["ov", "skills", "validate", "./skills/foo"],
         &["ov", "skills", "validate", "./skills/foo", "--strict"],
         &["ov", "version"],
-        &["ov", "language", "en"],
-        &["ov", "lang", "en"],
     ] {
         assert!(
             !pre_parse_requires_cli_config_file(&os_args(args)),
             "{args:?} should not be gated before Clap parsing"
         );
     }
-}
-
-#[test]
-fn first_command_token_skips_global_flags() {
-    assert_eq!(
-        first_command_token(&os_args(&[
-            "ov",
-            "--output",
-            "json",
-            "--account=acme",
-            "--actor-peer-id",
-            "peer-a",
-            "--sudo",
-            "admin",
-        ]))
-        .as_deref(),
-        Some("admin")
-    );
-    assert_eq!(
-        first_command_token(&os_args(&["ov", "--help"])).as_deref(),
-        None
-    );
 }
 
 #[test]

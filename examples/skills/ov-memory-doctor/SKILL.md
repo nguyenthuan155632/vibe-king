@@ -1,7 +1,7 @@
 ---
 name: ov-memory-doctor
 description: >
-  Diagnose and fix the VibeKing context integration on this machine: the install (plugin enablement, hooks, MCP server, skills), the client configuration (ovcli.conf / ov.conf / VIBEKING_* env) and the connection to the VibeKing server (reachability, 401/403, /mcp). Use whenever VibeKing "isn't working": no <vibeking-context> block, empty recall, captures not landing, missing or failing VibeKing MCP tools, 401/403, an offline statusline, right after installing or updating the integration or switching servers/keys, or when the user asks for its status. Triggers: "memory not working", "context not injected", "check VibeKing", "plugin status", "记忆没生效", "上下文没注入", "插件状态", "连不上 VibeKing", "recall 为空", "401".
+  Diagnose and fix the VibeKing context integration on this machine: the install (plugin enablement, hooks, MCP server, skills), the client configuration (ovcli.conf / ov.conf / VIBEKING_* env) and the connection to the VibeKing server (reachability, 401/403, /mcp). Use whenever VibeKing "isn't working": no <vibeking-context> block, empty recall, captures not landing, missing or failing VibeKing MCP tools, 401/403, an offline statusline, right after installing or updating the integration or switching servers/keys, or when the user asks for its status. Triggers: "memory not working", "context not injected", "check VibeKing", "plugin status", "cannot connect to VibeKing", "recall is empty", "401".
 allowed-tools: Bash(node *ov-memory-doctor.mjs*)
 ---
 

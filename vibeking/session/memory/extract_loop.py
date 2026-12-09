@@ -158,7 +158,7 @@ class ExtractLoop:
             model: Model name to use
             max_iterations: Maximum number of ReAct iterations (default: 3)
             ctx: Request context
-            context_provider: ExtractContextProvider - 必须提供（由 provider 加载 schema）
+            context_provider: ExtractContextProvider - required (the provider loads the schemas)
             thinking: Per-call thinking override for this extraction loop. True/False
                 force the mode for every call; None (default) defers to the VLM
                 backend's configured thinking policy.
@@ -190,10 +190,10 @@ class ExtractLoop:
         self._last_llm_failure_content: str = ""
         self._last_parse_error: Optional[str] = None
 
-        # Schema 生成器（在 run() 中初始化）
+        # Schema generator (initialized in run())
         self.schema_model_generator = None
 
-        # 预计算：避免每次迭代重复计算
+        # Precomputed to avoid recomputing on every iteration
         self._tool_schemas: Optional[List[Dict[str, Any]]] = None
         self._operations_model: Optional[Any] = None
         self._output_protocol: Optional[ExtractionOutputProtocol] = None
@@ -228,10 +228,10 @@ class ExtractLoop:
         pending_resolution_repair: Optional[Tuple[ResolvedOperations, List]] = None
         resolution_repair_ranges_only = True
 
-        # 从 provider 获取 schemas（内部自动加载 registry）
+        # Get schemas from the provider (the registry is loaded internally)
         schemas = self.context_provider.get_memory_schemas(self.ctx)
 
-        # 初始化 schema 生成器（使用 schemas 而非 registry）
+        # Initialize the schema generator (from schemas rather than the registry)
         output_language = self.context_provider.get_output_language()
         self.schema_model_generator = SchemaModelGenerator(
             schemas,
@@ -249,12 +249,12 @@ class ExtractLoop:
 
         self._resolve_effective_max_output_tokens()
 
-        # 获取 ExtractContext（整个流程复用）
+        # Get the ExtractContext (reused for the whole flow)
         self._extract_context = self.context_provider.get_extract_context()
         if self._extract_context is None:
             raise ValueError("Failed to get ExtractContext from provider")
 
-        # 预计算 operations_model
+        # Precompute operations_model
         role_scope = self._isolation_handler.get_read_scope() if self._isolation_handler else None
 
         self._operations_model = self.schema_model_generator.create_structured_operations_model(
@@ -1816,11 +1816,11 @@ class ExtractLoop:
                     content = await self.context_provider.execute_tool(
                         ToolCall(id="", name="read", arguments={"uri": uri})
                     )
-                    # 读取出错表示文件不存在（error dict 含 "error" key）
+                    # A read error means the file does not exist (the error dict has an "error" key)
                     if isinstance(content, Dict) and "error" in content:
                         continue
 
-                    # execute_tool(MemoryReadTool) 已经返回 parsed dict，直接使用
+                    # execute_tool(MemoryReadTool) already returns a parsed dict; use it directly
                     refetch_uris[uri] = content
                 except Exception as e:
                     logger.debug(

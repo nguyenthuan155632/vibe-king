@@ -7,26 +7,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MermaidDiagram } from '#/features/workbench/resources/components/mermaid-diagram'
 
 const testContext = vi.hoisted(() => ({
-  locale: 'en' as 'en' | 'zh-CN',
   theme: 'light',
   translations: {
-    en: {
-      'filePreview.mermaid.diagramLabel': 'Mermaid diagram',
-      'filePreview.mermaid.errorDetails': 'Error details',
-      'filePreview.mermaid.loading': 'Rendering Mermaid diagram...',
-      'filePreview.mermaid.renderFailed': 'Unable to render Mermaid diagram.',
-      'filePreview.mermaid.showSource': 'Show Mermaid source',
-      'filePreview.mermaid.unknownError': 'Unknown Mermaid rendering error.',
-    },
-    'zh-CN': {
-      'filePreview.mermaid.diagramLabel': 'Mermaid 图表',
-      'filePreview.mermaid.errorDetails': '错误详情',
-      'filePreview.mermaid.loading': '正在渲染 Mermaid 图表...',
-      'filePreview.mermaid.renderFailed': '无法渲染 Mermaid 图表。',
-      'filePreview.mermaid.showSource': '查看 Mermaid 源码',
-      'filePreview.mermaid.unknownError': '未知的 Mermaid 渲染错误。',
-    },
-  } as Record<'en' | 'zh-CN', Record<string, string>>,
+    'filePreview.mermaid.diagramLabel': 'Mermaid diagram',
+    'filePreview.mermaid.errorDetails': 'Error details',
+    'filePreview.mermaid.loading': 'Rendering Mermaid diagram...',
+    'filePreview.mermaid.renderFailed': 'Unable to render Mermaid diagram.',
+    'filePreview.mermaid.showSource': 'Show Mermaid source',
+    'filePreview.mermaid.unknownError': 'Unknown Mermaid rendering error.',
+  } as Record<string, string>,
 }))
 
 vi.mock('next-themes', () => ({
@@ -35,14 +24,12 @@ vi.mock('next-themes', () => ({
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string) =>
-      testContext.translations[testContext.locale][key] ?? key,
+    t: (key: string) => testContext.translations[key] ?? key,
   }),
 }))
 
 describe('MermaidDiagram', () => {
   beforeEach(() => {
-    testContext.locale = 'en'
     testContext.theme = 'light'
     Object.defineProperty(SVGElement.prototype, 'getBBox', {
       configurable: true,
@@ -128,17 +115,15 @@ describe('MermaidDiagram', () => {
     expect(getMermaid).toHaveBeenCalledWith({ theme: 'dark' })
   })
 
-  it('localizes an error while preserving its diagnostic and source', async () => {
-    testContext.locale = 'zh-CN'
-
+  it('translates an error while preserving its diagnostic and source', async () => {
     render(<MermaidDiagram chart="this is not a diagram" />)
 
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toContain('无法渲染 Mermaid 图表。')
+    expect(alert.textContent).toContain('Unable to render Mermaid diagram.')
     expect(alert.textContent).toContain(
       'No diagram type detected matching given configuration',
     )
-    expect(alert.textContent).toContain('查看 Mermaid 源码')
+    expect(alert.textContent).toContain('Show Mermaid source')
     expect(alert.textContent).toContain('this is not a diagram')
   })
 })

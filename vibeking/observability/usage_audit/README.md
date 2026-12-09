@@ -1,27 +1,28 @@
-# Usage/Audit 使用说明
+# Usage/Audit Guide
 
-Usage/Audit 是 VibeKing Server 给 Console 使用的产品统计与请求审计模块。它复用
-VibeKing 已有的 observability 事件，不要求 Console 直接依赖 Prometheus，也不会在正常
-API 请求链路里同步写统计库。
+Usage/Audit is the product statistics and request audit module that VibeKing Server provides
+for Console. It reuses VibeKing's existing observability events, does not require Console to
+depend on Prometheus directly, and does not write to the statistics store synchronously on the
+normal API request path.
 
-## 适用场景
+## When to Use It
 
-当前模块主要服务 Console P0 页面：
+The module currently serves the Console P0 pages:
 
-- 总览页首屏：上下文数据量、今日 Token、今日检索、Agent 概览
-- Token 趋势：按日期范围查询模型 Token 消耗
-- 上下文提交热力图：按日期和小时段查询上下文写入活动
-- 请求日志：分页查询请求明细、状态、耗时和成功率
+- Overview landing view: context data volume, today's tokens, today's retrievals, Agent overview
+- Token trend: query model token consumption over a date range
+- Context commit heatmap: query context write activity by date and hour bucket
+- Request log: paginated query of request details, status, duration, and success rate
 
-这套数据是产品语义数据，不是运维指标。QPS、latency histogram、queue depth、cache
-hit/miss 等仍然应该看 Prometheus metrics。
+This data carries product semantics; it is not operational metrics. For QPS, latency histograms,
+queue depth, cache hit/miss, and similar, keep using Prometheus metrics.
 
-## 工作方式
+## How It Works
 
-数据流如下：
+The data flow is as follows:
 
 ```text
-业务请求 / 模型调用
+Business request / model call
         |
         v
 Observability Event Bus
@@ -40,19 +41,19 @@ Observability Event Bus
           /api/v1/console/* BFF
 ```
 
-关键点：
+Key points:
 
-- Usage/Audit 订阅共享事件总线，不重复散落 Console 专用打点。
-- `server.observability.metrics.enabled=false` 不影响 Usage/Audit。
-- 请求路径只做非阻塞事件投递；写库由后台 worker 批量完成。
-- worker 使用 bounded queue；队列满时会丢弃统计事件并增加 `dropped_count`。
-- 服务关闭时会尽量 flush 剩余事件；如果已有 batch 正在写入，会等待它完成，避免尾部审计丢失或重复写入。
+- Usage/Audit subscribes to the shared event bus, so no Console-specific instrumentation is scattered around the code.
+- `server.observability.metrics.enabled=false` does not affect Usage/Audit.
+- The request path only publishes events without blocking; a background worker writes to the store in batches.
+- The worker uses a bounded queue; when the queue is full, statistics events are dropped and `dropped_count` is incremented.
+- On shutdown the service flushes the remaining events on a best-effort basis; if a batch is already being written, it waits for that batch to finish so that trailing audit records are neither lost nor written twice.
 
-## 配置
+## Configuration
 
-默认启用 Usage/Audit。最小配置可以不写任何字段。
+Usage/Audit is enabled by default. A minimal configuration does not need any of these fields.
 
-完整配置示例：
+Full configuration example:
 
 ```json
 {
@@ -77,36 +78,40 @@ Observability Event Bus
 }
 ```
 
-字段说明：
+Field reference:
 
-| 字段 | 默认值 | 说明 |
+| Field | Default | Description |
 | --- | --- | --- |
-| `enabled` | `true` | 是否启用 Usage/Audit |
-| `backend` | `"sqlite"` | `sqlite`（本地文件）或 `postgres`（共享 PostgreSQL） |
-| `postgres` | `{}` | PostgreSQL 连接参数，选择 `postgres` 时必填；见下方示例 |
-| `sqlite_path` | `null` | SQLite 文件路径；为空时使用当前 VibeKing workspace 下的 `_system/usage_audit/usage_audit.sqlite3` |
-| `queue_size` | `10000` | 后台写入队列大小 |
-| `batch_size` | `500` | 单次批量写入的最大事件数 |
-| `flush_interval_seconds` | `1.0` | worker 定时 flush 间隔 |
-| `shutdown_flush_timeout_seconds` | `3.0` | 服务关闭时 flush 等待时间 |
-| `usage_retention_days` | `14` | 统计聚合数据保留天数，包含 Token、检索、上下文写入热力图、Agent 活跃；`0` 表示不按天裁剪 |
-| `audit_retention_days` | `7` | 请求审计日志保留天数；`0` 表示不按天裁剪 |
-| `audit_retention_per_account` | `1000` | 每个 account 保留的最新请求审计条数；`0` 表示不按条数裁剪 |
-| `timezone` | `"local"` | Console 请求未传 `timezone` 时的兜底查询时区；写入始终按 UTC 保存。`"local"` 表示 server 进程所在机器/容器的本地时区 |
-| `inventory_ttl_seconds` | `10.0` | 上下文当前数据量查询缓存时间 |
+| `enabled` | `true` | Whether Usage/Audit is enabled |
+| `backend` | `"sqlite"` | `sqlite` (local file) or `postgres` (shared PostgreSQL) |
+| `postgres` | `{}` | PostgreSQL connection parameters, required when `postgres` is selected; see the example below |
+| `sqlite_path` | `null` | SQLite file path; when empty, `_system/usage_audit/usage_audit.sqlite3` under the current VibeKing workspace is used |
+| `queue_size` | `10000` | Size of the background write queue |
+| `batch_size` | `500` | Maximum number of events in a single batch write |
+| `flush_interval_seconds` | `1.0` | Interval of the worker's periodic flush |
+| `shutdown_flush_timeout_seconds` | `3.0` | How long to wait for the flush on service shutdown |
+| `usage_retention_days` | `14` | Retention in days for aggregated statistics, including tokens, retrievals, the context write heatmap, and Agent activity; `0` disables pruning by days |
+| `audit_retention_days` | `7` | Retention in days for request audit logs; `0` disables pruning by days |
+| `audit_retention_per_account` | `1000` | Number of most recent request audit records kept per account; `0` disables pruning by count |
+| `timezone` | `"local"` | Fallback query time zone when a Console request does not pass `timezone`; writes are always stored in UTC. `"local"` means the local time zone of the machine/container the server process runs on |
+| `inventory_ttl_seconds` | `10.0` | Cache TTL for the current context data volume query |
 
-本地版默认使用 SQLite。多实例同时提供 Console 时，可选择共享 PostgreSQL 后端。
-所有实例使用相同的 database 和 schema，各自运行后台 worker。
+The local edition uses SQLite by default. When multiple instances serve Console at the same time,
+you can choose the shared PostgreSQL backend. All instances use the same database and schema, and
+each runs its own background worker.
 
 ### PostgreSQL
 
-安装 `vibeking[postgres]`，由管理员一次性执行
-[`sql/001_usage_audit_postgres.sql`](sql/001_usage_audit_postgres.sql)。
-运行时只校验版本、列类型、主键、文本排序规则及 identity，不创建或迁移表。
-PostgreSQL schema 版本独立管理，当前为 `2`，不使用 SQLite 的版本号。
-已使用预览版 v1 schema 时，由管理员执行
-[`sql/002_usage_audit_deletion_fence.sql`](sql/002_usage_audit_deletion_fence.sql)；
-升级前停止所有写入实例，迁移后全部部署新版本，不混跑旧 writer。
+Install `vibeking[postgres]` and have an administrator run
+[`sql/001_usage_audit_postgres.sql`](sql/001_usage_audit_postgres.sql) once.
+At runtime only the version, column types, primary keys, text collation, and identity are
+validated; tables are not created or migrated.
+The PostgreSQL schema version is managed independently and is currently `2`; it does not use the
+SQLite version number.
+If the preview v1 schema is already in use, have an administrator run
+[`sql/002_usage_audit_deletion_fence.sql`](sql/002_usage_audit_deletion_fence.sql);
+stop all writing instances before the upgrade, deploy the new version everywhere after the
+migration, and do not run old writers alongside new ones.
 
 ```json
 {
@@ -133,69 +138,84 @@ PostgreSQL schema 版本独立管理，当前为 `2`，不使用 SQLite 的版�
 }
 ```
 
-`user` 和 `database` 必填，`host` 默认 `127.0.0.1`，`port` 默认 `5432`。
-`schema` 默认 `vibeking_usage_audit`，只接受 1–63 字符的小写 SQL 标识符；
-自定义 schema 时先替换建表脚本中所有同名 schema。
-连接参数还支持 `sslcert`、`sslkey`，不接受 DSN。`sslmode` 默认 `prefer`，
-生产环境应按数据库 TLS 配置设置校验模式。
-`lock_timeout_ms` 默认 `1000`，范围 `1..60000`，在每个写入/删除事务中限制
-advisory lock 和表/行锁的单次等待时间。超时回滚整批写入，worker 按现有 best-effort
-语义记录失败并丢弃该批；删除超时向调用者报错。关闭仍等待已开始的事务完成，
-该配置限制数据库锁等待，不将 shutdown timeout 改为强制取消期限。
-runtime role 需要 schema 的 `USAGE`、表的 `SELECT/INSERT/UPDATE/DELETE`，
-以及 sequence 的 `USAGE/SELECT`，无需 `CREATE` 权限。
+`user` and `database` are required; `host` defaults to `127.0.0.1` and `port` to `5432`.
+`schema` defaults to `vibeking_usage_audit` and only accepts a lowercase SQL identifier of 1–63
+characters; for a custom schema, first replace every occurrence of the schema name in the
+table creation script.
+The connection parameters also support `sslcert` and `sslkey`; a DSN is not accepted. `sslmode`
+defaults to `prefer`; in production, set the verification mode to match the database's TLS
+configuration.
+`lock_timeout_ms` defaults to `1000`, with a range of `1..60000`. In each write/delete transaction
+it limits how long a single wait for an advisory lock or a table/row lock may take. A timeout rolls
+back the whole batch; the worker records the failure and drops the batch under the existing
+best-effort semantics, while a delete timeout is reported to the caller as an error. Shutdown still
+waits for transactions that have already started; this setting limits database lock waits and does
+not turn the shutdown timeout into a forced cancellation deadline.
+The runtime role needs `USAGE` on the schema, `SELECT/INSERT/UPDATE/DELETE` on the tables, and
+`USAGE/SELECT` on the sequences; it does not need the `CREATE` privilege.
 
-四类投影的累加和裁剪在同一事务中完成，并使用 account 级事务 advisory lock
-协调多实例写入与删除。Usage 按当前 batch 中各 account 最新 UTC 日期裁剪；
-Audit 按已持久化的最新 UTC 日期裁剪，再按插入 ID 保留最近 N 条，
-与 SQLite 口径一致。查询始终限制 account，支持 user 过滤及读端时区转换。
-Audit 分页的计数和明细使用同一数据库快照。
+Accumulation and pruning for the four projections happen in the same transaction, and an
+account-level transactional advisory lock coordinates writes and deletes across instances. Usage is
+pruned by the latest UTC date of each account in the current batch; Audit is pruned by the latest
+persisted UTC date and then keeps the most recent N records by insertion ID, matching the SQLite
+behavior. Queries are always scoped to an account and support user filtering and read-side time zone
+conversion. The count and the rows of an Audit page use the same database snapshot.
 
-删除还会在同一事务中递增共享删除版本并保存账号或用户范围的 fence。
-事件入队时捕获 writer 已观察到的版本；其他实例随后写入旧队列时会先比较版本，
-拒绝已删除范围的旧事件，再生成投影。判断不依赖事件时间或机器时钟。
-writer 每次写入会刷新版本；远端删除后、刷新前接收的同范围新事件也会保守丢弃，
-刷新后接收的事件可以正常写入，包括重新创建的同名身份。
-fence 不随投影保留策略或账号数据删除而清理，以防止旧队列重新写回。
+A delete also increments the shared deletion version and stores an account-scoped or user-scoped
+fence in the same transaction. When an event is enqueued it captures the version the writer has
+observed; when another instance later writes an old queue, it first compares versions and rejects
+old events in the deleted scope before generating projections. The decision does not depend on
+event time or machine clocks. The writer refreshes the version on every write; new events in the
+same scope that are received after a remote delete but before the refresh are also conservatively
+dropped, while events received after the refresh are written normally, including for a recreated
+identity with the same name. Fences are not cleaned up by the projection retention policy or by
+account data deletion, to prevent old queues from writing data back.
 
-切换 backend 不会自动迁移已有 SQLite 数据。事件队列仍是进程内 bounded queue，
-不提供重启恢复或 exactly-once 投递；数据库事务只保证一个 batch 的原子写入。
+Switching the backend does not migrate existing SQLite data automatically. The event queue is still
+an in-process bounded queue and offers neither restart recovery nor exactly-once delivery; the
+database transaction only guarantees the atomic write of one batch.
 
-## 数据口径
+## Data Definitions
 
 ### Token
 
-来自模型调用事件：
+Comes from model call events:
 
-| 事件 | 当前 Console 展示口径 |
+| Event | How Console currently reports it |
 | --- | --- |
-| `vlm.call` | `prompt_tokens` 计入 `vlm_input`，`completion_tokens` 计入 `vlm_output` |
-| `embedding.call` | `prompt_tokens` 计入 `embedding_input` |
-| `rerank.call` | 已可落库，当前 Console summary/series 暂不展示 |
+| `vlm.call` | `prompt_tokens` counts toward `vlm_input`, `completion_tokens` counts toward `vlm_output` |
+| `embedding.call` | `prompt_tokens` counts toward `embedding_input` |
+| `rerank.call` | Already persisted, but not yet shown in the Console summary/series |
 
-### 今日检索
+### Today's Retrievals
 
-来自 HTTP 请求完成事件 `http.request`：
+Comes from the HTTP request completion event `http.request`:
 
 | API route | operation |
 | --- | --- |
 | `POST /api/v1/search/find` | `find` |
 | `POST /api/v1/search/search` | `search` |
 
-`2xx` 和 `3xx` 记为 `success`，`4xx/5xx` 记为 `error`。Dashboard 今日检索只展示成功请求数。
+`2xx` and `3xx` are recorded as `success`, `4xx/5xx` as `error`. The Dashboard's today's retrievals
+only shows the number of successful requests.
 
-`usage_retrieval_hourly.result_count` 累加成功 HTTP 响应中的最终结果条数：列表模式使用
-`total`，`search` 的 context 模式使用 `entries` 长度。失败请求只增加请求数。
-该值随 `http.request` 写入，不累加内部 `retrieval.completed` 的结果数；一次 HTTP 请求
-可能触发多个内部检索并去重、截断，因此不能直接与进程启动以来的 retrieval observer
-计数对齐。现有统计范围仍为上表两个端点，不包含 MCP 或已弃用的 `/recall`。
+`usage_retrieval_hourly.result_count` accumulates the final number of results in successful HTTP
+responses: list mode uses `total`, and the context mode of `search` uses the length of `entries`.
+Failed requests only increase the request count.
+This value is written with `http.request` and does not accumulate the result count of the internal
+`retrieval.completed`; a single HTTP request may trigger several internal retrievals that are then
+deduplicated and truncated, so it cannot be compared directly with the retrieval observer counts
+since process start. The statistics still cover only the two endpoints in the table above and
+exclude MCP and the deprecated `/recall`.
 
-结果总数不是零结果请求数，仅凭 `request_count` 和 `result_count` 无法还原零结果率。
-修复前已有桶中的结果数仍为历史零值，不会回填。
+The total result count is not the number of zero-result requests; the zero-result rate cannot be
+derived from `request_count` and `result_count` alone.
+Result counts in buckets that existed before the fix remain at their historical zero value and are
+not backfilled.
 
-### 上下文提交热力图
+### Context Commit Heatmap
 
-来自成功的公开写请求：
+Comes from successful public write requests:
 
 | API route | operation |
 | --- | --- |
@@ -204,25 +224,28 @@ fence 不随投影保留策略或账号数据删除而清理，以防止旧队�
 | `POST /api/v1/sessions/{session_id}/messages` | `session_add_message` |
 | `POST /api/v1/sessions/{session_id}/commit` | `session_commit` |
 
-只有 `2xx/3xx` 会进入上下文提交统计。
+Only `2xx/3xx` requests enter the context commit statistics.
 
-### 上下文数据量
+### Context Data Volume
 
-Dashboard 首屏的上下文数据量是当前状态查询，不是历史事件累加：
+The context data volume on the Dashboard landing view is a query of the current state, not an
+accumulation of historical events:
 
-- `files`：读取 `viking://resources` 的 `stat.count`
-- `skills`：读取当前 Agent `skills` 根目录的 `stat.count`
-- `memories`：读取当前 User 和当前 Agent 的 `memories` 根目录 `stat.count` 后求和
+- `files`: reads `stat.count` of `viking://resources`
+- `skills`: reads `stat.count` of the current Agent's `skills` root directory
+- `memories`: reads `stat.count` of the `memories` root directories of the current User and the current Agent and sums them
 
-`stat.count` 是底层 `VikingFS.stat()` 暴露的目录计数字段。Usage/Audit 不自己拼
-vector filter，也不从历史写入事件累计当前库存。
+`stat.count` is the directory count field exposed by the underlying `VikingFS.stat()`. Usage/Audit
+does not build vector filters itself, nor does it derive the current inventory from historical
+write events.
 
-这部分会走 `inventory_ttl_seconds` 缓存，避免 Console 刷新频繁打到底层存储。业务根目录
-不存在时按 0 处理，避免新环境或空租户反复刷 warning。
+This part goes through the `inventory_ttl_seconds` cache so that Console refreshes do not hit the
+underlying storage too often. A business root directory that does not exist is treated as 0, so that
+new environments or empty tenants do not emit warnings repeatedly.
 
-### 请求审计
+### Request Audit
 
-请求审计来自 `http.request`，保留字段：
+Request audit comes from `http.request` and keeps these fields:
 
 - `request_id`
 - `account_id`
@@ -232,16 +255,17 @@ vector filter，也不从历史写入事件累计当前库存。
 - `api_type`
 - `status_code`
 - `duration_ms`
-- `error_code`（仅标准错误响应）
-- `error_message`（仅标准错误响应）
-- `error_details`（仅标准错误响应，可空）
+- `error_code` (standard error responses only)
+- `error_message` (standard error responses only)
+- `error_details` (standard error responses only, nullable)
 - `created_at`
 
-错误字段来自 VibeKing 已返回给调用方的标准错误结构，不读取或缓存 HTTP response
-body。`error_details` 经过凭据脱敏和大小限制；它可能包含被拒绝的参数值，但不会额外保存
-原始 request body、header、query string、stack trace 或 exception text。
+The error fields come from the standard error structure VibeKing has already returned to the
+caller; the HTTP response body is neither read nor cached. `error_details` goes through credential
+redaction and a size limit; it may contain rejected parameter values, but the raw request body,
+headers, query string, stack trace, and exception text are not stored in addition.
 
-以下 route 不进入审计：
+The following routes are excluded from the audit:
 
 - `/metrics`
 - `/health`
@@ -257,13 +281,13 @@ body。`error_details` 经过凭据脱敏和大小限制；它可能包含被拒
 
 ## Console BFF API
 
-所有接口都在 OV Server 侧：
+All endpoints live on the VibeKing Server side:
 
 ```text
 /api/v1/console/*
 ```
 
-Console 前端通过 Console server 的 allowlist proxy 访问：
+The Console frontend accesses them through the Console server's allowlist proxy:
 
 ```text
 /console/api/v1/ov/console/dashboard/summary
@@ -272,10 +296,10 @@ Console 前端通过 Console server 的 allowlist proxy 访问：
 /console/api/v1/ov/console/audit
 ```
 
-权限要求：
+Permission requirements:
 
-- `ROOT` 和 `ADMIN` 可以访问
-- 普通 `USER` 返回 `403 PERMISSION_DENIED`
+- `ROOT` and `ADMIN` have access
+- A regular `USER` gets `403 PERMISSION_DENIED`
 
 ### Dashboard Summary
 
@@ -283,13 +307,13 @@ Console 前端通过 Console server 的 allowlist proxy 访问：
 GET /api/v1/console/dashboard/summary
 ```
 
-参数：
+Parameters:
 
-| 参数 | 必填 | 说明 |
+| Parameter | Required | Description |
 | --- | --- | --- |
-| `timezone` | 否 | IANA 时区名（如 `Asia/Shanghai`）；省略时回退到 server 时区，用于确定"今日"的时区边界 |
+| `timezone` | No | IANA time zone name (e.g. `Asia/Shanghai`); falls back to the server time zone when omitted; used to determine the time zone boundary of "today" |
 
-返回示例：
+Example response:
 
 ```json
 {
@@ -316,7 +340,7 @@ GET /api/v1/console/dashboard/summary
 }
 ```
 
-如果 Usage/Audit 被关闭或尚未初始化，返回：
+If Usage/Audit is disabled or not yet initialized, the response is:
 
 ```json
 {
@@ -334,16 +358,16 @@ GET /api/v1/console/dashboard/summary
 GET /api/v1/console/tokens?start_date=2026-05-01&end_date=2026-05-12&bucket=day
 ```
 
-参数：
+Parameters:
 
-| 参数 | 必填 | 说明 |
+| Parameter | Required | Description |
 | --- | --- | --- |
-| `start_date` | 是 | 开始日期，格式 `YYYY-MM-DD`（按 `timezone` 指定的时区解释） |
-| `end_date` | 是 | 结束日期，格式 `YYYY-MM-DD`（按 `timezone` 指定的时区解释） |
-| `bucket` | 否 | 当前仅支持 `day` |
-| `timezone` | 否 | IANA 时区名（如 `Asia/Shanghai`）；省略时回退到 server 时区，返回的 `date` 分桶按该时区 |
+| `start_date` | Yes | Start date in `YYYY-MM-DD` format (interpreted in the time zone given by `timezone`) |
+| `end_date` | Yes | End date in `YYYY-MM-DD` format (interpreted in the time zone given by `timezone`) |
+| `bucket` | No | Only `day` is supported at the moment |
+| `timezone` | No | IANA time zone name (e.g. `Asia/Shanghai`); falls back to the server time zone when omitted; the returned `date` buckets follow this time zone |
 
-返回中会补齐日期范围内没有数据的日期。
+Dates in the range that have no data are filled in the response.
 
 ### Context Commits
 
@@ -351,16 +375,16 @@ GET /api/v1/console/tokens?start_date=2026-05-01&end_date=2026-05-12&bucket=day
 GET /api/v1/console/context-commits?start_date=2026-05-01&end_date=2026-05-12&bucket=4h
 ```
 
-参数：
+Parameters:
 
-| 参数 | 必填 | 说明 |
+| Parameter | Required | Description |
 | --- | --- | --- |
-| `start_date` | 是 | 开始日期，格式 `YYYY-MM-DD`（按 `timezone` 指定的时区解释） |
-| `end_date` | 是 | 结束日期，格式 `YYYY-MM-DD`（按 `timezone` 指定的时区解释） |
-| `bucket` | 否 | `hour` 或 `4h`，默认 `hour` |
-| `timezone` | 否 | IANA 时区名（如 `Asia/Shanghai`）；省略时回退到 server 时区，返回的 `date` / `hour` 分桶按该时区 |
+| `start_date` | Yes | Start date in `YYYY-MM-DD` format (interpreted in the time zone given by `timezone`) |
+| `end_date` | Yes | End date in `YYYY-MM-DD` format (interpreted in the time zone given by `timezone`) |
+| `bucket` | No | `hour` or `4h`, defaults to `hour` |
+| `timezone` | No | IANA time zone name (e.g. `Asia/Shanghai`); falls back to the server time zone when omitted; the returned `date` / `hour` buckets follow this time zone |
 
-返回中会补齐日期和小时段范围内没有数据的 bucket。
+Buckets in the date and hour range that have no data are filled in the response.
 
 ### Audit Logs
 
@@ -368,26 +392,26 @@ GET /api/v1/console/context-commits?start_date=2026-05-01&end_date=2026-05-12&bu
 GET /api/v1/console/audit?page=1&page_size=20&status=success,error&api_type=search.find
 ```
 
-参数：
+Parameters:
 
-| 参数 | 必填 | 说明 |
+| Parameter | Required | Description |
 | --- | --- | --- |
-| `page` | 否 | 页码，从 `1` 开始 |
-| `page_size` | 否 | 每页条数，范围 `1..100` |
-| `request_id` | 否 | 精确匹配 request id |
-| `status` | 否 | 可重复传，也可逗号分隔 |
-| `api_type` | 否 | 可重复传，也可逗号分隔 |
+| `page` | No | Page number, starting from `1` |
+| `page_size` | No | Records per page, range `1..100` |
+| `request_id` | No | Exact match on the request id |
+| `status` | No | May be repeated or comma-separated |
+| `api_type` | No | May be repeated or comma-separated |
 
-`status` 支持：
+`status` supports:
 
-- `success` / `ok`：`2xx` 和 `3xx`
+- `success` / `ok`: `2xx` and `3xx`
 - `2xx`
 - `3xx`
-- `error` / `failed`：`4xx/5xx`
-- `4xx`、`5xx` 等通配段
-- 具体状态码，例如 `404`
+- `error` / `failed`: `4xx/5xx`
+- Wildcard ranges such as `4xx` and `5xx`
+- A specific status code, for example `404`
 
-返回字段：
+Response fields:
 
 ```json
 {
@@ -402,11 +426,11 @@ GET /api/v1/console/audit?page=1&page_size=20&status=success,error&api_type=sear
 }
 ```
 
-`success_rate` 使用当前筛选条件下的 `2xx/3xx` 占比。
+`success_rate` is the share of `2xx/3xx` under the current filters.
 
-## 本地验证
+## Local Verification
 
-启动 server 后，可以通过请求触发数据：
+After starting the server, you can generate data by sending a request:
 
 ```bash
 curl -X POST "http://127.0.0.1:1933/api/v1/search/find" \
@@ -417,7 +441,7 @@ curl -X POST "http://127.0.0.1:1933/api/v1/search/find" \
   -d '{"query":"hello","limit":3}'
 ```
 
-查询 Console BFF：
+Query the Console BFF:
 
 ```bash
 curl "http://127.0.0.1:1933/api/v1/console/dashboard/summary" \
@@ -426,11 +450,11 @@ curl "http://127.0.0.1:1933/api/v1/console/dashboard/summary" \
   -H "X-VibeKing-User: default" \
 ```
 
-如果使用 Console server，则访问 `/console/api/v1/ov/console/*` 代理路径。
+If you use the Console server, access the `/console/api/v1/ov/console/*` proxy paths instead.
 
-## 测试
+## Tests
 
-相关单测：
+Related unit tests:
 
 ```bash
 .venv/bin/python -m pytest \
@@ -443,7 +467,7 @@ curl "http://127.0.0.1:1933/api/v1/console/dashboard/summary" \
   tests/misc/test_console_proxy.py
 ```
 
-相关 lint：
+Related lint:
 
 ```bash
 .venv/bin/python -m ruff check \
@@ -453,51 +477,51 @@ curl "http://127.0.0.1:1933/api/v1/console/dashboard/summary" \
   tests/observability
 ```
 
-## 常见问题
+## FAQ
 
-### Console 查询为什么返回 `enabled=false`？
+### Why does a Console query return `enabled=false`?
 
-通常是 `server.observability.usage_audit.enabled=false`，或者 Usage/Audit runtime 没有初始化成功。
-先看 server 启动日志中是否有 `Usage/Audit store initialized with sqlite backend`。
+Usually `server.observability.usage_audit.enabled=false` is set, or the Usage/Audit runtime failed to initialize.
+First check whether the server startup log contains `Usage/Audit store initialized with sqlite backend`.
 
-### 为什么 Dashboard 今天没有 Token？
+### Why does the Dashboard show no tokens for today?
 
-确认模型调用事件是否触发：
+Check whether the model call events were emitted:
 
-- VLM 需要产生 `vlm.call`
-- Embedding 需要产生 `embedding.call`
+- VLM needs to produce `vlm.call`
+- Embedding needs to produce `embedding.call`
 
-统计数据写入时按 UTC 保存；Console 查询会优先使用请求里的 `timezone` 参数做读端分桶。
-如果请求没有传 `timezone`，才会使用 `server.observability.usage_audit.timezone` 作为兜底。
+Statistics are stored in UTC when written; Console queries prefer the `timezone` parameter in the request for read-side bucketing.
+Only when the request does not pass `timezone` is `server.observability.usage_audit.timezone` used as the fallback.
 
-### 为什么请求日志里没有 Console 自己的请求？
+### Why are Console's own requests missing from the request log?
 
-这是预期行为。`/api/v1/console/*` 和 `/console/*` 会被排除，避免 Console 页面刷新污染产品请求审计。
+This is expected. `/api/v1/console/*` and `/console/*` are excluded so that Console page refreshes do not pollute the product request audit.
 
-### 为什么普通用户访问 Console BFF 是 403？
+### Why does a regular user get 403 from the Console BFF?
 
-Console BFF 查询的是账号级聚合和审计明细，当前只允许 `ROOT` / `ADMIN` 访问。
+The Console BFF queries account-level aggregates and audit details, so only `ROOT` / `ADMIN` are currently allowed to access it.
 
-### SQLite 文件在哪里？
+### Where is the SQLite file?
 
-如果没有配置 `sqlite_path`，默认在 VibeKing workspace 下：
+If `sqlite_path` is not configured, it defaults to a location under the VibeKing workspace:
 
 ```text
 <workspace>/_system/usage_audit/usage_audit.sqlite3
 ```
 
-可以通过 `server.observability.usage_audit.sqlite_path` 显式指定。
+You can set it explicitly with `server.observability.usage_audit.sqlite_path`.
 
-### 生产多实例怎么部署？
+### How do I deploy multiple instances in production?
 
-配置 `backend=postgres`，预建 schema，并让各实例连接同一 database/schema。
-该配置只共享 Usage/Audit 投影，业务存储、锁及其他多实例条件仍需独立配置。
+Set `backend=postgres`, create the schema in advance, and point every instance at the same database/schema.
+This setting only shares the Usage/Audit projections; business storage, locks, and other multi-instance requirements still have to be configured separately.
 
-真实 PostgreSQL 合同测试使用随机隔离 schema，测试后自动删除：
+The contract tests against a real PostgreSQL use a random isolated schema that is dropped automatically after the tests:
 
 ```bash
 OV_TEST_USAGE_AUDIT_POSTGRES='host=localhost dbname=testdb user=testuser' \
   python -m pytest tests/observability/test_usage_audit_postgres.py
 ```
 
-未设置该环境变量时数据库测试会 skip，不能据此证明真实 PostgreSQL 行为。
+When this environment variable is not set, the database tests are skipped, so a passing run does not prove the behavior on a real PostgreSQL.

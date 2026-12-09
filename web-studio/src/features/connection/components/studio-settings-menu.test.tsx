@@ -19,7 +19,6 @@ const state = vi.hoisted(() => ({
     adminApiKey: 'root-key',
   },
   activateProfile: vi.fn(),
-  changeLanguage: vi.fn(),
   setTheme: vi.fn(),
   role: 'root',
 }))
@@ -43,7 +42,7 @@ vi.mock('#/features/connection/hooks/use-app-connection', () => ({
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    i18n: { language: 'en', changeLanguage: state.changeLanguage },
+    i18n: { language: 'en' },
   }),
 }))
 vi.mock('next-themes', () => ({
@@ -174,7 +173,7 @@ it('shows Root rather than a stale User ID when a Root connection has no data id
   ).toBe('studioSettings.root')
   expect(screen.queryByText('alice')).toBeNull()
 })
-it('persists the default entry and keeps language and appearance controls together', () => {
+it('persists the default entry and applies the chosen appearance', () => {
   openMenu()
   const entries = within(
     screen.getByRole('group', { name: 'studioSettings.defaultEntry' }),
@@ -188,8 +187,6 @@ it('persists the default entry and keeps language and appearance controls togeth
     entries.getByRole('button', { name: 'studioSettings.workbench' }),
   )
   expect(readPreferredMode(state.connection, 'active')).toBe('workbench')
-  fireEvent.click(screen.getByRole('button', { name: '中文' }))
-  expect(state.changeLanguage).toHaveBeenCalledWith('zh-CN')
   fireEvent.click(screen.getByRole('button', { name: 'studioSettings.dark' }))
   expect(state.setTheme).toHaveBeenCalledWith('dark')
 })

@@ -6,7 +6,6 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::{
     error::Error,
-    i18n::{Language, copy},
     output::OutputFormat,
     terminal_ui::{fit_to_display_width, truncate_to_display_width},
     theme,
@@ -120,39 +119,21 @@ fn render_json_error(error: &Error, compact: bool) -> String {
 }
 
 pub(crate) fn report_for_clap_error(args: &[OsString], clap_output: &str) -> ErrorReport {
-    let language = Language::current();
     let command = display_command(args);
     let usage = parse_usage(clap_output);
 
     if is_setup_cli_command(args) {
         return ErrorReport::new(
-            copy(language, "Command Error", "命令错误"),
-            copy(
-                language,
-                "Use ov config to add, edit, or delete configs.",
-                "请使用 ov config 添加、编辑或删除配置。",
-            ),
+            "Command Error",
+            "Use ov config to add, edit, or delete configs.",
         )
         .with_command(command)
         .with_optional_usage(usage)
         .with_suggestion("ov config")
         .with_actions(vec![
-            ErrorAction::new(
-                "ov config",
-                copy(
-                    language,
-                    "Add, edit, or delete configs",
-                    "添加、编辑或删除配置",
-                ),
-            ),
-            ErrorAction::new(
-                "ov config show",
-                copy(language, "Show the active config", "显示当前配置"),
-            ),
-            ErrorAction::new(
-                "ov config validate",
-                copy(language, "Check the active config", "检查当前配置"),
-            ),
+            ErrorAction::new("ov config", "Add, edit, or delete configs"),
+            ErrorAction::new("ov config show", "Show the active config"),
+            ErrorAction::new("ov config validate", "Check the active config"),
         ]);
     }
 
@@ -163,30 +144,24 @@ pub(crate) fn report_for_clap_error(args: &[OsString], clap_output: &str) -> Err
     });
     let mut actions = Vec::new();
     if let Some(suggestion) = suggestion.as_ref() {
-        actions.push(ErrorAction::new(
-            suggestion,
-            copy(language, "Run the suggested command", "运行建议的命令"),
-        ));
+        actions.push(ErrorAction::new(suggestion, "Run the suggested command"));
     }
     let help_command = usage
         .as_deref()
         .and_then(help_command_from_usage)
         .unwrap_or_else(|| "ov --help".to_string());
     let help_description = if help_command == "ov --help" {
-        copy(language, "Show all commands", "查看所有命令")
+        "Show all commands"
     } else {
-        copy(language, "Show this command's help", "查看此命令帮助")
+        "Show this command's help"
     };
     actions.push(ErrorAction::new(help_command, help_description));
 
     let message = unknown
-        .map(|value| match language {
-            Language::En => format!("Unknown command: {value}."),
-            Language::ZhCn => format!("未知命令：{value}。"),
-        })
+        .map(|value| format!("Unknown command: {value}."))
         .unwrap_or_else(|| first_error_line(clap_output));
 
-    let mut report = ErrorReport::new(copy(language, "Command Error", "命令错误"), message)
+    let mut report = ErrorReport::new("Command Error", message)
         .with_command(command)
         .with_optional_usage(usage)
         .with_actions(actions);
@@ -211,107 +186,73 @@ pub(crate) fn report_for_plain_help_error(
     command: impl Into<String>,
     help_command: impl Into<String>,
 ) -> ErrorReport {
-    let language = Language::current();
     let help_command = help_command.into();
     ErrorReport::new(
-        copy(language, "Command Error", "命令错误"),
-        copy(
-            language,
-            "Plain help is not supported for this command. Use prefixed help instead.",
-            "此命令不支持 plain help。请改用带前缀的 help。",
-        ),
+        "Command Error",
+        "Plain help is not supported for this command. Use prefixed help instead.",
     )
     .with_command(command)
     .with_suggestion(help_command.clone())
     .with_actions(vec![ErrorAction::new(
         help_command,
-        copy(language, "Show this command's help", "查看此命令帮助"),
+        "Show this command's help",
     )])
 }
 
 pub(crate) fn report_for_runtime_error(command: impl Into<String>, error: &Error) -> ErrorReport {
-    let language = Language::current();
     let command = command.into();
     match error {
         Error::MissingConfig => ErrorReport::new(
-            copy(language, "Configuration Error", "配置错误"),
-            copy(
-                language,
-                "No ovcli.conf detected. Run ov config to create one before using server commands.",
-                "未检测到 ovcli.conf。请先运行 ov config 创建配置，再使用服务器命令。",
-            ),
+            "Configuration Error",
+            "No ovcli.conf detected. Run ov config to create one before using server commands.",
         )
         .with_command(command)
         .with_actions(vec![ErrorAction::new(
             "ov config",
-            copy(language, "Create a config", "创建配置"),
+            "Create a config",
         )]),
-        Error::Config(message) => ErrorReport::new(copy(language, "Configuration Error", "配置错误"), message)
+        Error::Config(message) => ErrorReport::new("Configuration Error", message)
             .with_command(command)
-            .with_actions(config_error_actions(message, language)),
-        Error::Language(message) => ErrorReport::new(copy(language, "Language Error", "语言错误"), message)
-            .with_command(command)
-            .with_actions(vec![
-                ErrorAction::new("ov language en", copy(language, "Use English", "使用英文")),
-                ErrorAction::new("ov language zh-CN", copy(language, "Use Simplified Chinese", "使用简体中文")),
-            ]),
+            .with_actions(config_error_actions(message)),
         Error::Timeout(message) => ErrorReport::new(
-            copy(language, "Request Timeout", "请求超时"),
-            copy(
-                language,
-                "VibeKing did not respond before the configured timeout expired.",
-                "VibeKing 未在配置的超时时间内响应。",
-            ),
+            "Request Timeout",
+            "VibeKing did not respond before the configured timeout expired.",
         )
         .with_command(command)
         .with_detail(message)
         .with_actions(vec![
-            ErrorAction::new("ov config", copy(language, "Increase the request timeout", "提高请求超时时间")),
-            ErrorAction::new("ov config show", copy(language, "Show the active config", "查看当前配置")),
+            ErrorAction::new("ov config", "Increase the request timeout"),
+            ErrorAction::new("ov config show", "Show the active config"),
         ]),
         Error::Network(message) => ErrorReport::new(
-            copy(language, "Connection Error", "连接错误"),
-            format!(
-                "{} {}",
-                copy(
-                    language,
-                    "Could not reach VibeKing. Check the detail first, then whether the server is running and the URL is correct.",
-                    "无法连接 VibeKing。请先查看详情，再确认服务器是否运行、URL 是否正确。"
-                ),
-                detail_line(language, message),
+            "Connection Error",
+            format!("Could not reach VibeKing. Check the detail first, then whether the server is running and the URL is correct. {}",
+                detail_line(message),
             ),
         )
         .with_command(command)
         .with_actions(vec![
-            ErrorAction::new("ov config validate", copy(language, "Check the active config", "检查当前配置")),
-            ErrorAction::new("ov health", copy(language, "Run a quick server health check", "快速检查服务器健康状态")),
-            ErrorAction::new("ov config switch", copy(language, "Switch to another config", "切换到其他配置")),
+            ErrorAction::new("ov config validate", "Check the active config"),
+            ErrorAction::new("ov health", "Run a quick server health check"),
+            ErrorAction::new("ov config switch", "Switch to another config"),
         ]),
         Error::Api {
             message, details, ..
         } if error.code() == "REFRESH_FAILED" => {
             let retry_command = command.clone();
             let mut report = ErrorReport::new(
-                copy(language, "Compile Refresh Failed", "Compile 刷新失败"),
+                "Compile Refresh Failed",
                 api_error_message(error.code(), message),
             )
             .with_command(command)
             .with_actions(vec![
                 ErrorAction::new(
                     retry_command,
-                    copy(
-                        language,
-                        "Retry safely; matching files stay unchanged and refresh runs again",
-                        "安全重试；相同内容不会重复写入，并会重新执行刷新",
-                    ),
+                    "Retry safely; matching files stay unchanged and refresh runs again",
                 ),
                 ErrorAction::new(
                     "ov status",
-                    copy(
-                        language,
-                        "Check VibeKing service status",
-                        "检查 VibeKing 服务状态",
-                    ),
+                    "Check VibeKing service status",
                 ),
             ]);
             if let Some(details) = details {
@@ -320,17 +261,17 @@ pub(crate) fn report_for_runtime_error(command: impl Into<String>, error: &Error
             report
         }
         Error::Api { message, .. } if error.code() == "UNAUTHENTICATED" => ErrorReport::new(
-            copy(language, "Authentication Error", "认证错误"),
+            "Authentication Error",
             api_error_message(error.code(), message),
         )
         .with_command(command)
         .with_actions(vec![
-            ErrorAction::new("ov config", copy(language, "Edit this config", "编辑这个配置")),
-            ErrorAction::new("ov config switch", copy(language, "Use another config", "使用其他配置")),
+            ErrorAction::new("ov config", "Edit this config"),
+            ErrorAction::new("ov config switch", "Use another config"),
         ]),
         Error::Api { message, details, .. } => {
             let mut report = ErrorReport::new(
-                copy(language, "VibeKing API Error", "VibeKing API 错误"),
+                "VibeKing API Error",
                 api_error_message(error.code(), message),
             )
             .with_command(command);
@@ -340,61 +281,51 @@ pub(crate) fn report_for_runtime_error(command: impl Into<String>, error: &Error
             report
         }
         Error::Client(message) => ErrorReport::new(
-            copy(language, "Command Error", "命令错误"),
+            "Command Error",
             sentence_case_error(message),
         )
             .with_command(command.clone())
-            .with_actions(contextual_help_actions(&command, language)),
+            .with_actions(contextual_help_actions(&command)),
         Error::Parse(message) => ErrorReport::new(
-            copy(language, "Parse Error", "解析错误"),
+            "Parse Error",
             sentence_case_error(message),
         )
             .with_command(command.clone())
-            .with_actions(contextual_help_actions(&command, language)),
-        Error::Output(message) => ErrorReport::new(copy(language, "Output Error", "输出错误"), message).with_command(command),
+            .with_actions(contextual_help_actions(&command)),
+        Error::Output(message) => ErrorReport::new("Output Error", message).with_command(command),
         Error::InvalidPath(message) => ErrorReport::new(
-            copy(language, "Invalid Path", "路径无效"),
+            "Invalid Path",
             sentence_case_error(message),
         )
             .with_command(command.clone())
-            .with_actions(contextual_help_actions(&command, language)),
-        Error::Io(error) => ErrorReport::new(copy(language, "IO Error", "IO 错误"), copy(language, "VibeKing could not read or write a file.", "VibeKing 无法读取或写入文件。"))
+            .with_actions(contextual_help_actions(&command)),
+        Error::Io(error) => ErrorReport::new("IO Error", "VibeKing could not read or write a file.")
             .with_command(command)
             .with_detail(error.to_string()),
         Error::Serialization(error) => {
-            ErrorReport::new(copy(language, "Serialization Error", "序列化错误"), copy(language, "VibeKing could not parse structured data.", "VibeKing 无法解析结构化数据。"))
+            ErrorReport::new("Serialization Error", "VibeKing could not parse structured data.")
                 .with_command(command)
                 .with_detail(error.to_string())
         }
-        Error::Zip(error) => ErrorReport::new(copy(language, "Archive Error", "压缩包错误"), copy(language, "VibeKing could not process the archive.", "VibeKing 无法处理压缩包。"))
+        Error::Zip(error) => ErrorReport::new("Archive Error", "VibeKing could not process the archive.")
             .with_command(command)
             .with_detail(error.to_string()),
-        Error::AlreadyReported => ErrorReport::new(copy(language, "Command Error", "命令错误"), copy(language, "The command failed.", "命令执行失败。"))
+        Error::AlreadyReported => ErrorReport::new("Command Error", "The command failed.")
             .with_command(command),
     }
 }
 
-fn config_error_actions(message: &str, language: Language) -> Vec<ErrorAction> {
+fn config_error_actions(message: &str) -> Vec<ErrorAction> {
     if is_config_file_load_error(message) {
         return vec![ErrorAction::new(
             "ov config",
-            copy(
-                language,
-                "Repair or recreate the active config",
-                "修复或重新创建当前配置",
-            ),
+            "Repair or recreate the active config",
         )];
     }
 
     vec![
-        ErrorAction::new(
-            "ov config",
-            copy(language, "Add or edit a config", "添加或编辑配置"),
-        ),
-        ErrorAction::new(
-            "ov config show",
-            copy(language, "Show the active config", "显示当前配置"),
-        ),
+        ErrorAction::new("ov config", "Add or edit a config"),
+        ErrorAction::new("ov config show", "Show the active config"),
     ]
 }
 
@@ -403,12 +334,12 @@ fn is_config_file_load_error(message: &str) -> bool {
         || message.starts_with("Failed to parse config file:")
 }
 
-fn contextual_help_actions(command: &str, language: Language) -> Vec<ErrorAction> {
+fn contextual_help_actions(command: &str) -> Vec<ErrorAction> {
     let help_command = contextual_help_command(command).unwrap_or_else(|| "ov --help".to_string());
     let description = if help_command.ends_with(" --help") && help_command != "ov --help" {
-        copy(language, "Show this command's help", "查看此命令帮助")
+        "Show this command's help"
     } else {
-        copy(language, "Show all commands", "查看所有命令")
+        "Show all commands"
     };
     vec![ErrorAction::new(help_command, description)]
 }
@@ -571,7 +502,6 @@ fn is_contextual_top_level_command(command: &str) -> bool {
             | "status"
             | "health"
             | "reindex"
-            | "language"
     )
 }
 
@@ -589,7 +519,6 @@ pub(crate) fn render_report(report: &ErrorReport, verbose: bool) -> String {
 
 fn render_report_with_width(report: &ErrorReport, verbose: bool, width: usize) -> String {
     let mut output = String::new();
-    let language = Language::current();
     let try_command = try_command_for_report(report);
 
     if let Some(command) = report.command.as_deref() {
@@ -606,27 +535,23 @@ fn render_report_with_width(report: &ErrorReport, verbose: bool, width: usize) -
         if width >= CARD_WIDTH {
             output.push_str(&format!(
                 "{} {}\n",
-                theme::warning(copy(language, "Usage:", "用法：")).bold(),
+                theme::warning("Usage:").bold(),
                 theme::strong(usage)
             ));
             output.push_str(&format!(
                 "{} {}\n\n",
-                theme::muted(copy(language, "Try:", "可尝试：")),
+                theme::muted("Try:"),
                 theme::command(&try_command)
             ));
         } else {
             output.push_str(&format!(
                 "{}\n",
-                theme::warning(truncate_to_display_width(
-                    &format!("{} {usage}", copy(language, "Usage:", "用法：")),
-                    width
-                ))
-                .bold()
+                theme::warning(truncate_to_display_width(&format!("Usage: {usage}"), width)).bold()
             ));
             output.push_str(&format!(
                 "{}\n\n",
                 theme::muted(truncate_to_display_width(
-                    &format!("{} {try_command}", copy(language, "Try:", "可尝试：")),
+                    &format!("Try: {try_command}"),
                     width
                 ))
             ));
@@ -637,10 +562,7 @@ fn render_report_with_width(report: &ErrorReport, verbose: bool, width: usize) -
 
     if !report.actions.is_empty() {
         output.push_str("\n\n");
-        output.push_str(&format!(
-            "{}\n",
-            theme::strong(copy(language, "Next:", "下一步："))
-        ));
+        output.push_str(&format!("{}\n", theme::strong("Next:")));
         let command_width = action_command_width(&report.actions, width);
         for action in &report.actions {
             output.push_str(&render_action_line(action, command_width, width));
@@ -668,7 +590,6 @@ impl OptionalUsage for ErrorReport {
 }
 
 fn render_card(report: &ErrorReport, verbose: bool, width: usize) -> String {
-    let language = Language::current();
     let inner_width = width.saturating_sub(4).max(1);
     let title = format!("─ {} ", report.title);
     let title = truncate_to_display_width(&title, width.saturating_sub(2));
@@ -678,11 +599,11 @@ fn render_card(report: &ErrorReport, verbose: bool, width: usize) -> String {
     lines.extend(wrap_text(&report.message, inner_width));
     if let Some(suggestion) = report.suggestion.as_deref() {
         lines.push(String::new());
-        lines.extend(wrap_text(&did_you_mean(language, suggestion), inner_width));
+        lines.extend(wrap_text(&did_you_mean(suggestion), inner_width));
     }
     if verbose && let Some(detail) = report.detail.as_deref() {
         lines.push(String::new());
-        lines.extend(wrap_text(&detail_line(language, detail), inner_width));
+        lines.extend(wrap_text(&detail_line(detail), inner_width));
     }
 
     let mut rendered = String::new();
@@ -745,18 +666,12 @@ fn render_action_line(action: &ErrorAction, command_width: usize, width: usize) 
     )
 }
 
-fn did_you_mean(language: Language, suggestion: &str) -> String {
-    match language {
-        Language::En => format!("Did you mean: {suggestion}"),
-        Language::ZhCn => format!("你是不是想运行：{suggestion}"),
-    }
+fn did_you_mean(suggestion: &str) -> String {
+    format!("Did you mean: {suggestion}")
 }
 
-fn detail_line(language: Language, detail: &str) -> String {
-    match language {
-        Language::En => format!("Detail: {detail}"),
-        Language::ZhCn => format!("详情：{detail}"),
-    }
+fn detail_line(detail: &str) -> String {
+    format!("Detail: {detail}")
 }
 
 fn render_card_line(line: &str, inner_width: usize) -> String {
@@ -1267,19 +1182,6 @@ Usage: ov config [OPTIONS] [COMMAND]
     }
 
     #[test]
-    fn language_error_points_to_language_commands() {
-        let error = Error::Language("Unsupported language 'fr'. Use 'en' or 'zh-CN'.".to_string());
-        let report = report_for_runtime_error("ov language fr", &error);
-        let rendered = strip_ansi(&render_report(&report, false));
-
-        assert!(rendered.contains("Language Error"));
-        assert!(rendered.contains("Unsupported language 'fr'"));
-        assert!(rendered.contains("ov language en"));
-        assert!(rendered.contains("ov language zh-CN"));
-        assert!(!rendered.contains("ov config"));
-    }
-
-    #[test]
     fn client_error_uses_command_specific_help_action() {
         let error = Error::Client("Specify exactly one of --content or --from-file.".to_string());
         let report = report_for_runtime_error("ov write viking://resources/a.md", &error);
@@ -1329,8 +1231,9 @@ Usage: ov config [OPTIONS] [COMMAND]
     }
 
     #[test]
-    fn chinese_error_card_uses_display_width_for_borders() {
-        let report = ErrorReport::new("命令错误", "未知命令：con").with_suggestion("ov config");
+    fn wide_character_error_card_uses_display_width_for_borders() {
+        let report =
+            ErrorReport::new("ＣＯＭＭＡＮＤ", "ＵＮＫＮＯＷＮ： con").with_suggestion("ov config");
         let rendered = strip_ansi(&render_report(&report, false));
 
         for line in rendered

@@ -406,7 +406,7 @@ class MemoryIsolationHandler:
                 skip_code or MemoryOperationSkipCode.NO_WRITABLE_TARGET,
             )
 
-        # 文件
+        # File
         uris = set()
         user_space = user_id
         base_fields = dict(operation.memory_fields)

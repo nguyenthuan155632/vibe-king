@@ -369,7 +369,7 @@ def _backend_operation(method):
 
 
 class _SingleAccountBackend:
-    """绑定单个 account 的后端实现（内部类）"""
+    """Backend implementation bound to a single account (internal class)"""
 
     def __init__(
         self,
@@ -378,11 +378,11 @@ class _SingleAccountBackend:
         shared_adapter=None,
     ):
         """
-        初始化单 account 后端。
+        Initialize a single-account backend.
 
         Args:
-            config: VectorDB 配置
-            bound_account_id: 绑定的 account_id，None 表示 root 特权模式
+            config: VectorDB configuration
+            bound_account_id: The bound account_id; None means root privileged mode
             shared_adapter: Optional pre-created adapter to share across backends.
                 If provided, reuses the existing adapter (and its underlying
                 PersistStore) instead of creating a new one. This avoids
@@ -1006,7 +1006,7 @@ class _SingleAccountBackend:
     async def delete_by_filter(
         self, filter: FilterExpr, *, preserve_item_root_id: str | None = None
     ) -> int:
-        """Root-only: 直接通过 filter 删除"""
+        """Root-only: delete directly by filter"""
         try:
             options = self._partition_kwargs()
             if preserve_item_root_id is not None:
@@ -1350,7 +1350,7 @@ class _SingleAccountBackend:
 
 
 class VikingVectorIndexBackend:
-    """单例门面，管理 per-account 后端实例"""
+    """Singleton facade managing per-account backend instances"""
 
     ALLOWED_CONTEXT_TYPES = {"resource", "skill", "memory"}
 
@@ -1400,7 +1400,7 @@ class VikingVectorIndexBackend:
         return self._shared_adapter.USE_CONTENT_FIELD
 
     # =========================================================================
-    # 内部辅助方法
+    # Internal helpers
     # =========================================================================
 
     def _require_shared_backend(self) -> None:
@@ -1411,11 +1411,11 @@ class VikingVectorIndexBackend:
             )
 
     def _get_default_backend(self) -> _SingleAccountBackend:
-        """获取默认 backend（用于 collection 管理等操作）"""
+        """Get the default backend (for collection management and similar operations)"""
         return self._get_backend_for_account("default")
 
     def _get_backend_for_account(self, account_id: str) -> _SingleAccountBackend:
-        """获取指定 account 的 backend，懒创建"""
+        """Get the backend for the given account, created lazily"""
         self._require_shared_backend()
         if account_id not in self._account_backends:
             backend = _SingleAccountBackend(
@@ -1430,7 +1430,7 @@ class VikingVectorIndexBackend:
         return self._account_backends[account_id]
 
     async def _get_backend_for_context(self, ctx: RequestContext) -> _SingleAccountBackend:
-        """根据上下文获取 backend"""
+        """Get the backend for the given context"""
         return await self.get_account_backend(ctx.account_id)
 
     async def _get_item_backend(self, ctx: RequestContext) -> _SingleAccountBackend:
@@ -1506,7 +1506,7 @@ class VikingVectorIndexBackend:
             self._retiring_backends.discard(backend)
 
     def _get_root_backend(self) -> _SingleAccountBackend:
-        """获取 root 特权 backend"""
+        """Get the root privileged backend"""
         self._require_shared_backend()
         if not self._root_backend:
             self._root_backend = _SingleAccountBackend(
@@ -1520,12 +1520,12 @@ class VikingVectorIndexBackend:
         return self._root_backend
 
     def _check_root_role(self, ctx: RequestContext) -> None:
-        """校验是否为 root 角色"""
+        """Check that the caller has the root role"""
         if ctx.role != Role.ROOT:
             raise PermissionError(f"Root role required, got {ctx.role}")
 
     # =========================================================================
-    # Collection Management（委托给默认 backend）
+    # Collection Management (delegated to the default backend)
     # =========================================================================
 
     async def create_collection(self, name: str, schema: Dict[str, Any]) -> bool:
@@ -1573,7 +1573,7 @@ class VikingVectorIndexBackend:
                 await backend._refresh_meta_data_async()
 
     # =========================================================================
-    # 公开数据操作 API（强制要求 ctx）
+    # Public data operation API (ctx is required)
     # =========================================================================
 
     async def upsert(
@@ -2194,7 +2194,7 @@ class VikingVectorIndexBackend:
         raise NotImplementedError("Queue management requires VikingDBManager")
 
     # =========================================================================
-    # Tenant-Aware 方法（保持向后兼容）
+    # Tenant-aware methods (kept for backward compatibility)
     # =========================================================================
 
     async def search_items_in_tenant(
@@ -2999,7 +2999,7 @@ class VikingVectorIndexBackend:
         return hydrated
 
     async def delete_account_data(self, account_id: str, *, ctx: RequestContext) -> int:
-        """删除指定 account 的所有数据（仅限，root 角色操作）"""
+        """Delete all data of the given account (root role only)"""
         self._check_root_role(ctx)
         root_backend = await self.get_account_backend(account_id)
         return await root_backend.delete_by_filter(Eq("account_id", account_id))

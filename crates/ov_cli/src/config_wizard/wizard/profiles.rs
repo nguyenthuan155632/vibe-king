@@ -9,44 +9,27 @@ use super::status::compact_kind_label;
 use crate::config::{Config, DEFAULT_CUSTOM_URL};
 use crate::config_wizard::store::{
     ConfigEntry, ConfigKind, ConfigStore, validate_config, validate_config_name,
-    validation_error_copy, validation_error_copy_zh,
+    validation_error_copy,
 };
 use crate::error::{Error, Result};
-use crate::i18n::{Language, copy};
 use crate::theme;
 use colored::Colorize;
 use uuid::Uuid;
 
 pub(super) fn section_add() -> &'static str {
-    copy(
-        Language::current(),
-        "Create a new VibeKing config.",
-        "创建新的 VibeKing 配置。",
-    )
+    "Create a new VibeKing config."
 }
 
 pub(super) fn section_edit() -> &'static str {
-    copy(
-        Language::current(),
-        "Update a saved config.",
-        "更新已保存的配置。",
-    )
+    "Update a saved config."
 }
 
 fn section_switch() -> &'static str {
-    copy(
-        Language::current(),
-        "Switch to a saved config.",
-        "切换到已保存的配置。",
-    )
+    "Switch to a saved config."
 }
 
 fn section_delete() -> &'static str {
-    copy(
-        Language::current(),
-        "Delete a saved config.",
-        "删除已保存的配置。",
-    )
+    "Delete a saved config."
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,19 +55,12 @@ pub(super) fn run_delete_config(store: &ConfigStore, ui: &mut LiveRegion) -> Res
 
     let configs = store.list_configs()?;
     if configs.is_empty() {
-        let helper_lines = vec![
-            theme::warning(copy(
-                Language::current(),
-                "No saved configs to delete.",
-                "没有可删除的配置。",
-            ))
-            .to_string(),
-        ];
+        let helper_lines = vec![theme::warning("No saved configs to delete.").to_string()];
         let _ = prompt_select(
             ui,
             section_delete(),
-            copy(Language::current(), "Nothing to delete.", "没有可删除项。"),
-            &[copy(Language::current(), "Back", "返回")],
+            "Nothing to delete.",
+            &["Back"],
             0,
             &helper_lines,
         )?;
@@ -96,38 +72,31 @@ pub(super) fn run_delete_config(store: &ConfigStore, ui: &mut LiveRegion) -> Res
 
     loop {
         match stage {
-            Stage::Select => match prompt_config_select(
-                ui,
-                section_delete(),
-                copy(Language::current(), "Config to delete", "要删除的配置"),
-                &configs,
-            )? {
-                PromptResult::Value(index) => {
-                    selected = index;
-                    if configs[index].is_active {
-                        let helper_lines = active_delete_block_helper_lines();
-                        let _ = prompt_select(
-                            ui,
-                            section_delete(),
-                            copy(
-                                Language::current(),
+            Stage::Select => {
+                match prompt_config_select(ui, section_delete(), "Config to delete", &configs)? {
+                    PromptResult::Value(index) => {
+                        selected = index;
+                        if configs[index].is_active {
+                            let helper_lines = active_delete_block_helper_lines();
+                            let _ = prompt_select(
+                                ui,
+                                section_delete(),
                                 "Active config cannot be deleted.",
-                                "不能删除当前配置。",
-                            ),
-                            &[copy(Language::current(), "Back", "返回")],
-                            0,
-                            &helper_lines,
-                        )?;
-                        return Ok(false);
+                                &["Back"],
+                                0,
+                                &helper_lines,
+                            )?;
+                            return Ok(false);
+                        }
+                        stage = Stage::Confirm;
                     }
-                    stage = Stage::Confirm;
+                    PromptResult::Back => return Ok(false),
+                    PromptResult::Quit => {
+                        print_cancelled(ui)?;
+                        return Ok(true);
+                    }
                 }
-                PromptResult::Back => return Ok(false),
-                PromptResult::Quit => {
-                    print_cancelled(ui)?;
-                    return Ok(true);
-                }
-            },
+            }
             Stage::Confirm => {
                 let name = &configs[selected].name;
                 match confirm(ui, section_delete(), &delete_confirm_prompt(name), false)? {
@@ -142,18 +111,14 @@ pub(super) fn run_delete_config(store: &ConfigStore, ui: &mut LiveRegion) -> Res
                         );
                         println!(
                             "{} {}",
-                            theme::muted(copy(Language::current(), "Removed:", "已删除：")),
+                            theme::muted("Removed:"),
                             store
                                 .saved_config_path(name)?
                                 .display()
                                 .to_string()
                                 .magenta()
                         );
-                        println!(
-                            "{} {}",
-                            theme::muted(copy(Language::current(), "Next:", "下一步：")),
-                            next_step_copy()
-                        );
+                        println!("{} {}", theme::muted("Next:"), next_step_copy());
                         return Ok(true);
                     }
                     PromptResult::Value(false) => {
@@ -179,19 +144,12 @@ pub(super) async fn run_switch_config(store: &ConfigStore, ui: &mut LiveRegion) 
 
     let configs = store.list_configs()?;
     if configs.is_empty() {
-        let helper_lines = vec![
-            theme::warning(copy(
-                Language::current(),
-                "No saved configs to switch.",
-                "没有可切换的配置。",
-            ))
-            .to_string(),
-        ];
+        let helper_lines = vec![theme::warning("No saved configs to switch.").to_string()];
         let _ = prompt_select(
             ui,
             section_switch(),
-            copy(Language::current(), "Nothing to switch.", "没有可切换项。"),
-            &[copy(Language::current(), "Back", "返回")],
+            "Nothing to switch.",
+            &["Back"],
             0,
             &helper_lines,
         )?;
@@ -203,41 +161,34 @@ pub(super) async fn run_switch_config(store: &ConfigStore, ui: &mut LiveRegion) 
 
     loop {
         match stage {
-            Stage::Select => match prompt_config_select(
-                ui,
-                section_switch(),
-                copy(Language::current(), "Config to switch to", "要切换到的配置"),
-                &configs,
-            )? {
-                PromptResult::Value(index) => {
-                    selected = index;
-                    if configs[index].is_active {
-                        let helper_lines = vec![
-                            theme::muted(config_already_active_message(&configs[index].name))
-                                .to_string(),
-                        ];
-                        let _ = prompt_select(
-                            ui,
-                            section_switch(),
-                            copy(
-                                Language::current(),
+            Stage::Select => {
+                match prompt_config_select(ui, section_switch(), "Config to switch to", &configs)? {
+                    PromptResult::Value(index) => {
+                        selected = index;
+                        if configs[index].is_active {
+                            let helper_lines = vec![
+                                theme::muted(config_already_active_message(&configs[index].name))
+                                    .to_string(),
+                            ];
+                            let _ = prompt_select(
+                                ui,
+                                section_switch(),
                                 "Config already active.",
-                                "配置已是当前配置。",
-                            ),
-                            &[copy(Language::current(), "Back", "返回")],
-                            0,
-                            &helper_lines,
-                        )?;
-                        return Ok(false);
+                                &["Back"],
+                                0,
+                                &helper_lines,
+                            )?;
+                            return Ok(false);
+                        }
+                        stage = Stage::Confirm;
                     }
-                    stage = Stage::Confirm;
+                    PromptResult::Back => return Ok(false),
+                    PromptResult::Quit => {
+                        print_cancelled(ui)?;
+                        return Ok(true);
+                    }
                 }
-                PromptResult::Back => return Ok(false),
-                PromptResult::Quit => {
-                    print_cancelled(ui)?;
-                    return Ok(true);
-                }
-            },
+            }
             Stage::Confirm => {
                 let selected_config = &configs[selected];
                 match confirm(
@@ -249,11 +200,7 @@ pub(super) async fn run_switch_config(store: &ConfigStore, ui: &mut LiveRegion) 
                     PromptResult::Value(true) => {
                         ui.render(&status_live_lines(
                             section_switch(),
-                            copy(
-                                Language::current(),
-                                "Validating target config...",
-                                "正在验证目标配置...",
-                            ),
+                            "Validating target config...",
                         ))?;
                         if let Err(error) = validate_config(&selected_config.config).await {
                             ui.clear()?;
@@ -275,12 +222,8 @@ pub(super) async fn run_switch_config(store: &ConfigStore, ui: &mut LiveRegion) 
                         );
                         println!(
                             "{} {}",
-                            theme::muted(copy(Language::current(), "Next:", "下一步：")),
-                            theme::body(copy(
-                                Language::current(),
-                                "Run ov status to inspect it.",
-                                "运行 ov status 查看状态。",
-                            ))
+                            theme::muted("Next:"),
+                            theme::body("Run ov status to inspect it.")
                         );
                         return Ok(true);
                     }
@@ -310,11 +253,7 @@ pub(super) fn ensure_add_config_save_name(
         store,
         ui,
         section_add(),
-        copy(
-            Language::current(),
-            "Save local config name",
-            "保存本地配置名称",
-        ),
+        "Save local config name",
         generated_name,
         &add_generated_config_name_helper_lines(),
     )? {
@@ -362,7 +301,7 @@ pub(super) fn prompt_unique_config_name(
         match prompt_text(
             ui,
             section,
-            copy(Language::current(), "Saved config name", "保存配置名称"),
+            "Saved config name",
             Some(default),
             Some(InputValueLabel::Default),
             false,
@@ -421,60 +360,30 @@ pub(super) fn prompt_validation_error(error: Error) -> String {
 }
 
 pub(super) fn local_config_name_choice_labels(generated_name: &str) -> Vec<String> {
-    match Language::current() {
-        Language::En => vec![
-            "Set custom local name".to_string(),
-            format!("Use generated name ({generated_name})"),
-            "Back".to_string(),
-        ],
-        Language::ZhCn => vec![
-            "设置自定义本地名称".to_string(),
-            format!("使用生成名称（{generated_name}）"),
-            "返回".to_string(),
-        ],
-    }
+    vec![
+        "Set custom local name".to_string(),
+        format!("Use generated name ({generated_name})"),
+        "Back".to_string(),
+    ]
 }
 
 fn unique_config_name_helper_lines() -> Vec<String> {
-    vec![
-        theme::muted(copy(
-            Language::current(),
-            "Press Enter to use the default name, or type a custom one.",
-            "按 Enter 使用默认名称，或输入自定义名称。",
-        ))
-        .to_string(),
-    ]
+    vec![theme::muted("Press Enter to use the default name, or type a custom one.").to_string()]
 }
 
 fn add_generated_config_name_helper_lines() -> Vec<String> {
     vec![
-        theme::muted(copy(
-            Language::current(),
-            "Choose how to name this local CLI config.",
-            "选择这个本地 CLI 配置的名称。",
-        ))
-        .to_string(),
-        theme::muted(copy(
-            Language::current(),
-            "Saved as ovcli.conf.<name>; the active config is ovcli.conf.",
-            "保存为 ovcli.conf.<name>；当前配置为 ovcli.conf。",
-        ))
-        .to_string(),
+        theme::muted("Choose how to name this local CLI config.").to_string(),
+        theme::muted("Saved as ovcli.conf.<name>; the active config is ovcli.conf.").to_string(),
     ]
 }
 
 fn config_name_exists_error(name: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Config '{name}' already exists. Enter another name."),
-        Language::ZhCn => format!("配置 '{name}' 已存在。请输入另一个名称。"),
-    }
+    format!("Config '{name}' already exists. Enter another name.")
 }
 
 fn reserved_user_management_config_name_error(name: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Config name '{name}' is reserved. Enter another name."),
-        Language::ZhCn => format!("配置名称 '{name}' 已保留。请输入另一个名称。"),
-    }
+    format!("Config name '{name}' is reserved. Enter another name.")
 }
 
 pub(super) fn is_legacy_user_management_config_name(name: &str) -> bool {
@@ -512,7 +421,7 @@ pub(super) fn print_saved(
     println!("{} {}", theme::success("✓"), theme::success(message));
     println!(
         "{} {}",
-        theme::muted(copy(Language::current(), "Saved to:", "保存到：")),
+        theme::muted("Saved to:"),
         store
             .saved_config_path(name)?
             .display()
@@ -523,14 +432,14 @@ pub(super) fn print_saved(
         SaveOutcome::Activated | SaveOutcome::UpdatedActive => {
             println!(
                 "{} {}",
-                theme::muted(copy(Language::current(), "Active config:", "当前配置：")),
+                theme::muted("Active config:"),
                 store.active_path().display().to_string().magenta()
             );
         }
         SaveOutcome::SavedOnly => {
             println!(
                 "{} {}",
-                theme::muted(copy(Language::current(), "Activate later:", "稍后启用：")),
+                theme::muted("Activate later:"),
                 theme::command("ov config switch")
             );
         }
@@ -538,69 +447,37 @@ pub(super) fn print_saved(
     for line in root_key_normal_command_notice_lines(config) {
         println!("{line}");
     }
-    println!(
-        "{} {}",
-        theme::muted(copy(Language::current(), "Next:", "下一步：")),
-        next_step_copy()
-    );
+    println!("{} {}", theme::muted("Next:"), next_step_copy());
     Ok(())
 }
 
 fn next_step_copy() -> String {
-    match Language::current() {
-        Language::En => format!(
-            "{}{}{}",
-            theme::body("Run "),
-            theme::command("ov --help").bold(),
-            theme::body(" to get started.")
-        ),
-        Language::ZhCn => format!(
-            "{}{}{}",
-            theme::body("运行 "),
-            theme::command("ov --help").bold(),
-            theme::body(" 查看可用命令。")
-        ),
-    }
-}
-
-fn saved_message_activated(name: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Saved config '{name}' and made it active."),
-        Language::ZhCn => format!("已保存配置 '{name}'，并设为当前配置。"),
-    }
-}
-
-fn saved_message_only(name: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Saved config '{name}'."),
-        Language::ZhCn => format!("已保存配置 '{name}'。"),
-    }
-}
-
-fn saved_message_updated_active(name: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Saved active config '{name}'."),
-        Language::ZhCn => format!("已保存当前配置 '{name}'。"),
-    }
-}
-
-pub(crate) fn add_config_name_label() -> &'static str {
-    copy(
-        Language::current(),
-        "Config name (optional)",
-        "配置名称（可选）",
+    format!(
+        "{}{}{}",
+        theme::body("Run "),
+        theme::command("ov --help").bold(),
+        theme::body(" to get started.")
     )
 }
 
+fn saved_message_activated(name: &str) -> String {
+    format!("Saved config '{name}' and made it active.")
+}
+
+fn saved_message_only(name: &str) -> String {
+    format!("Saved config '{name}'.")
+}
+
+fn saved_message_updated_active(name: &str) -> String {
+    format!("Saved active config '{name}'.")
+}
+
+pub(crate) fn add_config_name_label() -> &'static str {
+    "Config name (optional)"
+}
+
 fn add_config_name_helper_lines() -> Vec<String> {
-    vec![
-        theme::muted(copy(
-            Language::current(),
-            "Leave empty to generate one.",
-            "留空将自动生成名称。",
-        ))
-        .to_string(),
-    ]
+    vec![theme::muted("Leave empty to generate one.").to_string()]
 }
 
 pub(super) fn prompt_add_config_name(
@@ -717,72 +594,39 @@ pub(super) fn current_server_url_default(store: &ConfigStore) -> Result<String> 
 }
 
 fn active_badge() -> &'static str {
-    copy(Language::current(), "[Active]", "[当前]")
+    "[Active]"
 }
 
 fn active_delete_block_helper_lines() -> Vec<String> {
-    match Language::current() {
-        Language::En => vec![
-            theme::error("Deleting the active config is blocked.").to_string(),
-            format!(
-                "{} {} {}",
-                theme::muted("Run"),
-                theme::command("ov config switch").bold(),
-                theme::muted("to choose another config, then delete this one.")
-            ),
-        ],
-        Language::ZhCn => vec![
-            theme::error("不能删除当前配置。").to_string(),
-            format!(
-                "{} {} {}",
-                theme::muted("请先运行"),
-                theme::command("ov config switch").bold(),
-                theme::muted("切换到其他配置，然后再删除。")
-            ),
-        ],
-    }
+    vec![
+        theme::error("Deleting the active config is blocked.").to_string(),
+        format!(
+            "{} {} {}",
+            theme::muted("Run"),
+            theme::command("ov config switch").bold(),
+            theme::muted("to choose another config, then delete this one.")
+        ),
+    ]
 }
 
 fn delete_confirm_prompt(name: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Delete config '{name}'?"),
-        Language::ZhCn => format!("删除配置 '{name}'？"),
-    }
+    format!("Delete config '{name}'?")
 }
 
 fn switch_confirm_prompt(name: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Switch active config to '{name}'?"),
-        Language::ZhCn => format!("切换当前配置为 '{name}'？"),
-    }
-}
-
-pub(super) fn localized_validation_error(kind: ConfigKind, error: &Error) -> String {
-    match Language::current() {
-        Language::ZhCn => validation_error_copy_zh(kind, error),
-        _ => validation_error_copy(kind, error),
-    }
+    format!("Switch active config to '{name}'?")
 }
 
 fn deleted_config_message(name: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Deleted config '{name}'."),
-        Language::ZhCn => format!("已删除配置 '{name}'。"),
-    }
+    format!("Deleted config '{name}'.")
 }
 
 fn switched_config_message(name: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Switched active config to '{name}'."),
-        Language::ZhCn => format!("已切换当前配置为 '{name}'。"),
-    }
+    format!("Switched active config to '{name}'.")
 }
 
 fn config_already_active_message(name: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Config '{name}' is already active."),
-        Language::ZhCn => format!("配置 '{name}' 已是当前配置。"),
-    }
+    format!("Config '{name}' is already active.")
 }
 
 fn switch_validation_error_lines(name: &str, kind: ConfigKind, error: &Error) -> Vec<String> {
@@ -791,23 +635,13 @@ fn switch_validation_error_lines(name: &str, kind: ConfigKind, error: &Error) ->
         format!(
             "{} {}",
             theme::error("✗"),
-            theme::error(match Language::current() {
-                Language::En => format!("Target config '{name}' failed validation."),
-                Language::ZhCn => format!("目标配置 '{name}' 验证失败。"),
-            })
+            theme::error(format!("Target config '{name}' failed validation."))
         ),
-        format!(
-            "  {}",
-            theme::muted(localized_validation_error(kind, error))
-        ),
+        format!("  {}", theme::muted(validation_error_copy(kind, error))),
         format!(
             "{} {}",
-            theme::muted(copy(Language::current(), "Next:", "下一步：")),
-            theme::body(copy(
-                Language::current(),
-                "Run ov config and edit this config before switching.",
-                "请运行 ov config 编辑该配置后再切换。",
-            ))
+            theme::muted("Next:"),
+            theme::body("Run ov config and edit this config before switching.")
         ),
     ]
 }
@@ -838,16 +672,11 @@ pub(super) enum SaveActionSet {
 }
 
 impl SaveActionSet {
-    fn labels(self, language: Language) -> Vec<&'static str> {
-        match (self, language) {
-            (Self::Add, Language::En) => add_save_action_labels(),
-            (Self::Add, Language::ZhCn) => vec!["保存并设为当前配置", "仅保存", "取消"],
-            (Self::EditActive, Language::En) => edit_save_action_labels(true),
-            (Self::EditActive, Language::ZhCn) => vec!["保存更改", "取消"],
-            (Self::EditInactive, Language::En) => edit_save_action_labels(false),
-            (Self::EditInactive, Language::ZhCn) => {
-                vec!["仅保存", "保存并设为当前配置", "取消"]
-            }
+    fn labels(self) -> Vec<&'static str> {
+        match self {
+            Self::Add => add_save_action_labels(),
+            Self::EditActive => edit_save_action_labels(true),
+            Self::EditInactive => edit_save_action_labels(false),
         }
     }
 
@@ -872,7 +701,7 @@ pub(super) fn prompt_save_action(
     action_set: SaveActionSet,
     default: usize,
 ) -> Result<PromptResult<SaveAction>> {
-    let items = action_set.labels(Language::current());
+    let items = action_set.labels();
     match prompt_select(ui, section, prompt, &items, default, &[])? {
         PromptResult::Value(index) => Ok(PromptResult::Value(action_set.action(index))),
         PromptResult::Back => Ok(PromptResult::Back),

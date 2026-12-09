@@ -26,7 +26,6 @@ export default {
   cancel: 'Cancel',
   exit: 'Exit Studio',
   connectionTitle: 'Connect to VibeKing.',
-  preferencesHint: 'Choose your language and appearance.',
   connectionHint: 'Connect and verify an VibeKing service.',
 
   verifiedManagement:
@@ -51,10 +50,9 @@ export default {
   connection: 'Connect a service',
   welcome: 'Welcome to\nVibeKing Studio',
   welcomeDescription:
-    'Choose a saved connection or add a new one, then set your language and appearance.',
+    'Choose a saved connection or add a new one, then set your appearance.',
   connectionDescription:
     'Configure and verify your connection to open the appropriate workspace and features.',
-  language: 'Language',
   theme: 'Appearance',
   light: 'Light',
   dark: 'Dark',

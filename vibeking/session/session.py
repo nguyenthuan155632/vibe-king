@@ -3275,7 +3275,7 @@ class Session:
                 len(budgeted.truncated_message_ids),
             )
 
-        # 精简日志：只打印关键信息
+        # Compact logging: print key information only
         logger.debug(
             "session context assembled session_hash=%s messages=%d tokens=%s",
             short_hash(str(self.session_id)),
@@ -3283,7 +3283,7 @@ class Session:
             message_tokens,
         )
 
-        # pre_archive_abstracts: 保留字段返回空数组，保持 API 向下兼容
+        # pre_archive_abstracts: reserved field returning an empty array, kept for API backward compatibility
         included_pre_archive_abstracts: List[Dict[str, str]] = []
         pre_archive_tokens = 0
 
@@ -3297,7 +3297,7 @@ class Session:
             "latest_archive_overview": (
                 latest_archive["overview"] if include_latest_overview else ""
             ),
-            "pre_archive_abstracts": [],  # 保持 API 向后兼容，返回空数组
+            "pre_archive_abstracts": [],  # kept for API backward compatibility; returns an empty array
             "messages": [m.to_dict() for m in merged_messages],
             "estimatedTokens": message_tokens + archive_tokens,
             "stats": {

@@ -158,14 +158,14 @@ async def test_empty_directory_skips_model_and_renders_navigation():
         previous=None,
         total_entries=0,
         config=SemanticConfig(),
-        language="zh-CN",
+        language="en",
         complete=complete,
         max_concurrent_llm=2,
     )
     complete.assert_not_awaited()
     assert result.abstract == ""
-    assert "目录导航" in result.overview
-    assert "使用指引" in result.overview
+    assert "Directory navigation" in result.overview
+    assert "Access guide" in result.overview
 
 
 @pytest.mark.asyncio

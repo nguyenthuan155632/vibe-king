@@ -9,9 +9,6 @@ pub enum Error {
     #[error("Configuration error: {0}")]
     Config(String),
 
-    #[error("Language error: {0}")]
-    Language(String),
-
     #[error("Network error: {0}")]
     Network(String),
 
@@ -100,7 +97,7 @@ impl Error {
     pub(crate) fn code(&self) -> &str {
         match self {
             Self::MissingConfig | Self::Config(_) => "FAILED_PRECONDITION",
-            Self::Language(_) | Self::Client(_) | Self::InvalidPath(_) => "INVALID_ARGUMENT",
+            Self::Client(_) | Self::InvalidPath(_) => "INVALID_ARGUMENT",
             Self::Network(_) => "UNAVAILABLE",
             Self::Timeout(_) => "DEADLINE_EXCEEDED",
             Self::Api { code, status, .. } => code

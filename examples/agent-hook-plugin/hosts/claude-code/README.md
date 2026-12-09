@@ -171,12 +171,12 @@ Expanded, it lists every source and Claude's own lookups:
 
 ```
 OV · 14 sources · … · 1 read in full  [Collapse]
-  ◷ 10/3 发版检查清单补充 · found by Claude · read in full
+  ◷ 10/3 release checklist additions · found by Claude · read in full
   ⚙ vibeking-release · auto-recalled
   …
 Claude's own lookups
   ⌕ Searched “lark-daemon release” · 6 results
-  ▤ Read 10/3 发版检查清单补充
+  ▤ Read 10/3 release checklist additions
 ```
 
 - Groups: ★ preferences, ◷ past events, ◆ work memories (notes, lessons, your agents' memories), ▤ team docs, ⚙ skills.

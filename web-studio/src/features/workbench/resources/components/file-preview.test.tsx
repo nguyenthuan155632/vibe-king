@@ -279,12 +279,14 @@ describe('FilePreview Markdown rendering', () => {
     renderPreview(
       directory,
       onNavigate,
-      '[目标](viking://resources/%E8%B5%84%E6%96%99/%E7%9B%AE%E6%A0%87.md)',
+      '[résumé](viking://resources/donn%C3%A9es/r%C3%A9sum%C3%A9.md)',
     )
 
-    fireEvent.click(screen.getByRole('link', { name: '目标' }))
+    fireEvent.click(screen.getByRole('link', { name: 'résumé' }))
 
-    expect(onNavigate).toHaveBeenCalledWith('viking://resources/资料/目标.md')
+    expect(onNavigate).toHaveBeenCalledWith(
+      'viking://resources/données/résumé.md',
+    )
   })
 
   it.each([file, directory])('opens encoded filenames from $name', (entry) => {
@@ -468,10 +470,10 @@ describe('FilePreview Markdown image navigation and safety', () => {
     ['./photo.jpg', 'viking://resources/wiki/photo.jpg'],
     ['../photo.jpg', 'viking://resources/photo.jpg'],
     [
-      'viking://resources/%E8%B5%84%E6%96%99/%E5%9B%BE%E7%89%87.jpg',
-      'viking://resources/资料/图片.jpg',
+      'viking://resources/donn%C3%A9es/caf%C3%A9.jpg',
+      'viking://resources/données/café.jpg',
     ],
-    ['./图片.jpg', 'viking://resources/wiki/图片.jpg'],
+    ['./café.jpg', 'viking://resources/wiki/café.jpg'],
     ['./a%23one.jpg', 'viking://resources/wiki/a#one.jpg'],
     ['./a%2523one.jpg', 'viking://resources/wiki/a%23one.jpg'],
   ])('downloads and opens the internal image %s', async (src, uri) => {
@@ -734,7 +736,7 @@ describe('FilePreview OKF semantic sidecars', () => {
           '    strategy: semantic',
           '---',
           '',
-          '**这是 VibeKing 相关项目的 PR 贡献规范集合。**',
+          '**Résumé of the PR contribution rules for VibeKing projects.**',
         ].join('\n'),
         fileType: 'markdown',
       }
@@ -756,7 +758,9 @@ describe('FilePreview OKF semantic sidecars', () => {
       expect(screen.getByText('SemanticProcessor')).toBeDefined()
       expect(screen.getByText('parent_refresh')).toBeDefined()
       expect(
-        screen.getByText('这是 VibeKing 相关项目的 PR 贡献规范集合。'),
+        screen.getByText(
+          'Résumé of the PR contribution rules for VibeKing projects.',
+        ),
       ).toBeDefined()
       const article = container.querySelector('article')
       expect(article?.textContent).not.toContain('generated_by:')

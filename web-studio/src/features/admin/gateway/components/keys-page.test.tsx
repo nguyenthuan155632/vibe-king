@@ -216,7 +216,7 @@ describe('KeysPage', () => {
     expect(within(rows[2]).getByText('deepseek-chat')).toBeTruthy()
     expect(
       screen.getByText('docs.link').closest('a')?.getAttribute('href'),
-    ).toBe(gatewayDocsUrl('keys', 'en'))
+    ).toBe(gatewayDocsUrl('keys'))
   })
 
   it('marks an VibeKing API key and shows the defaults it uses', async () => {
@@ -227,9 +227,9 @@ describe('KeysPage', () => {
     expect(within(rows[1]).getByText('keys.vibeking.name')).toBeTruthy()
     expect(within(rows[1]).getByText('7f3a9c1e…')).toBeTruthy()
     // Profile and upstreams: the account's defaults, not a missing profile.
-    expect(
-      within(rows[1]).getAllByText('keys.vibeking.defaults'),
-    ).toHaveLength(2)
+    expect(within(rows[1]).getAllByText('keys.vibeking.defaults')).toHaveLength(
+      2,
+    )
     expect(within(rows[1]).queryByText('keys.missing')).toBeNull()
     expect(within(rows[1]).getByText('states.any')).toBeTruthy()
     // Only VibeKing can revoke it.

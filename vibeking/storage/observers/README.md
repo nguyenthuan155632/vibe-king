@@ -76,5 +76,3 @@ print(client.observer.vikingdb())
 ## See Also
 
 - [QueueFS Documentation](../queuefs/README.md)
-- [Storage Documentation](../../docs/VibeKing存储.md)
-- [API Documentation](../../docs/VibeKing接口文档.md)

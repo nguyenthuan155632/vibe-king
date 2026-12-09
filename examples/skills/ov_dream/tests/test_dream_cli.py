@@ -42,7 +42,7 @@ def _write_session(
 
 
 def test_normalize_raw_ov_recall_phrase() -> None:
-    assert dream._normalize_ov_command(["ov recall 小明的信息"]) == ["recall", "小明的信息"]
+    assert dream._normalize_ov_command(["ov recall info about Alice"]) == ["recall", "info about Alice"]
 
 
 def test_recall_expands_default_user_root_to_explicit_user_space(monkeypatch) -> None:

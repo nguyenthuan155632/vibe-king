@@ -14,7 +14,6 @@ use crate::config_wizard::store::{
     ApiKeyRole, BYTEPLUS_SERVICE_URL, ConfigDraft, ConfigKind, VIBEKING_SERVICE_URL,
     validate_account_id_value, validate_user_id_value,
 };
-use crate::i18n::Language;
 use crate::theme;
 use colored::Colorize;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -22,14 +21,7 @@ use tokio::net::TcpListener;
 
 #[test]
 fn connection_menu_groups_managed_services_and_keeps_custom() {
-    assert_eq!(
-        provider_labels(Language::En),
-        ["VibeKing Managed Service", "Custom"]
-    );
-    assert_eq!(
-        provider_labels(Language::ZhCn),
-        ["VibeKing 托管服务", "自定义"]
-    );
+    assert_eq!(provider_labels(), ["VibeKing Managed Service", "Custom"]);
 }
 
 #[test]
@@ -53,10 +45,7 @@ fn provider_helper_copy_is_minimal_and_custom_is_clear() {
     let remote_custom_plain: Vec<String> =
         remote_custom.iter().map(|line| strip_ansi(line)).collect();
 
-    assert_eq!(
-        provider_labels(Language::En)[0],
-        "VibeKing Managed Service"
-    );
+    assert_eq!(provider_labels()[0], "VibeKing Managed Service");
     assert!(cloud.iter().any(|line| line.contains("Get your API key:")));
     assert!(cloud.iter().any(|line| {
         line.contains("Go to User Management → API Key to view and copy your key.")

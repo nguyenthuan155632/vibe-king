@@ -2,7 +2,6 @@
 
 use super::status::status_box_width;
 use crate::error::Result;
-use crate::i18n::{Language, copy};
 use crate::terminal_ui::{rendered_line_rows, rendered_row_count};
 use crate::theme;
 use colored::Colorize;
@@ -16,19 +15,11 @@ use unicode_width::UnicodeWidthChar;
 const TEXT_INPUT_PROMPT: &str = "  > ";
 
 fn nav_hint() -> &'static str {
-    copy(
-        Language::current(),
-        "↑/↓ choose · Enter select · Esc back · Ctrl+C exit",
-        "↑/↓ 选择 · Enter 确认 · Esc 返回 · Ctrl+C 退出",
-    )
+    "↑/↓ choose · Enter select · Esc back · Ctrl+C exit"
 }
 
 fn input_hint() -> &'static str {
-    copy(
-        Language::current(),
-        "Enter continue · Esc back · Ctrl+C exit",
-        "Enter 继续 · Esc 返回 · Ctrl+C 退出",
-    )
+    "Enter continue · Esc back · Ctrl+C exit"
 }
 
 pub(super) fn prompt_select<T: ToString>(
@@ -143,14 +134,7 @@ pub(super) fn prompt_text(
                         drop(raw);
                         if chosen.is_empty() && !allow_empty {
                             ui.clear()?;
-                            error = Some(
-                                copy(
-                                    Language::current(),
-                                    "Value cannot be empty.",
-                                    "内容不能为空。",
-                                )
-                                .to_string(),
-                            );
+                            error = Some("Value cannot be empty.".to_string());
                             continue 'attempt;
                         }
                         ui.clear()?;
@@ -275,11 +259,9 @@ pub(crate) enum InputValueLabel {
 
 impl InputValueLabel {
     fn text(self) -> &'static str {
-        match (self, Language::current()) {
-            (Self::Default, Language::En) => "Default:",
-            (Self::Default, Language::ZhCn) => "默认值：",
-            (Self::Current, Language::En) => "Current:",
-            (Self::Current, Language::ZhCn) => "当前值：",
+        match self {
+            Self::Default => "Default:",
+            Self::Current => "Current:",
         }
     }
 }
@@ -290,10 +272,7 @@ pub(super) fn confirm(
     prompt: &str,
     default: bool,
 ) -> Result<PromptResult<bool>> {
-    let items = match Language::current() {
-        Language::En => ["Yes", "No"],
-        Language::ZhCn => ["是", "否"],
-    };
+    let items = ["Yes", "No"];
     match prompt_select(ui, section, prompt, &items, usize::from(!default), &[])? {
         PromptResult::Value(0) => Ok(PromptResult::Value(true)),
         PromptResult::Value(1) => Ok(PromptResult::Value(false)),
@@ -534,11 +513,7 @@ pub(super) fn print_cancelled(ui: &mut LiveRegion) -> Result<()> {
     println!();
     println!(
         "{}",
-        theme::warning(copy(
-            Language::current(),
-            "Cancelled. No partial configuration was written.",
-            "已取消。未写入任何未完成配置。",
-        ))
+        theme::warning("Cancelled. No partial configuration was written.")
     );
     Ok(())
 }

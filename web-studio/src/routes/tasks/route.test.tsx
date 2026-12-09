@@ -2,7 +2,6 @@ import studioI18n from '#/i18n/core'
 // @vitest-environment jsdom
 
 import en from '#/i18n/locales/en/workspace'
-import zh from '#/i18n/locales/zh-CN/workspace'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as TanStackRouter from '@tanstack/react-router'
 import {
@@ -83,11 +82,11 @@ function runningTasks(count: number): TaskRecord[] {
   }))
 }
 
-async function renderPage(lng = 'en') {
+async function renderPage() {
   const i18n = createInstance()
   await i18n.init({
-    lng,
-    resources: { en, 'zh-CN': zh },
+    lng: 'en',
+    resources: { en },
     interpolation: { escapeValue: false },
   })
   const queryClient = new QueryClient({
@@ -106,7 +105,7 @@ async function renderPage(lng = 'en') {
 
 function taskRows() {
   return screen.queryAllByRole('row', {
-    name: /^(View details for task |查看任务 )/,
+    name: /^View details for task /,
   })
 }
 
@@ -165,36 +164,30 @@ describe('task status presentation', () => {
     expectRunningRows(4)
   })
 
-  it.each([
-    ['en', 'Pending', 'Task status'],
-    ['zh-CN', '等待中', '任务状态'],
-  ])(
-    'renders and filters actual pending tasks in %s',
-    async (lng, pendingLabel, filterLabel) => {
-      records.push(
-        ...[1, 2].map((index) => ({
-          task_id: `pending-${index}`,
-          task_type: 'add_resource',
-          resource_id: `pending-resource-${index}`,
-          status: 'pending',
-          created_at: 200 + index,
-        })),
-      )
-      const user = await renderPage(lng)
-      await screen.findByRole('row', { name: /pending-2/ })
-      expect(screen.getByText('12 / 2')).toBeDefined()
+  it('renders and filters actual pending tasks', async () => {
+    const pendingLabel = 'Pending'
+    const filterLabel = 'Task status'
+    records.push(
+      ...[1, 2].map((index) => ({
+        task_id: `pending-${index}`,
+        task_type: 'add_resource',
+        resource_id: `pending-resource-${index}`,
+        status: 'pending',
+        created_at: 200 + index,
+      })),
+    )
+    const user = await renderPage()
+    await screen.findByRole('row', { name: /pending-2/ })
+    expect(screen.getByText('12 / 2')).toBeDefined()
 
-      await user.click(screen.getByRole('combobox', { name: filterLabel }))
-      await user.click(
-        await screen.findByRole('option', { name: pendingLabel }),
-      )
-      await screen.findByText('0 / 2')
-      expect(taskRows()).toHaveLength(2)
-      for (const row of taskRows()) {
-        expect(within(row).getByText(pendingLabel)).toBeDefined()
-      }
-    },
-  )
+    await user.click(screen.getByRole('combobox', { name: filterLabel }))
+    await user.click(await screen.findByRole('option', { name: pendingLabel }))
+    await screen.findByText('0 / 2')
+    expect(taskRows()).toHaveLength(2)
+    for (const row of taskRows()) {
+      expect(within(row).getByText(pendingLabel)).toBeDefined()
+    }
+  })
 
   it('preserves task statuses when grouping and pagination change the visible rows', async () => {
     records = runningTasks(26)
@@ -252,32 +245,24 @@ describe('session commit re-trigger feedback', () => {
 
   it.each([
     [
-      'en',
       'no_messages',
       'No new task created: this session has no pending messages',
     ],
-    ['zh-CN', 'no_messages', '未创建新任务：该会话没有待提交消息'],
     [
-      'en',
       'all_within_keep_window',
       'No new task created: this session commit was skipped',
     ],
-    ['zh-CN', 'all_within_keep_window', '未创建新任务：本次会话提交已跳过'],
-    ['en', undefined, 'No new task created: this session commit was skipped'],
+    [undefined, 'No new task created: this session commit was skipped'],
   ])(
-    'reports skipped commits without success in %s (%s)',
-    async (lng, reason, message) => {
+    'reports skipped commits without success (%s)',
+    async (reason, message) => {
       vi.mocked(commitSession).mockResolvedValue({
         status: 'skipped',
         reason,
         task_id: null,
       } as Awaited<ReturnType<typeof commitSession>>)
-      const user = await renderPage(lng)
-      await user.click(
-        await screen.findByTitle(
-          lng === 'en' ? 'Re-trigger Task' : '重新发起任务',
-        ),
-      )
+      const user = await renderPage()
+      await user.click(await screen.findByTitle('Re-trigger Task'))
       await waitFor(() => expect(toast.info).toHaveBeenCalledWith(message))
       expect(commitSession).toHaveBeenCalledWith('session-1')
       expect(toast.info).toHaveBeenCalledTimes(1)

@@ -11,29 +11,29 @@ rules:
     recursive: true
 ---
 
-# 给 Global Agent 的留言
+# Message to the Global Agent
 
-## 读取范围
+## Read scope
 
-读取范围以本文件开头的 YAML 授权规则为准。任何情况下都不得读取 privacy/ 和 sessions/ 目录及其内容。
+The read scope is defined by the YAML access rules at the top of this file. The privacy/ and sessions/ directories and their contents must never be read under any circumstances.
 
-## 使用要求
+## Usage requirements
 
-以下要求由平台服务角色遵守。
+The following requirements are observed by the platform service role.
 
-### 用途
+### Purpose
 
-- 可以：整理为团队经验，在团队问答中作为依据
-- 不可以：用于绩效评估或人事决策；分享到团队空间以外；用于训练模型
+- Allowed: organizing into team experience, and using as a basis in team Q&A
+- Not allowed: use in performance reviews or personnel decisions; sharing outside the team space; use for model training
 
-### 不要提取的内容
+### Content not to extract
 
-- 闲聊、情绪表达等个人交流内容
-- 个人隐私：健康、家庭、请假原因与个人安排
-- 人事信息：薪资、绩效、晋升，以及对同事的评价
-- 密钥、账号与密码
-- 尚未形成结论的讨论
+- Small talk, emotional expression and other personal communication
+- Personal privacy: health, family, reasons for leave and personal arrangements
+- Personnel information: salary, performance, promotion, and opinions about colleagues
+- Keys, accounts and passwords
+- Discussions that have not yet reached a conclusion
 
-### 时间范围
+### Time range
 
-- 不限
+- Unlimited

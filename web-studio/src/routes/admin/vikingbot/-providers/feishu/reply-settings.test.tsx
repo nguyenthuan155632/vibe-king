@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { Connection } from '#/features/admin/vikingbot/api'
 import { ReplySettings } from '#/features/admin/vikingbot/providers/feishu/reply-settings'
-import zh from '#/i18n/locales/zh-CN/vikingbot'
+import en from '#/i18n/locales/en/vikingbot'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -17,7 +17,7 @@ vi.mock('#/features/admin/vikingbot/api', () => ({
   updateConnectionSettings: update,
 }))
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: keyof typeof zh) => zh[key] }),
+  useTranslation: () => ({ t: (key: keyof typeof en) => en[key] }),
 }))
 afterEach(() => {
   cleanup()
@@ -45,23 +45,23 @@ it('keeps a failed selection for retry and saves against the connection revision
       <ReplySettings connection={connection} onSaved={saved} />
     </QueryClientProvider>,
   )
-  fireEvent.click(screen.getByRole('button', { name: zh.replyMode }))
+  fireEvent.click(screen.getByRole('button', { name: en.replyMode }))
   const select = screen.getByRole<HTMLSelectElement>('combobox', {
-    name: zh.replyMode,
+    name: en.replyMode,
   })
   expect(select.value).toBe('true')
   expect(
-    screen.getByRole<HTMLButtonElement>('button', { name: zh.saveReplyMode })
+    screen.getByRole<HTMLButtonElement>('button', { name: en.saveReplyMode })
       .disabled,
   ).toBe(true)
   fireEvent.change(select, { target: { value: 'false' } })
-  fireEvent.click(screen.getByRole('button', { name: zh.saveReplyMode }))
+  fireEvent.click(screen.getByRole('button', { name: en.saveReplyMode }))
   await screen.findByRole('alert')
   expect(select.value).toBe('false')
   expect(saved).not.toHaveBeenCalled()
   expect(update).toHaveBeenCalledWith(connection, {
     thread_require_mention: false,
   })
-  fireEvent.click(screen.getByRole('button', { name: zh.saveReplyMode }))
+  fireEvent.click(screen.getByRole('button', { name: en.saveReplyMode }))
   await waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
 })

@@ -17,7 +17,7 @@ class VikingDBException(Exception):
         action: str | None = None,
     ) -> None:
         super().__init__(message)
-        # 私有化下游需要结构化判定重试边界；默认值保持其他存储后端原有异常语义。
+        # Private deployments downstream need a structured way to decide retry boundaries; the default keeps the original exception semantics of other storage backends.
         self.status_code = status_code
         self.code = code
         self.error_type = error_type

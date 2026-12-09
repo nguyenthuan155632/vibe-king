@@ -15,19 +15,12 @@ const NEW_KEY: &str = "YWNtZQ.YWxpY2U.bmV3LXNlY3JldA";
 
 fn run(dir: &Path, args: &[&str]) -> Output {
     let home = dir.join("home");
-    let settings_dir = home.join(".vibeking");
-    fs::create_dir_all(&settings_dir).unwrap();
-    fs::write(
-        settings_dir.join("ovcli.settings.conf"),
-        json!({"language": "en"}).to_string(),
-    )
-    .unwrap();
+    fs::create_dir_all(&home).unwrap();
     Command::new(env!("CARGO_BIN_EXE_ov"))
         .current_dir(dir)
         .env("HOME", &home)
         .env("USERPROFILE", &home)
         .env("VIBEKING_CLI_CONFIG_FILE", "selected.json")
-        .env("VIBEKING_LANG", "en")
         .env("NO_COLOR", "1")
         .stdin(Stdio::null())
         .args(args)

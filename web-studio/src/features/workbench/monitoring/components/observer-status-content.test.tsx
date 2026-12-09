@@ -6,14 +6,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ObserverStatusContent } from '#/features/workbench/monitoring/components/observer-status-content'
 
 const translations: Record<string, string> = {
-  'detail.columns.contextType': '上下文类型',
-  'detail.columns.count': '次数',
-  'detail.columns.metric': '指标',
-  'detail.columns.operation': '操作',
-  'detail.columns.queries': '查询次数',
-  'detail.columns.value': '数值',
-  'detail.metrics.totalOperations': '操作总数',
-  'detail.values.unknown': '未知',
+  'detail.columns.contextType': 'Context kind',
+  'detail.columns.count': 'Times',
+  'detail.columns.metric': 'Measure',
+  'detail.columns.operation': 'Action',
+  'detail.columns.queries': 'Query count',
+  'detail.columns.value': 'Reading',
+  'detail.metrics.totalOperations': 'All operations',
+  'detail.values.unknown': 'Not classified',
 }
 
 vi.mock('react-i18next', () => ({
@@ -48,12 +48,12 @@ describe('ObserverStatusContent', () => {
       />,
     )
 
-    expect(screen.getByRole('columnheader', { name: '指标' })).toBeTruthy()
-    expect(screen.getByText('操作总数')).toBeTruthy()
+    expect(screen.getByRole('columnheader', { name: 'Measure' })).toBeTruthy()
+    expect(screen.getByText('All operations')).toBeTruthy()
     expect(
-      screen.getByRole('columnheader', { name: '上下文类型' }),
+      screen.getByRole('columnheader', { name: 'Context kind' }),
     ).toBeTruthy()
-    expect(screen.getByText('未知')).toBeTruthy()
+    expect(screen.getByText('Not classified')).toBeTruthy()
     expect(screen.queryByText('Metric')).toBeNull()
     expect(screen.queryByText('unknown')).toBeNull()
   })

@@ -4,7 +4,7 @@ import { getCommandInputHint } from '#/features/workbench/filesystem/lib/termina
 
 const templates = [
   { insertText: '/add-skill ', usage: '/add-skill <Git URL> [-p <URI>]' },
-  { insertText: '/session ', usage: '/session <子命令>' },
+  { insertText: '/session ', usage: '/session <subcommand>' },
   { insertText: '/session switch ', usage: '/session switch <session_id>' },
   { insertText: '/status', usage: '/status' },
 ]

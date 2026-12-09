@@ -44,29 +44,15 @@ import { BookOpenIcon, BotIcon, BracesIcon, KeyRoundIcon } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 
-export function resolveLanguage(value: string | undefined): 'zh-CN' | 'en' {
-  if (value?.toLowerCase().startsWith('zh')) {
-    return 'zh-CN'
-  }
-
-  return 'en'
-}
-
 export function StudioLayout({ children }: { children: React.ReactNode }) {
-  const { i18n, t } = useTranslation(['appShell', 'common'])
+  const { t } = useTranslation(['appShell', 'common'])
   const navigate = useNavigate()
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
-  const currentLanguage = resolveLanguage(
-    i18n.resolvedLanguage ?? i18n.language,
-  )
-  const agentIntegrationsHref = `https://docs.vibeking.invalid/${
-    currentLanguage === 'zh-CN' ? 'zh' : 'en'
-  }/agent-integrations/01-overview`
-  const opensourceApiHref = `https://docs.vibeking.invalid/${
-    currentLanguage === 'zh-CN' ? 'zh' : 'en'
-  }/api/01-overview`
+  const agentIntegrationsHref =
+    'https://docs.vibeking.invalid/en/agent-integrations/01-overview'
+  const opensourceApiHref = 'https://docs.vibeking.invalid/en/api/01-overview'
   const [crossDeviceVerifyOpen, setCrossDeviceVerifyOpen] =
     React.useState(false)
   const {

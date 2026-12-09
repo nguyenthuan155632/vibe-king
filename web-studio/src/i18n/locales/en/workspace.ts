@@ -29,7 +29,6 @@ const workspace = {
       defaultEntry: 'Default entry',
       workbench: 'Workbench',
       management: 'Administration',
-      language: 'Language',
       theme: 'Theme',
       light: 'Light',
       dark: 'Dark',
@@ -886,10 +885,6 @@ const workspace = {
       reload: 'Reload Page',
       retry: 'Retry',
       title: 'Something went wrong',
-    },
-    language: {
-      current: 'Current',
-      label: 'Language',
     },
     theme: {
       toggle: 'Toggle theme',

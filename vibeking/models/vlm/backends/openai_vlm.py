@@ -393,7 +393,7 @@ class OpenAIVLM(VLMBase):
                 return result
             return await self._extract_completion_content_async(response, elapsed)
 
-        # 用 tracer.info 打印请求（人类可读格式）
+        # Log the request with tracer.info (human-readable format)
         tracer.info(
             "llm_input_messages="
             + format_messages(redact_image_data_urls(kwargs.get("messages", [])))

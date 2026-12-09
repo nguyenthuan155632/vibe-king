@@ -21,7 +21,7 @@ export const noLiteralMessage = {
     schema: [],
     messages: {
       translate:
-        'Move user-visible messages to both language resources and use t(). For internal diagnostics, disable this rule on the line with a reason.',
+        'Move user-visible messages to the language resources and use t(). For internal diagnostics, disable this rule on the line with a reason.',
     },
   },
   create(context) {

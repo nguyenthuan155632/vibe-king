@@ -1,12 +1,12 @@
-# Contributing to Web Studio Internationalization
+# Contributing Interface Text to Web Studio
 
-Web Studio supports English and Simplified Chinese. This guide is for contributors who add or change user-visible text in `web-studio`. A change is complete only when both languages are usable.
+Web Studio is English-only, and all user-visible text lives in translation resources. This guide is for contributors who add or change user-visible text in `web-studio`.
 
 Start by identifying where the text comes from:
 
 | Text Source                                                 | Required Treatment                                                                     |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Static interface copy                                       | Add matching English and Simplified Chinese keys, then render with `t()` or `<Trans>`. |
+| Static interface copy                                       | Add an English key, then render with `t()` or `<Trans>`.                               |
 | Stable server enum, status, metric, or display header       | Map the known value to an i18n key in a localization adapter.                          |
 | Model name, path, URI, identifier, command, or user content | Preserve the original value unless the product defines a display name.                 |
 | Raw server error or diagnostic payload                      | Localize the user-facing summary and keep the original detail available for diagnosis. |
@@ -17,10 +17,9 @@ From the repository root, translation resources live under:
 
 ```text
 web-studio/src/i18n/locales/en/
-web-studio/src/i18n/locales/zh-CN/
 ```
 
-`web-studio/src/i18n/locales/en.ts` and `web-studio/src/i18n/locales/zh-CN.ts` combine the module files. Put new text in the existing namespace that owns the page or feature. If a feature needs a new module, create matching English and Chinese files and register both modules in the locale entry points.
+`web-studio/src/i18n/locales/en.ts` combines the module files. Put new text in the existing namespace that owns the page or feature. If a feature needs a new module, create the file and register it in the locale entry point.
 
 Use semantic keys that describe ownership and purpose:
 
@@ -34,14 +33,11 @@ Do not use the English sentence as the key. Do not reuse a short key when the sa
 
 ## Adding Interface Text
 
-Add the key to both locale resources before using it in a component:
+Add the key to the locale resources before using it in a component:
 
 ```ts
 // web-studio/src/i18n/locales/en/workspace.ts
 refresh: 'Refresh'
-
-// web-studio/src/i18n/locales/zh-CN/workspace.ts
-refresh: '刷新'
 ```
 
 Use `t()` for ordinary text and component properties:
@@ -52,21 +48,18 @@ const { t } = useTranslation('monitoringPage')
 <Button aria-label={t('refresh')}>{t('refresh')}</Button>
 ```
 
-Use `<Trans>` only when a sentence contains nested React elements. Keep interpolation names and their meaning identical in every locale:
+Use `<Trans>` only when a sentence contains nested React elements. Name interpolation variables after their meaning:
 
 ```ts
 updatedAt: 'Updated at {{time}}'
-updatedAt: '更新于 {{time}}'
 ```
 
-Do not add language branches with hard-coded phrases:
+Do not hard-code phrases in components:
 
 ```tsx
 // Do not add this pattern.
-i18n.language.startsWith('zh') ? '刷新' : 'Refresh'
+<Button>Refresh</Button>
 ```
-
-Language branches are appropriate for locale-specific behavior such as documentation URLs or date formatting, not for choosing interface copy.
 
 ## Text Received from the Server
 
@@ -104,12 +97,11 @@ Project terms such as `Agent`, `Root`, `Trusted`, `VikingBot`, `VLM`, and `Embed
 
 Before requesting review, check the following:
 
-- Every new user-visible phrase has an English and a Simplified Chinese entry.
-- Components use `t()` or `<Trans>` instead of hard-coded language branches.
-- Placeholders, plural variables, links, and technical identifiers are unchanged across locales.
+- Every new user-visible phrase has an entry in the English resources.
+- Components use `t()` or `<Trans>` instead of hard-coded phrases.
 - Server-provided labels use a context-aware allowlist and preserve unknown values.
-- Both languages have been opened in the affected interface. Check empty, loading, success, and error states that the change can reach.
-- Longer Chinese labels fit at the supported widths without hiding values or controls.
+- The affected interface has been opened. Check empty, loading, success, and error states that the change can reach.
+- Longer labels fit at the supported widths without hiding values or controls.
 - Focused tests cover any parser or localization adapter whose mapping affects runtime output.
 
 The configured `i18next/no-literal-string` ESLint rule warns about many JSX literals, but it does not cover every TypeScript helper, conditional expression, server response, or generated label. Treat lint as one check, not proof that a feature is fully localized.

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-_MANUAL_FIX_PLAN = "用户手动解决内容冲突，修正后的内容如正文所示"
+_MANUAL_FIX_PLAN = "Content conflict resolved manually by the user; the corrected content is shown in the body"
 _JSON_WHITESPACE = re.compile(r"[ \t\r\n]*")
 
 

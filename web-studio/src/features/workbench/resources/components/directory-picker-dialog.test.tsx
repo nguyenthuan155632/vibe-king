@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { DirectoryPickerDialog } from '#/features/workbench/resources/components/directory-picker-dialog'
-import zh from '#/i18n/locales/zh-CN/resources'
+import en from '#/i18n/locales/en/resources'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -21,7 +21,7 @@ vi.mock('react-i18next', async (importOriginal) => ({
       const template =
         key
           .split('.')
-          .reduce((value: any, part) => value?.[part], zh.addResource) ?? key
+          .reduce((value: any, part) => value?.[part], en.addResource) ?? key
       return String(template).replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
         String(values[name] ?? ''),
       )
@@ -97,7 +97,7 @@ it('preserves single-selection browsing and confirms only the current directory'
   expect(screen.getByRole('button', { name: 'research' })).toBeTruthy()
   expect(screen.queryByRole('checkbox')).toBeNull()
   expect(page.onSelect).not.toHaveBeenCalled()
-  await user.click(screen.getByRole('button', { name: '选择' }))
+  await user.click(screen.getByRole('button', { name: 'Select' }))
   expect(page.onSelect).toHaveBeenCalledExactlyOnceWith(`${root}project/`)
 })
 
@@ -107,11 +107,11 @@ it('discards navigation when cancelled and reopens at the original directory', a
   await user.click(screen.getByRole('button', { name: 'Open picker 0' }))
   await user.click(await screen.findByRole('button', { name: 'project' }))
   await screen.findByRole('button', { name: 'research' })
-  await user.click(screen.getByRole('button', { name: '取消' }))
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(page.onSelect).not.toHaveBeenCalled()
   await user.click(screen.getByRole('button', { name: 'Open picker 0' }))
   expect(screen.getByRole('button', { name: 'notes' })).toBeTruthy()
-  await user.click(screen.getByRole('button', { name: '选择' }))
+  await user.click(screen.getByRole('button', { name: 'Select' }))
   expect(page.onSelect).toHaveBeenCalledExactlyOnceWith(root)
 })

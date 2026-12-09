@@ -1145,13 +1145,13 @@ mod tests {
     }
 
     #[test]
-    fn search_result_cards_wrap_and_truncate_long_mixed_language_abstracts() {
+    fn search_result_cards_wrap_and_truncate_long_mixed_width_abstracts() {
         let results = json!([
             {
                 "type": "resource",
                 "uri": "viking://resources/vibeking-conversation-2026-06-01.md",
                 "score": 0.37084102630615234,
-                "abstract": "本资源包含大量 VibeKing CLI 设置和调试记录，涵盖配置、认证、错误提示、命令输出和用户体验改进。This document is intentionally long enough to require wrapping and truncation in terminal output."
+                "abstract": "ＷＩＤＥ ｒｅｓｏｕｒｃｅ ｗｉｔｈ ｍａｎｙ VibeKing CLI ｓｅｔｕｐ ａｎｄ ｄｅｂｕｇ ｎｏｔｅｓ， ｃｏｖｅｒｉｎｇ ｃｏｎｆｉｇ， ａｕｔｈ， ｅｒｒｏｒｓ ａｎｄ ｏｕｔｐｕｔ． This document is intentionally long enough to require wrapping and truncation in terminal output."
             }
         ]);
 
@@ -1159,7 +1159,7 @@ mod tests {
         let abstract_lines: Vec<&str> = rendered
             .lines()
             .filter(|line| {
-                line.trim_start().starts_with("本资源") || line.trim_start().starts_with("This")
+                line.trim_start().starts_with("ＷＩＤＥ") || line.trim_start().starts_with("This")
             })
             .collect();
 

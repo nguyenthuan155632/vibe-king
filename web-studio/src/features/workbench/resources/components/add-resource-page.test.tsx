@@ -20,7 +20,7 @@ const uploadMocks = vi.hoisted(() => ({
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    i18n: { resolvedLanguage: 'zh-CN' },
+    i18n: { resolvedLanguage: 'en' },
     t: (key: string) => key,
   }),
 }))
@@ -79,7 +79,7 @@ describe('AddResourceForm watch options', () => {
       screen
         .getByRole('link', { name: /configurationGuide.documentation/ })
         .getAttribute('href'),
-    ).toBe('https://docs.vibeking.invalid/zh/guides/01-configuration#feishu')
+    ).toBe('https://docs.vibeking.invalid/en/guides/01-configuration#feishu')
 
     fireEvent.click(screen.getByRole('button', { name: /sourcePicker.feishu/ }))
     expect(screen.queryByText('sourcePicker.feishuHint')).toBeNull()
@@ -119,7 +119,7 @@ describe('AddResourceForm watch options', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /sourcePicker.feishu/ }))
     fireEvent.change(screen.getByRole('textbox', { name: 'remoteUrl' }), {
-      target: { value: 'https://git.vibeking.invalid/vibe-king' },
+      target: { value: 'https://github.com/example-org/example-repo' },
     })
 
     const submit = screen.getByRole('button', { name: 'startProcessing' })
@@ -127,7 +127,7 @@ describe('AddResourceForm watch options', () => {
     fireEvent.click(submit)
     expect(uploadMocks.startRemote).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: 'https://git.vibeking.invalid/vibe-king',
+        url: 'https://github.com/example-org/example-repo',
       }),
     )
   })
@@ -171,7 +171,7 @@ describe('AddResourceForm watch options', () => {
     fireEvent.click(screen.getByRole('button', { name: /sourcePicker.git/ }))
     const remoteUrlInput = screen.getByRole('textbox', { name: 'remoteUrl' })
     fireEvent.change(remoteUrlInput, {
-      target: { value: 'https://git.vibeking.invalid/vibe-king' },
+      target: { value: 'https://github.com/example-org/example-repo' },
     })
     fireEvent.change(screen.getByRole('textbox', { name: 'git.branch' }), {
       target: { value: 'feature/docs' },
@@ -200,7 +200,7 @@ describe('AddResourceForm watch options', () => {
     )
 
     fireEvent.change(screen.getByRole('textbox', { name: 'remoteUrl' }), {
-      target: { value: 'https://git.vibeking.invalid/vibe-king' },
+      target: { value: 'https://github.com/example-org/example-repo' },
     })
     fireEvent.change(
       screen.getByRole('spinbutton', { name: 'watch.interval' }),
@@ -216,7 +216,7 @@ describe('AddResourceForm watch options', () => {
       onAccepted: undefined,
       onCompleted: undefined,
       onFailed: undefined,
-      url: 'https://git.vibeking.invalid/vibe-king',
+      url: 'https://github.com/example-org/example-repo',
     })
   })
 
@@ -268,7 +268,7 @@ describe('AddResourceForm watch options', () => {
     )
 
     fireEvent.change(screen.getByRole('textbox', { name: 'remoteUrl' }), {
-      target: { value: 'https://git.vibeking.invalid/vibe-king' },
+      target: { value: 'https://github.com/example-org/example-repo' },
     })
     const branchButton = screen.getByRole('button', { name: 'git.branch' })
     const commitButton = screen.getByRole('button', { name: 'git.commit' })
@@ -300,7 +300,7 @@ describe('AddResourceForm watch options', () => {
       onAccepted: undefined,
       onCompleted: undefined,
       onFailed: undefined,
-      url: 'https://git.vibeking.invalid/vibe-king',
+      url: 'https://github.com/example-org/example-repo',
     })
   })
 
@@ -316,7 +316,7 @@ describe('AddResourceForm watch options', () => {
 
     const remoteUrlInput = screen.getByRole('textbox', { name: 'remoteUrl' })
     fireEvent.change(remoteUrlInput, {
-      target: { value: 'https://git.vibeking.invalid/vibe-king' },
+      target: { value: 'https://github.com/example-org/example-repo' },
     })
     fireEvent.click(screen.getByRole('radio', { name: /git.auth.token/ }))
     fireEvent.change(screen.getByLabelText('git.token'), {

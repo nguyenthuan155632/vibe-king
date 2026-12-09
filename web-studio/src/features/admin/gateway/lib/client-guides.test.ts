@@ -175,20 +175,16 @@ it('quotes shell values only when needed', () => {
   expect(shellQuote("it's")).toBe(`'it'"'"'s'`)
 })
 
-it('links the docs in the UI language', () => {
-  expect(gatewayDocsUrl('claudeCode', 'en')).toBe(
+it('links the docs sections', () => {
+  expect(gatewayDocsUrl('claudeCode')).toBe(
     'https://docs.vibeking.invalid/en/gateway/03-connect-clients#claude-code',
-  )
-  // Headings carry the same explicit id in every language.
-  expect(gatewayDocsUrl('cacheHitRate', 'zh-CN')).toBe(
-    'https://docs.vibeking.invalid/zh/gateway/12-troubleshooting#the-first-call-cache-hit-rate-dropped',
   )
   expect(gatewayDocsUrl('cacheHitRate')).toBe(
     'https://docs.vibeking.invalid/en/gateway/12-troubleshooting#the-first-call-cache-hit-rate-dropped',
   )
   // The entry and deployment pages keep their guides/ paths.
-  expect(gatewayDocsUrl('enableGateway', 'zh')).toBe(
-    'https://docs.vibeking.invalid/zh/guides/22-gateway-operations#enable-it-in-the-server',
+  expect(gatewayDocsUrl('enableGateway')).toBe(
+    'https://docs.vibeking.invalid/en/guides/22-gateway-operations#enable-it-in-the-server',
   )
 })
 

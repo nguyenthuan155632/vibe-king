@@ -1,146 +1,146 @@
-# VectorDB Adapter 接入指南（新增第三方后端）
+# VectorDB Adapter Integration Guide (Adding a Third-Party Backend)
 
-本指南说明如何在 `vibeking/storage/vectordb_adapters` 下新增一个第三方向量库后端，并接入 VibeKing 现有检索链路。
-
----
-
-## 1. 目标与范围
-
-### 目标
-- 以最小改动新增一个向量库后端。
-- 保持上层业务接口不变（`find/search` 等无需改调用方式）。
-- 将后端差异封装在 Adapter 层，不泄漏到业务层。
-
-### 非目标
-- 不改上层语义检索策略（租户、目录层级、召回策略）。
-- 不增加新的对外 API 协议。
+This guide explains how to add a third-party vector database backend under `vibeking/storage/vectordb_adapters` and plug it into VibeKing's existing retrieval pipeline.
 
 ---
 
-## 2. 架构位置与职责
+## 1. Goals and Scope
 
-当前分层职责如下：
+### Goals
+- Add a vector database backend with minimal changes.
+- Keep the upper-layer business interfaces unchanged (`find/search` and so on are called the same way).
+- Encapsulate backend differences in the Adapter layer so they do not leak into the business layer.
 
-1. **上层语义层（VibeKing 业务）**  
-   面向语义接口，不关心后端协议差异。
-
-2. **通用向量存储层（Store/Backend）**  
-   提供统一查询、写入、删除、计数能力。
-
-3. **Adapter 层（本目录）**  
-   负责把统一能力映射到具体后端实现（local/http/volcengine/vikingdb/thirdparty）。
-
-新增后端时，主要只改第 3 层。
+### Non-Goals
+- No changes to the upper-layer semantic retrieval strategy (tenants, directory hierarchy, recall strategy).
+- No new external API protocols.
 
 ---
 
-## 3. 接入前提
+## 2. Place in the Architecture and Responsibilities
 
-在开始前，请确认：
+The current layers and their responsibilities are:
 
-- 你已拿到第三方后端的：
-  - 集合管理 API（查/建/删集合）
-  - 数据 API（upsert/get/delete/search/aggregate）
-- 你已明确该后端的：
-  - 认证方式（AK/SK、token、header）
-  - 过滤语法能力（是否支持 must/range/and/or）
-  - 索引参数约束（dense/sparse、距离度量、索引类型）
+1. **Upper semantic layer (VibeKing business logic)**  
+   Works against semantic interfaces and is unaware of backend protocol differences.
+
+2. **Generic vector storage layer (Store/Backend)**  
+   Provides unified query, write, delete, and count capabilities.
+
+3. **Adapter layer (this directory)**  
+   Maps the unified capabilities onto a concrete backend implementation (local/http/volcengine/vikingdb/thirdparty).
+
+When adding a backend, you mainly change only layer 3.
 
 ---
 
-## 4. 接入步骤
+## 3. Prerequisites
 
-## Step 1：新增 Adapter 文件
+Before you start, confirm the following:
 
-在目录下新增文件，例如：
+- You have the third-party backend's:
+  - Collection management APIs (get/create/delete collection)
+  - Data APIs (upsert/get/delete/search/aggregate)
+- You know the backend's:
+  - Authentication method (AK/SK, token, header)
+  - Filter syntax capabilities (whether must/range/and/or are supported)
+  - Index parameter constraints (dense/sparse, distance metric, index type)
+
+---
+
+## 4. Integration Steps
+
+## Step 1: Add the Adapter File
+
+Add a file in this directory, for example:
 
 - `vibeking/storage/vectordb_adapters/thirdparty_adapter.py`
 
-定义类：
+Define the class:
 
 - `ThirdPartyCollectionAdapter(CollectionAdapter)`
 
-基类位于：
+The base class is in:
 
 - `vibeking/storage/vectordb_adapters/base.py`
 
 ---
 
-## Step 2：实现最小必需方法
+## Step 2: Implement the Minimum Required Methods
 
-你需要实现以下方法：
+You need to implement the following methods:
 
 1. `from_config(cls, config)`  
-   - 从 `VectorDBBackendConfig` 读取后端配置并构造 adapter。
-   - collection 名建议使用 `config.name or "context"`。
+   - Read the backend configuration from `VectorDBBackendConfig` and construct the adapter.
+   - For the collection name, `config.name or "context"` is recommended.
 
 2. `_load_existing_collection_if_needed(self)`  
-   - 懒加载已存在 collection handle。
-   - 若不存在，保持 `_collection is None`。
+   - Lazily load the handle of an existing collection.
+   - If it does not exist, leave `_collection is None`.
 
 3. `_create_backend_collection(self, meta)`  
-   - 按传入 schema 创建 collection 并返回 handle。
+   - Create the collection from the given schema and return its handle.
 
 ---
 
-## Step 3：按后端能力补充可选 Hook
+## Step 3: Add Optional Hooks to Match Backend Capabilities
 
-如后端有差异，可重写：
+If the backend differs, you can override:
 
 - `_sanitize_scalar_index_fields(...)`
 - `_build_default_index_meta(...)`
 
-若后端支持服务端全文召回（BM25 grep），设置 `supports_fulltext_grep = True`，
-默认值为 `False`。Grep 根据这项能力选择候选召回路径，不依赖自定义后端的名称。
+If the backend supports server-side full-text recall (BM25 grep), set
+`supports_fulltext_grep = True`; the default is `False`. Grep chooses the candidate recall path based on this capability, not on the name of the custom backend.
 
-内容写入独立由 `USE_CONTENT_FIELD` 控制，默认值为 `False`，写入时会跳过
-`content` 字段。需要存储正文的 Adapter 设置 `USE_CONTENT_FIELD = True`；
-只查询已有全文索引的 Adapter 可以保持写入关闭。
+Content writes are controlled separately by `USE_CONTENT_FIELD`, which defaults
+to `False`; the `content` field is then skipped on write. An Adapter that needs to store the body text sets `USE_CONTENT_FIELD = True`;
+an Adapter that only queries an existing full-text index can leave writes off.
 
-可重写 `fulltext_available()` 探测实际服务是否就绪：`True` 使用全文召回，
-`False` 回退文件系统；默认返回 `None`，沿用集合元数据检查和缓存。
+Override `fulltext_available()` to probe whether the actual service is ready: `True` uses full-text recall,
+`False` falls back to the file system; the default returns `None`, which keeps the collection metadata check and cache.
 
-`fulltext_candidate_limit` 是单次全文召回允许的正整数候选上限，默认值为
-`100000`。Grep 读取当前账户 Adapter 的上限，并在达到有效候选预算时设置
-`candidate_limit_reached`。已有的 `prepare_content_for_write()` 扩展点可以在
-写入边界处理正文及后端字节限制；Grep 始终读取原文进行正则匹配。
+`fulltext_candidate_limit` is the positive integer cap on candidates allowed for a single full-text recall; the default is
+`100000`. Grep reads the cap from the current account's Adapter and sets
+`candidate_limit_reached` when the effective candidate budget is reached. The existing `prepare_content_for_write()` extension point can
+handle the body text and backend byte limits at the write boundary; Grep always reads the original text for regex matching.
 
-目的：把后端特性差异收敛在 adapter 内。
+Purpose: keep backend-specific differences contained inside the adapter.
 
 ---
 
-## Step 4：注册到 Factory
+## Step 4: Register with the Factory
 
-编辑：
+Edit:
 
 - `vibeking/storage/vectordb_adapters/factory.py`
 
-在 `_ADAPTER_REGISTRY` 增加映射，例如：
+Add a mapping to `_ADAPTER_REGISTRY`, for example:
 
 ```python
 "thirdparty": ThirdPartyCollectionAdapter
 ```
 
-这样 `create_collection_adapter(config)` 会自动路由到你的实现。
+With this, `create_collection_adapter(config)` routes to your implementation automatically.
 
 ---
 
-## Step 5：补充配置模型
+## Step 5: Extend the Configuration Model
 
-确保配置中可声明新 backend（如 `backend: thirdparty`）及其专属字段（endpoint/auth/region 等）。
+Make sure the configuration can declare the new backend (such as `backend: thirdparty`) and its specific fields (endpoint/auth/region and so on).
 
-原则：
-- `create_collection` 时使用配置中的 name 绑定 collection。
-- 后续操作默认绑定，不需要每次传 collection_name。
+Principles:
+- `create_collection` binds the collection using the name from the configuration.
+- Later operations use that binding by default; collection_name does not need to be passed each time.
 
 ---
 
-## Step 6：配置 ov.conf
+## Step 6: Configure ov.conf
 
-对于没有提交到仓库，或者在第三方仓库的 Adapter，可以通过配置 `backend` 为完整的类路径来动态加载。
-同时，可以使用 `custom_params` 字段传递自定义参数。
+An Adapter that is not committed to this repository, or that lives in a third-party repository, can be loaded dynamically by setting `backend` to its full class path.
+You can also use the `custom_params` field to pass custom parameters.
 
-在 `ov.conf`  中添加如下配置：
+Add the following configuration to `ov.conf`:
 
 ```json
 {
@@ -157,27 +157,27 @@
 }
 ```
 
-注意：
-1. `backend`: 填写 Adapter 类的完整 Python 路径（例如 `my_project.adapters.MyAdapter`）。
-2. `custom_params`: 这是一个字典，你可以放入任何自定义参数，Adapter 的 `from_config` 方法可以通过 `config.custom_params` 获取这些值。
+Notes:
+1. `backend`: The full Python path of the Adapter class (for example `my_project.adapters.MyAdapter`).
+2. `custom_params`: A dictionary that can hold any custom parameters; the Adapter's `from_config` method can read these values through `config.custom_params`.
 
 
 
 ---
 
-## 5. Filter 与查询兼容规则
+## 5. Filter and Query Compatibility Rules
 
-- Adapter 需要兼容统一过滤表达。
-- 上层传入的过滤表达会经由统一编译流程进入后端查询。
-- 若第三方语法不同，请在 adapter 内做映射，不改上层调用协议。
+- The Adapter must be compatible with the unified filter expression.
+- Filter expressions passed from the upper layer reach the backend query through the unified compilation flow.
+- If the third-party syntax differs, map it inside the adapter; do not change the upper-layer calling protocol.
 
-关键原则：
-- **后端 DSL 不上浮到业务层**。
-- **业务层不依赖第三方私有查询语法**。
+Key principles:
+- **The backend DSL does not surface in the business layer**.
+- **The business layer does not depend on third-party proprietary query syntax**.
 
 ---
 
-## 6. 最小代码骨架（示例）
+## 6. Minimal Code Skeleton (Example)
 
 ```python
 from __future__ import annotations
@@ -205,52 +205,52 @@ class ThirdPartyCollectionAdapter(CollectionAdapter):
     def _load_existing_collection_if_needed(self) -> None:
         if self._collection is not None:
             return
-        # TODO: 查询远端 collection 是否存在，存在则初始化 handle
+        # TODO: Check whether the remote collection exists; if it does, initialize the handle
         # self._collection = ...
         pass
 
     def _create_backend_collection(self, meta: Dict[str, Any]):
-        # TODO: 调后端 create collection，并返回 collection handle
+        # TODO: Call the backend's create collection and return the collection handle
         # return ...
         raise NotImplementedError
 ```
 
 ---
 
-## 7. 测试要求（必须）
+## 7. Testing Requirements (Mandatory)
 
-至少覆盖以下场景：
+Cover at least the following scenarios:
 
-1. backend 工厂路由正确（能创建到新 adapter）。
-2. collection 生命周期可用（exists/create/drop）。
-3. 基础数据链路可用（upsert/get/delete/query）。
-4. count/aggregate 行为正确。
-5. filter 条件可正确生效（含组合条件）。
-
----
-
-## 8. 常见问题与排查
-
-### Q1：启动时报 backend 不支持
-- 检查 factory 是否注册。
-- 检查配置里的 backend 字符串是否与 registry key 一致。
-
-### Q2：集合创建成功但查询为空
-- 检查 collection 绑定名是否一致。
-- 检查索引是否创建成功。
-- 检查 filter 映射是否把条件误转成空条件。
-
-### Q3：count 与 query 条数不一致
-- 检查 aggregate API 的字段命名与返回结构解析。
-- 检查 count 使用的 filter 与 query 使用的 filter 是否一致。
+1. The backend factory routes correctly (the new adapter can be created).
+2. The collection lifecycle works (exists/create/drop).
+3. The basic data path works (upsert/get/delete/query).
+4. count/aggregate behave correctly.
+5. Filter conditions take effect correctly (including combined conditions).
 
 ---
 
-## 9. 验收标准
+## 8. FAQ and Troubleshooting
 
-当满足以下条件，即可视为接入完成：
+### Q1: Startup reports that the backend is not supported
+- Check that it is registered in the factory.
+- Check that the backend string in the configuration matches the registry key.
 
-- `backend=thirdparty` 可正常初始化。
-- create 后可完成 upsert/get/query/delete/count 全流程。
-- 不改上层业务调用方式即可参与 `find/search` 检索链路。
-- 后端差异全部封装在 adapter 层。
+### Q2: The collection is created successfully but queries return nothing
+- Check that the bound collection name is consistent.
+- Check that the index was created successfully.
+- Check whether the filter mapping wrongly turned the condition into an empty one.
+
+### Q3: count and the number of query results do not match
+- Check the aggregate API's field naming and the parsing of its response structure.
+- Check that count and query use the same filter.
+
+---
+
+## 9. Acceptance Criteria
+
+Integration is considered complete when the following conditions are met:
+
+- `backend=thirdparty` initializes normally.
+- After create, the full upsert/get/query/delete/count flow works.
+- It takes part in the `find/search` retrieval pipeline without changes to how the upper-layer business code calls it.
+- All backend differences are encapsulated in the adapter layer.

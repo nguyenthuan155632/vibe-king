@@ -4,29 +4,27 @@ use super::admin::select_user_with_root_key;
 use super::credentials::{
     CustomEditKeyAction, CustomKeyMode, IdentityMode, ValidatedConfig, api_key_label,
     custom_api_key_helper_lines, custom_api_key_input_helper_lines, custom_api_key_input_label,
-    custom_edit_key_action_label, custom_key_mode_for_selection,
-    custom_key_mode_labels_for_language, custom_validation_failure_choices_for_language,
-    edit_api_key_choice_labels_for_language, edit_custom_key_actions, empty_to_none, has_non_empty,
-    has_normal_user_key, vibeking_service_api_key_helper_lines,
-    vibeking_service_validation_failure_choices_for_language, prompt_identity_value,
+    custom_edit_key_action_label, custom_key_mode_for_selection, custom_key_mode_labels,
+    custom_validation_failure_choices, edit_api_key_choice_labels, edit_custom_key_actions,
+    empty_to_none, has_non_empty, has_normal_user_key, prompt_identity_value,
     root_key_redirect_helper_lines, root_key_redirect_labels, root_key_used_for_normal_commands,
     should_confirm_detected_root_key, should_confirm_detected_user_key,
     should_prompt_root_identity, user_key_redirect_helper_lines, user_key_redirect_labels,
-    validate_draft,
+    validate_draft, vibeking_service_api_key_helper_lines,
+    vibeking_service_validation_failure_choices,
 };
 use super::profiles::{
-    SaveAction, SaveActionSet, SaveOutcome, localized_validation_error, print_saved,
-    prompt_config_name, prompt_config_select, prompt_save_action, section_edit,
-    validate_config_name_change,
+    SaveAction, SaveActionSet, SaveOutcome, print_saved, prompt_config_name, prompt_config_select,
+    prompt_save_action, section_edit, validate_config_name_change,
 };
 use super::prompts::{
     InputValueLabel, LiveRegion, PromptResult, print_cancelled, prompt_select, prompt_text,
 };
 use crate::config_wizard::store::{
     ApiKeyRole, ConfigDraft, ConfigKind, ConfigStore, IdentityField, custom_allows_empty_api_key,
+    validation_error_copy,
 };
 use crate::error::Result;
-use crate::i18n::{Language, copy};
 use crate::theme;
 
 pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) -> Result<bool> {
@@ -44,19 +42,12 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
 
     let configs = store.list_configs()?;
     if configs.is_empty() {
-        let helper_lines = vec![
-            theme::warning(copy(
-                Language::current(),
-                "No saved configs to edit.",
-                "没有可编辑的配置。",
-            ))
-            .to_string(),
-        ];
+        let helper_lines = vec![theme::warning("No saved configs to edit.").to_string()];
         let _ = prompt_select(
             ui,
             section_edit(),
-            copy(Language::current(), "Nothing to edit.", "没有可编辑项。"),
-            &[copy(Language::current(), "Back", "返回")],
+            "Nothing to edit.",
+            &["Back"],
             0,
             &helper_lines,
         )?;
@@ -79,52 +70,45 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
 
     loop {
         match stage {
-            Stage::Select => match prompt_config_select(
-                ui,
-                section_edit(),
-                copy(Language::current(), "Config to edit", "要编辑的配置"),
-                &configs,
-            )? {
-                PromptResult::Value(index) => {
-                    selected = index;
-                    let config = &configs[index];
-                    name = config.name.clone();
-                    kind = config.kind;
-                    url = config.config.url.clone();
-                    api_key = config.config.api_key.clone();
-                    root_api_key = config.config.root_api_key.clone();
-                    if api_key.is_none() && root_api_key.is_some() {
-                        api_key = root_api_key.clone();
+            Stage::Select => {
+                match prompt_config_select(ui, section_edit(), "Config to edit", &configs)? {
+                    PromptResult::Value(index) => {
+                        selected = index;
+                        let config = &configs[index];
+                        name = config.name.clone();
+                        kind = config.kind;
+                        url = config.config.url.clone();
+                        api_key = config.config.api_key.clone();
+                        root_api_key = config.config.root_api_key.clone();
+                        if api_key.is_none() && root_api_key.is_some() {
+                            api_key = root_api_key.clone();
+                        }
+                        account = config.config.account.clone();
+                        user = config.config.user.clone();
+                        identity_mode = None;
+                        key_mode = if root_api_key.is_some() {
+                            Some(CustomKeyMode::RootKey)
+                        } else if api_key.is_some() {
+                            Some(CustomKeyMode::UserKey)
+                        } else {
+                            None
+                        };
+                        key_edit_action = None;
+                        api_key_was_entered = false;
+                        stage = Stage::Name;
                     }
-                    account = config.config.account.clone();
-                    user = config.config.user.clone();
-                    identity_mode = None;
-                    key_mode = if root_api_key.is_some() {
-                        Some(CustomKeyMode::RootKey)
-                    } else if api_key.is_some() {
-                        Some(CustomKeyMode::UserKey)
-                    } else {
-                        None
-                    };
-                    key_edit_action = None;
-                    api_key_was_entered = false;
-                    stage = Stage::Name;
+                    PromptResult::Back => return Ok(false),
+                    PromptResult::Quit => {
+                        print_cancelled(ui)?;
+                        return Ok(true);
+                    }
                 }
-                PromptResult::Back => return Ok(false),
-                PromptResult::Quit => {
-                    print_cancelled(ui)?;
-                    return Ok(true);
-                }
-            },
+            }
             Stage::Name => {
                 let original_name = configs[selected].name.clone();
-                match prompt_config_name(
-                    ui,
-                    section_edit(),
-                    copy(Language::current(), "Config name", "配置名称"),
-                    Some(&name),
-                    |value| validate_config_name_change(store, &original_name, value),
-                )? {
+                match prompt_config_name(ui, section_edit(), "Config name", Some(&name), |value| {
+                    validate_config_name_change(store, &original_name, value)
+                })? {
                     PromptResult::Value(value) => {
                         name = value;
                         stage = if kind == ConfigKind::VibeKingService {
@@ -143,7 +127,7 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
             Stage::Url => match prompt_text(
                 ui,
                 section_edit(),
-                copy(Language::current(), "Server URL", "服务器 URL"),
+                "Server URL",
                 Some(&url),
                 Some(InputValueLabel::Current),
                 false,
@@ -180,7 +164,7 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                     match prompt_select(
                         ui,
                         section_edit(),
-                        copy(Language::current(), "API keys", "API Key"),
+                        "API keys",
                         &labels,
                         0,
                         &custom_api_key_helper_lines(custom_allows_empty_api_key(&url)),
@@ -268,11 +252,7 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                     ui,
                     section_edit(),
                     api_key_label(false),
-                    &edit_api_key_choice_labels_for_language(
-                        kind,
-                        has_existing,
-                        Language::current(),
-                    ),
+                    &edit_api_key_choice_labels(kind, has_existing),
                     0,
                     &helper_lines,
                 )? {
@@ -316,12 +296,11 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
             }
             Stage::KeyMode => {
                 let allow_empty_api_key = custom_allows_empty_api_key(&url);
-                let labels =
-                    custom_key_mode_labels_for_language(allow_empty_api_key, Language::current());
+                let labels = custom_key_mode_labels(allow_empty_api_key);
                 match prompt_select(
                     ui,
                     section_edit(),
-                    copy(Language::current(), "API key type", "API Key 类型"),
+                    "API key type",
                     &labels,
                     0,
                     &custom_api_key_helper_lines(allow_empty_api_key),
@@ -429,7 +408,7 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                 match prompt_identity_value(
                     ui,
                     section_edit(),
-                    copy(Language::current(), "Account ID", "账户 ID"),
+                    "Account ID",
                     IdentityField::Account,
                     mode,
                 )? {
@@ -456,7 +435,7 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                 match prompt_identity_value(
                     ui,
                     section_edit(),
-                    copy(Language::current(), "User ID", "用户 ID"),
+                    "User ID",
                     IdentityField::User,
                     mode,
                 )? {
@@ -524,11 +503,7 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                             match prompt_select(
                                 ui,
                                 section_edit(),
-                                copy(
-                                    Language::current(),
-                                    "This key has root access. Configure as root key?",
-                                    "此 Key 拥有 Root 权限。配置为 Root Key？",
-                                ),
+                                "This key has root access. Configure as root key?",
                                 &root_key_redirect_labels(),
                                 0,
                                 &root_key_redirect_helper_lines(),
@@ -562,11 +537,7 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                             match prompt_select(
                                 ui,
                                 section_edit(),
-                                copy(
-                                    Language::current(),
-                                    "This key is a user API key. Configure as user key?",
-                                    "此 Key 是用户 API Key。配置为用户 Key？",
-                                ),
+                                "This key is a user API key. Configure as user key?",
                                 &user_key_redirect_labels(),
                                 0,
                                 &user_key_redirect_helper_lines(),
@@ -625,13 +596,9 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                             ui,
                             section_edit(),
                             if configs[selected].is_active {
-                                copy(
-                                    Language::current(),
-                                    "Save changes to active config?",
-                                    "保存当前配置的更改？",
-                                )
+                                "Save changes to active config?"
                             } else {
-                                copy(Language::current(), "Save changes?", "保存更改？")
+                                "Save changes?"
                             },
                             if configs[selected].is_active {
                                 SaveActionSet::EditActive
@@ -680,26 +647,17 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                         }
                     }
                     Err(error) => {
-                        let helper_lines = vec![
-                            theme::error(localized_validation_error(kind, &error)).to_string(),
-                        ];
+                        let helper_lines =
+                            vec![theme::error(validation_error_copy(kind, &error)).to_string()];
                         let choices = if kind == ConfigKind::VibeKingService {
-                            vibeking_service_validation_failure_choices_for_language(
-                                Language::current(),
-                            )
-                            .to_vec()
+                            vibeking_service_validation_failure_choices().to_vec()
                         } else {
-                            custom_validation_failure_choices_for_language(Language::current())
-                                .to_vec()
+                            custom_validation_failure_choices().to_vec()
                         };
                         match prompt_select(
                             ui,
                             section_edit(),
-                            copy(
-                                Language::current(),
-                                "Validation failed. What next?",
-                                "验证失败，下一步？",
-                            ),
+                            "Validation failed. What next?",
                             &choices,
                             0,
                             &helper_lines,

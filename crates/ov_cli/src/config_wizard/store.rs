@@ -827,30 +827,6 @@ pub(crate) fn validation_error_copy(kind: ConfigKind, error: &Error) -> String {
     }
 }
 
-pub(crate) fn validation_error_copy_zh(kind: ConfigKind, error: &Error) -> String {
-    match error {
-        Error::Network(msg) if msg.contains("unhealthy") => {
-            "服务器可连接，但健康状态异常。请检查服务器日志。".to_string()
-        }
-        Error::Network(_) => match kind {
-            ConfigKind::VibeKingService => {
-                "无法连接 VibeKing 服务。请检查网络连接。".to_string()
-            }
-            ConfigKind::Custom => "无法连接服务器。请检查 URL 和网络连接。".to_string(),
-        },
-        Error::Timeout(_) => "连接超时。请提高请求超时时间或检查服务器状态。".to_string(),
-        error @ Error::Api { .. } if error.code() == "UNAUTHENTICATED" => {
-            "API Key 被拒绝。请检查 API Key。".to_string()
-        }
-        Error::Api { message, .. } => message.clone(),
-        Error::Config(msg) => msg.clone(),
-        _ => match kind {
-            ConfigKind::VibeKingService => "验证失败。请检查 API Key 后重试。".to_string(),
-            ConfigKind::Custom => "验证失败。请检查服务器 URL，以及是否需要 API Key。".to_string(),
-        },
-    }
-}
-
 fn write_config_file(path: &Path, config: &Config) -> Result<()> {
     write_config_file_inheriting(path, config, path)
 }

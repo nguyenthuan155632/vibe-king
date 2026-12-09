@@ -104,7 +104,7 @@ class RecordingVikingFS:
 
         if not callable(original_attr) or name.startswith("_"):
             return original_attr
-        # viking_fs文件操作
+        # viking_fs file operations
         if name not in (
             "ls",
             "mkdir",

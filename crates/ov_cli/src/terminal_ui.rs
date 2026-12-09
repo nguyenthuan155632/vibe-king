@@ -155,19 +155,19 @@ mod tests {
     };
 
     #[test]
-    fn visible_display_width_ignores_ansi_and_counts_cjk_columns() {
+    fn visible_display_width_ignores_ansi_and_counts_wide_columns() {
         assert_eq!(visible_display_width("\u{1b}[32mOpen\u{1b}[0m"), 4);
-        assert_eq!(visible_display_width("配置"), 4);
+        assert_eq!(visible_display_width("ＡＢ"), 4);
     }
 
     #[test]
     fn truncate_and_fit_respect_display_width() {
         assert_eq!(truncate_to_display_width("abcdef", 4), "a...");
         assert_eq!(truncate_to_display_width("abcdef", 2), "..");
-        let fitted = fit_to_display_width("配置abc", 6);
+        let fitted = fit_to_display_width("ＡＢabc", 6);
 
         assert_eq!(display_width(&fitted), 6);
-        assert_eq!(fitted, "配... ");
+        assert_eq!(fitted, "Ａ... ");
     }
 
     #[test]

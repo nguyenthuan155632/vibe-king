@@ -147,7 +147,7 @@ it.each(['opensource', 'volcengine'])(
         .getByRole('link', { name: /Manage connections/i })
         .getAttribute('href'),
     ).toBe('/settings')
-    expect(screen.getByRole('group', { name: 'Language' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Theme' })).toBeTruthy()
   },
 )
 

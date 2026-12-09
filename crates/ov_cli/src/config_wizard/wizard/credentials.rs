@@ -8,7 +8,6 @@ use crate::config_wizard::store::{
     validate_candidate_config, validate_candidate_config_with_role, validate_identity_value,
 };
 use crate::error::{Error, Result};
-use crate::i18n::{Language, copy};
 use crate::theme;
 use colored::Colorize;
 
@@ -38,63 +37,38 @@ pub(super) enum CustomEditKeyAction {
     ClearAllKeys,
 }
 
-pub(super) fn provider_labels(language: Language) -> [&'static str; 2] {
-    match language {
-        Language::En => ["VibeKing Managed Service", "Custom"],
-        Language::ZhCn => ["VibeKing 托管服务", "自定义"],
-    }
+pub(super) fn provider_labels() -> [&'static str; 2] {
+    ["VibeKing Managed Service", "Custom"]
 }
 
 pub(super) fn api_key_label(optional: bool) -> &'static str {
-    match (Language::current(), optional) {
-        (Language::En, true) => "API key (optional)",
-        (Language::En, false) => "API key",
-        (Language::ZhCn, true) => "API Key（可选）",
-        (Language::ZhCn, false) => "API Key",
+    match optional {
+        true => "API key (optional)",
+        false => "API key",
     }
 }
 
 pub(super) fn custom_api_key_input_label(mode: CustomKeyMode) -> &'static str {
-    match (Language::current(), mode) {
-        (Language::En, CustomKeyMode::RootKey) => "Root API key",
-        (Language::En, CustomKeyMode::UserKey) => "User API key",
-        (Language::En, CustomKeyMode::NoKey) => "API key",
-        (Language::ZhCn, CustomKeyMode::RootKey) => "Root API Key",
-        (Language::ZhCn, CustomKeyMode::UserKey) => "User API Key",
-        (Language::ZhCn, CustomKeyMode::NoKey) => "API Key",
+    match mode {
+        CustomKeyMode::RootKey => "Root API key",
+        CustomKeyMode::UserKey => "User API key",
+        CustomKeyMode::NoKey => "API key",
     }
 }
 
 pub(super) fn custom_api_key_input_helper_lines(mode: CustomKeyMode) -> Vec<String> {
-    let copy = match (Language::current(), mode) {
-        (Language::En, CustomKeyMode::RootKey) => {
-            "For self-hosted admin setup and --sudo commands."
-        }
-        (Language::En, CustomKeyMode::UserKey) => "For normal VibeKing commands.",
-        (Language::En, CustomKeyMode::NoKey) => {
-            "Optional for local servers. Add one if auth is enabled."
-        }
-        (Language::ZhCn, CustomKeyMode::RootKey) => "用于自定义管理初始化和 --sudo 命令。",
-        (Language::ZhCn, CustomKeyMode::UserKey) => "用于常规 VibeKing 命令。",
-        (Language::ZhCn, CustomKeyMode::NoKey) => "本地服务可不填；如果启用了认证，请填写。",
+    let copy = match mode {
+        CustomKeyMode::RootKey => "For self-hosted admin setup and --sudo commands.",
+        CustomKeyMode::UserKey => "For normal VibeKing commands.",
+        CustomKeyMode::NoKey => "Optional for local servers. Add one if auth is enabled.",
     };
     vec![theme::muted(copy).to_string()]
 }
 
-#[cfg(test)]
-fn custom_key_mode_labels(allow_empty: bool) -> Vec<&'static str> {
-    custom_key_mode_labels_for_language(allow_empty, Language::En)
-}
-
-pub(super) fn custom_key_mode_labels_for_language(
-    allow_empty: bool,
-    language: Language,
-) -> Vec<&'static str> {
-    match (allow_empty, language) {
-        (true, Language::En) => vec!["No key / local dev", "User API key", "Root API key"],
-        (false, Language::En) => vec!["User API key", "Root API key"],
-        (true, Language::ZhCn) => vec!["无密钥 / 本地开发", "User API Key", "Root API Key"],
-        (false, Language::ZhCn) => vec!["User API Key", "Root API Key"],
+pub(super) fn custom_key_mode_labels(allow_empty: bool) -> Vec<&'static str> {
+    match allow_empty {
+        true => vec!["No key / local dev", "User API key", "Root API key"],
+        false => vec!["User API key", "Root API key"],
     }
 }
 
@@ -144,55 +118,35 @@ fn edit_custom_key_action_labels(
 }
 
 pub(super) fn custom_edit_key_action_label(action: CustomEditKeyAction) -> &'static str {
-    match (Language::current(), action) {
-        (Language::En, CustomEditKeyAction::Keep) => "Keep existing API keys",
-        (Language::En, CustomEditKeyAction::SetUserKey) => "Set normal user API key",
-        (Language::En, CustomEditKeyAction::SetRootKey) => "Set root API key",
-        (Language::En, CustomEditKeyAction::UseRootForNormal) => "Use root key for normal commands",
-        (Language::En, CustomEditKeyAction::ClearRootKey) => "Clear root API key",
-        (Language::En, CustomEditKeyAction::ClearAllKeys) => "Clear all API keys",
-        (Language::ZhCn, CustomEditKeyAction::Keep) => "保留现有 API Key",
-        (Language::ZhCn, CustomEditKeyAction::SetUserKey) => "设置普通用户 API Key",
-        (Language::ZhCn, CustomEditKeyAction::SetRootKey) => "设置 Root API Key",
-        (Language::ZhCn, CustomEditKeyAction::UseRootForNormal) => "使用 Root Key 执行常规命令",
-        (Language::ZhCn, CustomEditKeyAction::ClearRootKey) => "清除 Root API Key",
-        (Language::ZhCn, CustomEditKeyAction::ClearAllKeys) => "清除所有 API Key",
+    match action {
+        CustomEditKeyAction::Keep => "Keep existing API keys",
+        CustomEditKeyAction::SetUserKey => "Set normal user API key",
+        CustomEditKeyAction::SetRootKey => "Set root API key",
+        CustomEditKeyAction::UseRootForNormal => "Use root key for normal commands",
+        CustomEditKeyAction::ClearRootKey => "Clear root API key",
+        CustomEditKeyAction::ClearAllKeys => "Clear all API keys",
     }
 }
 
 pub(super) fn root_key_redirect_labels() -> [&'static str; 3] {
-    match Language::current() {
-        Language::En => ["Continue as root key", "Re-enter user key", "Cancel"],
-        Language::ZhCn => ["作为 Root Key 继续", "重新输入用户 Key", "取消"],
-    }
+    ["Continue as root key", "Re-enter user key", "Cancel"]
 }
 
 pub(super) fn root_key_redirect_helper_lines() -> Vec<String> {
     vec![
-        theme::warning(copy(
-            Language::current(),
-            "This key has root access. Root keys are for admin and --sudo commands.",
-            "此 Key 拥有 Root 权限。Root Key 用于管理和 --sudo 命令。",
-        ))
-        .to_string(),
+        theme::warning("This key has root access. Root keys are for admin and --sudo commands.")
+            .to_string(),
     ]
 }
 
 pub(super) fn user_key_redirect_labels() -> [&'static str; 3] {
-    match Language::current() {
-        Language::En => ["Continue as user key", "Re-enter root key", "Cancel"],
-        Language::ZhCn => ["作为用户 Key 继续", "重新输入 Root Key", "取消"],
-    }
+    ["Continue as user key", "Re-enter root key", "Cancel"]
 }
 
 pub(super) fn user_key_redirect_helper_lines() -> Vec<String> {
     vec![
-        theme::warning(copy(
-            Language::current(),
-            "This key does not have root access. User keys are for normal commands.",
-            "此 Key 没有 Root 权限。用户 Key 用于常规命令。",
-        ))
-        .to_string(),
+        theme::warning("This key does not have root access. User keys are for normal commands.")
+            .to_string(),
     ]
 }
 
@@ -233,26 +187,8 @@ pub(crate) fn vibeking_service_validation_failure_choices() -> [&'static str; 2]
     ["Retry API key", "Cancel"]
 }
 
-pub(super) fn vibeking_service_validation_failure_choices_for_language(
-    language: Language,
-) -> [&'static str; 2] {
-    match language {
-        Language::En => vibeking_service_validation_failure_choices(),
-        Language::ZhCn => ["重新输入 API Key", "取消"],
-    }
-}
-
 pub(crate) fn custom_validation_failure_choices() -> [&'static str; 3] {
     ["Edit server URL", "Edit API key", "Cancel"]
-}
-
-pub(super) fn custom_validation_failure_choices_for_language(
-    language: Language,
-) -> [&'static str; 3] {
-    match language {
-        Language::En => custom_validation_failure_choices(),
-        Language::ZhCn => ["修改服务器 URL", "修改 API Key", "取消"],
-    }
 }
 
 pub(crate) fn edit_api_key_choice_labels(
@@ -268,25 +204,6 @@ pub(crate) fn edit_api_key_choice_labels(
         ConfigKind::Custom => {
             vec!["Keep existing API key", "Replace API key", "Clear API key"]
         }
-    }
-}
-
-pub(super) fn edit_api_key_choice_labels_for_language(
-    kind: ConfigKind,
-    has_existing: bool,
-    language: Language,
-) -> Vec<&'static str> {
-    if language == Language::En {
-        return edit_api_key_choice_labels(kind, has_existing);
-    }
-
-    if !has_existing {
-        return Vec::new();
-    }
-
-    match kind {
-        ConfigKind::VibeKingService => vec!["保留现有 API Key", "替换 API Key"],
-        ConfigKind::Custom => vec!["保留现有 API Key", "替换 API Key", "清除 API Key"],
     }
 }
 
@@ -314,14 +231,7 @@ pub(super) async fn validate_draft(
     let mut config = build_config(draft)?;
     let require_api_key = draft.kind == ConfigKind::VibeKingService
         || (draft.kind == ConfigKind::Custom && !custom_allows_empty_api_key(&draft.url));
-    ui.render(&status_live_lines(
-        section,
-        copy(
-            Language::current(),
-            "Validating connection...",
-            "正在验证连接...",
-        ),
-    ))?;
+    ui.render(&status_live_lines(section, "Validating connection..."))?;
     let mut root_api_key_role = None;
     let api_key_role = if config
         .api_key
@@ -417,65 +327,36 @@ pub(super) fn root_key_normal_command_notice_lines(config: &Config) -> Vec<Strin
 }
 
 fn root_key_configured_notice() -> String {
-    match Language::current() {
-        Language::En => format!(
-            "{}{}",
-            theme::warning("Root key").bold(),
-            theme::body(" configured.")
-        ),
-        Language::ZhCn => format!(
-            "{}{}",
-            theme::warning("Root Key").bold(),
-            theme::body(" 已配置。")
-        ),
-    }
+    format!(
+        "{}{}",
+        theme::warning("Root key").bold(),
+        theme::body(" configured.")
+    )
 }
 
 fn normal_commands_root_key_notice() -> String {
-    match Language::current() {
-        Language::En => format!(
-            "{}{}{}{}",
-            theme::strong("Normal commands"),
-            theme::body(" will use this key until you set a "),
-            theme::warning("separate user API key").bold(),
-            theme::body("."),
-        ),
-        Language::ZhCn => format!(
-            "{}{}{}{}{}",
-            theme::body("在设置"),
-            theme::warning("单独的用户 API Key").bold(),
-            theme::body("前，"),
-            theme::strong("常规命令"),
-            theme::body("会使用此 Key。"),
-        ),
-    }
+    format!(
+        "{}{}{}{}",
+        theme::strong("Normal commands"),
+        theme::body(" will use this key until you set a "),
+        theme::warning("separate user API key").bold(),
+        theme::body("."),
+    )
 }
 
 fn least_privilege_user_key_notice() -> String {
-    match Language::current() {
-        Language::En => format!(
-            "{}{}{}{}{}{}{}{}{}",
-            theme::body("For "),
-            theme::warning("least privilege").bold(),
-            theme::body(", run "),
-            theme::command("ov config").bold(),
-            theme::body(" -> "),
-            theme::strong("Edit Config"),
-            theme::body(" -> "),
-            theme::strong("Set normal user API key"),
-            theme::body("."),
-        ),
-        Language::ZhCn => format!(
-            "{}{}{}{}{}{}{}",
-            theme::body("为遵循最小权限原则，请运行 "),
-            theme::command("ov config").bold(),
-            theme::body(" -> "),
-            theme::strong("Edit Config"),
-            theme::body(" -> "),
-            theme::strong("Set normal user API key"),
-            theme::body("。"),
-        ),
-    }
+    format!(
+        "{}{}{}{}{}{}{}{}{}",
+        theme::body("For "),
+        theme::warning("least privilege").bold(),
+        theme::body(", run "),
+        theme::command("ov config").bold(),
+        theme::body(" -> "),
+        theme::strong("Edit Config"),
+        theme::body(" -> "),
+        theme::strong("Set normal user API key"),
+        theme::body("."),
+    )
 }
 
 pub(super) fn root_key_used_for_normal_commands(config: &Config) -> bool {
@@ -494,46 +375,27 @@ pub(super) fn root_key_used_for_normal_commands(config: &Config) -> bool {
 }
 
 pub(super) fn vibeking_service_api_key_helper_lines(url: &str) -> Vec<String> {
-    let language = Language::current();
     if url.trim_end_matches('/') == BYTEPLUS_SERVICE_URL {
         return vec![
-            theme::muted(format!("{}: {url}", copy(language, "Server", "服务器"))).to_string(),
-            theme::muted(copy(
-                language,
-                "Enter your BytePlus VibeKing API key.",
-                "请输入 BytePlus VibeKing API Key。",
-            ))
-            .to_string(),
+            theme::muted(format!("Server: {url}")).to_string(),
+            theme::muted("Enter your BytePlus VibeKing API key.").to_string(),
         ];
     }
     vec![
         format!(
             "{} {}",
-            theme::muted(copy(language, "Get your API key:", "获取 API Key：")),
+            theme::muted("Get your API key:"),
             VIBEKING_SERVICE_API_KEY_URL
         ),
-        theme::muted(copy(
-            language,
-            "Go to User Management → API Key to view and copy your key.",
-            "进入用户管理 → API Key 查看并复制。",
-        ))
-        .to_string(),
+        theme::muted("Go to User Management → API Key to view and copy your key.").to_string(),
     ]
 }
 
 pub(crate) fn custom_api_key_helper_lines(allow_empty: bool) -> Vec<String> {
     let copy = if allow_empty {
-        copy(
-            Language::current(),
-            "Optional for local servers. Add one if auth is enabled.",
-            "本地服务可不填；如果启用了认证，请填写。",
-        )
+        "Optional for local servers. Add one if auth is enabled."
     } else {
-        copy(
-            Language::current(),
-            "Required for remote custom servers.",
-            "远程自定义服务需要 API Key。",
-        )
+        "Required for remote custom servers."
     };
     vec![theme::muted(copy).to_string()]
 }
@@ -579,26 +441,12 @@ pub(super) fn identity_prompt_parts(
         IdentityMode::LocalNoKey => (
             Some("default"),
             Some(InputValueLabel::Default),
-            vec![
-                theme::muted(copy(
-                    Language::current(),
-                    "Local no-key identity.",
-                    "本地无密钥身份。",
-                ))
-                .to_string(),
-            ],
+            vec![theme::muted("Local no-key identity.").to_string()],
         ),
         IdentityMode::RootKey => (
             None,
             None,
-            vec![
-                theme::muted(copy(
-                    Language::current(),
-                    "Root API keys require an explicit account and user.",
-                    "Root API Key 需要明确的账户和用户。",
-                ))
-                .to_string(),
-            ],
+            vec![theme::muted("Root API keys require an explicit account and user.").to_string()],
         ),
     }
 }

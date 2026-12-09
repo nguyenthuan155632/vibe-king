@@ -305,7 +305,7 @@ class DashScopeDenseEmbedder(DenseEmbedderBase):
         """Embed multimodal content (text + image URLs) via native DashScope API.
 
         Args:
-            contents: List of content dicts, e.g. [{"text": "描述"}, {"image": "https://..."}]
+            contents: List of content dicts, e.g. [{"text": "description"}, {"image": "https://..."}]
 
         Returns:
             EmbedResult with dense_vector

@@ -84,7 +84,7 @@ tags: [topic-tag]
   their concrete claims and where they apply. A directory summary or a list
   of links alone is insufficient.
   Use a separate section for each source only when the task requests source summaries.
-- Put cited sources under `## 来源` in Chinese or `## Sources` in English.
+- Put cited sources under `## Sources`.
   Use one bullet per unique target. Each bullet contains only a Markdown link to the exact source URI.
   For files, use the filename without its extension as the link text.
 - Read an existing page fully before editing. Preserve accurate unique information,
@@ -239,9 +239,9 @@ for recorded human repairs.
 | `severity` | Exactly `high`, `medium`, or `low`.                                                                                                                                                              |
 | `state` | Exactly `fixed` for a verified automatic repair or a recorded human repair, or `unfixed` while the conflict remains open. Determine the state independently of severity.                         |
 | `begin_time` | Integer Unix seconds when the issue is first detected, not a source date or estimated origin time.                                                                                               |
-| `fix_plan` | For an automatic repair, provide a non-empty description of the actual correction and scope. Use exactly `用户手动解决内容冲突，修正后的内容如正文所示` for a human repair and `""` for `unfixed`.                     |
+| `fix_plan` | For an automatic repair, provide a non-empty description of the actual correction and scope. Use exactly `Content conflict resolved manually by the user; the corrected content is shown in the body` for a human repair and `""` for `unfixed`.                     |
 | `fix_time` | For `fixed`, integer Unix seconds after repair and verification, no earlier than `begin_time`; for `unfixed`, `null`. Retained human times do not change.                                        |
-| `resolution_basis` | For an automatic repair, provide a non-empty explanation of the evidence location, supporting content, and applicability. Use exactly `人工修复` for a human repair and `""` for `unfixed`.          |
+| `resolution_basis` | For an automatic repair, provide a non-empty explanation of the evidence location, supporting content, and applicability. Use exactly `Manual fix` for a human repair and `""` for `unfixed`.          |
 | `conflict_type` | Exactly human_conclusion, opinion, or fact, as defined above.                                                                                                                                    |
 | `resolved_by` | Use `"compile_agent"` for an automatic repair and `""` for `unfixed`. For a retained human resolution, preserve its existing value.                                                              |
 

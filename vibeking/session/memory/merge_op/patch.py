@@ -101,7 +101,7 @@ class PatchOp(MergeOpBase):
                 return current_value
 
         # Case 3: Simple full replacement
-        # 空字符串和 None 都保持原值
+        # Empty string and None both keep the original value
         if patch_value is None or patch_value == "":
             return current_value
         return patch_value

@@ -3,6 +3,8 @@ import { useSessionTitles } from '#/features/workbench/sessions/lib/use-session-
 import { useQueries } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
+// Placeholder titles saved on this device by earlier Studio versions, including
+// ones saved while the interface was shown in Chinese.
 const PLACEHOLDERS = new Set([
   '新建对话',
   '新建工作台会话',

@@ -51,7 +51,7 @@ __all__ = [
 class PydanticEncoder(json.JSONEncoder):
     def default(self, obj):
         if isinstance(obj, BaseModel):
-            # 保存类名和属性值
+            # Keep the class name and attribute values
             return {**obj.model_dump(mode="python")}
         elif is_dataclass(obj):
             return asdict(obj)

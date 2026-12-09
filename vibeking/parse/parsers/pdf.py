@@ -233,16 +233,16 @@ class PDFParser(BaseParser):
     async def _convert_local(
         self, pdf_path: Path, storage=None, resource_name: Optional[str] = None
     ) -> tuple[str, Dict[str, Any]]:
-        # pdfplumber / pdfminer 的解析与图片/表格提取通常是 CPU/IO 密集且为同步实现，
-        # 放到线程池中执行，避免阻塞事件循环。
+        # pdfplumber / pdfminer parsing and image/table extraction are usually CPU/IO heavy and synchronous,
+        # so run them in a thread pool to avoid blocking the event loop.
         return await asyncio.to_thread(self._convert_local_sync, pdf_path, storage, resource_name)
 
     def _convert_local_sync(
         self, pdf_path: Path, storage=None, resource_name: Optional[str] = None
     ) -> tuple[str, Dict[str, Any]]:
-        """同步版：用 pdfplumber 将 PDF 转 Markdown。
+        """Synchronous version: convert a PDF to Markdown with pdfplumber.
 
-        该方法会在 :meth:`_convert_local` 中通过 asyncio.to_thread 调用。
+        This method is called from :meth:`_convert_local` via asyncio.to_thread.
         """
         pdfplumber = lazy_import("pdfplumber")
         from pdfplumber.utils.exceptions import PdfminerException

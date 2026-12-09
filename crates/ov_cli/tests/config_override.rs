@@ -7,19 +7,12 @@ use std::{
 
 fn run(dir: &std::path::Path, selected: &str, args: &[&str]) -> Output {
     let home = dir.join("home");
-    let settings_dir = home.join(".vibeking");
-    fs::create_dir_all(&settings_dir).unwrap();
-    fs::write(
-        settings_dir.join("ovcli.settings.conf"),
-        json!({"language": "en"}).to_string(),
-    )
-    .unwrap();
+    fs::create_dir_all(&home).unwrap();
     Command::new(env!("CARGO_BIN_EXE_ov"))
         .current_dir(dir)
         .env("HOME", &home)
         .env("USERPROFILE", &home)
         .env("VIBEKING_CLI_CONFIG_FILE", selected)
-        .env("VIBEKING_LANG", "en")
         .env("NO_COLOR", "1")
         .stdin(Stdio::null())
         .args(args)
@@ -36,51 +29,30 @@ fn seed(dir: &std::path::Path, name: &str, url: &str) {
 }
 
 #[test]
-fn explicit_language_env_satisfies_startup_without_saved_settings() {
+fn startup_needs_no_language_setup() {
     let dir = tempfile::tempdir().unwrap();
     let home = dir.path().join("home");
     fs::create_dir(&home).unwrap();
-    let settings = home.join(".vibeking/ovcli.settings.conf");
 
-    for (language, expected_code) in [
-        (Some("en"), 0),
-        (Some("zh-CN"), 0),
-        (Some("zh_CN.UTF-8"), 0),
-        (Some(""), 2),
-        (Some("invalid"), 2),
-        (Some("fr_FR.UTF-8"), 2),
-        (None, 2),
-    ] {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_ov"));
-        command
+    for locale in ["en_US.UTF-8", "zh_CN.UTF-8", "fr_FR.UTF-8"] {
+        let result = Command::new(env!("CARGO_BIN_EXE_ov"))
             .current_dir(dir.path())
             .env("HOME", &home)
             .env("USERPROFILE", &home)
-            .env("LANG", "en_US.UTF-8")
+            .env("LANG", locale)
             .env_remove("LC_ALL")
             .env_remove("LC_MESSAGES")
-            .env_remove("VIBEKING_LANG")
             .env("NO_COLOR", "1")
             .stdin(Stdio::null())
-            .arg("--version");
-        if let Some(language) = language {
-            command.env("VIBEKING_LANG", language);
-        }
-        let result = command.output().unwrap();
-        assert_eq!(
-            result.status.code(),
-            Some(expected_code),
-            "VIBEKING_LANG={language:?}: {result:?}"
+            .arg("--version")
+            .output()
+            .unwrap();
+        assert_eq!(result.status.code(), Some(0), "LANG={locale}: {result:?}");
+        assert!(String::from_utf8_lossy(&result.stdout).contains("vibeking"));
+        assert!(
+            !home.join(".vibeking").exists(),
+            "startup must not write settings"
         );
-        if expected_code == 0 {
-            assert!(String::from_utf8_lossy(&result.stdout).contains("vibeking"));
-        } else {
-            assert!(
-                String::from_utf8_lossy(&result.stderr)
-                    .contains("needs a display language before running commands")
-            );
-        }
-        assert!(!settings.exists(), "startup must not persist a language");
     }
 }
 

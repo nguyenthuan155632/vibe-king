@@ -1,20 +1,20 @@
-"""ov 命令的极简 Python 包装器
+"""Minimal Python wrapper for the ov command
 
-设计原则：
-1. 职责单一：仅负责查找二进制并 execv
-2. 无网络依赖：不实现下载功能
-3. 极简代码：尽可能减少启动开销
-4. 快速失败：找不到立即提示用户
+Design principles:
+1. Single responsibility: only locate the binary and execv it
+2. No network dependency: no download logic
+3. Minimal code: keep startup overhead as low as possible
+4. Fail fast: tell the user immediately when the binary is missing
 
-性能说明：
-- Python 虚拟机启动 + 导入基础模块：约 30-50ms
-- 一旦 execv 执行，后续为纯 Rust 二进制，零开销
+Performance notes:
+- Python VM startup + importing base modules: about 30-50ms
+- After execv everything runs in the pure Rust binary, with zero overhead
 
-Rust CLI 独立发布能力完全保留，用户可通过以下方式获取：
-- 官方安装脚本（零开销）
-- GitHub Releases 手动下载（零开销）
-- cargo install（零开销）
-- 包管理器（未来）
+The Rust CLI can still be distributed on its own; users can get it via:
+- The official install script (zero overhead)
+- Manual download from GitHub Releases (zero overhead)
+- cargo install (zero overhead)
+- Package managers (future)
 """
 
 import os
@@ -41,20 +41,20 @@ def _exec_binary(binary: str, argv: list[str]) -> None:
 
 def main():
     """
-    极简入口点：查找 ov 二进制并执行
+    Minimal entry point: locate the ov binary and execute it
 
-    按优先级查找：
-    0. Python-native 子命令（doctor）
-    1. ./target/release/ov（开发环境）
-    2. Wheel 自带：{package_dir}/vibeking/bin/ov
-    3. PATH 查找：系统全局安装的 ov
+    Lookup order:
+    0. Python-native subcommands (doctor)
+    1. ./target/release/ov (development environment)
+    2. Bundled in the wheel: {package_dir}/vibeking/bin/ov
+    3. PATH lookup: a system-wide ov install
     """
     # 0. Python-native subcommands (no Rust binary needed)
     if len(sys.argv) > 1 and sys.argv[1] == "doctor":
         from vibeking_cli.doctor import main as doctor_main
 
         sys.exit(doctor_main())
-    # 1. 检查开发环境（仅在直接运行脚本时有效）
+    # 1. Check the development environment (only applies when running the script directly)
     try:
         # __file__ is vibeking_cli/rust_cli.py, so parent is vibeking_cli directory
         binary_name = "ov.exe" if sys.platform == "win32" else "ov"
@@ -64,7 +64,7 @@ def main():
     except Exception:
         pass
 
-    # 2. 检查 Wheel 自带（不导入 vibeking，避免额外开销）
+    # 2. Check the wheel-bundled binary (without importing vibeking, to avoid extra overhead)
     try:
         # __file__ is vibeking_cli/rust_cli.py, so parent is vibeking_cli directory
         package_dir = Path(__file__).parent.parent / "vibeking"
@@ -76,7 +76,7 @@ def main():
     except Exception:
         pass
 
-    # 3. 检查 PATH，但跳过当前 Python 入口点
+    # 3. Check PATH, skipping the current Python entry point
     path_binary = which("ov")
     if path_binary:
         try:
@@ -91,22 +91,22 @@ def main():
             if candidate_path != current_path:
                 _exec_binary(path_binary, sys.argv[1:])
 
-    # 都找不到，提示用户
+    # Nothing found; tell the user
     print(
-        """错误: 未找到 ov 二进制文件。
+        """Error: ov binary not found.
 
-        请选择以下方式之一安装：
+        Install it in one of the following ways:
 
-        1. 使用预构建 wheel（推荐）：
+        1. Use the prebuilt wheel (recommended):
    uv pip install -e . --force-reinstall
 
-        2. 使用 npm 安装原生 CLI 包（零 Python 开销）：
+        2. Install the native CLI package (zero Python overhead):
    cargo install --path crates/ov_cli
 
-        3. 从 GitHub Releases 下载（零 Python 开销）：
+        3. Download from GitHub Releases (zero Python overhead):
    https://git.vibeking.invalid/vibe-king/releases
 
-        4. 从源码构建（零 Python 开销）：
+        4. Build from source (zero Python overhead):
    cargo install --path crates/ov_cli""",
         file=sys.stderr,
     )

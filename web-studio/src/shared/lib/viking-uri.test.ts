@@ -10,15 +10,15 @@ describe('cleanVikingUri', () => {
   it('keeps spaces in direct viking uri values', () => {
     expect(
       cleanVikingUri(
-        'viking://user/default/memories/events/2026/06/01/VibeKing Agent文档国际化调整.md',
+        'viking://user/default/memories/events/2026/06/01/VibeKing Agent résumé café.md',
       ),
     ).toBe(
-      'viking://user/default/memories/events/2026/06/01/VibeKing Agent文档国际化调整.md',
+      'viking://user/default/memories/events/2026/06/01/VibeKing Agent résumé café.md',
     )
   })
 
   it('still extracts a uri from prose', () => {
-    expect(cleanVikingUri('vibe king://user/default/memory.md now')).toBe(
+    expect(cleanVikingUri('see viking://user/default/memory.md now')).toBe(
       'viking://user/default/memory.md',
     )
   })

@@ -1343,13 +1343,6 @@ pub(crate) enum Commands {
         #[command(subcommand)]
         action: Option<ConfigCommands>,
     },
-    /// [Status] Choose CLI display language
-    #[command(alias = "lang")]
-    Language {
-        /// Language code: en or zh-CN
-        #[arg(value_name = "en|zh-CN")]
-        language: Option<String>,
-    },
     /// [Status] Show CLI version
     Version,
 

@@ -177,12 +177,7 @@ describe('issueProblem', () => {
     ['root_key_not_allowed', 403, 'keys.errors.rootKey', true],
     ['other_account', 403, 'keys.errors.otherAccount', true],
     ['vibeking_http_401', 401, 'keys.errors.invalidKey', true],
-    [
-      'vibeking_identity_missing',
-      401,
-      'enums.vibeking.identityMissing',
-      true,
-    ],
+    ['vibeking_identity_missing', 401, 'enums.vibeking.identityMissing', true],
     ['vibeking_unavailable', 503, 'keys.errors.unavailable', false],
     ['vibeking_version_mismatch', 503, 'keys.errors.versionMismatch', false],
   ])(
@@ -421,9 +416,7 @@ describe('KeysIssueDialog', () => {
   it('focuses the paste field when a selected user key is unreadable', async () => {
     api.listKeyUsers.mockResolvedValue([hashed])
     renderIssueDialog()
-    const field = await screen.findByLabelText(
-      'keys.form.vibekingKey.forUser',
-    )
+    const field = await screen.findByLabelText('keys.form.vibekingKey.forUser')
     await waitFor(() => expect(document.activeElement).toBe(field))
   })
 
@@ -442,9 +435,7 @@ describe('KeysIssueDialog', () => {
       fireEvent.click(option)
     }
     await pick(/hashed/)
-    const field = await screen.findByLabelText(
-      'keys.form.vibekingKey.forUser',
-    )
+    const field = await screen.findByLabelText('keys.form.vibekingKey.forUser')
     await waitFor(() => expect(document.activeElement).toBe(field))
     // Choosing a user whose key the server can read drops the paste field.
     await pick(/alice/)
@@ -468,9 +459,7 @@ describe('KeysIssueDialog', () => {
     renderIssueDialog()
     fillName()
     await waitFor(() => expect(userPicker().textContent).toContain('admin'))
-    expect(
-      screen.queryByLabelText('keys.form.vibekingKey.forUser'),
-    ).toBeNull()
+    expect(screen.queryByLabelText('keys.form.vibekingKey.forUser')).toBeNull()
     submit()
     await waitFor(() =>
       expect(api.issueKey).toHaveBeenCalledWith(expect.anything(), {
@@ -494,9 +483,7 @@ describe('KeysIssueDialog', () => {
     renderIssueDialog()
     await fillRequiredFields()
     submit()
-    const field = await screen.findByLabelText(
-      'keys.form.vibekingKey.forUser',
-    )
+    const field = await screen.findByLabelText('keys.form.vibekingKey.forUser')
     await waitFor(() => expect(document.activeElement).toBe(field))
     expect(screen.getByText('keys.errors.userKeyUnreadable')).toBeTruthy()
     fireEvent.change(field, { target: { value: 'ov-key' } })
@@ -719,7 +706,7 @@ describe('KeysIssueDialog', () => {
       within(alert)
         .getByRole('link', { name: 'docs.troubleshoot' })
         .getAttribute('href'),
-    ).toBe(gatewayDocsUrl('issueKeyFails', 'en'))
+    ).toBe(gatewayDocsUrl('issueKeyFails'))
   })
 })
 

@@ -19,7 +19,7 @@ export function CapabilityNotice({
 }: {
   capability: ReturnType<typeof useCompileCapability>
 }) {
-  const { t, i18n } = useTranslation('compile')
+  const { t } = useTranslation('compile')
   const { openConnectionSettings } = useAppConnection()
   if (capability.isError)
     return (
@@ -69,7 +69,7 @@ export function CapabilityNotice({
         {unconfigured && (
           <a
             className="underline underline-offset-4"
-            href={`https://docs.vibeking.invalid/${i18n.language.startsWith('zh') ? 'zh' : 'en'}/api/23-agent-runtime`}
+            href="https://docs.vibeking.invalid/en/api/23-agent-runtime"
             target="_blank"
             rel="noreferrer"
           >

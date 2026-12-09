@@ -6,7 +6,6 @@ use colored::Colorize;
 use crate::{
     cli::Cli,
     cli_arg_scan::ValueOptions,
-    i18n::{Language, copy},
     terminal_ui::{
         display_width, fit_to_display_width, pad_to_display_width, truncate_to_display_width,
     },
@@ -81,7 +80,7 @@ const SEARCH_CONTEXT: &[HelpCommand] = help_commands![
 ];
 
 const CONFIG_STATUS: &[HelpCommand] = help_commands![
-    "config", "language", "health", "status", "observer", "wait", "task", "version",
+    "config", "health", "status", "observer", "wait", "task", "version",
 ];
 
 const IMPORT_EXPORT_SESSIONS: &[HelpCommand] = help_commands![
@@ -1352,28 +1351,6 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         ],
     },
     CommandHelpSpec {
-        path: &["language"],
-        purpose: "Choose the VibeKing CLI display language.",
-        examples: &[
-            HelpItem {
-                label: "ov language",
-                description: "Open the language selector.",
-            },
-            HelpItem {
-                label: "ov language zh-CN",
-                description: "Switch display text to Simplified Chinese.",
-            },
-            HelpItem {
-                label: "ov lang en",
-                description: "Use the short alias to switch display text to English.",
-            },
-        ],
-        next_steps: &[HelpItem {
-            label: "ov config",
-            description: "Open the config manager.",
-        }],
-    },
-    CommandHelpSpec {
         path: &["version"],
         purpose: "Print the VibeKing CLI version.",
         examples: &[HelpItem {
@@ -1479,14 +1456,10 @@ pub(crate) fn render_command_help_request(args: &[OsString]) -> Option<String> {
 }
 
 pub(crate) fn render_top_level_help() -> String {
-    render_top_level_help_with_language(Language::current())
+    render_top_level_help_with_width(help_output_width())
 }
 
-pub(crate) fn render_top_level_help_with_language(language: Language) -> String {
-    render_top_level_help_with_language_and_width(language, help_output_width())
-}
-
-fn render_top_level_help_with_language_and_width(language: Language, width: usize) -> String {
+fn render_top_level_help_with_width(width: usize) -> String {
     let mut lines = Vec::new();
     let mut root = Cli::command();
     root.build();
@@ -1505,11 +1478,7 @@ fn render_top_level_help_with_language_and_width(language: Language, width: usiz
                 .to_string(),
         );
     }
-    let motto = copy(
-        language,
-        "Context Database for AI Agents",
-        "AI Agent 上下文数据库",
-    );
+    let motto = "Context Database for AI Agents";
     let motto = if width >= BOX_WIDTH {
         motto.to_string()
     } else {
@@ -1517,7 +1486,7 @@ fn render_top_level_help_with_language_and_width(language: Language, width: usiz
     };
     lines.push(theme::heading(motto).bold().to_string());
     lines.push(String::new());
-    lines.push(warning_line(copy(language, "Usage:", "用法："), width));
+    lines.push(warning_line("Usage:", width));
     let usage = if width >= BOX_WIDTH {
         "ov <command> [options]".to_string()
     } else {
@@ -1525,41 +1494,31 @@ fn render_top_level_help_with_language_and_width(language: Language, width: usiz
     };
     lines.push(format!("  {}", theme::strong(usage)));
     lines.push(String::new());
-    lines.push(strong_line(
-        copy(language, "Start here:", "从这里开始："),
-        width,
-    ));
+    lines.push(strong_line("Start here:", width));
     for command in ["config", "health", "status", "tui"] {
-        if let Some(line) = top_level_start_here_line(&root, command, language, width) {
+        if let Some(line) = top_level_start_here_line(&root, command, width) {
             lines.push(line);
         }
     }
     lines.push(String::new());
 
     for section in HELP_SECTIONS {
-        lines.extend(section_lines(section, &root, language, width));
+        lines.extend(section_lines(section, &root, width));
         lines.push(String::new());
     }
 
-    lines.push(strong_line(
-        copy(language, "Global options:", "全局选项："),
-        width,
-    ));
-    for item in top_level_global_options(&root, language) {
+    lines.push(strong_line("Global options:", width));
+    for item in top_level_global_options(&root) {
         lines.push(option_line(&item.label, &item.description, width));
     }
     lines.push(String::new());
-    lines.push(strong_line(copy(language, "More:", "更多："), width));
+    lines.push(strong_line("More:", width));
     lines.push(start_here_line(
         "ov <command> --help",
-        copy(language, "Show command details", "查看命令详情"),
+        "Show command details",
         width,
     ));
-    lines.push(start_here_line(
-        "ov config",
-        copy(language, "Configure the CLI", "配置 CLI"),
-        width,
-    ));
+    lines.push(start_here_line("ov config", "Configure the CLI", width));
 
     format!("{}\n", lines.join("\n"))
 }
@@ -1570,7 +1529,6 @@ fn render_command_help(spec: &CommandHelpSpec) -> String {
 
 fn render_command_help_with_width(spec: &CommandHelpSpec, width: usize) -> String {
     let mut lines = Vec::new();
-    let language = Language::current();
     let command = command_display(spec.path);
     let clap_command = clap_command_for_path(spec.path)
         .unwrap_or_else(|| panic!("curated help path missing from clap: {command}"));
@@ -1590,7 +1548,7 @@ fn render_command_help_with_width(spec: &CommandHelpSpec, width: usize) -> Strin
                 .to_string(),
         );
     }
-    let purpose = localized_command_purpose(spec, language);
+    let purpose = spec.purpose;
     let purpose = if width >= BOX_WIDTH {
         purpose.to_string()
     } else {
@@ -1598,7 +1556,7 @@ fn render_command_help_with_width(spec: &CommandHelpSpec, width: usize) -> Strin
     };
     lines.push(theme::body(purpose).to_string());
     lines.push(String::new());
-    lines.push(warning_line(copy(language, "Usage:", "用法："), width));
+    lines.push(warning_line("Usage:", width));
     let usage = usage_for_command(clap_command.clone(), spec.path);
     let usage = if width >= BOX_WIDTH {
         usage
@@ -1607,55 +1565,20 @@ fn render_command_help_with_width(spec: &CommandHelpSpec, width: usize) -> Strin
     };
     lines.push(format!("  {}", theme::strong(usage)));
     if spec.path == ["mcps"] {
-        push_example_blocks(
-            &mut lines,
-            copy(language, "Examples", "示例"),
-            spec.examples,
-            width,
-        );
+        push_example_blocks(&mut lines, "Examples", spec.examples, width);
     } else {
-        push_section(
-            &mut lines,
-            copy(language, "Examples", "示例"),
-            spec.examples,
-            width,
-        );
+        push_section(&mut lines, "Examples", spec.examples, width);
     }
     let argument_items = arguments_from_command(&clap_command);
-    push_dynamic_section(
-        &mut lines,
-        copy(language, "Arguments", "参数"),
-        &argument_items,
-        width,
-    );
+    push_dynamic_section(&mut lines, "Arguments", &argument_items, width);
     let subcommand_items = subcommands_from_command(&clap_command);
-    push_dynamic_section(
-        &mut lines,
-        copy(language, "Subcommands", "子命令"),
-        &subcommand_items,
-        width,
-    );
+    push_dynamic_section(&mut lines, "Subcommands", &subcommand_items, width);
     for section in option_sections_from_command(&clap_command) {
-        push_dynamic_section(
-            &mut lines,
-            localized_option_section_title(&section.title, language),
-            &section.items,
-            width,
-        );
+        push_dynamic_section(&mut lines, &section.title, &section.items, width);
     }
     let global_items = global_options_for(spec);
-    push_dynamic_section(
-        &mut lines,
-        copy(language, "Global options", "全局选项"),
-        &global_items,
-        width,
-    );
-    push_section(
-        &mut lines,
-        copy(language, "Next", "下一步"),
-        spec.next_steps,
-        width,
-    );
+    push_dynamic_section(&mut lines, "Global options", &global_items, width);
+    push_section(&mut lines, "Next", spec.next_steps, width);
 
     format!("{}\n", lines.join("\n"))
 }
@@ -1760,7 +1683,7 @@ fn global_options_for(spec: &CommandHelpSpec) -> Vec<RenderedHelpItem> {
         ids.push("sudo");
     }
 
-    rendered_global_options(&root, &ids, None)
+    rendered_global_options(&root, &ids)
 }
 
 fn is_visible_help_arg(arg: &Arg) -> bool {
@@ -1910,15 +1833,6 @@ fn command_about(command: &Command) -> String {
         .unwrap_or_default()
 }
 
-fn localized_option_section_title(title: &str, language: Language) -> &str {
-    match title {
-        "Common options" => copy(language, "Common options", "常用选项"),
-        "Advanced options" => copy(language, "Advanced options", "高级选项"),
-        "Options" => copy(language, "Options", "选项"),
-        _ => title,
-    }
-}
-
 fn push_example_blocks(lines: &mut Vec<String>, title: &str, items: &[HelpItem], width: usize) {
     if items.is_empty() {
         return;
@@ -1930,8 +1844,7 @@ fn push_example_blocks(lines: &mut Vec<String>, title: &str, items: &[HelpItem],
         if index > 0 {
             lines.push(String::new());
         }
-        let description =
-            localized_help_item_description(item.label, item.description, Language::current());
+        let description = item.description;
         lines.push(format!("  {}", theme::body(description)));
         for line in item.label.lines() {
             lines.push(format!("    {}", theme::command(line)));
@@ -1969,9 +1882,7 @@ fn push_dynamic_section(
 }
 
 fn help_item_line(item: &HelpItem, width: usize) -> String {
-    let language = Language::current();
-    let description = localized_help_item_description(item.label, item.description, language);
-    help_item_line_parts(item.label, description, width)
+    help_item_line_parts(item.label, item.description, width)
 }
 
 fn help_item_line_parts(label: &str, description: &str, width: usize) -> String {
@@ -1994,97 +1905,6 @@ fn help_item_line_parts(label: &str, description: &str, width: usize) -> String 
     two_column_line(label, description, COMMAND_HELP_LEFT_WIDTH, width)
 }
 
-fn localized_command_purpose(spec: &CommandHelpSpec, language: Language) -> &str {
-    if language == Language::En {
-        return spec.purpose;
-    }
-    match spec.path {
-        ["config"] => "添加、编辑、删除、显示、验证或切换 VibeKing CLI 配置。",
-        ["config", "show"] => "显示当前 CLI 配置，并隐藏敏感信息。",
-        ["config", "validate"] => "解析当前配置，并探测 VibeKing 服务器。",
-        ["config", "switch"] => "切换到已保存的 CLI 配置。",
-        ["config", "list"] => "列出已保存的 CLI 配置，并标记当前配置。",
-        ["config", "add"] => "不打开交互式向导，创建已保存的 CLI 配置。",
-        ["config", "add", "ov-service"] => {
-            "不打开交互式向导，创建 VibeKing 服务（火山引擎云）配置。"
-        }
-        ["config", "add", "custom"] => "不打开交互式向导，创建自定义配置。",
-        ["config", "edit"] => "不打开交互式向导，编辑已保存的 CLI 配置。",
-        ["config", "delete"] => "不打开交互式向导，删除已保存的 CLI 配置。",
-        ["health"] => "快速检查服务器是否可连接。",
-        ["status"] => "查看 VibeKing 服务器诊断状态。",
-        ["language"] => "选择 VibeKing CLI 显示语言。",
-        ["snapshot"] => "管理工作区快照：提交、恢复、查看、对比，以及遍历历史。",
-        ["snapshot", "commit"] => "将当前工作区状态提交为新的快照。",
-        ["snapshot", "restore"] => "通过一次前向提交，将文件或目录恢复到历史快照。",
-        ["snapshot", "show"] => "查看某次提交的元数据，或指定路径下的单个文件内容。",
-        ["snapshot", "log"] => "按分支遍历提交历史，最新的在前。",
-        ["snapshot", "diff"] => "对比指定文件在两个快照中的内容差异。",
-        ["snapshot", "diff-paths"] => "分页列出目录中两个快照之间新增、修改和删除的源文件。",
-        _ => spec.purpose,
-    }
-}
-
-fn localized_help_item_description<'a>(
-    label: &str,
-    description: &'a str,
-    language: Language,
-) -> &'a str {
-    if language == Language::En {
-        return description;
-    }
-    match label {
-        "ov config" => "打开交互式配置管理。",
-        "ov config validate" => "验证当前配置。",
-        "show" => "显示当前配置，并隐藏敏感信息。",
-        "validate" => "探测当前服务器和认证配置。",
-        "switch" => "切换当前已保存配置。",
-        "list" => "列出已保存的配置。",
-        "add" => "不打开提示，添加 VibeKing 服务或自定义配置。",
-        "edit" => "不打开提示，编辑已保存配置。",
-        "delete" => "不打开提示，删除已保存配置。",
-        "ov-service" => "使用固定的 VibeKing 服务（火山引擎云）地址。",
-        "custom" => "使用本地或远程自定义地址。",
-        "ov --help" => "查看所有命令。",
-        "ov health" => "快速健康检查。",
-        "ov status" => "查看详细后端状态。",
-        "ov config show" => "确认新的当前配置。",
-        "ov config switch" => "选择一个已保存配置并设为当前配置。",
-        "ov config list" => "查看已保存配置。",
-        "ov config list -o json" => "以 JSON 返回已保存配置，便于自动化。",
-        "ov config add --help" => "创建新的已保存配置。",
-        "ov config add ov-service --help" => "查看 VibeKing 服务配置专用参数。",
-        "ov config add custom --help" => "查看自定义配置专用参数。",
-        "ov config switch <name>" => "激活已保存的配置。",
-        "ov language" => "打开语言选择器。",
-        "ov language zh-CN" => "将显示语言切换为简体中文。",
-        "ov lang en" => "使用短别名切换为英文显示。",
-        "language" => "可选语言代码：en 或 zh-CN。",
-        "name" => "已保存的配置名称。",
-        "--name <name>" => "已保存配置名称。不提供则自动生成。",
-        "--new-name <name>" => "重命名已保存配置。",
-        "--url <url>" => "服务器地址。默认是 http://127.0.0.1:1933。",
-        "--api-key-stdin" => "从 stdin 读取 API Key。",
-        "--api-key-env <env>" => "从环境变量读取 API Key。",
-        "--api-key-stdin / --api-key-env <env>" => "从 stdin 或环境变量读取普通 API Key。",
-        "--api-key-stdin / --api-key-env <env> / --clear-api-key" => "替换或清除普通 API Key。",
-        "--root-api-key-stdin / --root-api-key-env <env>" => {
-            "从 stdin 或环境变量读取 root API Key。"
-        }
-        "--root-api-key-stdin / --root-api-key-env <env> / --clear-root-api-key" => {
-            "替换或清除 root API Key。"
-        }
-        "--activate" => "同时写入当前 ovcli.conf。",
-        "--force" => "替换已有的已保存配置。",
-        "-o, --output <table|json>" => "选择表格输出或机器可读 JSON。",
-        "-c, --compact <bool>" => "使用紧凑的表格或 JSON 输出。",
-        "--account <account>" => "覆盖本次命令的 X-VibeKing-Account。",
-        "--user <user>" => "覆盖本次命令的 X-VibeKing-User。",
-        "--sudo" => "使用 root API Key 执行支持的管理和任务查询命令。",
-        _ => description,
-    }
-}
-
 fn start_here_line(command: &str, description: &str, width: usize) -> String {
     two_column_line_with_bold_label(command, description, 22, width)
 }
@@ -2093,75 +1913,48 @@ fn option_line(option: &str, description: &str, width: usize) -> String {
     two_column_line(option, description, 26, width)
 }
 
-fn top_level_start_here_line(
-    root: &Command,
-    command_name: &str,
-    language: Language,
-    width: usize,
-) -> Option<String> {
+fn top_level_start_here_line(root: &Command, command_name: &str, width: usize) -> Option<String> {
     let command = root.find_subcommand(command_name)?;
     Some(start_here_line(
         &format!("ov {command_name}"),
-        &top_level_command_description(command, language),
+        &top_level_command_description(command),
         width,
     ))
 }
 
-fn top_level_global_options(root: &Command, language: Language) -> Vec<RenderedHelpItem> {
-    let mut items = rendered_global_options(
-        root,
-        &["output", "compact", "account", "user", "sudo"],
-        Some(language),
-    );
+fn top_level_global_options(root: &Command) -> Vec<RenderedHelpItem> {
+    let mut items =
+        rendered_global_options(root, &["output", "compact", "account", "user", "sudo"]);
 
     items.push(RenderedHelpItem {
         label: "-h, --help".to_string(),
-        description: copy(language, "Show help", "显示帮助").to_string(),
+        description: "Show help".to_string(),
     });
     items.push(RenderedHelpItem {
         label: "-V, --version".to_string(),
-        description: copy(language, "Show version", "显示版本").to_string(),
+        description: "Show version".to_string(),
     });
 
     items
 }
 
-fn rendered_global_options(
-    root: &Command,
-    ids: &[&str],
-    language: Option<Language>,
-) -> Vec<RenderedHelpItem> {
+fn rendered_global_options(root: &Command, ids: &[&str]) -> Vec<RenderedHelpItem> {
     ids.iter()
         .filter_map(|id| {
             let id = *id;
             root.get_arguments()
                 .find(|arg| arg.get_id().as_str() == id)
-                .map(|arg| {
-                    let description = arg_help(arg);
-                    let description = language
-                        .map(|language| {
-                            localized_global_option_description(id, &description, language)
-                                .to_string()
-                        })
-                        .unwrap_or(description);
-
-                    RenderedHelpItem {
-                        label: option_label(arg),
-                        description,
-                    }
+                .map(|arg| RenderedHelpItem {
+                    label: option_label(arg),
+                    description: arg_help(arg),
                 })
         })
         .collect()
 }
 
-fn section_lines(
-    section: &HelpSection,
-    root: &Command,
-    language: Language,
-    width: usize,
-) -> Vec<String> {
+fn section_lines(section: &HelpSection, root: &Command, width: usize) -> Vec<String> {
     let mut lines = Vec::new();
-    let title_text = localized_section_title(section.title, language);
+    let title_text = section.title;
     let title = format!("─ {title_text} ");
     let title = truncate_to_display_width(&title, width.saturating_sub(2));
     let fill = width.saturating_sub(2 + display_width(&title));
@@ -2175,7 +1968,7 @@ fn section_lines(
 
     for command in section.commands {
         if let Some(clap_command) = root.find_subcommand(command.name) {
-            lines.push(command_line(command.name, clap_command, language, width));
+            lines.push(command_line(command.name, clap_command, width));
         }
     }
 
@@ -2188,14 +1981,13 @@ fn section_lines(
     lines
 }
 
-fn command_line(command_name: &str, command: &Command, language: Language, width: usize) -> String {
-    let command_description = top_level_command_description(command, language);
+fn command_line(command_name: &str, command: &Command, width: usize) -> String {
+    let command_description = top_level_command_description(command);
     let badge = top_level_command_badge(command);
     let command_width = boxed_command_width(width);
     let description_width = boxed_description_width(width, command_width);
     let description = match badge.as_deref() {
         Some(badge) => {
-            let badge = localized_badge(badge, language);
             let badge = truncate_to_display_width(badge, description_width);
             let badge_width = display_width(&badge);
             let description_text_width = description_width.saturating_sub(badge_width + 1);
@@ -2230,18 +2022,12 @@ fn command_line(command_name: &str, command: &Command, language: Language, width
     )
 }
 
-fn top_level_command_description(command: &Command, language: Language) -> String {
-    let description = command_about_without_tags(command);
-    let mut description =
-        localized_command_description(command.get_name(), &description, language).to_string();
+fn top_level_command_description(command: &Command) -> String {
+    let mut description = command_about_without_tags(command);
     let aliases: Vec<_> = command.get_all_aliases().collect();
 
     if !aliases.is_empty() {
-        description.push_str(&format!(
-            " ({}: {})",
-            copy(language, "alias", "别名"),
-            aliases.join(", ")
-        ));
+        description.push_str(&format!(" (alias: {})", aliases.join(", ")));
     }
 
     description
@@ -2290,25 +2076,6 @@ fn strip_command_tags(about: &str) -> &str {
     }
 
     rest
-}
-
-fn localized_global_option_description<'a>(
-    id: &str,
-    description: &'a str,
-    language: Language,
-) -> &'a str {
-    if language == Language::En {
-        return description;
-    }
-
-    match id {
-        "output" => "输出格式",
-        "compact" => "紧凑输出",
-        "account" => "覆盖账户",
-        "user" => "覆盖用户",
-        "sudo" => "admin、system、reindex、task status/list 使用 root API Key",
-        _ => description,
-    }
 }
 
 #[cfg(not(test))]
@@ -2411,87 +2178,6 @@ fn two_column_line_with_style(
     let description = truncate_to_display_width(description, description_width);
 
     format!("  {} {}", label, theme::body(description))
-}
-
-fn localized_section_title(title: &str, language: Language) -> &str {
-    if language == Language::En {
-        return title;
-    }
-    match title {
-        "Core Workflow" => "核心流程",
-        "Filesystem" => "文件系统",
-        "Search & Context" => "搜索与上下文",
-        "Config & Status" => "配置与状态",
-        "Import, Export & Sessions" => "导入、导出与会话",
-        "Interactive & Admin" => "交互与管理",
-        _ => title,
-    }
-}
-
-fn localized_badge(badge: &str, language: Language) -> &str {
-    match (language, badge) {
-        (Language::ZhCn, "experimental") => "实验性",
-        _ => badge,
-    }
-}
-
-fn localized_command_description<'a>(
-    name: &str,
-    description: &'a str,
-    language: Language,
-) -> &'a str {
-    if language == Language::En {
-        return description;
-    }
-    match name {
-        "add-resource" => "添加文件、文件夹、URL 或仓库",
-        "add-skill" => "添加技能到 VibeKing",
-        "skills" => "管理已安装技能",
-        "find" => "语义检索相关上下文",
-        "read" => "读取精确资源内容",
-        "write" => "更新已有资源",
-        "add-memory" => "直接添加记忆",
-        "ls" => "列出目录内容",
-        "tree" => "查看范围内的资源树",
-        "mkdir" => "创建目录",
-        "rm" => "删除资源",
-        "mv" => "移动或重命名资源",
-        "stat" => "查看资源元数据",
-        "acl" => "管理资源访问权限",
-        "get" => "下载文件",
-        "search" => "上下文感知检索",
-        "grep" => "模式搜索",
-        "glob" => "Glob 路径搜索",
-        "overview" => "生成资源概览",
-        "abstract" => "生成资源摘要",
-        "config" => "添加、编辑、删除或切换配置",
-        "config show" => "显示当前配置",
-        "config validate" => "验证当前配置",
-        "config switch" => "切换当前配置",
-        "config add" => "非交互式添加配置",
-        "config list" => "列出已保存配置",
-        "config delete" => "删除已保存配置",
-        "health" => "快速检查服务器连接",
-        "status" => "查看系统状态",
-        "wait" => "等待异步任务完成",
-        "task" => "查看异步任务",
-        "observer" => "观察服务器组件",
-        "session" => "管理会话",
-        "import" => "导入 .ovpack",
-        "export" => "导出为 .ovpack",
-        "backup" => "创建仅恢复备份",
-        "restore" => "恢复备份",
-        "snapshot" => "管理工作区快照",
-        "tui" => "打开交互式浏览器",
-        "chat" => "与 VikingBot 对话",
-        "admin" => "管理账户、用户和 API Key",
-        "system" => "系统维护命令",
-        "privacy" => "管理隐私策略",
-        "reindex" => "重建语义和向量索引",
-        "version" => "显示版本信息",
-        "language" => "选择 CLI 显示语言（别名：lang）",
-        _ => description,
-    }
 }
 
 fn command_help_path(args: &[OsString]) -> Option<Vec<String>> {
@@ -2681,7 +2367,6 @@ fn canonical_command_token(token: &str) -> String {
         "list" => "ls",
         "del" | "delete" => "rm",
         "rename" => "mv",
-        "lang" => "language",
         other => other,
     }
     .to_string()
@@ -2766,11 +2451,10 @@ mod tests {
     use super::{
         COMMAND_HELP_SPECS, HELP_SECTIONS, command_help_path, display_width,
         render_command_help_request, render_command_help_with_width, render_top_level_help,
-        render_top_level_help_with_language_and_width,
+        render_top_level_help_with_width,
     };
     use super::{command_spec, is_top_level_help_request};
     use crate::cli::Cli;
-    use crate::i18n::Language;
     use clap::CommandFactory;
     use std::ffi::OsString;
 
@@ -2904,10 +2588,7 @@ mod tests {
     #[test]
     fn top_level_help_respects_narrow_terminal_width() {
         let width = 24;
-        let rendered = strip_ansi(&render_top_level_help_with_language_and_width(
-            Language::En,
-            width,
-        ));
+        let rendered = strip_ansi(&render_top_level_help_with_width(width));
 
         for line in rendered.lines() {
             assert!(
@@ -2964,7 +2645,7 @@ mod tests {
         }
 
         let rendered = strip_ansi(&render_top_level_help());
-        for expected in ["add-skill", "skills", "observer", "version", "alias: lang"] {
+        for expected in ["add-skill", "skills", "observer", "version", "alias: list"] {
             assert!(rendered.contains(expected), "missing {expected}");
         }
     }

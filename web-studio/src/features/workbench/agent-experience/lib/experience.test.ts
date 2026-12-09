@@ -69,7 +69,7 @@ describe('normalizeTrajectoryPage', () => {
       {
         uri: 'viking://user/u/memories/trajectories/t1.md',
         name: 't1.md',
-        description: '处理换货请求',
+        description: 'Handle an exchange request',
         created_at: '2026-08-05T02:00:00Z',
         updated_at: '2026-08-05T02:10:00Z',
       },
@@ -259,15 +259,15 @@ describe('last-seen tracking', () => {
 
 describe('formatTimestamp', () => {
   it('formats parseable timestamps', () => {
-    const formatted = formatTimestamp('2026-08-05T02:00:00Z', 'zh-CN')
+    const formatted = formatTimestamp('2026-08-05T02:00:00Z', 'en')
     expect(formatted).toBeTruthy()
-    expect(formatTimestamp('2026-08-05T02:00:00Z', 'zh-CN')).toBe(formatted)
+    expect(formatTimestamp('2026-08-05T02:00:00Z', 'en')).toBe(formatted)
   })
 
   it('returns undefined for missing or invalid values', () => {
-    expect(formatTimestamp(undefined, 'zh-CN')).toBeUndefined()
-    expect(formatTimestamp('', 'zh-CN')).toBeUndefined()
-    expect(formatTimestamp('not-a-date', 'zh-CN')).toBeUndefined()
+    expect(formatTimestamp(undefined, 'en')).toBeUndefined()
+    expect(formatTimestamp('', 'en')).toBeUndefined()
+    expect(formatTimestamp('not-a-date', 'en')).toBeUndefined()
   })
 })
 

@@ -10,7 +10,6 @@ use crate::base_client::BaseClient;
 use crate::config::Config;
 use crate::config_wizard::store::{IdentityField, validate_identity_value};
 use crate::error::{Error, Result};
-use crate::i18n::{Language, copy};
 use crate::theme;
 use colored::Colorize;
 use serde_json::Value;
@@ -38,25 +37,14 @@ pub(super) async fn select_user_with_root_key(
     let client = root_admin_client(config, root_api_key);
 
     loop {
-        ui.render(&status_live_lines(
-            section,
-            copy(
-                Language::current(),
-                "Loading accounts...",
-                "正在加载账户...",
-            ),
-        ))?;
+        ui.render(&status_live_lines(section, "Loading accounts..."))?;
         let accounts = list_root_accounts(&client).await?;
 
         if accounts.is_empty() {
             match confirm(
                 ui,
                 section,
-                copy(
-                    Language::current(),
-                    "No accounts found. Create an account and first user?",
-                    "未找到任何账户。是否创建账户和首个用户？",
-                ),
+                "No accounts found. Create an account and first user?",
                 true,
             )? {
                 PromptResult::Value(true) => {
@@ -72,7 +60,7 @@ pub(super) async fn select_user_with_root_key(
         let account_index = match prompt_select(
             ui,
             section,
-            copy(Language::current(), "Choose account", "选择账户"),
+            "Choose account",
             &labels,
             0,
             &account_select_helper_lines(),
@@ -104,10 +92,7 @@ async fn select_user_in_account(
     account: &RootAccountSummary,
 ) -> Result<PromptResult<Config>> {
     loop {
-        ui.render(&status_live_lines(
-            section,
-            copy(Language::current(), "Loading users...", "正在加载用户..."),
-        ))?;
+        ui.render(&status_live_lines(section, "Loading users..."))?;
         let users = list_root_users(client, &account.account_id).await?;
 
         if users.is_empty() {
@@ -169,11 +154,7 @@ async fn select_user_in_account(
                 if let Some(prefix) = user.key_prefix.as_deref().and_then(non_empty_string) {
                     helper_lines.push(format!(
                         "{} {}",
-                        theme::muted(copy(
-                            Language::current(),
-                            "Current key prefix:",
-                            "当前 Key 前缀："
-                        )),
+                        theme::muted("Current key prefix:"),
                         theme::value(prefix).bold()
                     ));
                 }
@@ -186,14 +167,7 @@ async fn select_user_in_account(
                     &helper_lines,
                 )? {
                     PromptResult::Value(0) => {
-                        ui.render(&status_live_lines(
-                            section,
-                            copy(
-                                Language::current(),
-                                "Generating user API key...",
-                                "正在生成用户 API Key...",
-                            ),
-                        ))?;
+                        ui.render(&status_live_lines(section, "Generating user API key..."))?;
                         let response =
                             regenerate_user_key(client, &account.account_id, &user.user_id).await?;
                         user_key_from_response(&response).ok_or_else(|| {
@@ -229,7 +203,7 @@ pub(super) async fn create_account_and_user(
     let account_id = match prompt_identity_value(
         ui,
         section,
-        copy(Language::current(), "New account ID", "新账户 ID"),
+        "New account ID",
         IdentityField::Account,
         IdentityMode::RootKey,
     )? {
@@ -240,11 +214,7 @@ pub(super) async fn create_account_and_user(
     let user_id = match prompt_identity_value(
         ui,
         section,
-        copy(
-            Language::current(),
-            "First admin user ID",
-            "首个管理员用户 ID",
-        ),
+        "First admin user ID",
         IdentityField::User,
         IdentityMode::RootKey,
     )? {
@@ -253,14 +223,7 @@ pub(super) async fn create_account_and_user(
         PromptResult::Quit => return Ok(PromptResult::Quit),
     };
 
-    ui.render(&status_live_lines(
-        section,
-        copy(
-            Language::current(),
-            "Creating account and user...",
-            "正在创建账户和用户...",
-        ),
-    ))?;
+    ui.render(&status_live_lines(section, "Creating account and user..."))?;
     let response = create_root_account(client, &account_id, &user_id).await?;
     let user_key = user_key_from_response(&response).ok_or_else(|| {
         Error::Config("Server did not return a user API key for the new account.".to_string())
@@ -283,21 +246,13 @@ pub(super) async fn create_user_in_account(
     account_id: &str,
     existing_users: &[RootUserSummary],
 ) -> Result<PromptResult<Config>> {
-    let user_id = match prompt_new_user_id(
-        ui,
-        section,
-        copy(Language::current(), "New user ID", "新用户 ID"),
-        existing_users,
-    )? {
+    let user_id = match prompt_new_user_id(ui, section, "New user ID", existing_users)? {
         PromptResult::Value(value) => value,
         PromptResult::Back => return Ok(PromptResult::Back),
         PromptResult::Quit => return Ok(PromptResult::Quit),
     };
 
-    ui.render(&status_live_lines(
-        section,
-        copy(Language::current(), "Creating user...", "正在创建用户..."),
-    ))?;
+    ui.render(&status_live_lines(section, "Creating user..."))?;
     let response = create_root_user(client, account_id, &user_id).await?;
     let user_key = user_key_from_response(&response).ok_or_else(|| {
         Error::Config("Server did not return a user API key for the new user.".to_string())
@@ -508,103 +463,61 @@ fn root_key_user_selection_labels(account_id: &str, users: &[RootUserSummary]) -
 }
 
 fn user_count_label(count: u64) -> String {
-    match (Language::current(), count) {
-        (Language::En, 1) => "1 user".to_string(),
-        (Language::En, _) => format!("{count} users"),
-        (Language::ZhCn, _) => format!("{count} 个用户"),
+    match count {
+        1 => "1 user".to_string(),
+        _ => format!("{count} users"),
     }
 }
 
 fn create_account_label() -> String {
-    match Language::current() {
-        Language::En => "+ Create new account",
-        Language::ZhCn => "+ 创建新账户",
-    }
-    .to_string()
+    "+ Create new account".to_string()
 }
 
 fn create_user_label(account_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("+ Create new user in {account_id}/"),
-        Language::ZhCn => format!("+ 在 {account_id}/ 下创建新用户"),
-    }
+    format!("+ Create new user in {account_id}/")
 }
 
 pub(super) fn root_api_key_helper_lines(server_url: &str) -> Vec<String> {
     vec![
         format!(
             "{} {}",
-            theme::muted(copy(Language::current(), "Server URL:", "服务器 URL：")),
+            theme::muted("Server URL:"),
             theme::value(server_url).bold()
         ),
-        theme::muted(copy(
-            Language::current(),
-            "Used only to list or create accounts/users and store a normal user key.",
-            "仅用于列出或创建账户/用户，并保存普通用户 Key。",
-        ))
-        .to_string(),
+        theme::muted("Used only to list or create accounts/users and store a normal user key.")
+            .to_string(),
     ]
 }
 
 fn account_select_helper_lines() -> Vec<String> {
-    vec![
-        theme::muted(copy(
-            Language::current(),
-            "Accounts are shown like directories.",
-            "账户以类似目录的方式展示。",
-        ))
-        .to_string(),
-    ]
+    vec![theme::muted("Accounts are shown like directories.").to_string()]
 }
 
 fn user_select_helper_lines() -> Vec<String> {
-    vec![
-        theme::muted(copy(
-            Language::current(),
-            "Pick the user normal commands should run as.",
-            "选择常规命令要使用的用户身份。",
-        ))
-        .to_string(),
-    ]
+    vec![theme::muted("Pick the user normal commands should run as.").to_string()]
 }
 
 fn regenerate_user_key_labels() -> [&'static str; 2] {
-    match Language::current() {
-        Language::En => ["Regenerate and use this user", "Back"],
-        Language::ZhCn => ["重新生成并使用该用户", "返回"],
-    }
+    ["Regenerate and use this user", "Back"]
 }
 
 fn regenerate_user_key_helper_lines() -> Vec<String> {
     vec![
-        theme::warning(copy(
-            Language::current(),
-            "This server does not expose the existing user key. Regenerating invalidates the old key immediately.",
-            "服务端未返回现有用户 Key。重新生成会立即使旧 Key 失效。",
-        ))
+        theme::warning("This server does not expose the existing user key. Regenerating invalidates the old key immediately.")
         .to_string(),
     ]
 }
 
 fn choose_user_prompt(account_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Choose user in {account_id}/"),
-        Language::ZhCn => format!("选择 {account_id}/ 下的用户"),
-    }
+    format!("Choose user in {account_id}/")
 }
 
 fn empty_account_create_user_prompt(account_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("No users in {account_id}/. Create one?"),
-        Language::ZhCn => format!("{account_id}/ 下没有用户。是否创建？"),
-    }
+    format!("No users in {account_id}/. Create one?")
 }
 
 fn regenerate_user_key_prompt(account_id: &str, user_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Use {account_id}/{user_id} by generating a new user key?"),
-        Language::ZhCn => format!("为 {account_id}/{user_id} 生成新用户 Key 并使用？"),
-    }
+    format!("Use {account_id}/{user_id} by generating a new user key?")
 }
 
 fn prompt_new_user_id(
@@ -640,10 +553,7 @@ fn validate_new_user_id(value: &str, existing_users: &[RootUserSummary]) -> Resu
 }
 
 fn duplicate_user_id_error(user_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("User '{user_id}' already exists. Enter another user ID."),
-        Language::ZhCn => format!("用户 '{user_id}' 已存在。请输入另一个用户 ID。"),
-    }
+    format!("User '{user_id}' already exists. Enter another user ID.")
 }
 
 #[cfg(test)]

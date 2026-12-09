@@ -19,16 +19,11 @@ use super::prompts::{
 use crate::config::Config;
 use crate::config_wizard::store::{ConfigKind, ConfigStore, normalize_custom_url, validate_config};
 use crate::error::{Error, Result};
-use crate::i18n::{Language, copy};
 use crate::theme;
 use colored::Colorize;
 
 fn section_user_management() -> &'static str {
-    copy(
-        Language::current(),
-        "Manage account and user credentials.",
-        "管理账户和用户凭证。",
-    )
+    "Manage account and user credentials."
 }
 
 pub(super) async fn run_user_management(store: &ConfigStore, ui: &mut LiveRegion) -> Result<bool> {
@@ -51,7 +46,7 @@ pub(super) async fn run_user_management(store: &ConfigStore, ui: &mut LiveRegion
     let root_api_key = match prompt_text(
         ui,
         section_user_management(),
-        copy(Language::current(), "Root API key", "Root API Key"),
+        "Root API key",
         current_root_api_key,
         current_root_api_key.map(|_| InputValueLabel::Current),
         false,
@@ -115,11 +110,7 @@ fn prompt_user_management_config_name(
     match prompt_select(
         ui,
         section_user_management(),
-        copy(
-            Language::current(),
-            "Save managed config name",
-            "保存管理配置名称",
-        ),
+        "Save managed config name",
         &labels,
         0,
         &user_management_config_name_helper_lines(current_name),
@@ -151,7 +142,7 @@ fn prompt_user_management_server_url(
         match prompt_text(
             ui,
             section_user_management(),
-            copy(Language::current(), "Server URL", "服务器 URL"),
+            "Server URL",
             Some(&default),
             Some(InputValueLabel::Default),
             false,
@@ -197,11 +188,7 @@ async fn run_user_management_menu(
         let client = root_admin_client(config, root_api_key);
         ui.render(&status_live_lines(
             section_user_management(),
-            copy(
-                Language::current(),
-                "Loading accounts...",
-                "正在加载账户...",
-            ),
+            "Loading accounts...",
         ))?;
         let accounts = list_root_accounts(&client).await?;
 
@@ -215,11 +202,7 @@ async fn run_user_management_menu(
         let account_index = match prompt_select(
             ui,
             section_user_management(),
-            copy(
-                Language::current(),
-                "Select account or action",
-                "选择账户或操作",
-            ),
+            "Select account or action",
             &labels,
             0,
             &helper_lines,
@@ -289,7 +272,7 @@ async fn run_account_management_menu(
         let client = root_admin_client(config, root_api_key);
         ui.render(&status_live_lines(
             section_user_management(),
-            copy(Language::current(), "Loading users...", "正在加载用户..."),
+            "Loading users...",
         ))?;
         let users = list_root_users(&client, &account.account_id).await?;
 
@@ -377,11 +360,7 @@ async fn run_account_management_menu(
                 PromptResult::Value(true) => {
                     ui.render(&status_live_lines(
                         section_user_management(),
-                        copy(
-                            Language::current(),
-                            "Deleting account...",
-                            "正在删除账户...",
-                        ),
+                        "Deleting account...",
                     ))?;
                     let task = delete_root_account(&client, &account.account_id).await?;
                     if clear_config_account_selection(config, root_api_key, &account.account_id) {
@@ -475,11 +454,7 @@ async fn run_user_action_menu(
                 let client = root_admin_client(config, root_api_key);
                 ui.render(&status_live_lines(
                     section_user_management(),
-                    copy(
-                        Language::current(),
-                        "Generating user API key...",
-                        "正在生成用户 API Key...",
-                    ),
+                    "Generating user API key...",
                 ))?;
                 let response = regenerate_user_key(&client, account_id, &user.user_id).await?;
                 let user_key = user_key_from_response(&response).ok_or_else(|| {
@@ -499,7 +474,7 @@ async fn run_user_action_menu(
                     let client = root_admin_client(config, root_api_key);
                     ui.render(&status_live_lines(
                         section_user_management(),
-                        copy(Language::current(), "Deleting user...", "正在删除用户..."),
+                        "Deleting user...",
                     ))?;
                     delete_root_user(&client, account_id, &user.user_id).await?;
                     if clear_config_user_selection(config, root_api_key, account_id, &user.user_id)
@@ -549,28 +524,14 @@ async fn save_selected_user_to_config(
     config_name: &mut Option<String>,
     config: &Config,
 ) -> Result<PromptResult<String>> {
-    ui.render(&status_live_lines(
-        section,
-        copy(
-            Language::current(),
-            "Validating selected user...",
-            "正在验证所选用户...",
-        ),
-    ))?;
+    ui.render(&status_live_lines(section, "Validating selected user..."))?;
     validate_config(config).await?;
     let config_name = match ensure_user_management_config_name(store, ui, config_name, config)? {
         PromptResult::Value(name) => name,
         PromptResult::Back => return Ok(PromptResult::Back),
         PromptResult::Quit => return Ok(PromptResult::Quit),
     };
-    ui.render(&status_live_lines(
-        section,
-        copy(
-            Language::current(),
-            "Saving user selection...",
-            "正在保存用户选择...",
-        ),
-    ))?;
+    ui.render(&status_live_lines(section, "Saving user selection..."))?;
     store.save_and_activate(&config_name, config)?;
     Ok(PromptResult::Value(config_name))
 }
@@ -643,14 +604,7 @@ fn user_management_menu_helper_lines(
     let mut lines = Vec::new();
     push_notice_helper_line(&mut lines, notice);
     push_config_context_helper_lines(&mut lines, config_name, config);
-    lines.push(
-        theme::muted(copy(
-            Language::current(),
-            "Select an account to manage its users.",
-            "选择账户以管理其用户。",
-        ))
-        .to_string(),
-    );
+    lines.push(theme::muted("Select an account to manage its users.").to_string());
     lines
 }
 
@@ -665,7 +619,7 @@ fn account_management_menu_helper_lines(
     push_config_context_helper_lines(&mut lines, config_name, config);
     lines.push(format!(
         "{} {}",
-        theme::muted(copy(Language::current(), "Account:", "账户：")),
+        theme::muted("Account:"),
         theme::value(account_id).bold()
     ));
     lines
@@ -681,27 +635,18 @@ fn user_action_menu_helper_lines(
     push_config_context_helper_lines(&mut lines, config_name, config);
     lines.push(format!(
         "{} {}",
-        theme::muted(copy(Language::current(), "User:", "用户：")),
+        theme::muted("User:"),
         theme::value(format!("{account_id}/{}", user.user_id)).bold()
     ));
     if let Some(prefix) = user.key_prefix.as_deref().and_then(non_empty_string) {
         lines.push(format!(
             "{} {}",
-            theme::muted(copy(
-                Language::current(),
-                "Current key prefix:",
-                "当前 Key 前缀："
-            )),
+            theme::muted("Current key prefix:"),
             theme::value(prefix).bold()
         ));
     }
     lines.push(
-        theme::warning(copy(
-            Language::current(),
-            "Regenerating a user key invalidates the old key immediately.",
-            "重新生成用户 Key 会立即使旧 Key 失效。",
-        ))
-        .to_string(),
+        theme::warning("Regenerating a user key invalidates the old key immediately.").to_string(),
     );
     lines
 }
@@ -726,12 +671,12 @@ fn push_config_context_helper_lines(
         .unwrap_or_else(|| unnamed_active_config_label().to_string());
     lines.push(format!(
         "{} {}",
-        theme::muted(copy(Language::current(), "Config:", "配置：")),
+        theme::muted("Config:"),
         theme::value(config_name).bold()
     ));
     lines.push(format!(
         "{} {}",
-        theme::muted(copy(Language::current(), "Server:", "服务端：")),
+        theme::muted("Server:"),
         theme::value(config.url.as_str()).bold()
     ));
     if let (Some(account), Some(user)) = (
@@ -740,31 +685,22 @@ fn push_config_context_helper_lines(
     ) {
         lines.push(format!(
             "{} {}",
-            theme::muted(copy(Language::current(), "Selected user:", "已选用户：")),
+            theme::muted("Selected user:"),
             theme::value(format!("{account}/{user}")).bold()
         ));
     }
 }
 
 fn unnamed_active_config_label() -> &'static str {
-    copy(
-        Language::current(),
-        "unnamed active config",
-        "未命名当前配置",
-    )
+    "unnamed active config"
 }
 
 fn created_identity_notice(config: &Config) -> Option<String> {
     let account = config.account.as_deref().and_then(non_empty_str)?;
     let user = config.user.as_deref().and_then(non_empty_str)?;
-    Some(match Language::current() {
-        Language::En => {
-            format!("Created {account}/{user}. Choose that user and use it to save CLI config.")
-        }
-        Language::ZhCn => {
-            format!("已创建 {account}/{user}。选择该用户并使用它，才会保存 CLI 配置。")
-        }
-    })
+    Some(format!(
+        "Created {account}/{user}. Choose that user and use it to save CLI config."
+    ))
 }
 
 #[derive(Clone, Copy)]
@@ -781,56 +717,34 @@ fn selected_user_notice(
     let account = config.account.as_deref().and_then(non_empty_str)?;
     let user = config.user.as_deref().and_then(non_empty_str)?;
     let target = user_management_save_target(config_name);
-    Some(match (Language::current(), action) {
-        (Language::En, UserKeySaveAction::Selected) => {
+    Some(match action {
+        UserKeySaveAction::Selected => {
             format!("Selected {account}/{user}; saved user key to {target}.")
         }
-        (Language::En, UserKeySaveAction::Regenerated) => {
+        UserKeySaveAction::Regenerated => {
             format!("Regenerated key for {account}/{user}; saved new key to {target}.")
-        }
-        (Language::ZhCn, UserKeySaveAction::Selected) => {
-            format!("已选择 {account}/{user}；用户 Key 已保存到 {target}。")
-        }
-        (Language::ZhCn, UserKeySaveAction::Regenerated) => {
-            format!("已为 {account}/{user} 重新生成 Key；新 Key 已保存到 {target}。")
         }
     })
 }
 
 fn user_management_save_target(config_name: &str) -> String {
-    match Language::current() {
-        Language::En => format!("ovcli.conf and ovcli.conf.{config_name}"),
-        Language::ZhCn => format!("ovcli.conf 和 ovcli.conf.{config_name}"),
-    }
+    format!("ovcli.conf and ovcli.conf.{config_name}")
 }
 
 fn account_deletion_notice(account_id: &str, task_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Account {account_id}/ disabled. Cleanup task: {task_id}"),
-        Language::ZhCn => format!("账户 {account_id}/ 已停用，后台清理任务：{task_id}"),
-    }
+    format!("Account {account_id}/ disabled. Cleanup task: {task_id}")
 }
 
 fn deleted_user_notice(account_id: &str, user_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Deleted user {account_id}/{user_id}."),
-        Language::ZhCn => format!("已删除用户 {account_id}/{user_id}。"),
-    }
+    format!("Deleted user {account_id}/{user_id}.")
 }
 
 fn add_account_label() -> String {
-    match Language::current() {
-        Language::En => "+ Add account",
-        Language::ZhCn => "+ 添加账户",
-    }
-    .to_string()
+    "+ Add account".to_string()
 }
 
 fn add_user_label(account_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("+ Add user in {account_id}/"),
-        Language::ZhCn => format!("+ 在 {account_id}/ 下添加用户"),
-    }
+    format!("+ Add user in {account_id}/")
 }
 
 fn user_management_config_name_choice_labels(
@@ -838,18 +752,11 @@ fn user_management_config_name_choice_labels(
     default_name: &str,
 ) -> Vec<String> {
     if let Some(name) = current_name {
-        return match Language::current() {
-            Language::En => vec![
-                "Set custom local name".to_string(),
-                format!("Use current name ({name})"),
-                "Back".to_string(),
-            ],
-            Language::ZhCn => vec![
-                "设置自定义本地名称".to_string(),
-                format!("使用当前名称（{name}）"),
-                "返回".to_string(),
-            ],
-        };
+        return vec![
+            "Set custom local name".to_string(),
+            format!("Use current name ({name})"),
+            "Back".to_string(),
+        ];
     }
     local_config_name_choice_labels(default_name)
 }
@@ -857,106 +764,57 @@ fn user_management_config_name_choice_labels(
 fn user_management_config_name_helper_lines(current_name: Option<&str>) -> Vec<String> {
     let mut lines = Vec::new();
     if current_name.is_none() {
-        lines.push(
-            theme::warning(copy(
-                Language::current(),
-                "The active config needs a saved profile name.",
-                "当前配置需要一个保存配置名称。",
-            ))
-            .to_string(),
-        );
+        lines.push(theme::warning("The active config needs a saved profile name.").to_string());
     }
     lines.push(
-        theme::muted(copy(
-            Language::current(),
+        theme::muted(
             "User Management saves both ovcli.conf and ovcli.conf.<name>; 'active' is reserved.",
-            "用户管理会同时保存 ovcli.conf 和 ovcli.conf.<name>；'active' 已保留。",
-        ))
+        )
         .to_string(),
     );
     lines
 }
 
 fn delete_account_label(account_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("- Delete {account_id}/"),
-        Language::ZhCn => format!("- 删除 {account_id}/"),
-    }
+    format!("- Delete {account_id}/")
 }
 
 fn delete_user_label(account_id: &str, user_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("- Delete {account_id}/{user_id}"),
-        Language::ZhCn => format!("- 删除 {account_id}/{user_id}"),
-    }
+    format!("- Delete {account_id}/{user_id}")
 }
 
 fn use_user_label() -> String {
-    match Language::current() {
-        Language::En => "Use this user",
-        Language::ZhCn => "使用该用户",
-    }
-    .to_string()
+    "Use this user".to_string()
 }
 
 fn regenerate_and_use_user_label() -> String {
-    match Language::current() {
-        Language::En => "Regenerate key and use this user",
-        Language::ZhCn => "重新生成 Key 并使用该用户",
-    }
-    .to_string()
+    "Regenerate key and use this user".to_string()
 }
 
 fn back_label() -> String {
-    match Language::current() {
-        Language::En => "Back",
-        Language::ZhCn => "返回",
-    }
-    .to_string()
+    "Back".to_string()
 }
 
 fn manage_account_prompt(account_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Manage {account_id}/"),
-        Language::ZhCn => format!("管理 {account_id}/"),
-    }
+    format!("Manage {account_id}/")
 }
 
 fn manage_user_prompt(account_id: &str, user_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Manage {account_id}/{user_id}"),
-        Language::ZhCn => format!("管理 {account_id}/{user_id}"),
-    }
+    format!("Manage {account_id}/{user_id}")
 }
 
 fn delete_account_prompt(account_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Delete account {account_id}/ and all of its users?"),
-        Language::ZhCn => format!("删除账户 {account_id}/ 及其所有用户？"),
-    }
+    format!("Delete account {account_id}/ and all of its users?")
 }
 
 fn delete_user_prompt(account_id: &str, user_id: &str) -> String {
-    match Language::current() {
-        Language::En => format!("Delete user {account_id}/{user_id}?"),
-        Language::ZhCn => format!("删除用户 {account_id}/{user_id}？"),
-    }
+    format!("Delete user {account_id}/{user_id}?")
 }
 
 fn user_management_server_url_helper_lines() -> Vec<String> {
     vec![
-        theme::muted(copy(
-            Language::current(),
-            "User Management only needs the server URL and a Root API key.",
-            "用户管理只需要服务器 URL 和 Root API Key。",
-        ))
-        .to_string(),
-        theme::muted(copy(
-            Language::current(),
-            "Press Enter to use the local server default.",
-            "按 Enter 使用本地服务默认地址。",
-        ))
-        .to_string(),
+        theme::muted("User Management only needs the server URL and a Root API key.").to_string(),
+        theme::muted("Press Enter to use the local server default.").to_string(),
     ]
 }
 

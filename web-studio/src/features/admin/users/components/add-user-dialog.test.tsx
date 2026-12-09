@@ -1,17 +1,15 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import i18n from '#/i18n'
 import { AddUserDialog } from './add-user-dialog'
 
-afterEach(async () => {
+afterEach(() => {
   cleanup()
-  await i18n.changeLanguage('en')
 })
 
-it('translates both roles and responds to UI language changes without changing API values', async () => {
-  await i18n.changeLanguage('zh-CN')
+it('translates both roles without changing API values', async () => {
   const create = vi.fn()
   render(
     <AddUserDialog
@@ -30,10 +28,6 @@ it('translates both roles and responds to UI language changes without changing A
   await userEvent.click(
     screen.getByRole('option', { name: i18n.t('settings:roles.admin') }),
   )
-  expect(role.querySelector('[data-slot="select-value"]')?.textContent).toBe(
-    i18n.t('settings:roles.admin'),
-  )
-  await act(() => i18n.changeLanguage('en'))
   expect(role.querySelector('[data-slot="select-value"]')?.textContent).toBe(
     i18n.t('settings:roles.admin'),
   )

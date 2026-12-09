@@ -5,9 +5,8 @@ import i18n from '#/i18n'
 import { AdditionalResourceOptions } from './additional-resource-options'
 import type { AdditionalResourceOptionsValue } from './additional-resource-options'
 
-afterEach(async () => {
+afterEach(() => {
   cleanup()
-  await i18n.changeLanguage('en')
 })
 
 const defaults: AdditionalResourceOptionsValue = {
@@ -20,79 +19,59 @@ const defaults: AdditionalResourceOptionsValue = {
   wait: false,
 }
 
-it.each(['zh-CN', 'en'])(
-  'shows translated closed select labels for every enum in %s',
-  async (language) => {
-    await i18n.changeLanguage(language)
-    const props = {
-      disabled: false,
-      isRemote: true,
-      onChange: vi.fn(),
-      t: i18n.getFixedT(language, 'addResource'),
-    }
-    const view = render(
-      <AdditionalResourceOptions {...props} value={defaults} />,
-    )
-    const labels = () =>
-      screen
-        .getAllByRole('combobox')
-        .map(
-          (node) =>
-            node.querySelector('[data-slot="select-value"]')?.textContent,
-        )
-    expect(labels()).toEqual(
+it('shows translated closed select labels for every enum', () => {
+  const props = {
+    disabled: false,
+    isRemote: true,
+    onChange: vi.fn(),
+    t: i18n.getFixedT('en', 'addResource'),
+  }
+  const view = render(<AdditionalResourceOptions {...props} value={defaults} />)
+  const labels = () =>
+    screen
+      .getAllByRole('combobox')
+      .map(
+        (node) => node.querySelector('[data-slot="select-value"]')?.textContent,
+      )
+  expect(labels()).toEqual(
+    [
+      'parseMode.default',
+      'processingMode.semantic',
+      'preserveStructure.serverDefault',
+      'tagMode.replace',
+    ].map((key) => i18n.t(`addResource:${key}`)),
+  )
+  for (const [patch, keys] of [
+    [
+      {
+        parseMode: 'no_split',
+        processingMode: 'vectors_only',
+        preserveStructure: true,
+        tagMode: 'append',
+      },
+      [
+        'parseMode.noSplit',
+        'processingMode.vectorsOnly',
+        'preserveStructure.preserve',
+        'tagMode.append',
+      ],
+    ],
+    [
+      { preserveStructure: false, tagMode: 'clear' },
       [
         'parseMode.default',
         'processingMode.semantic',
-        'preserveStructure.serverDefault',
-        'tagMode.replace',
-      ].map((key) => i18n.t(`addResource:${key}`)),
-    )
-    for (const [patch, keys] of [
-      [
-        {
-          parseMode: 'no_split',
-          processingMode: 'vectors_only',
-          preserveStructure: true,
-          tagMode: 'append',
-        },
-        [
-          'parseMode.noSplit',
-          'processingMode.vectorsOnly',
-          'preserveStructure.preserve',
-          'tagMode.append',
-        ],
+        'preserveStructure.flatten',
+        'tagMode.clear',
       ],
-      [
-        { preserveStructure: false, tagMode: 'clear' },
-        [
-          'parseMode.default',
-          'processingMode.semantic',
-          'preserveStructure.flatten',
-          'tagMode.clear',
-        ],
-      ],
-    ] as const) {
-      view.rerender(
-        <AdditionalResourceOptions
-          {...props}
-          value={{ ...defaults, ...patch }}
-        />,
-      )
-      expect(labels()).toEqual(keys.map((key) => i18n.t(`addResource:${key}`)))
-    }
-    // Switching language updates the selected text without opening any dropdown.
-    const nextLanguage = language === 'en' ? 'zh-CN' : 'en'
-    await i18n.changeLanguage(nextLanguage)
+    ],
+  ] as const) {
     view.rerender(
       <AdditionalResourceOptions
         {...props}
-        t={i18n.getFixedT(nextLanguage, 'addResource')}
-        value={defaults}
+        value={{ ...defaults, ...patch }}
       />,
     )
-    expect(labels()[2]).toBe(
-      i18n.t('addResource:preserveStructure.serverDefault'),
-    )
-  },
-)
+    expect(labels()).toEqual(keys.map((key) => i18n.t(`addResource:${key}`)))
+  }
+})

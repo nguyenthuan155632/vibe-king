@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""共享的数据模型定义。"""
+"""Shared data model definitions."""
 
 from dataclasses import dataclass, field
 from typing import Dict
@@ -44,7 +44,7 @@ def validate_account_user_creation_role(role: str) -> Role:
 
 @dataclass
 class UserKeyEntry:
-    """内存中的用户密钥索引条目。"""
+    """In-memory user key index entry."""
 
     account_id: str
     user_id: str
@@ -55,7 +55,7 @@ class UserKeyEntry:
 
 @dataclass
 class AccountInfo:
-    """内存中的账户信息。"""
+    """In-memory account information."""
 
     created_at: str
     users: Dict[str, dict] = field(default_factory=dict)

@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
 """
-Session Extract Context Provider - 会话提取 Provider 实现
+Session Extract Context Provider - session extraction provider implementation
 
-从会话消息中提取记忆的实现。
+Implementation that extracts memories from session messages.
 """
 
 import json
@@ -69,7 +69,7 @@ _RESOURCE_REASON_LANGUAGE_RE = re.compile(
 
 
 class SessionExtractContextProvider(ExtractContextProvider):
-    """会话提取 Provider - 从会话消息中提取记忆"""
+    """Session extraction provider - extracts memories from session messages"""
 
     include_tool_parts_in_conversation: bool = False
     split_long_text_messages_for_extraction: bool = True
@@ -101,10 +101,10 @@ class SessionExtractContextProvider(ExtractContextProvider):
         self._output_language = self._detect_language()
         self._registry = memory_registry  # Lazy defaults if no account snapshot was supplied.
         self._schema_directories = None
-        self._extract_context = None  # 缓存 ExtractContext 实例
+        self._extract_context = None  # Cached ExtractContext instance
         self._isolation_handler = isolation_handler
         self._read_file_contents: Dict[str, MemoryFile] = {}
-        # 读取 eager_prefetch 配置
+        # Read the eager_prefetch configuration
         config = get_vibeking_config()
         self._eager_prefetch = config.memory.eager_prefetch if config.memory else False
         self._prefetch_search_topn = config.memory.prefetch_search_topn if config.memory else 5
@@ -146,7 +146,7 @@ class SessionExtractContextProvider(ExtractContextProvider):
         self._transaction_handle = handle
 
     def get_extract_context(self) -> "ExtractContext":
-        """获取或创建 ExtractContext 实例（缓存）"""
+        """Get or create the ExtractContext instance (cached)"""
         from vibeking.session.memory.memory_updater import ExtractContext
 
         if self._extract_context is None:
@@ -187,7 +187,7 @@ class SessionExtractContextProvider(ExtractContextProvider):
         return self._vision_vlm
 
     def _detect_language(self) -> str:
-        """检测输出语言"""
+        """Detect the output language"""
         from vibeking.session.memory.utils import (
             resolve_output_language,
             strip_language_detection_noise,
@@ -321,7 +321,7 @@ types when required by their schemas.
         return goal
 
     def _build_conversation_message(self) -> Dict[str, Any]:
-        """构建包含 Conversation History 的 user message"""
+        """Build the user message containing the Conversation History"""
         from datetime import datetime
 
         if self.messages:
@@ -339,7 +339,7 @@ types when required by their schemas.
         session_time_str = session_time.strftime("%Y-%m-%d %H:%M")
         day_of_week = session_time.strftime("%A")
 
-        # 检查是否需要显示范围
+        # Check whether ranges need to be shown
         if last_msg_time and last_msg_time != first_msg_time:
             last_time = parse_iso_datetime(last_msg_time)
             time_display = f"{session_time_str} - {last_time.strftime('%Y-%m-%d %H:%M')}"
@@ -756,10 +756,10 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
 
     async def prefetch(self) -> List[Dict]:
         """
-        执行 prefetch - 从会话消息中提取相关记忆上下文
+        Run prefetch - extract relevant memory context from session messages
 
         Returns:
-            预取的消息列表，第一个元素是 Conversation History user message，后续是 tool call messages
+            List of prefetched messages; the first is the Conversation History user message, followed by tool call messages
         """
         messages = self.messages
 
@@ -767,11 +767,11 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
             logger.info("memory operation failed stage=%s", "prefetch", extra={"degraded": True})
             return []
 
-        # 先构建 Conversation History user message
+        # Build the Conversation History user message first
         pre_fetch_messages = []
         pre_fetch_messages.append(self._build_conversation_message())
 
-        # 触发 registry 加载，过滤掉 agent stage 的 schema（trajectory/experience 由执行提取处理）
+        # Trigger registry loading and filter out agent-stage schemas (trajectory/experience are handled by execution extraction)
         schemas = self.get_memory_schemas(self._ctx)
 
         # Step 1: Separate schemas into multi-file (ls) and single-file (direct read)
@@ -784,7 +784,7 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
             if not schema.directory:
                 continue
 
-            # 根据 operation_mode 决定是否需要 ls 和读取其他文件
+            # Decide from operation_mode whether ls and reading other files are needed
             if schema.operation_mode == "add_only":
                 continue
 
@@ -828,13 +828,13 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
         call_id_seq = 0
         # Step 2: Execute search for each ls directory (instead of ls)
 
-        # 首先读取所有 .overview.md 文件（截断以避免窗口过大）
-        # 为 overview 读取创建一个基本的 tool_ctx
+        # First read all .overview.md files (truncated to keep the window small)
+        # Create a basic tool_ctx for reading overviews
 
-        # 在每个之前 ls 的目录内执行 search（替换原来的 ls操作）
-        files_to_read_from_search = []  # 收集需要读取的文件（eager_prefetch 模式）
+        # Run search inside each directory that used to be listed (replaces the former ls)
+        files_to_read_from_search = []  # Files to read (eager_prefetch mode)
 
-        # 批量 search：所有目录一次搜索
+        # Batched search: one search across all directories
         if ls_dirs:
             dir_list = list(ls_dirs)
             search_query = self._build_prefetch_search_query()
@@ -858,7 +858,7 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
             )
             call_id_seq += 1
 
-        # 读取单文件 schema 的文件（只对非 add_only 模式）
+        # Read files of single-file schemas (non-add_only modes only)
         for file_uri in read_files:
             call_id_seq = await self._append_structured_read_result(
                 messages=pre_fetch_messages,
@@ -866,7 +866,7 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
                 file_uri=file_uri,
             )
 
-        # eager_prefetch 模式：读取搜索结果 top-N
+        # eager_prefetch mode: read the top-N search results
         if self._eager_prefetch:
             topn_files = files_to_read_from_search[: self._prefetch_search_topn]
             for file_uri in topn_files:
@@ -925,7 +925,7 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
         return result
 
     def get_tools(self) -> List[str]:
-        """获取可用的工具列表"""
+        """Get the list of available tools"""
         if not self._selected_directory_operations:
             return [] if self._eager_prefetch else ["read"]
         tools = []
@@ -968,7 +968,7 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
         )
 
     def get_memory_schemas(self, ctx: RequestContext) -> List[MemoryTypeSchema]:
-        """获取需要参与的 memory schemas（内部自动加载）"""
+        """Get the participating memory schemas (loaded internally)"""
         schemas = [
             s
             for s in self._get_registry().list_all(include_disabled=False)
@@ -979,7 +979,7 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
         return schemas
 
     def _get_registry(self) -> MemoryTypeRegistry:
-        """获取共享的默认记忆 registry。"""
+        """Get the shared default memory registry."""
         if self._registry is None:
             self._registry = get_default_registry()
         return self._registry

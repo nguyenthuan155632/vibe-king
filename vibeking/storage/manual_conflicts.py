@@ -12,7 +12,7 @@ from difflib import SequenceMatcher
 from vibeking_cli.exceptions import InvalidArgumentError
 
 _CONFLICT_BLOCK = re.compile(r"<!--\s*CONFLICTS_CONTENT\b(.*?)-->", re.DOTALL)
-_MANUAL_RESOLUTION = "用户手动解决内容冲突，修正后的内容如正文所示"
+_MANUAL_RESOLUTION = "Content conflict resolved manually by the user; the corrected content is shown in the body"
 # Fixed contexts prevent matching neighboring edits.
 _ANCHOR_CONTEXT_CHARS = 10
 
@@ -169,7 +169,7 @@ def resolve_manual_conflicts(
                         state="fixed",
                         fix_plan=_MANUAL_RESOLUTION,
                         fix_time=now,
-                        resolution_basis="人工修复",
+                        resolution_basis="Manual fix",
                         resolved_by=user_id,
                     )
                     changed = True

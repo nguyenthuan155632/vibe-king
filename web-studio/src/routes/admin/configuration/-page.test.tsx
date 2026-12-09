@@ -30,6 +30,5 @@ it.each(['root', 'admin'])(
     expect(screen.queryByRole('tab')).toBeNull()
     expect(screen.queryByText('modes.serverConfiguration')).toBeNull()
     expect(screen.queryByText('studioSettings.theme')).toBeNull()
-    expect(screen.queryByText('studioSettings.language')).toBeNull()
   },
 )

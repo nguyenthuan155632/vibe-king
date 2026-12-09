@@ -9,8 +9,8 @@ use crate::terminal_ui::{RenderedRegion, rendered_row_count};
 #[test]
 fn erase_sequence_matches_display_width() {
     assert_eq!(erase_sequence_for_char('a', false), "\x08 \x08");
-    assert_eq!(erase_sequence_for_char('中', false), "\x08 \x08\x08 \x08");
-    assert_eq!(erase_sequence_for_char('中', true), "\x08 \x08");
+    assert_eq!(erase_sequence_for_char('Ａ', false), "\x08 \x08\x08 \x08");
+    assert_eq!(erase_sequence_for_char('Ａ', true), "\x08 \x08");
 }
 
 #[test]

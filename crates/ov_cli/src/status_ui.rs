@@ -6,7 +6,6 @@ use crate::{
     config::{Config, display_config_home},
     config_wizard::{ConfigKind, ConfigStore},
     error::{Error, Result},
-    i18n::{Language, copy},
     theme,
 };
 
@@ -50,76 +49,59 @@ pub(crate) fn render_status(
     config: &Config,
     active_name: Option<&str>,
 ) -> Result<String> {
-    render_status_with_language(payload, config, active_name, Language::current())
-}
-
-pub(crate) fn render_status_with_language(
-    payload: &Value,
-    config: &Config,
-    active_name: Option<&str>,
-    language: Language,
-) -> Result<String> {
-    let kind = kind_label(ConfigKind::from_config(config), language);
-    let active = active_name.unwrap_or_else(|| unknown(language));
+    let kind = kind_label(ConfigKind::from_config(config));
+    let active = active_name.unwrap_or(unknown());
     let queue = queue_summary(component_status(payload, "queue"));
     let models = models_summary(component_status(payload, "models"));
 
     let mut lines = Vec::new();
-    lines.push(status_title(language));
+    lines.push(status_title());
     lines.push(String::new());
-    lines.push(section_title(copy(language, "Config", "配置")));
+    lines.push(section_title("Config"));
     lines.push(detail_line_styled(
-        copy(language, "Active", "当前配置"),
+        "Active",
         active_config_value(active, kind),
     ));
+    lines.push(detail_line_styled("Server", path_value(&config.url)));
     lines.push(detail_line_styled(
-        copy(language, "Server", "服务器"),
-        path_value(&config.url),
-    ));
-    lines.push(detail_line_styled(
-        copy(language, "Config home", "配置目录"),
+        "Config home",
         path_value(&display_config_home()),
     ));
     lines.push(String::new());
-    lines.push(section_title(copy(language, "System", "系统")));
+    lines.push(section_title("System"));
     lines.push(detail_line_styled(
-        copy(language, "Status", "状态"),
+        "Status",
         if system_is_healthy(payload) {
-            status_value(copy(language, "Connected (Healthy)", "已连接（健康）"))
+            status_value("Connected (Healthy)")
         } else {
-            unhealthy_value(copy(language, "Connected (Unhealthy)", "已连接（不健康）"))
+            unhealthy_value("Connected (Unhealthy)")
         },
     ));
     lines.push(detail_line_styled(
-        copy(language, "Pending", "待处理"),
+        "Pending",
         activity_count_value(queue.pending),
     ));
     lines.push(detail_line_styled(
-        copy(language, "In progress", "处理中"),
+        "In progress",
         activity_count_value(queue.in_progress),
     ));
     lines.push(detail_line_styled(
-        copy(language, "Errors", "错误"),
+        "Errors",
         error_count_value(queue.errors),
     ));
     lines.push(String::new());
-    lines.push(section_title(copy(language, "Models", "模型")));
+    lines.push(section_title("Models"));
     lines.push(detail_line_styled(
         "VLM",
-        model_value(models.vlm.as_deref().unwrap_or_else(|| unknown(language))),
+        model_value(models.vlm.as_deref().unwrap_or(unknown())),
     ));
     lines.push(detail_line_styled(
-        copy(language, "Embedding", "Embedding"),
-        model_value(
-            models
-                .embedding
-                .as_deref()
-                .unwrap_or_else(|| unknown(language)),
-        ),
+        "Embedding",
+        model_value(models.embedding.as_deref().unwrap_or(unknown())),
     ));
     lines.push(String::new());
-    lines.push(section_title(copy(language, "Components", "组件")));
-    lines.push(component_header_line(language));
+    lines.push(section_title("Components"));
+    lines.push(component_header_line());
     for component in [
         "queue",
         "vikingdb",
@@ -128,24 +110,16 @@ pub(crate) fn render_status_with_language(
         "retrieval",
         "filesystem",
     ] {
-        lines.push(component_line(
-            component, payload, &queue, &models, language,
-        ));
+        lines.push(component_line(component, payload, &queue, &models));
     }
     lines.push(String::new());
-    lines.push(section_title(copy(language, "Details", "详情")));
+    lines.push(section_title("Details"));
     lines.push(action_line(
         "ov status --verbose",
-        copy(language, "Show full component tables", "显示完整组件表"),
+        "Show full component tables",
     ));
-    lines.push(action_line(
-        "ov observer queue",
-        copy(language, "Inspect queue details", "查看队列详情"),
-    ));
-    lines.push(action_line(
-        "ov observer models",
-        copy(language, "Inspect model usage", "查看模型使用情况"),
-    ));
+    lines.push(action_line("ov observer queue", "Inspect queue details"));
+    lines.push(action_line("ov observer models", "Inspect model usage"));
 
     Ok(format!("{}\n", lines.join("\n")))
 }
@@ -156,44 +130,40 @@ pub(crate) fn render_unreachable_status(
     saved_count: usize,
     error: Option<&Error>,
 ) -> String {
-    let language = Language::current();
     let failure = StatusFailureKind::from_error(error);
-    let kind = kind_label(ConfigKind::from_config(config), language);
-    let active = active_name.unwrap_or_else(|| unknown(language));
+    let kind = kind_label(ConfigKind::from_config(config));
+    let active = active_name.unwrap_or(unknown());
     let mut lines = Vec::new();
 
-    lines.push(status_title(language));
+    lines.push(status_title());
     lines.push(String::new());
-    lines.push(section_title(copy(language, "Config", "配置")));
+    lines.push(section_title("Config"));
     lines.push(detail_line_styled(
-        copy(language, "Active", "当前配置"),
+        "Active",
         active_config_value(active, kind),
     ));
+    lines.push(detail_line_styled("Server", path_value(&config.url)));
     lines.push(detail_line_styled(
-        copy(language, "Server", "服务器"),
-        path_value(&config.url),
-    ));
-    lines.push(detail_line_styled(
-        copy(language, "Config home", "配置目录"),
+        "Config home",
         path_value(&display_config_home()),
     ));
     lines.push(String::new());
-    lines.push(section_title(copy(language, "System", "系统")));
+    lines.push(section_title("System"));
     lines.push(detail_line_styled(
-        copy(language, "Status", "状态"),
-        error_value(failure.status_label(language)),
+        "Status",
+        error_value(failure.status_label()),
     ));
     lines.push(detail_line_styled(
-        copy(language, "Issue", "问题"),
-        plain_value(failure.issue_label(language)),
+        "Issue",
+        plain_value(failure.issue_label()),
     ));
     lines.push(detail_line_styled(
-        copy(language, "Saved configs", "已保存配置"),
+        "Saved configs",
         plain_value(&saved_count.to_string()),
     ));
     lines.push(String::new());
-    lines.push(section_title(copy(language, "What to try", "可以尝试")));
-    for (command, description) in failure.actions(language) {
+    lines.push(section_title("What to try"));
+    for (command, description) in failure.actions() {
         lines.push(action_line(command, description));
     }
 
@@ -220,116 +190,63 @@ impl StatusFailureKind {
         }
     }
 
-    fn status_label(self, language: Language) -> &'static str {
+    fn status_label(self) -> &'static str {
         match self {
-            Self::Authentication => copy(language, "Authentication failed", "认证失败"),
-            Self::Api => copy(language, "Server error", "服务器错误"),
-            Self::Timeout => copy(language, "Timed out", "请求超时"),
-            Self::Connection => copy(language, "Unreachable", "无法连接"),
+            Self::Authentication => "Authentication failed",
+            Self::Api => "Server error",
+            Self::Timeout => "Timed out",
+            Self::Connection => "Unreachable",
         }
     }
 
-    fn issue_label(self, language: Language) -> &'static str {
+    fn issue_label(self) -> &'static str {
         match self {
-            Self::Authentication => copy(language, "API key rejected", "API Key 被拒绝"),
-            Self::Api => copy(
-                language,
-                "VibeKing returned an API error",
-                "VibeKing 返回 API 错误",
-            ),
-            Self::Timeout => copy(
-                language,
-                "Server did not respond before the configured timeout",
-                "服务器未在配置的超时时间内响应",
-            ),
-            Self::Connection => copy(language, "Cannot reach server", "无法连接服务器"),
+            Self::Authentication => "API key rejected",
+            Self::Api => "VibeKing returned an API error",
+            Self::Timeout => "Server did not respond before the configured timeout",
+            Self::Connection => "Cannot reach server",
         }
     }
 
-    fn actions(self, language: Language) -> Vec<(&'static str, &'static str)> {
+    fn actions(self) -> Vec<(&'static str, &'static str)> {
         match self {
             Self::Authentication => vec![
-                (
-                    "ov config",
-                    copy(language, "Edit the active API key", "编辑当前 API Key"),
-                ),
-                (
-                    "ov config switch",
-                    copy(language, "Use another config", "切换到其他配置"),
-                ),
-                (
-                    "ov config validate",
-                    copy(language, "Validate after updating", "更新后验证"),
-                ),
+                ("ov config", "Edit the active API key"),
+                ("ov config switch", "Use another config"),
+                ("ov config validate", "Validate after updating"),
             ],
             Self::Api => vec![
-                (
-                    "ov config validate",
-                    copy(language, "Check config and auth", "检查配置和认证"),
-                ),
-                (
-                    "ov status --verbose",
-                    copy(language, "Show backend error details", "显示后端错误详情"),
-                ),
-                (
-                    "ov health",
-                    copy(language, "Run a quick health check", "快速健康检查"),
-                ),
+                ("ov config validate", "Check config and auth"),
+                ("ov status --verbose", "Show backend error details"),
+                ("ov health", "Run a quick health check"),
             ],
             Self::Timeout => vec![
-                (
-                    "ov config",
-                    copy(language, "Increase the request timeout", "提高请求超时时间"),
-                ),
-                (
-                    "ov config show",
-                    copy(language, "Show the active config", "查看当前配置"),
-                ),
-                (
-                    "ov health",
-                    copy(language, "Run a quick health check", "快速健康检查"),
-                ),
+                ("ov config", "Increase the request timeout"),
+                ("ov config show", "Show the active config"),
+                ("ov health", "Run a quick health check"),
             ],
             Self::Connection => vec![
                 (
                     "ov config validate",
-                    copy(
-                        language,
-                        "Check config, auth, and server reachability",
-                        "检查配置、认证和服务器连接",
-                    ),
+                    "Check config, auth, and server reachability",
                 ),
-                (
-                    "ov config",
-                    copy(language, "Edit or switch config", "编辑或切换配置"),
-                ),
-                (
-                    "ov health",
-                    copy(language, "Run a quick health check", "快速健康检查"),
-                ),
+                ("ov config", "Edit or switch config"),
+                ("ov health", "Run a quick health check"),
             ],
         }
     }
 }
 
-fn status_title(language: Language) -> String {
-    theme::brand_title(copy(language, "VIBEKING STATUS", "VIBEKING 状态"))
-        .bold()
-        .to_string()
+fn status_title() -> String {
+    theme::brand_title("VIBEKING STATUS").bold().to_string()
 }
 
-fn unknown(language: Language) -> &'static str {
-    copy(language, "unknown", "未知")
+fn unknown() -> &'static str {
+    "unknown"
 }
 
-fn kind_label(kind: ConfigKind, language: Language) -> &'static str {
-    match language {
-        Language::En => kind.compact_label(),
-        Language::ZhCn => match kind {
-            ConfigKind::VibeKingService => "VibeKing 服务",
-            ConfigKind::Custom => "自定义",
-        },
-    }
+fn kind_label(kind: ConfigKind) -> &'static str {
+    kind.compact_label()
 }
 
 fn section_title(title: &str) -> String {
@@ -355,7 +272,7 @@ fn active_config_value(name: &str, kind: &str) -> String {
 }
 
 fn path_value(value: &str) -> String {
-    if value == "unknown" || value == "未知" {
+    if value == "unknown" {
         unknown_value(value)
     } else {
         theme::value(value).to_string()
@@ -363,7 +280,7 @@ fn path_value(value: &str) -> String {
 }
 
 fn model_value(value: &str) -> String {
-    if value == "unknown" || value == "未知" {
+    if value == "unknown" {
         unknown_value(value)
     } else {
         theme::value(value).bold().to_string()
@@ -406,21 +323,10 @@ fn error_count_value(value: Option<u64>) -> String {
     }
 }
 
-fn component_header_line(language: Language) -> String {
-    let component = theme::muted(pad_to_display_width(
-        copy(language, "Component", "组件"),
-        COMPONENT_WIDTH,
-    ))
-    .bold();
-    let health = theme::muted(pad_to_display_width(
-        copy(language, "Health", "健康"),
-        HEALTH_WIDTH,
-    ))
-    .bold();
-    format!(
-        "  {component}{health}{}",
-        theme::muted(copy(language, "Summary", "摘要")).bold()
-    )
+fn component_header_line() -> String {
+    let component = theme::muted(pad_to_display_width("Component", COMPONENT_WIDTH)).bold();
+    let health = theme::muted(pad_to_display_width("Health", HEALTH_WIDTH)).bold();
+    format!("  {component}{health}{}", theme::muted("Summary").bold())
 }
 
 fn component_line(
@@ -428,7 +334,6 @@ fn component_line(
     payload: &Value,
     queue: &QueueSummary,
     models: &ModelSummary,
-    language: Language,
 ) -> String {
     let health = component_health(payload, component);
     let summary = match component {
@@ -442,16 +347,16 @@ fn component_line(
     };
 
     let component = theme::command(pad_to_display_width(component, COMPONENT_WIDTH)).bold();
-    let health = styled_health_cell(health, language);
+    let health = styled_health_cell(health);
     let summary = summary_value(&summary);
     format!("  {component}{health}{summary}")
 }
 
-fn styled_health_cell(health: &str, language: Language) -> String {
+fn styled_health_cell(health: &str) -> String {
     let translated = match health {
-        "healthy" => copy(language, "healthy", "健康"),
-        "unhealthy" => copy(language, "unhealthy", "异常"),
-        _ => unknown(language),
+        "healthy" => "healthy",
+        "unhealthy" => "unhealthy",
+        _ => unknown(),
     };
     let cell = pad_to_display_width(translated, HEALTH_WIDTH);
     match health {

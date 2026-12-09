@@ -4,8 +4,6 @@ Command-line interface for [VibeKing](https://git.vibeking.invalid/vibe-king), a
 
 This package builds the native `ov` binary. Use it to configure an VibeKing endpoint, import resources, browse `viking://` paths, retrieve context, inspect server status, manage sessions, and run administrative workflows.
 
-中文文档见 [README_CN.md](README_CN.md).
-
 ## Installation
 
 ### Install from npm
@@ -39,18 +37,6 @@ ov config
 ```
 
 `ov config` can add, edit, delete, validate, and switch saved configs. It writes the active client config to `~/.vibeking/ovcli.conf`. Saved named configs are stored as `~/.vibeking/ovcli.conf.<name>`, and `ov config switch <name>` copies the selected saved config to the active config path.
-
-Before most commands run in non-interactive shells, select a display language by saving it:
-
-```bash
-ov language en
-# or
-ov language zh-CN
-```
-
-Alternatively, set `VIBEKING_LANG=en` or `VIBEKING_LANG=zh-CN` in the command environment.
-A recognized value satisfies first-run language setup without writing a settings file.
-An existing saved language still takes precedence.
 
 For scripts and agents, prefer deterministic config commands and pass secrets through stdin or existing environment variables:
 
@@ -227,7 +213,6 @@ ov session commit s1 --no-event-tags
 - `config add` - Add a saved config non-interactively.
 - `config edit` - Edit a saved config non-interactively.
 - `config delete` - Delete a saved config.
-- `language` / `lang` - Choose CLI display language (`en` or `zh-CN`).
 - `version` - Show CLI version.
 
 ### Versioned Workspace Snapshots

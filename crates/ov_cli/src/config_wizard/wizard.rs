@@ -20,9 +20,6 @@ use self::status::{live_status_box_frame, print_full_header, print_status_box};
 use self::users::run_user_management;
 use crate::config_wizard::store::ConfigStore;
 use crate::error::Result;
-use crate::i18n::{self, Language, copy};
-use crate::theme;
-use colored::Colorize;
 
 pub async fn run_config_wizard() -> Result<()> {
     let store = ConfigStore::new()?;
@@ -31,23 +28,15 @@ pub async fn run_config_wizard() -> Result<()> {
 
 async fn run_config_wizard_with_store(store: ConfigStore) -> Result<()> {
     let mut ui = LiveRegion::default();
-    if !ensure_language_selected(&mut ui)? {
-        return Ok(());
-    }
     print_full_header(live_status_box_frame().mode);
     print_status_box(&store).await?;
 
     loop {
-        let language = Language::current();
         match prompt_select(
             &mut ui,
-            copy(
-                language,
-                "What would you like to configure?",
-                "你想配置什么？",
-            ),
-            copy(language, "Choose action", "选择操作"),
-            &main_action_labels_for_language(language),
+            "What would you like to configure?",
+            "Choose action",
+            &main_action_labels(),
             0,
             &[],
         )? {
@@ -85,37 +74,6 @@ async fn run_config_wizard_with_store(store: ConfigStore) -> Result<()> {
     }
 }
 
-fn ensure_language_selected(ui: &mut LiveRegion) -> Result<bool> {
-    if i18n::has_saved_language() {
-        return Ok(true);
-    }
-
-    let choices = ["English", "简体中文"];
-    match prompt_select(
-        ui,
-        "Language / 语言",
-        "Choose display language / 选择显示语言",
-        &choices,
-        0,
-        &[format!(
-            "{} {}",
-            theme::muted("Change later:"),
-            theme::command("ov language").bold()
-        )],
-    )? {
-        PromptResult::Value(0) => i18n::save_language(Language::En)?,
-        PromptResult::Value(1) => i18n::save_language(Language::ZhCn)?,
-        PromptResult::Back | PromptResult::Quit => {
-            print_cancelled(ui)?;
-            return Ok(false);
-        }
-        PromptResult::Value(_) => unreachable!("selection is constrained by language list"),
-    }
-
-    ui.clear()?;
-    Ok(true)
-}
-
 pub(crate) fn main_action_labels() -> [&'static str; 5] {
     [
         "Add Config",
@@ -124,13 +82,6 @@ pub(crate) fn main_action_labels() -> [&'static str; 5] {
         "Delete Config",
         "User Management",
     ]
-}
-
-fn main_action_labels_for_language(language: Language) -> [&'static str; 5] {
-    match language {
-        Language::En => main_action_labels(),
-        Language::ZhCn => ["添加配置", "切换配置", "编辑配置", "删除配置", "用户管理"],
-    }
 }
 
 #[cfg(test)]

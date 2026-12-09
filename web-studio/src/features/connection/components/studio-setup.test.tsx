@@ -13,7 +13,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   verify: vi.fn(),
   complete: vi.fn(),
-  language: vi.fn(),
   theme: vi.fn(),
 }))
 vi.mock('#/features/connection/components/setup-identity-directory', () => ({
@@ -40,7 +39,6 @@ vi.mock('react-i18next', async (original) => ({
     i18n: {
       language: 'en',
       resolvedLanguage: 'en',
-      changeLanguage: mocks.language,
     },
   }),
 }))
@@ -346,8 +344,6 @@ it('requires a valid new open-source address before continuing', () => {
 })
 it('combines preferences, applies changes immediately and retains connection fields when returning', () => {
   render(<StudioSetup onComplete={vi.fn()} />)
-  fireEvent.click(screen.getByLabelText('中文'))
-  expect(mocks.language).toHaveBeenCalledWith('zh-CN')
   fireEvent.click(screen.getByLabelText('dark'))
   expect(mocks.theme).toHaveBeenCalledWith('dark')
   fireEvent.change(screen.getByLabelText('settings:fields.baseUrl'), {

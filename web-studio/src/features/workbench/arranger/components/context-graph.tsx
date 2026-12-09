@@ -22,13 +22,13 @@ import '@xyflow/react/dist/style.css'
 
 import type { VikingFsEntry } from '#/shared/types/viking-fs'
 import { cn } from '#/shared/lib/utils'
-import type { LiveContextMount } from '../-lib/model'
+import type { LiveContextMount } from '../lib/model'
 import {
   getAbnormalMountDirectories,
   getLiveMountStatus,
   mountStatusStyles,
-} from '../-lib/mount-status'
-import { normalizeVikingUri, parentVikingUri } from '../-lib/uri'
+} from '../lib/mount-status'
+import { normalizeVikingUri, parentVikingUri } from '../lib/uri'
 import { DirectoryMountWarning } from './mount-status'
 
 type GraphData = {
@@ -53,7 +53,9 @@ type ContextGraphProps = {
 function ResourceNode({ data, selected }: NodeProps) {
   const { t } = useTranslation('arranger')
   const value = data as GraphData
-  const status = value.liveMount ? getLiveMountStatus(value.liveMount) : undefined
+  const status = value.liveMount
+    ? getLiveMountStatus(value.liveMount)
+    : undefined
   const title = status
     ? [
         t(`live.statusLabels.${status}`),
@@ -80,9 +82,7 @@ function ResourceNode({ data, selected }: NodeProps) {
       <Icon
         className={cn(
           'size-4 shrink-0',
-          status
-            ? mountStatusStyles[status].icon
-            : 'text-muted-foreground',
+          status ? mountStatusStyles[status].icon : 'text-muted-foreground',
         )}
       />
       <span className="min-w-0 flex-1 truncate">{value.label}</span>
@@ -128,7 +128,10 @@ export function ContextGraph({
   selectedUri,
 }: ContextGraphProps) {
   const { edges, nodes } = useMemo(() => {
-    const abnormalDirectories = getAbnormalMountDirectories(liveMounts, root.uri)
+    const abnormalDirectories = getAbnormalMountDirectories(
+      liveMounts,
+      root.uri,
+    )
     const graph = new dagre.graphlib.Graph()
     graph.setDefaultEdgeLabel(() => ({}))
     graph.setGraph({ rankdir: 'LR', nodesep: 24, ranksep: 64 })

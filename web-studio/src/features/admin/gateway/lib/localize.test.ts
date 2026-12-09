@@ -2,7 +2,6 @@ import i18next from 'i18next'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import en from '#/i18n/locales/en/gateway'
-import zh from '#/i18n/locales/zh-CN/gateway'
 
 import { GatewayError } from '#/features/admin/gateway/lib/api'
 import type { Translate } from '#/features/admin/gateway/lib/localize'
@@ -21,38 +20,35 @@ import {
 } from '#/features/admin/gateway/lib/localize'
 
 let t: Translate
-let zhT: Translate
 
 beforeAll(async () => {
   const instance = i18next.createInstance()
   await instance.init({
-    resources: {
-      en: { gateway: en },
-      'zh-CN': { gateway: zh },
-    },
+    resources: { en: { gateway: en } },
     lng: 'en',
     ns: ['gateway'],
     defaultNS: 'gateway',
     interpolation: { escapeValue: false },
   })
   t = instance.getFixedT('en', 'gateway')
-  zhT = instance.getFixedT('zh-CN', 'gateway')
 })
 
 describe('enum labels', () => {
   it('translates known values and passes unknown ones through', () => {
     expect(kindLabel(t, 'user')).toBe('New message')
-    expect(kindLabel(zhT, 'capture')).toBe('记忆同步')
+    expect(kindLabel(t, 'capture')).toBe('Memory sync')
     expect(kindLabel(t, 'brand_new_kind')).toBe('brand_new_kind')
     expect(protocolLabel(t, 'chat')).toBe('Chat Completions')
     expect(toolSkipReasonLabel(t, 'tools_require_full_history')).toContain(
       'full conversation',
     )
-    expect(toolSkipReasonLabel(zhT, 'tools_unavailable')).toContain('工具清单')
+    expect(toolSkipReasonLabel(t, 'tools_unavailable')).toContain('tool list')
     expect(windowReminderLabel(t, 'hard')).toBe(
       'Told the model to start a new window now',
     )
-    expect(windowReminderLabel(zhT, 'soft')).toBe('已提醒模型尽快开启新窗口')
+    expect(windowReminderLabel(t, 'soft')).toBe(
+      'Reminded the model to start a new window soon',
+    )
   })
 
   it('explains VibeKing reasons by pattern', () => {
@@ -85,9 +81,7 @@ describe('enum labels', () => {
     )
     expect(recallReasonLabel(t, 'empty')).toBe('Nothing relevant found')
     expect(recallReasonLabel(t, undefined)).toBe('')
-    expect(healthReasonLabel(t, 'vibeking_version_mismatch')).toContain(
-      'older',
-    )
+    expect(healthReasonLabel(t, 'vibeking_version_mismatch')).toContain('older')
     expect(healthReasonLabel(t, 'something_else')).toBe('something_else')
   })
 
@@ -96,19 +90,14 @@ describe('enum labels', () => {
     expect(t('validation.protocolUnsupported', values)).toBe(
       'OpenAI does not offer Anthropic Messages. Pick another protocol, or set the provider to Generic.',
     )
-    expect(zhT('validation.protocolUnsupported', values)).toBe(
-      'OpenAI 不提供 Anthropic Messages 接口。请换一种协议，或者把服务商改成“通用”。',
-    )
   })
 
-  it('explains every degradation in both languages', () => {
+  it('explains every degradation', () => {
     for (const reason of DEGRADATIONS) {
-      for (const translate of [t, zhT]) {
-        const info = degradationInfo(translate, reason)
-        expect(info.label).not.toContain('enums.')
-        expect(info.explanation).toBeTruthy()
-        expect(info.action).toBeTruthy()
-      }
+      const info = degradationInfo(t, reason)
+      expect(info.label).not.toContain('enums.')
+      expect(info.explanation).toBeTruthy()
+      expect(info.action).toBeTruthy()
     }
     expect(degradationInfo(t, 'new_reason')).toEqual({ label: 'new_reason' })
   })
@@ -130,7 +119,7 @@ describe('gatewayErrorMessage', () => {
     ).toBe('3 keys still use this.')
     expect(
       gatewayErrorMessage(
-        zhT,
+        t,
         new GatewayError(
           'root_key_not_allowed',
           403,
@@ -138,7 +127,9 @@ describe('gatewayErrorMessage', () => {
           'root_key_not_allowed',
         ),
       ),
-    ).toBe('不接受 Root API 密钥，请使用本账号下的用户 API 密钥。')
+    ).toBe(
+      "Root API keys aren't accepted. Use a user API key from this account.",
+    )
     expect(
       gatewayErrorMessage(
         t,

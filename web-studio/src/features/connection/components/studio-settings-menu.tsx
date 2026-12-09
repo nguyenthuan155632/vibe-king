@@ -12,7 +12,6 @@ import {
   CableIcon,
   ChevronDownIcon,
   GithubIcon,
-  LanguagesIcon,
   MoonIcon,
   PanelsTopLeftIcon,
   PlusIcon,
@@ -26,10 +25,6 @@ import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 
 const ENTRY_MODES = ['workbench', 'management'] as const
-const LANGUAGE_OPTIONS = [
-  { value: 'zh-CN', label: '中文' },
-  { value: 'en', label: 'English' },
-] as const
 
 const MENU_ITEM =
   'flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring'
@@ -41,7 +36,7 @@ export function StudioSettingsMenu({
   canManage: boolean
   managementMode: boolean
 }) {
-  const { t, i18n } = useTranslation('appShell')
+  const { t } = useTranslation('appShell')
   const { setTheme, resolvedTheme } = useTheme()
   const {
     connection,
@@ -78,9 +73,6 @@ export function StudioSettingsMenu({
   const [preferredMode, setPreferredMode] = React.useState(() =>
     readPreferredMode(connection, activeProfileId),
   )
-  const language = (i18n.resolvedLanguage ?? i18n.language).startsWith('zh')
-    ? 'zh-CN'
-    : 'en'
   const effectiveDefault =
     preferredMode !== 'management' &&
     (connection.apiKey ||
@@ -243,31 +235,6 @@ export function StudioSettingsMenu({
             canManage && 'border-t border-border/60',
           )}
         >
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <span className="flex items-center gap-2.5 text-xs">
-              <LanguagesIcon className="size-4 text-muted-foreground" />
-              {t('studioSettings.language')}
-            </span>
-            <div
-              role="group"
-              aria-label={t('studioSettings.language')}
-              className="flex rounded-lg bg-muted p-0.5"
-            >
-              {LANGUAGE_OPTIONS.map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  aria-pressed={language === item.value}
-                  className={segmentClass(language === item.value)}
-                  onClick={() => {
-                    void i18n.changeLanguage(item.value)
-                  }}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
           <div className="flex min-h-11 items-center justify-between gap-3">
             <span className="flex items-center gap-2.5 text-xs">
               <SunIcon className="size-4 text-muted-foreground" />

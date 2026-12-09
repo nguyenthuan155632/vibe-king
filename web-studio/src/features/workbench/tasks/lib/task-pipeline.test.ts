@@ -7,7 +7,6 @@ import {
 } from '#/features/workbench/tasks/lib/task-pipeline'
 import type { TaskRecord } from '#/features/workbench/tasks/lib/task-record'
 import en from '#/i18n/locales/en/workspace'
-import zh from '#/i18n/locales/zh-CN/workspace'
 
 const TYPES = [
   'session_commit',
@@ -36,12 +35,10 @@ function namesOf(task: TaskRecord, t?: PipelineTranslate): string[] {
 }
 
 describe('task pipeline labels', () => {
-  it.each([
-    ['en', en.tasksPage],
-    ['zh-CN', zh.tasksPage],
-  ])('resolves every step key to %s text', (_lng, namespace) => {
+  it('resolves every step key to translated text', () => {
     const t = (key: string) =>
-      key.split('.').reduce<any>((node, part) => node?.[part], namespace) ?? key
+      key.split('.').reduce<any>((node, part) => node?.[part], en.tasksPage) ??
+      key
 
     for (const type of TYPES) {
       for (const name of namesOf(taskOf(type), t)) {

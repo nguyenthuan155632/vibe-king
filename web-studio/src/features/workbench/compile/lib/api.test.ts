@@ -41,9 +41,9 @@ beforeEach(() => {
 
 describe('Compile scheduling APIs', () => {
   it('creates a named configuration without executing it', async () => {
-    clientMocks.post.mockResolvedValueOnce({ compile_name: '每日_wiki' })
+    clientMocks.post.mockResolvedValueOnce({ compile_name: 'daily_wiki' })
     const body = {
-      compile_name: '每日_wiki',
+      compile_name: 'daily_wiki',
       from: ['viking://resources/source'],
       to: 'viking://resources/wiki',
       skill: 'viking://agent/skills/wiki',
@@ -53,7 +53,7 @@ describe('Compile scheduling APIs', () => {
       },
     }
     await expect(createCompileConfig(body)).resolves.toEqual({
-      compile_name: '每日_wiki',
+      compile_name: 'daily_wiki',
     })
     expect(clientMocks.post).toHaveBeenLastCalledWith({
       url: '/api/v1/compile/create',
@@ -69,11 +69,11 @@ describe('Compile scheduling APIs', () => {
       signal: undefined,
       query: { limit: 30, cursor },
     })
-    await fetchCompileConfig('团队 wiki?')
+    await fetchCompileConfig('équipe wiki?')
     expect(clientMocks.get).toHaveBeenLastCalledWith({
       url: '/api/v1/compile/config',
       signal: undefined,
-      query: { compile_name: '团队 wiki?' },
+      query: { compile_name: 'équipe wiki?' },
     })
     const body = {
       compile_name: 'team-wiki',

@@ -37,9 +37,9 @@ class CodeRepositoryParser(BaseParser):
     - Direct mapping to VikingFS temp directory
     - Preserves directory structure without chunking
 
-    代码仓库入库处理流程
+    Code repository ingestion flow
 
-    输入: https://github.com/markwhen/gogetxueqiu
+    Input: https://github.com/markwhen/gogetxueqiu
         ↓
     [GitAccessor] → LocalResource
                     - path: /tmp/.../extracted/repo
@@ -47,18 +47,18 @@ class CodeRepositoryParser(BaseParser):
                     - original_source: "https://github.com/markwhen/gogetxueqiu"
                     - meta: {repo_name: "markwhen/gogetxueqiu", ...}
         ↓
-    [media_processor] → 所有目录都用 DirectoryParser！← 简化了！
+    [media_processor] → every directory uses DirectoryParser (simplified)
         ↓
     [DirectoryParser.parse()]
-        ├─→ 检测到 (path/.git).exists() ← 新增！
-        ├─→ 收集 git 元数据
-        └─→ 委托给 CodeRepositoryParser.parse()
+        ├─→ detects (path/.git).exists() (new)
+        ├─→ collects git metadata
+        └─→ delegates to CodeRepositoryParser.parse()
         ↓
     [CodeRepositoryParser.parse()]
         - source_path = original_source (https://github.com/...)
         ↓
     [TreeBuilder.finalize_from_temp()]
-        - 从 source_path 解析出 "markwhen/gogetxueqiu"
+        - parses "markwhen/gogetxueqiu" from source_path
         - root_uri = "viking://resources/markwhen/gogetxueqiu"
     """
 

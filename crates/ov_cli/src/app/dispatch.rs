@@ -726,7 +726,6 @@ pub(super) async fn dispatch(
             .await
         }
         Commands::Config { action } => handlers::handle_config(action, ctx).await,
-        Commands::Language { .. } => unreachable!("language command is handled before config load"),
         Commands::Version => {
             println!(
                 "{}     {}",

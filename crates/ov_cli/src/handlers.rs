@@ -1054,7 +1054,6 @@ use crate::cli::ConfigCommands;
 use crate::config::Config;
 use crate::config_command_ui::{self, SwitchConfigRow};
 use crate::config_wizard::{self, ConfigStore};
-use crate::i18n::{self, Language};
 use crate::output;
 
 // Config commands intentionally edit the persisted ovcli.conf files. Runtime
@@ -1132,82 +1131,6 @@ fn handle_config_agent_result(
     }
 }
 
-pub async fn handle_language(value: Option<String>) -> Result<()> {
-    let language = match value {
-        Some(value) => Language::from_code(&value).ok_or_else(|| {
-            Error::Language(format!(
-                "Unsupported language '{value}'. Use 'en' or 'zh-CN'."
-            ))
-        })?,
-        None => {
-            let current = Language::current();
-            println!("{}", language_title(current));
-            println!(
-                "{} {}",
-                theme::muted(language_label("Current:", "当前语言：", current)),
-                theme::command(current.label()).bold()
-            );
-            println!();
-            let choices = vec![
-                Language::En.label().to_string(),
-                Language::ZhCn.label().to_string(),
-            ];
-            match prompt_select(language_prompt(current), &choices, 0)? {
-                SelectOutcome::Selected(0) => Language::En,
-                SelectOutcome::Selected(1) => Language::ZhCn,
-                SelectOutcome::Back | SelectOutcome::Quit => {
-                    println!("{}", theme::muted(language_no_change(current)));
-                    return Ok(());
-                }
-                SelectOutcome::Selected(_) => {
-                    unreachable!("selection is constrained by language list")
-                }
-            }
-        }
-    };
-
-    i18n::save_language(language)?;
-    println!("{}", theme::success(language_saved(language)).bold());
-    Ok(())
-}
-
-fn language_title(language: Language) -> String {
-    theme::brand_title(match language {
-        Language::En => "VIBEKING LANGUAGE".to_string(),
-        Language::ZhCn => "VIBEKING 语言设置".to_string(),
-    })
-    .bold()
-    .to_string()
-}
-
-fn language_prompt(language: Language) -> &'static str {
-    match language {
-        Language::En => "Choose language",
-        Language::ZhCn => "选择语言",
-    }
-}
-
-fn language_label<'a>(en: &'a str, zh: &'a str, language: Language) -> &'a str {
-    match language {
-        Language::En => en,
-        Language::ZhCn => zh,
-    }
-}
-
-fn language_saved(language: Language) -> &'static str {
-    match language {
-        Language::En => "Language set to English.",
-        Language::ZhCn => "语言已切换为简体中文。",
-    }
-}
-
-fn language_no_change(language: Language) -> &'static str {
-    match language {
-        Language::En => "Language was not changed.",
-        Language::ZhCn => "语言未更改。",
-    }
-}
-
 /// Interactive configuration switcher
 async fn handle_config_switch() -> Result<()> {
     let store = ConfigStore::new()?;
@@ -1247,36 +1170,28 @@ async fn handle_config_switch() -> Result<()> {
             })
             .collect();
         let labels = config_command_ui::switch_labels(&rows);
-        let language = Language::current();
-        let index = match prompt_select(
-            config_switch_prompt(language, "Choose config", "选择配置"),
-            &labels,
-            0,
-        )? {
+        let index = match prompt_select("Choose config", &labels, 0)? {
             SelectOutcome::Selected(index) => index,
             SelectOutcome::Back | SelectOutcome::Quit => {
-                println!("{}", theme::muted(config_not_changed(language)));
+                println!("{}", theme::muted(config_not_changed()));
                 return Ok(());
             }
         };
 
         let selected = configs[index].clone();
         if selected.is_active {
-            println!(
-                "{}",
-                theme::muted(config_already_active(language, &selected.name))
-            );
+            println!("{}", theme::muted(config_already_active(&selected.name)));
             return Ok(());
         }
 
         let confirmation = switch_confirmation_labels();
         match switch_confirmation_decision(prompt_select(
-            &config_switch_confirm_prompt(language, &selected.name),
+            &config_switch_confirm_prompt(&selected.name),
             &confirmation,
             0,
         )?) {
             SwitchConfirmationDecision::Confirm => {
-                println!("{}", theme::muted(validating_target_config(language)));
+                println!("{}", theme::muted(validating_target_config()));
                 if let Err(error) = config_wizard::validate_config(&selected.config).await {
                     print!(
                         "{}",
@@ -1293,7 +1208,7 @@ async fn handle_config_switch() -> Result<()> {
             }
             SwitchConfirmationDecision::Back => continue,
             SwitchConfirmationDecision::Quit => {
-                println!("{}", theme::muted(config_not_changed(language)));
+                println!("{}", theme::muted(config_not_changed()));
                 return Ok(());
             }
         }
@@ -1420,10 +1335,7 @@ fn rendered_select_rows(lines: &[String], columns: usize) -> usize {
 }
 
 fn switch_confirmation_labels() -> Vec<String> {
-    match Language::current() {
-        Language::En => vec!["Yes".to_string(), "No".to_string()],
-        Language::ZhCn => vec!["是".to_string(), "否".to_string()],
-    }
+    vec!["Yes".to_string(), "No".to_string()]
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1442,14 +1354,13 @@ fn switch_confirmation_decision(outcome: SelectOutcome) -> SwitchConfirmationDec
 }
 
 fn select_lines(prompt: &str, items: &[String], selected: usize) -> Vec<String> {
-    let language = Language::current();
     let mut lines = Vec::new();
     lines.push(format!(
         "{} {}",
         theme::prompt("?").bold(),
         theme::strong(prompt)
     ));
-    lines.push(format!("  {}", theme::muted(select_hint(language))));
+    lines.push(format!("  {}", theme::muted(select_hint())));
     lines.push(String::new());
     for (index, item) in items.iter().enumerate() {
         let marker = if index == selected {
@@ -1480,43 +1391,24 @@ fn contains_ansi_escape(value: &str) -> bool {
     value.contains("\u{1b}[")
 }
 
-fn select_hint(language: Language) -> &'static str {
-    match language {
-        Language::En => "↑/↓ choose · Enter select · Esc back · Ctrl+C exit",
-        Language::ZhCn => "↑/↓ 选择 · Enter 确认 · Esc 返回 · Ctrl+C 退出",
-    }
+fn select_hint() -> &'static str {
+    "↑/↓ choose · Enter select · Esc back · Ctrl+C exit"
 }
 
-fn config_switch_prompt<'a>(language: Language, en: &'a str, zh: &'a str) -> &'a str {
-    language_label(en, zh, language)
+fn config_switch_confirm_prompt(name: &str) -> String {
+    format!("Switch active config to {name}?")
 }
 
-fn config_switch_confirm_prompt(language: Language, name: &str) -> String {
-    match language {
-        Language::En => format!("Switch active config to {name}?"),
-        Language::ZhCn => format!("切换当前配置为 {name}？"),
-    }
+fn config_not_changed() -> &'static str {
+    "No config was changed."
 }
 
-fn config_not_changed(language: Language) -> &'static str {
-    match language {
-        Language::En => "No config was changed.",
-        Language::ZhCn => "配置未更改。",
-    }
+fn config_already_active(name: &str) -> String {
+    format!("Config '{name}' is already active.")
 }
 
-fn config_already_active(language: Language, name: &str) -> String {
-    match language {
-        Language::En => format!("Config '{name}' is already active."),
-        Language::ZhCn => format!("配置 '{name}' 已是当前配置。"),
-    }
-}
-
-fn validating_target_config(language: Language) -> &'static str {
-    match language {
-        Language::En => "Validating target config...",
-        Language::ZhCn => "正在验证目标配置...",
-    }
+fn validating_target_config() -> &'static str {
+    "Validating target config..."
 }
 
 /// Read a URI with a zero-based offset and line count; -1 reads through EOF.
@@ -2395,7 +2287,7 @@ mod config_switch_prompt_tests {
     }
 
     #[test]
-    fn switch_selector_hint_uses_esc_back_language() {
+    fn switch_selector_hint_uses_esc_back_wording() {
         let lines = select_lines("Choose config", &["local".to_string()], 0);
         let plain = strip_ansi(&lines.join("\n"));
 

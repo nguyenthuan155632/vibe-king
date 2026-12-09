@@ -173,7 +173,7 @@ class TestCheckEmbedding:
 
         assert not ok
         assert "missing llama-cpp-python" in detail
-        assert "vibeking[local-embed]" in fix
+        assert ".[local-embed]" in fix
 
     def test_pass_local_default_with_cached_model(self, tmp_path: Path):
         config = tmp_path / "ov.conf"

@@ -1,32 +1,32 @@
-# 代码解析方案 (Code Parser)
+# Code Parsing Design (Code Parser)
 
-VibeKing 通过 **Code Parser** 模块实现对代码仓库的整体解析与理解。与普通文档的拆解式处理不同，代码解析采用了基于目录结构的整体映射策略，旨在保持代码项目的完整上下文。
+VibeKing parses and understands whole code repositories through the **Code Parser** module. Unlike ordinary documents, which are broken into pieces, code is parsed with a whole-repository mapping strategy based on the directory structure, so that the full context of the code project is preserved.
 
-## 概览
+## Overview
 
-| 特性 | 策略 | 说明 |
+| Feature | Strategy | Description |
 |------|------|------|
-| **解析粒度** | 文件级 | 不进行 Chunking 拆分，保持单文件完整性 |
-| **目录映射** | 1:1 映射 | 本地目录结构直接映射为 Viking URI 路径 |
-| **处理模式** | 异步处理 | Parser 负责搬运，SemanticProcessor 负责理解 |
-| **元数据** | 自动提取 | 提取语言、依赖、符号定义等基础信息 |
+| **Parsing granularity** | File level | No chunking; each file is kept intact |
+| **Directory mapping** | 1:1 mapping | The local directory structure maps directly to Viking URI paths |
+| **Processing mode** | Asynchronous | The Parser moves the files, the SemanticProcessor does the understanding |
+| **Metadata** | Extracted automatically | Extracts basic information such as language, dependencies, and symbol definitions |
 
-## 核心设计思考
+## Core Design Considerations
 
-代码仓库作为一种特殊的资源类型，具有以下显著特征，这些特征直接决定了我们的技术方案：
+A code repository is a special type of resource with the following notable characteristics, which directly shape the technical design:
 
-1.  **文件粒度适中**：大多数代码文件（KB 级）都在大模型上下文窗口范围内（<10k tokens），无需像长文档那样进行物理切分。
-2.  **结构即语义**：代码的目录结构（Directory Structure）本身就蕴含了模块划分、层级依赖等重要架构信息，必须严格保留。
-3.  **高频迭代**：代码变动频繁，系统需支持增量更新，避免重复索引未变动的文件。
-4.  **元数据丰富**：代码中的注释、DocString、Import 语句等包含了高密度的语义信息。
+1.  **Moderate file size**: most code files (KB scale) fit within the context window of a large model (<10k tokens), so they do not need to be physically split the way long documents do.
+2.  **Structure is semantics**: the directory structure of the code itself carries important architectural information such as module boundaries and layered dependencies, and must be preserved strictly.
+3.  **Frequent iteration**: code changes often, so the system needs to support incremental updates and avoid re-indexing files that have not changed.
+4.  **Rich metadata**: comments, docstrings, import statements, and similar elements in the code carry dense semantic information.
 
-## 上下文映射体系
+## Context Mapping
 
-我们将代码仓库映射到 VibeKing 的标准分层描述体系中。
+Code repositories are mapped onto VibeKing's standard layered description system.
 
-### 1. Viking URI 映射
+### 1. Viking URI Mapping
 
-假设用户导入了 `VibeKing` 仓库：
+Suppose the user imports the `VibeKing` repository:
 
 ```python
 client.add_resource(
@@ -35,12 +35,12 @@ client.add_resource(
 )
 ```
 
-系统将生成如下标准化的目录树结构，能够完整体现深层级的文件路径：
+The system generates the following normalized directory tree, which fully reflects deeply nested file paths:
 
 ```text
 viking://resources/github/example-org/example-repo/
-├── .abstract.md        # L0: 项目级摘要
-├── .overview.md        # L1: 项目级概览
+├── .abstract.md        # L0: project-level abstract
+├── .overview.md        # L1: project-level overview
 ├── docs/
 │   ├── .abstract.md
 │   ├── .overview.md
@@ -49,13 +49,13 @@ viking://resources/github/example-org/example-repo/
 ├── src/
 │   ├── .abstract.md
 │   ├── .overview.md
-│   └── index/          # 深层目录结构
+│   └── index/          # Deep directory structure
 │       ├── .abstract.md
 │       ├── .overview.md
-│       └── index/      # 更深层的子模块
+│       └── index/      # Deeper submodule
 │           ├── .abstract.md
 │           ├── .overview.md
-│           ├── index_engine.cpp    # L2: 具体代码文件（C++）
+│           ├── index_engine.cpp    # L2: actual code file (C++)
 │           └── ...
 └── vibeking/
     ├── .abstract.md
@@ -63,96 +63,96 @@ viking://resources/github/example-org/example-repo/
     └── ...
 ```
 
-在这颗目录树中，每一层目录都会有一个 `.abstract.md` 文件和 `.overview.md` 文件：
-*   `.abstract.md`：目录的摘要，介绍本目录的功能和在项目中的作用。
-*   `.overview.md`：目录的概览，介绍本目录的文件结构、关键实体的位置等。
+In this directory tree, every directory level has an `.abstract.md` file and an `.overview.md` file:
+*   `.abstract.md`: the abstract of the directory, describing what the directory does and its role in the project.
+*   `.overview.md`: the overview of the directory, describing its file structure, the location of key entities, and so on.
 
-### 2. 语义层级 (Context Layers)
+### 2. Semantic Levels (Context Layers)
 
-*   **L0 (Abstract)**：目录的简短功能描述，用于快速检索。
-*   **L1 (Overview)**：目录的详细概览，包含文件结构分析、关键类/函数索引。
-*   **L2 (Detail)**：原始代码文件内容。对于代码文件，我们**不进行拆分**，直接存储完整内容。
+*   **L0 (Abstract)**: a short functional description of the directory, used for fast retrieval.
+*   **L1 (Overview)**: a detailed overview of the directory, including a file structure analysis and an index of key classes/functions.
+*   **L2 (Detail)**: the original content of the code file. Code files are **not split**; the full content is stored as is.
 
-## 数据处理原则
+## Data Processing Principles
 
-1. 本方案对于任意编程语言的代码仓库均适用，不应该特殊处理任意编程语言的差异性，需要考虑策略足够通用。
-2. 对于代码仓库中的文档，除了图片以外，不要让大模型处理文本以外的其他模态内容，如视频、音频等。
-   - **说明**：".md"、".txt"、".rst" 等纯文本格式的文档文件**会被处理**，因为它们属于"文本内容"
-   - **排除**：视频（.mp4, .mov, .avi 等）、音频（.mp3, .wav, .m4a 等）等非文本格式**不会被处理**
-3. 可以忽略代码仓库中的隐藏文件，如 .git 文件夹下面的内容，__pycache__ 文件夹下面的内容等；同时遵循 `.gitignore` 规则。
-4. 对于代码仓库中的符号链接，我们应当忽略并记录其目标路径，而不是直接解析符号链接。
-5. 对于代码仓库中的子目录，我们应当递归地处理，确保所有包含代码的目录，都被正确映射到 Viking URI 路径。
+1. This design applies to code repositories in any programming language. It should not special-case the differences of any particular language; the strategy needs to be generic enough.
+2. For documents in a code repository, apart from images, do not let the large model process content in modalities other than text, such as video or audio.
+   - **Note**: plain-text document files such as ".md", ".txt", and ".rst" **are processed**, because they count as "text content"
+   - **Excluded**: non-text formats such as video (.mp4, .mov, .avi, etc.) and audio (.mp3, .wav, .m4a, etc.) **are not processed**
+3. Hidden files in the repository can be ignored, such as the contents of the .git folder and of __pycache__ folders; `.gitignore` rules are also followed.
+4. Symbolic links in the repository should be ignored and their target paths recorded, rather than resolving the links directly.
+5. Subdirectories in the repository should be processed recursively, so that every directory containing code is mapped correctly to a Viking URI path.
 
-## 技术实现方案
+## Technical Implementation
 
-### 1. 仓库识别与拉取
+### 1. Repository Detection and Fetching
 
-扩展 `URLTypeDetector` 以支持代码仓库识别：
+`URLTypeDetector` is extended to recognize code repositories:
 
-*   **识别逻辑**：检测 URL 是否为 GitHub/GitLab 一级仓库地址（如 `https://github.com/org/repo` 或 `*.git`）。
-*   **拉取策略**：
-    *   **Git Clone**：优先使用 `git clone --depth 1` 进行浅克隆，速度最快。
-    *   **Zip Download**：作为降级方案，下载 `main.zip` 或 `master.zip`。
-*   **过滤机制**：内置过滤规则，自动忽略 `.git`, `.idea`, `__pycache__`, `node_modules` 等非代码资源。
+*   **Detection logic**: check whether the URL is a top-level GitHub/GitLab repository address (such as `https://github.com/org/repo` or `*.git`).
+*   **Fetch strategy**:
+    *   **Git Clone**: prefer a shallow clone with `git clone --depth 1`, which is the fastest.
+    *   **Zip Download**: as a fallback, download `main.zip` or `master.zip`.
+*   **Filtering**: built-in filter rules automatically ignore non-code resources such as `.git`, `.idea`, `__pycache__`, and `node_modules`.
 
-### 2. 解析流程 (CodeRepositoryParser)
+### 2. Parsing Flow (CodeRepositoryParser)
 
-解析器遵循 V5.0 的异步处理架构：
+The parser follows the V5.0 asynchronous processing architecture:
 
-1.  **物理搬运 (Parser Phase)**：
-    *   将拉取到的代码仓库（经过过滤）完整上传到 `viking://temp/{uuid}/` 临时目录。
-    *   在此阶段**不进行**任何 LLM 调用，确保 `add_resource` 接口能快速返回。
-    *   仅进行基础的静态分析（如文件类型识别）。
+1.  **Physical transfer (Parser Phase)**:
+    *   Upload the fetched repository (after filtering) in full to the `viking://temp/{uuid}/` temporary directory.
+    *   **No** LLM calls are made in this phase, so that the `add_resource` API can return quickly.
+    *   Only basic static analysis is performed (such as file type detection).
 
-2.  **异步理解 (Semantic Phase)**：
-    *   `TreeBuilder` 将临时目录移入正式路径（如 `viking://resources/...`）。
-    *   系统自动生成 `SemanticMsg` 并推入 `SemanticQueue`。
-    *   后台 `SemanticProcessor` 消费消息，遍历目录树，异步生成各级目录的 `.abstract.md` 和 `.overview.md`。
+2.  **Asynchronous understanding (Semantic Phase)**:
+    *   `TreeBuilder` moves the temporary directory to its final path (such as `viking://resources/...`).
+    *   The system automatically generates a `SemanticMsg` and pushes it to the `SemanticQueue`.
+    *   The background `SemanticProcessor` consumes the message, walks the directory tree, and asynchronously generates `.abstract.md` and `.overview.md` for each directory level.
 
-### 3. 使用示例
+### 3. Usage Example
 
 ```python
-# 导入代码仓库
+# Import a code repository
 client.add_resource(
     "https://git.vibeking.invalid/vibe-king",
     to="viking://resources/github/example-org/example-repo",
-    reason="引入 VibeKing 源码作为参考"
+    reason="Import the VibeKing source code as a reference"
 )
 
-# 搜索代码逻辑
+# Search the code logic
 results = client.find(
-    "VibeKing 和 VikingDB 的关系是什么？",
-    target_uri="viking://resources/github/example-org/example-repo/VibeKing/docs/zh/"
+    "What is the relationship between VibeKing and VikingDB?",
+    target_uri="viking://resources/github/example-org/example-repo/VibeKing/docs/en/"
 )
 ```
 
-> 考虑到当前性能不佳，可以用小一点的仓库测试：https://github.com/msgpack/msgpack-python
+> Since performance is currently poor, you can test with a smaller repository: https://github.com/msgpack/msgpack-python
 
-## 实现细节
+## Implementation Details
 
-### 文件过滤规则
+### File Filtering Rules
 
-代码解析器实现了以下过滤规则：
+The code parser implements the following filtering rules:
 
-1. **隐藏目录忽略**：自动忽略 `.git`, `.idea`, `__pycache__`, `node_modules` 等非代码目录
-2. **二进制文件忽略**：跳过 `.pyc`, `.so`, `.dll`, `.exe`, `.bin` 等编译文件
-3. **媒体文件忽略**：不处理视频（.mp4, .mov, .avi 等）、音频（.mp3, .wav, .m4a 等）等非文本内容
-4. **文档文件处理**：`.md`, `.txt`, `.rst` 等纯文本格式的文档文件**会被处理**，因为它们属于"文本内容"
-5. **符号链接处理**：检测并跳过符号链接，记录目标路径但不解析内容
-6. **文件大小限制**：跳过大于 10MB 的文件和零字节文件
+1. **Hidden directories ignored**: non-code directories such as `.git`, `.idea`, `__pycache__`, and `node_modules` are ignored automatically
+2. **Binary files ignored**: compiled files such as `.pyc`, `.so`, `.dll`, `.exe`, and `.bin` are skipped
+3. **Media files ignored**: non-text content such as video (.mp4, .mov, .avi, etc.) and audio (.mp3, .wav, .m4a, etc.) is not processed
+4. **Document files processed**: plain-text document files such as `.md`, `.txt`, and `.rst` **are processed**, because they count as "text content"
+5. **Symbolic link handling**: symbolic links are detected and skipped; the target path is recorded but the content is not parsed
+6. **File size limit**: files larger than 10MB and zero-byte files are skipped
 
-### 测试验证
+### Test Verification
 
-`tests/parse/test_code_local_artifact.py` 验证仓库导入产物、文件过滤和写入失败后的清理。
+`tests/parse/test_code_local_artifact.py` verifies the repository import artifacts, file filtering, and cleanup after a write failure.
 
-### 优化 TODO
-- 支持采用更轻量的模型进行文件摘要，加快处理速度
-- 设计长任务的追踪机制，帮助观测任务队列中的任务归属，提供处理任务的统计信息
-- 支持增量解析，只解析新增或变动的文件，避免重复解析已处理文件
-- 大幅提升端到端的处理性能！
+### Optimization TODO
+- Support using a lighter model for file summaries to speed up processing
+- Design a tracking mechanism for long-running tasks to help observe which tasks in the queue belong to what, and provide statistics on task processing
+- Support incremental parsing that only parses new or changed files, to avoid re-parsing files that have already been processed
+- Substantially improve end-to-end processing performance!
 
-## 相关文档
+## Related Documentation
 
-*   [上下文类型](docs/zh/concepts/context-types.md)
-*   [Viking URI](docs/zh/concepts/viking-uri.md)
-*   [上下文层级](docs/zh/concepts/context-layers.md)
+*   [Context Types](docs/en/concepts/context-types.md)
+*   [Viking URI](docs/en/concepts/viking-uri.md)
+*   [Context Layers](docs/en/concepts/context-layers.md)

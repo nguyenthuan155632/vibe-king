@@ -144,7 +144,6 @@ fn canonical_plain_help_token(token: &str) -> &str {
         "list" => "ls",
         "del" | "delete" => "rm",
         "rename" => "mv",
-        "lang" => "language",
         other => other,
     }
 }
@@ -190,7 +189,7 @@ pub(crate) fn pre_parse_requires_cli_config_file(args: &[OsString]) -> bool {
 
     match command {
         "config" => config_command_requires_cli_config_file(&tokens),
-        "language" | "version" => false,
+        "version" => false,
         "task" => known_task_command_requires_config(&tokens),
         "admin" => tokens
             .get(1)
@@ -223,19 +222,6 @@ pub(crate) fn pre_parse_requires_cli_config_file(args: &[OsString]) -> bool {
 
 fn config_command_requires_cli_config_file(tokens: &[String]) -> bool {
     matches!(tokens.get(1).map(String::as_str), Some("show" | "validate"))
-}
-
-pub(crate) fn is_config_agent_command_request(args: &[OsString]) -> bool {
-    let tokens = command_tokens_for_config_gate(args);
-    if tokens.first().map(String::as_str) != Some("config") {
-        return false;
-    }
-
-    match tokens.get(1).map(String::as_str) {
-        Some("add" | "edit" | "delete" | "list") => true,
-        Some("switch") => tokens.get(2).is_some(),
-        _ => false,
-    }
 }
 
 fn command_tokens_for_config_gate(args: &[OsString]) -> Vec<String> {
@@ -685,43 +671,6 @@ pub(crate) fn preprocess_cli_args(args: Vec<OsString>) -> Vec<OsString> {
 pub(crate) fn preprocess_privacy_args(args: Vec<OsString>) -> Vec<OsString> {
     let args = preprocess_privacy_get_shortcut(args);
     preprocess_privacy_upsert_field_flags(args)
-}
-
-pub(crate) fn first_command_token(args: &[OsString]) -> Option<String> {
-    let root_value_options = cli_root_value_options();
-    let mut index = 1usize;
-
-    while index < args.len() {
-        let token = args[index].to_string_lossy();
-        if token == "--" {
-            return args
-                .get(index + 1)
-                .map(|value| value.to_string_lossy().to_string());
-        }
-        if token == "--compact" || token == "-c" {
-            index += compact_option_width(args, index);
-            continue;
-        }
-        if token.starts_with("--") {
-            index += if root_value_options.consumes_value(&token) && !token.contains('=') {
-                2
-            } else {
-                1
-            };
-            continue;
-        }
-        if token.starts_with('-') {
-            index += if root_value_options.consumes_value(&token) && !token.contains('=') {
-                2
-            } else {
-                1
-            };
-            continue;
-        }
-        return Some(token.to_string());
-    }
-
-    None
 }
 
 fn compact_option_width(args: &[OsString], index: usize) -> usize {

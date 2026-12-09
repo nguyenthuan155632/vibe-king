@@ -78,7 +78,6 @@ def _render_directory_overview(
     total_entries: int,
     navigation_renderer: Callable[[list[str]], str] | None = None,
 ) -> str:
-    chinese = language.lower().startswith("zh")
     title = dir_uri.rstrip("/").rsplit("/", 1)[-1]
     template = _OVERVIEW_TEMPLATES.get_template("directory_overview.md.j2")
     overview_limit = max(0, config.overview_max_chars)
@@ -86,7 +85,7 @@ def _render_directory_overview(
 
     def render(navigation: str, *, partial: bool, summary: str) -> str:
         return template.render(
-            title=title, abstract=summary, navigation=navigation, partial=partial, chinese=chinese
+            title=title, abstract=summary, navigation=navigation, partial=partial
         )
 
     ordered = sorted(entries.items(), key=lambda item: (item[1]["kind"] != "directory", item[0]))
@@ -130,7 +129,7 @@ def _render_directory_overview(
             selected.append((link, summary))
             budget -= cost
 
-    separator = "：" if chinese else ": "
+    separator = ": "
     # Give short descriptions their full text first and share the rest among
     # longer descriptions. Links have already been budgeted independently.
     lines = [link for link, _ in selected]

@@ -429,21 +429,21 @@ class ExtractContext:
         return units or [text]
 
     def get_first_message_time_from_ranges(self, ranges_str: str) -> str | None:
-        """根据 ranges 字符串获取第一条消息的时间（YAML 日期格式）"""
+        """Get the time of the first message for a ranges string (YAML date format)"""
         if not ranges_str:
             return None
         msg_range = self.read_message_ranges(ranges_str)
         return msg_range._first_message_time()
 
     def get_first_message_time_with_weekday_from_ranges(self, ranges_str: str) -> str | None:
-        """根据 ranges 字符串获取第一条消息的时间，带周几"""
+        """Get the time of the first message for a ranges string, with weekday"""
         if not ranges_str:
             return None
         msg_range = self.read_message_ranges(ranges_str)
         return msg_range._first_message_time_with_weekday()
 
     def get_year(self, ranges_str: str) -> str:
-        """根据 ranges 字符串获取第一条消息的年份，fallback 到当前年份"""
+        """Get the year of the first message for a ranges string, falling back to the current year"""
         from datetime import datetime
 
         if not ranges_str:
@@ -455,7 +455,7 @@ class ExtractContext:
         return str(datetime.now().year)
 
     def get_month(self, ranges_str: str) -> str:
-        """根据 ranges 字符串获取第一条消息的月份，fallback 到当前月份"""
+        """Get the month of the first message for a ranges string, falling back to the current month"""
         from datetime import datetime
 
         if not ranges_str:
@@ -467,7 +467,7 @@ class ExtractContext:
         return f"{datetime.now().month:02d}"
 
     def get_day(self, ranges_str: str) -> str:
-        """根据 ranges 字符串获取第一条消息的日期，fallback 到当前日期"""
+        """Get the day of the first message for a ranges string, falling back to the current day"""
         from datetime import datetime
 
         if not ranges_str:
@@ -479,9 +479,9 @@ class ExtractContext:
         return f"{datetime.now().day:02d}"
 
     def get_timestamp_from_ranges(self, ranges_str: str) -> str:
-        """根据 ranges 获取第一条消息的紧凑时间戳（YYYYMMDDHHMMSS），用于文件名去重。
+        """Get the compact timestamp (YYYYMMDDHHMMSS) of the first message for ranges, used to dedupe file names.
 
-        Fallback 到 datetime.now() 以保证总是返回非空字符串。
+        Falls back to datetime.now() so a non-empty string is always returned.
         """
         from datetime import datetime
 
@@ -499,9 +499,9 @@ class ExtractContext:
         return datetime.now().strftime("%Y%m%d%H%M%S")
 
     def get_session_timestamp(self) -> str:
-        """取对话第一条消息的时间戳（YYYYMMDDHHMMSS），用于文件名唯一化。
+        """Get the timestamp (YYYYMMDDHHMMSS) of the first conversation message, used to make file names unique.
 
-        Fallback 到 datetime.now() 以保证总是返回非空字符串。
+        Falls back to datetime.now() so a non-empty string is always returned.
         """
         from datetime import datetime
 
@@ -531,7 +531,7 @@ class ExtractContext:
     def get_event_content(
         self, ranges_str: str, summary: str | None, ratio_threshold: float = 0.2
     ) -> str:
-        """根据原始消息与 summary 的字符数比例，决定返回原始消息还是摘要。"""
+        """Decide whether to return the original messages or the summary based on their character-count ratio."""
         if not ranges_str:
             return summary or ""
         msg_range = self.read_message_ranges(ranges_str)
@@ -596,7 +596,9 @@ class ExtractContext:
         if resource_uri in text:
             return cls._replace_bare_resource_uri(text, resource_uri, addition)
         label = cls._resource_label_from_addition(addition)
-        return cls._finish_sentence(f"{text.rstrip('。.!')}，关联资源为[{label}]({resource_uri})")
+        return cls._finish_sentence(
+            f"{text.rstrip('。.!')}, related resource: [{label}]({resource_uri})."
+        )
 
     @classmethod
     def _replace_bare_resource_uri(
@@ -642,7 +644,7 @@ class ExtractContext:
         if reason:
             return reason[:80]
         source_name = addition.get("Source name", "").strip()
-        return source_name or "相关资源"
+        return source_name or "related resource"
 
     @classmethod
     def _resource_addition_fallback_sentence(
@@ -651,7 +653,7 @@ class ExtractContext:
         addition: Dict[str, str],
     ) -> str:
         label = cls._resource_label_from_addition(addition)
-        return f"用户保存了[{label}]({resource_uri})。"
+        return f"The user saved [{label}]({resource_uri})."
 
     @staticmethod
     def _finish_sentence(text: str) -> str:
@@ -672,7 +674,7 @@ class ExtractContext:
         if not ranges_str:
             return MessageRange([])
 
-        # 解析所有范围/索引
+        # Parse all ranges/indices
         ranges = []
         for part in ranges_str.split(","):
             part = part.strip()
@@ -682,17 +684,17 @@ class ExtractContext:
                 start, end = part.split("-")
                 ranges.append((int(start), int(end)))
             else:
-                # 单个索引转为相同起止范围
+                # A single index becomes a range with equal start and end
                 idx = int(part)
                 ranges.append((idx, idx))
 
         if not ranges:
             return MessageRange([])
 
-        # 按 start 排序
+        # Sort by start
         ranges.sort(key=lambda x: x[0])
 
-        # 合并连续/重叠的范围
+        # Merge contiguous/overlapping ranges
         merged = [ranges[0]]
         for start, end in ranges[1:]:
             prev_start, prev_end = merged[-1]
@@ -701,10 +703,10 @@ class ExtractContext:
             else:
                 merged.append((start, end))
 
-        # elements 是 List[List[Message]] - 每段连续消息是一个列表
+        # elements is List[List[Message]] - each run of contiguous messages is one list
         elements: List[List[Message]] = []
         for start, end in merged:
-            # 兼容 LLM 提取的 range 越界情况
+            # Tolerate out-of-bounds ranges extracted by the LLM
             if start < 0:
                 start = 0
             if end >= len(self.messages):
@@ -769,7 +771,7 @@ class MessageRange:
         current_meta = self._chunk_meta_for(current)
         if previous_meta is None or current_meta is None:
             return False
-        # 身份比较独立于展示格式，避免同一 peer 的不同角色被合并。
+        # Identity comparison is independent of display format so different roles of one peer are not merged.
         if (previous.role, getattr(previous, "peer_id", None)) != (
             current.role,
             getattr(current, "peer_id", None),
@@ -809,7 +811,7 @@ class MessageRange:
         return self.chunk_meta.get(id(message))
 
     def _first_message_time(self) -> str | None:
-        """获取第一条消息的时间（内部方法）"""
+        """Get the time of the first message (internal)"""
         for msg_group in self.elements:
             for msg in msg_group:
                 if hasattr(msg, "created_at") and msg.created_at:
@@ -818,7 +820,7 @@ class MessageRange:
         return None
 
     def _first_message_time_with_weekday(self) -> str | None:
-        """获取第一条消息的时间，带周几"""
+        """Get the time of the first message, with weekday"""
         weekday_en = [
             "Monday",
             "Tuesday",

@@ -45,10 +45,6 @@ import { useTheme } from 'next-themes'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-const LANGUAGES = [
-  ['zh-CN', '中文'],
-  ['en', 'English'],
-] as const
 const PROVIDERS = [
   ['opensource', ServerIcon],
   ['volcengine', CloudIcon],
@@ -103,7 +99,7 @@ export function StudioSetup({
   onCancel?: () => void
   canReturnToWorkspace?: boolean
 }) {
-  const { t, i18n } = useTranslation(['onboarding', 'studio', 'settings'])
+  const { t } = useTranslation(['onboarding', 'studio', 'settings'])
   const { theme, setTheme } = useTheme()
   const [step, setStep] = useState(0)
   const [advancedOpen, setAdvancedOpen] = useState(false)
@@ -235,9 +231,6 @@ export function StudioSetup({
     cardAnimationRef.current = null
     setStep(nextStep)
   }
-  const language = (i18n.resolvedLanguage ?? i18n.language).startsWith('zh')
-    ? 'zh-CN'
-    : 'en'
   function update(next: Partial<ConnectionDraft>) {
     if ('baseUrl' in next || 'adminApiKey' in next) setControlVerified(false)
     if (
@@ -629,40 +622,6 @@ export function StudioSetup({
                       </p>
                     </div>
                   )}
-                  <fieldset className="space-y-3">
-                    <legend className="text-sm font-medium">
-                      {t('language')}
-                    </legend>
-                    <div className="grid grid-cols-2 gap-3">
-                      {LANGUAGES.map(([value, label]) => (
-                        <label
-                          key={value}
-                          className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg border border-border px-4 transition-colors hover:bg-muted/40 has-checked:border-foreground has-checked:bg-muted/40 has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2"
-                        >
-                          <input
-                            className="sr-only"
-                            type="radio"
-                            name="language"
-                            value={value}
-                            checked={language === value}
-                            onChange={() => {
-                              void i18n.changeLanguage(value)
-                              document.documentElement.lang = value
-                            }}
-                          />
-                          <span className="text-sm font-medium">{label}</span>
-                          <span
-                            aria-hidden="true"
-                            className={`flex size-4 items-center justify-center rounded-full border ${language === value ? 'border-foreground bg-foreground text-background' : 'border-muted-foreground/30'}`}
-                          >
-                            {language === value ? (
-                              <CheckIcon className="size-3" />
-                            ) : null}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
                   <fieldset className="space-y-3">
                     <legend className="text-sm font-medium">
                       {t('theme')}

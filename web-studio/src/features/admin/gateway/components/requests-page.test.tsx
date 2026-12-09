@@ -28,7 +28,7 @@ import {
   vi,
 } from 'vitest'
 
-import i18n from '#/i18n'
+import '#/i18n'
 
 import { RequestsPage } from '#/features/admin/gateway/components/requests-page'
 import type * as Api from '#/features/admin/gateway/lib/api'
@@ -204,8 +204,7 @@ function expand(text: string) {
   )
 }
 
-beforeAll(async () => {
-  await i18n.changeLanguage('en')
+beforeAll(() => {
   // jsdom applies no CSS, so queries would also find the copies that tables
   // show only below `md`; leave those out and test the desktop layout.
   configure({ defaultIgnore: 'script, style, .md\\:hidden, .md\\:hidden *' })
@@ -283,7 +282,7 @@ describe('RequestsPage', () => {
     expect(
       screen.getByText('Filters and search cover the latest 1,000 records.'),
     ).toBeTruthy()
-    expect(hrefsOf('Docs')).toEqual([gatewayDocsUrl('requests', 'en')])
+    expect(hrefsOf('Docs')).toEqual([gatewayDocsUrl('requests')])
   })
 
   it('shows a dash for requests that report no token usage', async () => {
@@ -406,7 +405,7 @@ describe('RequestsPage', () => {
     ).toBeTruthy()
     // Only the provider error links troubleshooting; the issue explains itself.
     expect(hrefsOf('Troubleshooting')).toEqual([
-      gatewayDocsUrl('upstreamError', 'en'),
+      gatewayDocsUrl('upstreamError'),
     ])
   })
 
@@ -447,15 +446,11 @@ describe('RequestsPage', () => {
     expect(screen.queryByText('Troubleshooting')).toBeNull()
 
     expand('failed-model')
-    expect(hrefsOf('Troubleshooting')).toEqual([
-      gatewayDocsUrl('noMemory', 'en'),
-    ])
+    expect(hrefsOf('Troubleshooting')).toEqual([gatewayDocsUrl('noMemory')])
     expect(
       screen.getByText('Not offered: The client required a specific tool'),
     ).toBeTruthy()
-    expect(hrefsOf('Learn more')).toEqual([
-      gatewayDocsUrl('toolsNotOffered', 'en'),
-    ])
+    expect(hrefsOf('Learn more')).toEqual([gatewayDocsUrl('toolsNotOffered')])
   })
 
   it('explains a turn that was not saved and what a saved turn wrote', async () => {
@@ -493,9 +488,7 @@ describe('RequestsPage', () => {
 
     expand('unsaved-model')
     expect(screen.getByText('Saving to VibeKing timed out')).toBeTruthy()
-    expect(hrefsOf('Learn more')).toEqual([
-      gatewayDocsUrl('savingStatus', 'en'),
-    ])
+    expect(hrefsOf('Learn more')).toEqual([gatewayDocsUrl('savingStatus')])
   })
 
   it('shows how full the context window was and what replaced earlier history', async () => {
@@ -550,9 +543,7 @@ describe('RequestsPage', () => {
     expect(
       screen.getByText('Told the model to start a new window now'),
     ).toBeTruthy()
-    expect(hrefsOf('Troubleshooting')).toEqual([
-      gatewayDocsUrl('contextLimit', 'en'),
-    ])
+    expect(hrefsOf('Troubleshooting')).toEqual([gatewayDocsUrl('contextLimit')])
   })
 
   it('does not claim the full history was sent when the summary was kept', async () => {
@@ -579,9 +570,7 @@ describe('RequestsPage', () => {
       ),
     ).toBeTruthy()
     expect(screen.queryByText(/full history was sent/)).toBeNull()
-    expect(hrefsOf('Troubleshooting')).toEqual([
-      gatewayDocsUrl('contextLimit', 'en'),
-    ])
+    expect(hrefsOf('Troubleshooting')).toEqual([gatewayDocsUrl('contextLimit')])
   })
 
   it('resyncs a conversation after confirmation', async () => {
@@ -625,9 +614,7 @@ describe('RequestsPage', () => {
       ),
     ).toBeTruthy()
     // Saving states from earlier versions still link the docs on them.
-    expect(hrefsOf('Learn more')).toEqual([
-      gatewayDocsUrl('savingStatus', 'en'),
-    ])
+    expect(hrefsOf('Learn more')).toEqual([gatewayDocsUrl('savingStatus')])
   })
 
   it('pages through 25 records at a time', async () => {
@@ -836,9 +823,9 @@ describe('request secret sealing', () => {
       expect(screen.queryByText(/The upstream answered with HTTP/)).toBeNull()
       expect(screen.queryByText(/nothing was sealed/)).toBeNull()
       expect(hrefsOf('Troubleshooting')).toEqual([
-        gatewayDocsUrl('sealFailure', 'en'),
+        gatewayDocsUrl('sealFailure'),
       ])
-      expect(gatewayDocsUrl('sealFailure', 'en')).toBe(
+      expect(gatewayDocsUrl('sealFailure')).toBe(
         'https://docs.vibeking.invalid/en/gateway/14-seal-secrets#when-sealing-cannot-be-done',
       )
     },
@@ -866,9 +853,7 @@ describe('request secret sealing', () => {
     expect(screen.getByText(/The reply was already streaming/)).toBeTruthy()
     expect(screen.queryByText(/client received HTTP 502/)).toBeNull()
     expect(screen.getByText('2 texts sealed')).toBeTruthy()
-    expect(hrefsOf('Troubleshooting')).toEqual([
-      gatewayDocsUrl('sealFailure', 'en'),
-    ])
+    expect(hrefsOf('Troubleshooting')).toEqual([gatewayDocsUrl('sealFailure')])
   })
 
   it.each([
@@ -899,7 +884,7 @@ describe('request secret sealing', () => {
       expect(screen.queryByText(/refused it with HTTP/)).toBeNull()
       expect(screen.queryByText(/A model call failed/)).toBeNull()
       expect(hrefsOf('Troubleshooting')).toEqual([
-        gatewayDocsUrl('sealFailure', 'en'),
+        gatewayDocsUrl('sealFailure'),
       ])
     },
   )
@@ -949,7 +934,7 @@ describe('request secret sealing', () => {
       ),
     ).toBeTruthy()
     expect(hrefsOf('Troubleshooting')).toEqual([
-      gatewayDocsUrl('upstreamError', 'en'),
+      gatewayDocsUrl('upstreamError'),
     ])
   })
 })

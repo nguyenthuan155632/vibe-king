@@ -6,7 +6,7 @@ describe('detectRemoteResourceKind', () => {
   it.each([
     ['https://example.feishu.cn/docx/doxcn123', 'feishu'],
     ['https://open.larksuite.com/wiki/wikcn123', 'feishu'],
-    ['https://git.vibeking.invalid/vibe-king', 'git'],
+    ['https://github.com/example-org/example-repo', 'git'],
     ['git@github.com:volcengine/VibeKing.git', 'git'],
     ['https://gitlab.com/group/repo.git', 'git'],
     ['https://git.example.com/group/repo.git', 'git'],
@@ -25,7 +25,7 @@ describe('detectRemoteResourceKind', () => {
   it('does not classify a GitHub blob URL as a repository', () => {
     expect(
       detectRemoteResourceKind(
-        'https://git.vibeking.invalid/vibe-king/blob/main/README.md',
+        'https://github.com/example-org/example-repo/blob/main/README.md',
       ),
     ).toBe('remoteFile')
   })

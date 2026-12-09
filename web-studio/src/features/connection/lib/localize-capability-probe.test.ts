@@ -5,15 +5,16 @@ import { localizeCapabilityDetail } from '#/features/connection/lib/localize-cap
 import type { CapabilityDetailCode } from '#/shared/api/admin'
 
 const translations: Record<string, string> = {
-  'health.detail.accountAdminAvailable': '账号管理员权限可用',
-  'health.detail.adminModeRequired': '管理 API 需要受支持的服务模式',
-  'health.detail.controlKeyRequired': '需要管理密钥',
-  'health.detail.dataKeyRequired': '需要用户密钥',
-  'health.detail.rootAvailable': 'Root 管理权限可用',
-  'health.detail.tenantDataAvailable': '租户数据访问可用',
-  'health.detail.trustedIdentityRequired': '需要账号和用户信息',
+  'health.detail.accountAdminAvailable': 'Account admin access is available',
+  'health.detail.adminModeRequired':
+    'The admin API needs a supported server mode',
+  'health.detail.controlKeyRequired': 'A management key is needed',
+  'health.detail.dataKeyRequired': 'A user key is needed',
+  'health.detail.rootAvailable': 'Root admin access is available',
+  'health.detail.tenantDataAvailable': 'Tenant data access is available',
+  'health.detail.trustedIdentityRequired': 'Account and user are needed',
   'health.detail.trustedKeyRequired':
-    '需要 Root API 密钥，请配置 server.root_api_key',
+    'A Root API key is needed; set server.root_api_key',
 }
 
 const t = ((key: string) => translations[key] ?? key) as TFunction<'settings'>

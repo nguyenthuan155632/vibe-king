@@ -2,7 +2,6 @@
 import { ServerConfigurationEditor } from '#/features/admin/server-configuration/components/server-configuration'
 import type { ModelConfig } from '#/features/admin/server-configuration/lib/config-file-api'
 import en from '#/i18n/locales/en/workspace'
-import zh from '#/i18n/locales/zh-CN/workspace'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   act,
@@ -233,7 +232,6 @@ function section(name: string) {
   return within(screen.getByRole('region', { name: `models.${name}` }))
 }
 it('includes localized contract labels in model settings', () => {
-  expect(zh.settings.models.fields.dimension).toBe('向量维度')
   expect(en.settings.models.fields.dimension).toBe('Dimensions')
 })
 it.each([false, true])(

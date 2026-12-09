@@ -202,8 +202,8 @@ Repository = "https://git.vibeking.invalid/vibe-king"
 Issues = "https://git.vibeking.invalid/vibe-king/issues"
 
 [project.scripts]
-ov = "vibeking_cli.rust_cli:main"  # Rust CLI 入口（极简包装器）
-vibeking = "vibeking_cli.rust_cli:main"  # Rust CLI 入口（放弃 python CLI）
+ov = "vibeking_cli.rust_cli:main"  # Rust CLI entry point (minimal wrapper)
+vibeking = "vibeking_cli.rust_cli:main"  # Rust CLI entry point (replaces the Python CLI)
 vibeking-server = "vibeking_cli.server_bootstrap:main"  # also: `vibeking-server ingest ...`
 
 [tool.setuptools_scm]

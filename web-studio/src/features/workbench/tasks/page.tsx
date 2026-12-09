@@ -135,7 +135,7 @@ export function TasksRoute() {
         throw new Error(t('labels.missingResource'))
       }
 
-      // ── 1. task_type 精确匹配优先（不受 URI 前缀干扰）──────────────────────
+      // ── 1. Exact task_type match first (independent of the URI prefix) ─────
       if (task.task_type === 'session_commit') {
         const res = await commitSession(task.resource_id)
         if (res.status === 'skipped' || res.reason === 'no_messages') {
@@ -426,7 +426,7 @@ export function TasksRoute() {
         else if (st === 'completed') map.Embedding.completed++
         else if (st === 'failed') map.Embedding.errors++
       } else {
-        // add_resource / add_skill / connector_import 包含：解析 (ExternalParse) -> 语义提炼 (Semantic) + 向量落库 (Embedding)
+        // add_resource / add_skill / connector_import cover: parsing (ExternalParse) -> semantic extraction (Semantic) + vector indexing (Embedding)
         if (st === 'running') {
           map.ExternalParse.processing++
           map.Semantic.processing++
@@ -612,7 +612,7 @@ export function TasksRoute() {
         </div>
       </header>
 
-      {/* 4 大 Task 核心运行 KPI 观察行 */}
+      {/* Row of the 4 core task KPIs */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Card className="flex flex-col gap-1 p-3 shadow-none transition-colors hover:border-primary/40">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -682,9 +682,9 @@ export function TasksRoute() {
         </Card>
       </div>
 
-      {/* 任务队列 (上层) 与 工序队列 (下层) 50/50 并排观测行 */}
+      {/* Task queues (upper layer) and process queues (lower layer), side by side 50/50 */}
       <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
-        {/* 左侧 (50% 宽度 - 优先看上层任务): 任务队列状态 (Task Queues) */}
+        {/* Left half (upper-layer tasks first): task queue status */}
         <div>
           <QueueStatusCard
             title={t('labels.taskQueueStatus')}
@@ -693,7 +693,7 @@ export function TasksRoute() {
           />
         </div>
 
-        {/* 右侧 (50% 宽度 - 拆分出的下层工序): 工序队列状态 (Process Queues) */}
+        {/* Right half (lower-layer process steps): process queue status */}
         <div>
           <QueueStatusCard
             title={t('labels.processQueueStatus')}

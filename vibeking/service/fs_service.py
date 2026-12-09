@@ -2160,7 +2160,7 @@ class FSService:
         recursive: bool,
         ctx: RequestContext,
     ) -> Dict[str, Any]:
-        """规范化并去重目标，复用单 URI 写入，按输入顺序汇总成功和失败项。"""
+        """Normalize and dedupe targets, reuse the single-URI write, and collect successes and failures in input order."""
         if not 1 <= len(uris) <= 50:
             raise InvalidArgumentError("uris must contain between 1 and 50 items")
         targets: dict[str, Exception | None] = {}
@@ -2216,7 +2216,7 @@ class FSService:
         }
 
     async def attrs(self, uri: str, ctx: RequestContext) -> Dict[str, Any]:
-        """读取单 URI 的标签及记忆属性，复用现有 stat/read 权限检查。"""
+        """Read the tags and memory attributes of one URI, reusing the existing stat/read permission checks."""
         stat_result = await self.stat(uri, ctx=ctx, skip_count=True)
         namespace_policy = namespace_policy_for_uri(uri)
         tags = (

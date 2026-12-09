@@ -678,14 +678,14 @@ mod tests {
     #[test]
     fn streaming_mask_matches_longest_value_reference() {
         let masker = OutputMasker::new([
-            ("密".to_owned(), "<first>".to_owned()),
-            ("密钥".to_owned(), "<long>".to_owned()),
-            ("密".to_owned(), "<alias>".to_owned()),
+            ("Ａ".to_owned(), "<first>".to_owned()),
+            ("ＡＢ".to_owned(), "<long>".to_owned()),
+            ("Ａ".to_owned(), "<alias>".to_owned()),
             ("ababc".to_owned(), "<overlap>".to_owned()),
             ("aa".to_owned(), "<run>".to_owned()),
         ]);
         let mut input = vec![0xff];
-        input.extend_from_slice("密-密钥-abababc-aaaaa-ab".as_bytes());
+        input.extend_from_slice("Ａ-ＡＢ-abababc-aaaaa-ab".as_bytes());
         let mut expected = vec![0xff];
         expected.extend_from_slice(b"<first>-<long>-ab<overlap>-<run><run>a-ab");
 

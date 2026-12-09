@@ -277,7 +277,7 @@ describe('UpstreamsPage', () => {
     expect(blocked.getByText('upstreams.credentials.keyMissing')).toBeTruthy()
     expect(blocked.getByText('upstreams.credentials.blocked')).toBeTruthy()
     expect(blocked.getByText('upstreams.notUsed')).toBeTruthy()
-    expect(hrefsOf('docs.link')).toEqual([gatewayDocsUrl('upstreams', 'en')])
+    expect(hrefsOf('docs.link')).toEqual([gatewayDocsUrl('upstreams')])
   })
 
   it('explains an empty account', async () => {
@@ -370,9 +370,7 @@ describe('UpstreamsPage', () => {
       expect(api.testUpstream).toHaveBeenCalledWith(expect.anything(), 'u1'),
     )
     await screen.findByText('upstreams.test.result.connected')
-    expect(hrefsOf('docs.learnMore')).toEqual([
-      gatewayDocsUrl('testUpstream', 'en'),
-    ])
+    expect(hrefsOf('docs.learnMore')).toEqual([gatewayDocsUrl('testUpstream')])
     fireEvent.click(
       screen.getByRole('button', {
         name: 'upstreams.test.dialog.run',
@@ -808,7 +806,7 @@ describe('UpstreamEditor', () => {
     // One docs link per section, after its description.
     expect(hrefsOf('docs.learnMore')).toEqual(
       (['endpoint', 'credentials', 'models', 'routing'] as const).map(
-        (section) => gatewayDocsUrl(section, 'en'),
+        (section) => gatewayDocsUrl(section),
       ),
     )
 
@@ -1442,9 +1440,7 @@ describe('upstream access and import', () => {
     ).toBeTruthy()
     expect(screen.getByText('upstreams.import.repeat')).toBeTruthy()
     // Skipped credentials link the import docs.
-    expect(hrefsOf('docs.learnMore')).toEqual([
-      gatewayDocsUrl('importModels', 'en'),
-    ])
+    expect(hrefsOf('docs.learnMore')).toEqual([gatewayDocsUrl('importModels')])
     fireEvent.click(
       screen.getByRole('button', { name: 'upstreams.import.dismiss' }),
     )
