@@ -2716,6 +2716,7 @@ mod tests {
             "--ignore-dirs <dirs>",
             "--include <pattern>",
             "--exclude <pattern>",
+            "--no-gitignore",
             "--no-directly-upload-media",
             "--progress",
             "--no-progress",

@@ -12,6 +12,7 @@ use zip::write::FileOptions;
 use indicatif::{ProgressBar, ProgressStyle};
 
 use crate::error::{Error, Result};
+use crate::upload_walk::{UploadWalk, walk_upload_directory};
 
 
 #[cfg(test)]
@@ -97,45 +98,6 @@ pub(crate) async fn spawn_test_response(status: &'static str, body: &'static str
         connection.write_all(response.as_bytes()).await.unwrap();
     });
     format!("http://{address}")
-}
-
-fn parse_ignore_dirs(ignore_dirs: Option<&str>) -> Vec<String> {
-    ignore_dirs
-        .map(|s| {
-            s.split(',')
-                .map(|d| d.trim().to_string())
-                .filter(|d| !d.is_empty())
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-fn ignore_dirs_filter<'a>(
-    root: &'a Path,
-    ignore_list: &'a [String],
-) -> impl Fn(&walkdir::DirEntry) -> bool + 'a {
-    move |e: &walkdir::DirEntry| {
-        if e.path() == root {
-            return true;
-        }
-        if e.file_type().is_dir() && !ignore_list.is_empty() {
-            let name = e.file_name().to_str().unwrap_or("");
-            for pattern in ignore_list.iter() {
-                if pattern.contains('/') {
-                    let normalized = pattern.trim_start_matches("./").trim_end_matches('/');
-                    if let Ok(rel) = e.path().strip_prefix(root) {
-                        let rel_str = rel.to_str().unwrap_or("").replace('\\', "/");
-                        if rel_str == normalized {
-                            return false;
-                        }
-                    }
-                } else if pattern == name {
-                    return false;
-                }
-            }
-        }
-        true
-    }
 }
 
 fn normalize_zip_entry_name(path: &str) -> String {
@@ -898,43 +860,35 @@ impl<'a> FileUploader<'a> {
         self
     }
 
-    pub fn zip_directory(
-        &self,
-        dir_path: &Path,
-        ignore_dirs: Option<&str>,
-    ) -> Result<NamedTempFile> {
-        if !dir_path.is_dir() {
-            return Err(Error::InvalidPath(format!(
-                "Path {} is not a directory",
-                dir_path.display()
-            )));
-        }
-
-        let ignore_list = parse_ignore_dirs(ignore_dirs);
+    fn write_zip(walk: &UploadWalk, mut on_file: impl FnMut(&str, u64)) -> Result<NamedTempFile> {
         let temp_file = Builder::new().suffix(".zip").tempfile()?;
         let file = File::create(temp_file.path())?;
         let mut zip = zip::ZipWriter::new(file);
         let options: FileOptions<'_, ()> =
             FileOptions::default().compression_method(CompressionMethod::Deflated);
 
-        let walkdir = walkdir::WalkDir::new(dir_path);
-        for entry in walkdir
-            .into_iter()
-            .filter_entry(ignore_dirs_filter(dir_path, &ignore_list))
-            .filter_map(|e| e.ok())
-        {
-            let path = entry.path();
-            if path.is_file() {
-                let name = path.strip_prefix(dir_path).unwrap_or(path);
-                let name_str = zip_entry_name(name)?;
-                zip.start_file(name_str, options)?;
-                let mut file = File::open(path)?;
-                std::io::copy(&mut file, &mut zip)?;
-            }
+        for entry in &walk.files {
+            let name = zip_entry_name(&entry.relative)?;
+            zip.start_file(name.as_str(), options)?;
+            let mut file = File::open(&entry.path)?;
+            let written = std::io::copy(&mut file, &mut zip)?;
+            on_file(&name, written);
         }
 
         zip.finish()?;
         Ok(temp_file)
+    }
+
+    /// Zips a directory for upload. `server_filters` leaves out what the server
+    /// discards anyway (see `walk_upload_directory`).
+    pub fn zip_directory(
+        &self,
+        dir_path: &Path,
+        ignore_dirs: Option<&str>,
+        server_filters: bool,
+    ) -> Result<NamedTempFile> {
+        let walk = walk_upload_directory(dir_path, ignore_dirs, server_filters)?;
+        Self::write_zip(&walk, |_, _| {})
     }
 
     pub fn zip_directory_with_progress(
@@ -942,36 +896,18 @@ impl<'a> FileUploader<'a> {
         dir_path: &Path,
         verbose: bool,
         ignore_dirs: Option<&str>,
+        server_filters: bool,
     ) -> Result<NamedTempFile> {
-        if !dir_path.is_dir() {
-            return Err(Error::InvalidPath(format!(
-                "Path {} is not a directory",
-                dir_path.display()
-            )));
-        }
+        let walk = walk_upload_directory(dir_path, ignore_dirs, server_filters)?;
+        let total_size = walk.total_size;
 
-        let ignore_list = parse_ignore_dirs(ignore_dirs);
-        let temp_file = Builder::new().suffix(".zip").tempfile()?;
-        let file = File::create(temp_file.path())?;
-        let mut zip = zip::ZipWriter::new(file);
-        let options: FileOptions<'_, ()> =
-            FileOptions::default().compression_method(CompressionMethod::Deflated);
-
-        let mut total_size = 0u64;
-        let mut total_files = 0u64;
-        let walkdir = walkdir::WalkDir::new(dir_path);
-        for entry in walkdir
-            .into_iter()
-            .filter_entry(ignore_dirs_filter(dir_path, &ignore_list))
-            .filter_map(|e| e.ok())
-        {
-            let path = entry.path();
-            if path.is_file() {
-                if let Ok(meta) = std::fs::metadata(path) {
-                    total_size += meta.len();
-                    total_files += 1;
+        if !walk.skipped.is_empty() {
+            if verbose {
+                for entry in &walk.skipped {
+                    eprintln!("  Skipped: {} ({})", entry.relative, entry.reason);
                 }
             }
+            eprintln!("Skipped {} ignored entries", walk.skipped.len());
         }
 
         let pb = if total_size > 0 {
@@ -982,58 +918,33 @@ impl<'a> FileUploader<'a> {
                     .unwrap_or_else(|_| ProgressStyle::default_bar())
                     .progress_chars("#>-"),
             );
-            pb.set_message(format!("Compressing {} files", total_files));
-            Some(pb)
+            pb.set_message(format!("Compressing {} files", walk.files.len()));
+            pb
         } else {
             let pb = ProgressBar::new_spinner();
             pb.set_message("Compressing files...");
-            Some(pb)
+            pb
         };
 
-        let walkdir = walkdir::WalkDir::new(dir_path);
-        for entry in walkdir
-            .into_iter()
-            .filter_entry(ignore_dirs_filter(dir_path, &ignore_list))
-            .filter_map(|e| e.ok())
-        {
-            let path = entry.path();
-            if path.is_file() {
-                let name = path.strip_prefix(dir_path).unwrap_or(path);
-                let name_str = zip_entry_name(name)?;
-                if verbose {
-                    eprintln!("  Adding: {}", name_str);
-                }
-                zip.start_file(name_str, options)?;
-                let mut file = File::open(path)?;
-                let file_size = std::io::copy(&mut file, &mut zip)?;
-
-                if let Some(pb) = &pb {
-                    if pb.length().is_some() {
-                        pb.inc(file_size);
-                    }
-                }
+        let temp_file = Self::write_zip(&walk, |name, written| {
+            if verbose {
+                eprintln!("  Adding: {}", name);
             }
-        }
-
-        zip.finish()?;
+            if pb.length().is_some() {
+                pb.inc(written);
+            }
+        })?;
 
         let zip_size = std::fs::metadata(temp_file.path())?.len();
         let zip_size_mb = zip_size as f64 / 1024.0 / 1024.0;
-        let original_size_mb = if total_size > 0 {
-            total_size as f64 / 1024.0 / 1024.0
+        if total_size > 0 {
+            pb.finish_with_message(format!(
+                "Compression complete: {:.2} MiB → {:.2} MiB",
+                total_size as f64 / 1024.0 / 1024.0,
+                zip_size_mb
+            ));
         } else {
-            0.0
-        };
-
-        if let Some(pb) = pb {
-            if total_size > 0 {
-                pb.finish_with_message(format!(
-                    "Compression complete: {:.2} MiB → {:.2} MiB",
-                    original_size_mb, zip_size_mb
-                ));
-            } else {
-                pb.finish_with_message(format!("Compression complete: {:.2} MiB", zip_size_mb));
-            }
+            pb.finish_with_message(format!("Compression complete: {:.2} MiB", zip_size_mb));
         }
 
         Ok(temp_file)

@@ -387,8 +387,10 @@ impl HttpClient {
         &self,
         dir_path: &Path,
         ignore_dirs: Option<&str>,
+        server_filters: bool,
     ) -> Result<tempfile::NamedTempFile> {
-        self.create_uploader().zip_directory(dir_path, ignore_dirs)
+        self.create_uploader()
+            .zip_directory(dir_path, ignore_dirs, server_filters)
     }
 
     fn zip_directory_with_progress(
@@ -396,9 +398,10 @@ impl HttpClient {
         dir_path: &Path,
         verbose: bool,
         ignore_dirs: Option<&str>,
+        server_filters: bool,
     ) -> Result<tempfile::NamedTempFile> {
         self.create_uploader()
-            .zip_directory_with_progress(dir_path, verbose, ignore_dirs)
+            .zip_directory_with_progress(dir_path, verbose, ignore_dirs, server_filters)
     }
 
     async fn upload_temp_file(&self, file_path: &Path) -> Result<String> {
@@ -1059,6 +1062,7 @@ impl HttpClient {
         ignore_dirs: Option<String>,
         include: Option<String>,
         exclude: Option<String>,
+        no_gitignore: bool,
         directly_upload_media: bool,
         watch_interval: f64,
         processing_mode: String,
@@ -1115,9 +1119,14 @@ impl HttpClient {
                     .and_then(|n| n.to_str())
                     .map(|s| s.to_string());
                 let zip_file = if show_progress {
-                    self.zip_directory_with_progress(path_obj, verbose, ignore_dirs.as_deref())?
+                    self.zip_directory_with_progress(
+                        path_obj,
+                        verbose,
+                        ignore_dirs.as_deref(),
+                        !no_gitignore,
+                    )?
                 } else {
-                    self.zip_directory(path_obj, ignore_dirs.as_deref())?
+                    self.zip_directory(path_obj, ignore_dirs.as_deref(), !no_gitignore)?
                 };
                 let temp_file_id = if show_progress {
                     self.upload_temp_file_with_progress(zip_file.path(), verbose)
@@ -1409,9 +1418,9 @@ impl HttpClient {
         if path.is_dir() || path.is_file() {
             let archive = if path.is_dir() {
                 Some(if show_progress {
-                    self.zip_directory_with_progress(path, verbose, None)?
+                    self.zip_directory_with_progress(path, verbose, None, false)?
                 } else {
-                    self.zip_directory(path, None)?
+                    self.zip_directory(path, None, false)?
                 })
             } else {
                 None
@@ -1564,9 +1573,9 @@ impl HttpClient {
         if path_obj.exists() {
             if path_obj.is_dir() {
                 let zip_file = if show_progress {
-                    self.zip_directory_with_progress(path_obj, verbose, None)?
+                    self.zip_directory_with_progress(path_obj, verbose, None, false)?
                 } else {
-                    self.zip_directory(path_obj, None)?
+                    self.zip_directory(path_obj, None, false)?
                 };
                 let temp_file_id = if show_progress {
                     self.upload_temp_file_with_progress(zip_file.path(), verbose)
@@ -2996,6 +3005,7 @@ mod tests {
                     None,
                     None,
                     None,
+                    false,
                     true,
                     0.0,
                     processing_mode.to_string(),

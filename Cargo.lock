@@ -3548,6 +3548,7 @@ dependencies = [
  "futures",
  "getrandom 0.2.17",
  "hex",
+ "ignore",
  "image",
  "indicatif",
  "mime_guess",
@@ -3565,7 +3566,6 @@ dependencies = [
  "url",
  "uuid",
  "viuer",
- "walkdir",
  "zip",
 ]
 

@@ -868,6 +868,7 @@ impl Submitter for HttpSubmitter {
                 None,
                 None,
                 None,
+                false,
                 true,
                 watch_interval,
                 self.processing_mode.clone(),

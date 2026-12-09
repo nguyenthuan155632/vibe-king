@@ -55,8 +55,13 @@ One process, on this machine only. Data goes to SQLite and local files under
 
 The hook plugin is in `examples/agent-hook-plugin/`. It recalls context before a
 prompt and saves each turn as memory. See its `README.md`, and
-`hosts/claude-code/` and `hosts/cursor/` for the per-client files. There is no
-installer script, so the plugin is set up by hand.
+`hosts/claude-code/` and `hosts/cursor/` for the per-client files.
+
+## Add a project
+
+[docs/add-a-project.md](docs/add-a-project.md) walks through importing a code
+repository, watching progress and cost, connecting Claude Code or Cursor, and
+making imports faster.
 
 ## Things to know
 

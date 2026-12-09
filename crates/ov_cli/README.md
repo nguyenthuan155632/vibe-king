@@ -262,6 +262,12 @@ ov add-resource ./dir \
   --include "*.md,*.py" \
   --exclude "*.tmp,*.log"
 
+# A local directory is filtered before upload: paths matched by .gitignore
+# (root and nested), dot files and dot directories, symlinks, and directories
+# such as .git, node_modules, dist, build or target are left out, because the
+# server discards them anyway. Send everything except --ignore-dirs instead:
+ov add-resource ./dir --no-gitignore --wait
+
 # Import into a predictable parent path
 ov add-resource ./docs -p "vibe://resources/docs/{calendar:today}" --wait
 

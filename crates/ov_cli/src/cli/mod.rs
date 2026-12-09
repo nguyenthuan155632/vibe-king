@@ -240,7 +240,7 @@ pub(crate) enum Commands {
             help_heading = "Common options",
             conflicts_with_all = [
                 "add_type", "to", "parent", "parent_auto_create",
-                "strict_mode", "ignore_dirs", "include", "exclude",
+                "strict_mode", "ignore_dirs", "include", "exclude", "no_gitignore",
                 "no_directly_upload_media", "tags", "tag_mode", "acl",
                 "reason", "instruction", "as_item", "item_attrs"
             ]
@@ -308,6 +308,13 @@ pub(crate) enum Commands {
         /// Exclude files extensions, e.g. --exclude "*.tmp,*.log"
         #[arg(long, value_name = "pattern", help_heading = "Common options")]
         exclude: Option<String>,
+        /// Send every file of a local directory except --ignore-dirs. By default
+        /// files the server discards anyway are left out of the upload: paths
+        /// matched by .gitignore, dot files and dot directories, symlinks, and
+        /// directories such as .git, node_modules, dist, build or target. The
+        /// server still applies its own filters to what it receives
+        #[arg(long = "no-gitignore", help_heading = "Advanced options")]
+        no_gitignore: bool,
         /// Do not directly upload media files
         #[arg(
             long = "no-directly-upload-media",

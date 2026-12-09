@@ -95,6 +95,7 @@ async fn submit(
         None,
         None,
         None,
+        false,
         true,
         0.0,
         "semantic_and_vectors".into(),
