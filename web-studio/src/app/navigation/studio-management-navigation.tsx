@@ -9,13 +9,11 @@ import {
 import { Link } from '@tanstack/react-router'
 import {
   BookOpenTextIcon,
-  BotIcon,
   BracesIcon,
   ServerCogIcon,
   ShieldCheckIcon,
   UserRoundIcon,
   UsersRoundIcon,
-  WaypointsIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -50,19 +48,15 @@ const managementItems = [
 export function StudioManagementNavigation({
   pathname,
   isRoot,
-  showGateway = false,
-  gatewayOnly = false,
   developmentMode = false,
 }: {
   pathname: string
   isRoot: boolean
-  showGateway?: boolean
-  gatewayOnly?: boolean
   developmentMode?: boolean
 }) {
   const { t } = useTranslation(['appShell', 'settings'])
-  const serviceItems = [
-    ...(isRoot && !gatewayOnly && !developmentMode
+  const serviceItems =
+    isRoot && !developmentMode
       ? ([
           {
             to: '/admin/configuration/server',
@@ -70,28 +64,9 @@ export function StudioManagementNavigation({
             icon: ServerCogIcon,
           },
         ] as const)
-      : []),
-    ...(isRoot && !developmentMode
-      ? ([
-          {
-            to: '/admin/vikingbot',
-            title: 'appShell:modes.botManagement',
-            icon: BotIcon,
-          },
-        ] as const)
-      : []),
-    ...(showGateway
-      ? ([
-          {
-            to: '/admin/gateway',
-            title: 'appShell:footer.gateway',
-            icon: WaypointsIcon,
-          },
-        ] as const)
-      : []),
-  ]
+      : []
   const groups = [
-    ...(!gatewayOnly && !developmentMode
+    ...(!developmentMode
       ? [{ label: 'appShell:modes.management', items: managementItems }]
       : []),
     ...(serviceItems.length
@@ -111,10 +86,7 @@ export function StudioManagementNavigation({
                 <SidebarMenuItem key={to}>
                   <SidebarMenuButton
                     render={<Link to={to} />}
-                    isActive={
-                      pathname.replace(/\/$/, '') === to ||
-                      (to === '/admin/gateway' && pathname.startsWith(`${to}/`))
-                    }
+                    isActive={pathname.replace(/\/$/, '') === to}
                     tooltip={t(title)}
                     className="h-9"
                   >

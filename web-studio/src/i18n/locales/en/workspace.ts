@@ -34,7 +34,6 @@ const workspace = {
       dark: 'Dark',
     },
     modes: {
-      botManagement: 'VikingBot management',
       agentEvolution: 'Agent experience settings',
       management: 'Administration',
       workbench: 'Workbench',
@@ -67,8 +66,6 @@ const workspace = {
       agentIntegrations: 'Agent Integrations',
       beta: 'Beta',
       connection: 'Connection Settings',
-      gateway: 'Gateway',
-      gatewayBeta: 'Gateway · Beta',
       docs: 'Documentation',
       github: 'GitHub',
       sdkApi: 'SDK & API',
@@ -815,9 +812,6 @@ const workspace = {
       hosted: 'VolcEngine Hosted',
       opensource: 'Open source',
     },
-    hosted: {
-      currentWorkspace: 'Current space',
-    },
     dialog: {
       accountLabel: 'Account',
       accountPlaceholder: 'team-account',
@@ -942,22 +936,6 @@ const workspace = {
     },
   },
   settings: {
-    gatewayConnection: {
-      title: 'Sign in to VibeKing Gateway',
-      vibekingUrl: 'This gateway uses VibeKing at {{url}}',
-      apiKey: 'VibeKing API key',
-      keyHint: 'A user, account admin or root API key all work.',
-      wrongKey:
-        "Gateway keys (ovgw_) and gateway management keys (ovgm_) can't be used to sign in. Enter an VibeKing API key.",
-      invalidKey:
-        'VibeKing rejected this API key. Check the key and try again.',
-      unreachable:
-        "The gateway can't reach VibeKing ({{url}}). Make sure VibeKing is running and the gateway's vibeking_url (in gateway.conf or VIBEKING_GATEWAY_VIBEKING_URL) points to it, then try again.",
-      gatewayUnreachable:
-        "Can't reach this gateway. Make sure it is running, then try again.",
-      connect: 'Sign in',
-      connecting: 'Signing in…',
-    },
     pageTitle: 'Settings',
     tabs: { connection: 'Connection', configuration: 'Server configuration' },
     models: {

@@ -13,7 +13,6 @@ import {
 import { Link } from '@tanstack/react-router'
 import {
   ActivityIcon,
-  BotIcon,
   BrainIcon,
   ChevronRightIcon,
   HistoryIcon,
@@ -61,13 +60,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     to: '/filesystem',
   },
   {
-    icon: BotIcon,
-    id: 'vikingbot',
-    section: 'workspace',
-    titleKey: 'vikingbot:title',
-    to: '/vikingbot',
-  },
-  {
     icon: SearchIcon,
     id: 'retrieval',
     section: 'workspace',
@@ -81,7 +73,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     titleKey: 'navigation.skills.title',
     to: '/skills',
   },
-
   {
     icon: WorkflowIcon,
     id: 'compile',

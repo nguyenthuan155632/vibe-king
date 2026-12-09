@@ -40,17 +40,6 @@ export function resolveStudioManagementCapabilities({
 
 type ManagementInput = Parameters<typeof resolveStudioManagementCapabilities>[0]
 
-export function canManageStudioGateway(input: ManagementInput): boolean {
-  return (
-    (input.serviceProvider ?? 'opensource') === 'opensource' &&
-    (input.serverMode === 'dev' ||
-      input.serverMode === 'trusted' ||
-      (input.serverMode === 'api_key' &&
-        !input.isRoleLoading &&
-        input.role !== 'unknown'))
-  )
-}
-
 export function canEditStudioConfiguration(input: ManagementInput): boolean {
   if (input.serverMode === 'dev') return false
   return (

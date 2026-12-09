@@ -1,9 +1,6 @@
-export type FilesystemPanel = 'agent' | 'terminal'
-
 export type FilesystemSearch = {
   uri?: string
   file?: string
-  panel?: FilesystemPanel
   session?: string
   upload?: boolean
 }

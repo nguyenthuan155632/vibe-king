@@ -2,7 +2,6 @@ import { showErrorToast } from '#/shared/lib/error-toast'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import {
   ArrowLeftIcon,
-  BotIcon,
   ClipboardIcon,
   CopyIcon,
   EllipsisIcon,
@@ -58,7 +57,6 @@ import {
   DropdownMenuTrigger,
 } from '#/shared/ui/dropdown-menu'
 
-import { AgentPanel } from '#/features/workbench/filesystem/components/agent-panel'
 import {
   ContextExplorerHeader,
   ContextTree,
@@ -80,10 +78,7 @@ import {
   FILESYSTEM_RIGHT_WIDTH_STORAGE_KEY,
   ROOT_URI,
 } from '#/features/workbench/filesystem/lib/constants'
-import type {
-  FilesystemPanel,
-  ResourceOpenHandler,
-} from '#/features/workbench/filesystem/lib/types'
+import type { ResourceOpenHandler } from '#/features/workbench/filesystem/lib/types'
 import {
   clampNumber,
   cleanVikingUri,
@@ -138,9 +133,6 @@ function FilesystemWorkbench() {
       new Set(readFilesystemExpandedUris(identityScopeKey)),
       getAncestorUris(initialCurrentUri),
     ),
-  )
-  const [activePanel, setActivePanel] = useState<FilesystemPanel>(
-    provider === 'volcengine' ? 'terminal' : (search.panel ?? 'agent'),
   )
   const [actionPanelOpen, setActionPanelOpen] = useState(false)
   const isCompactLayout = useIsCompactFilesystemLayout()
@@ -218,7 +210,6 @@ function FilesystemWorkbench() {
   const syncSearch = useCallback(
     (next: {
       file?: string
-      panel?: FilesystemPanel
       session?: string
       upload?: boolean
       uri?: string
@@ -267,13 +258,8 @@ function FilesystemWorkbench() {
   )
 
   useEffect(() => {
-    if (provider === 'volcengine') {
-      setActivePanel('terminal')
-      setRightCollapsed(false)
-    } else {
-      setActivePanel(search.panel ?? 'agent')
-    }
-  }, [provider, search.panel])
+    if (provider === 'volcengine') setRightCollapsed(false)
+  }, [provider])
 
   useEffect(() => {
     if (search.upload) {
@@ -382,23 +368,6 @@ function FilesystemWorkbench() {
       syncSearch({ file: normalized, uri: nextCurrentUri })
     },
     [syncSearch],
-  )
-
-  const handlePanelChange = useCallback(
-    (panel: FilesystemPanel) => {
-      if (provider === 'volcengine' && panel !== 'terminal') return
-      setActivePanel(panel)
-      syncSearch({ panel })
-    },
-    [provider, syncSearch],
-  )
-
-  const handleOpenActionPanel = useCallback(
-    (panel: FilesystemPanel) => {
-      handlePanelChange(panel)
-      setActionPanelOpen(true)
-    },
-    [handlePanelChange],
   )
 
   const handleOpenProcessingTasks = useCallback(() => {
@@ -745,25 +714,13 @@ function FilesystemWorkbench() {
                 <Button
                   type="button"
                   size="icon-sm"
-                  variant={activePanel === 'terminal' ? 'secondary' : 'ghost'}
+                  variant="secondary"
                   title={t('tabs.terminal')}
                   aria-label={t('tabs.terminal')}
-                  onClick={() => handleOpenActionPanel('terminal')}
+                  onClick={() => setActionPanelOpen(true)}
                 >
                   <TerminalIcon className="size-4" />
                 </Button>
-                {canUseLocalTools ? (
-                  <Button
-                    type="button"
-                    size="icon-sm"
-                    variant={activePanel === 'agent' ? 'secondary' : 'ghost'}
-                    title={t('tabs.agent')}
-                    aria-label={t('tabs.agent')}
-                    onClick={() => handleOpenActionPanel('agent')}
-                  >
-                    <BotIcon className="size-4" />
-                  </Button>
-                ) : null}
               </div>
             ) : null}
             {canUseCliPanel && rightCollapsed ? (
@@ -802,18 +759,15 @@ function FilesystemWorkbench() {
         {!isCompactLayout && canUseCliPanel && !rightCollapsed ? (
           <aside className="hidden min-h-0 min-w-0 flex-col bg-muted/15 lg:flex lg:w-[var(--filesystem-right-width)] lg:min-w-[var(--filesystem-right-width)]">
             <FilesystemActionPanel
-              activePanel={activePanel}
               currentUri={currentUri}
               entries={entries}
               onCollapse={toggleRightCollapsed}
               onOpenResource={revealResource}
-              onPanelChange={handlePanelChange}
               onSessionChange={(sessionId) =>
                 syncSearch({ session: sessionId })
               }
               openingUri={openingUri}
               sessionId={search.session}
-              showAgentTab={canUseLocalTools}
             />
           </aside>
         ) : null}
@@ -821,17 +775,14 @@ function FilesystemWorkbench() {
 
       {canUseCliPanel && isCompactLayout ? (
         <FilesystemMobileActionScreen
-          activePanel={activePanel}
           currentUri={currentUri}
           entries={entries}
           onClose={() => setActionPanelOpen(false)}
           onOpenResource={revealResource}
-          onPanelChange={handlePanelChange}
           onSessionChange={(sessionId) => syncSearch({ session: sessionId })}
           open={actionPanelOpen}
           openingUri={openingUri}
           sessionId={search.session}
-          showAgentTab={canUseLocalTools}
         />
       ) : null}
 
@@ -971,27 +922,21 @@ function useIsCompactFilesystemLayout() {
 }
 
 function FilesystemActionPanel({
-  activePanel,
   currentUri,
   entries,
   onCollapse,
   onOpenResource,
-  onPanelChange,
   onSessionChange,
   openingUri,
   sessionId,
-  showAgentTab,
 }: {
-  activePanel: FilesystemPanel
   currentUri: string
   entries: VikingFsEntry[]
   onCollapse: () => void
   onOpenResource: ResourceOpenHandler
-  onPanelChange: (panel: FilesystemPanel) => void
   onSessionChange: (sessionId: string) => void
   openingUri: string | null
   sessionId?: string
-  showAgentTab: boolean
 }) {
   const { t } = useTranslation('filesystem')
   const [toolbarContainer, setToolbarContainer] =
@@ -1000,11 +945,7 @@ function FilesystemActionPanel({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
-        <FilesystemActionTabs
-          activePanel={activePanel}
-          onPanelChange={onPanelChange}
-          showAgentTab={showAgentTab}
-        />
+        <FilesystemActionTabs />
         <div
           ref={setToolbarContainer}
           className="ml-auto flex min-w-0 items-center gap-1"
@@ -1023,7 +964,6 @@ function FilesystemActionPanel({
       </div>
 
       <FilesystemActionContent
-        activePanel={activePanel}
         currentUri={currentUri}
         entries={entries}
         onOpenResource={onOpenResource}
@@ -1031,36 +971,29 @@ function FilesystemActionPanel({
         openingUri={openingUri}
         sessionId={sessionId}
         toolbarContainer={toolbarContainer}
-        showAgentTab={showAgentTab}
       />
     </div>
   )
 }
 
 function FilesystemMobileActionScreen({
-  activePanel,
   currentUri,
   entries,
   onClose,
   onOpenResource,
-  onPanelChange,
   onSessionChange,
   open,
   openingUri,
   sessionId,
-  showAgentTab,
 }: {
-  activePanel: FilesystemPanel
   currentUri: string
   entries: VikingFsEntry[]
   onClose: () => void
   onOpenResource: ResourceOpenHandler
-  onPanelChange: (panel: FilesystemPanel) => void
   onSessionChange: (sessionId: string) => void
   open: boolean
   openingUri: string | null
   sessionId?: string
-  showAgentTab: boolean
 }) {
   const { t } = useTranslation(['filesystem', 'resources'])
   const [toolbarContainer, setToolbarContainer] =
@@ -1083,11 +1016,7 @@ function FilesystemMobileActionScreen({
         >
           <ArrowLeftIcon className="size-4" />
         </Button>
-        <FilesystemActionTabs
-          activePanel={activePanel}
-          onPanelChange={onPanelChange}
-          showAgentTab={showAgentTab}
-        />
+        <FilesystemActionTabs />
         <div
           ref={setToolbarContainer}
           className="ml-auto flex min-w-0 items-center gap-1"
@@ -1095,7 +1024,6 @@ function FilesystemMobileActionScreen({
       </div>
       <div className="min-h-0 flex-1">
         <FilesystemActionContent
-          activePanel={activePanel}
           currentUri={currentUri}
           entries={entries}
           onOpenResource={onOpenResource}
@@ -1103,46 +1031,28 @@ function FilesystemMobileActionScreen({
           openingUri={openingUri}
           sessionId={sessionId}
           toolbarContainer={toolbarContainer}
-          showAgentTab={showAgentTab}
         />
       </div>
     </div>
   )
 }
 
-function FilesystemActionTabs({
-  activePanel,
-  onPanelChange,
-  showAgentTab,
-}: {
-  activePanel: FilesystemPanel
-  onPanelChange: (panel: FilesystemPanel) => void
-  showAgentTab: boolean
-}) {
+function FilesystemActionTabs() {
   const { t } = useTranslation('filesystem')
 
   return (
     <div className="inline-flex rounded-lg border bg-background p-1">
       <PanelTab
-        active={activePanel === 'terminal'}
+        active
         icon={TerminalIcon}
         label={t('tabs.terminal')}
-        onClick={() => onPanelChange('terminal')}
+        onClick={() => {}}
       />
-      {showAgentTab ? (
-        <PanelTab
-          active={activePanel === 'agent'}
-          icon={BotIcon}
-          label={t('tabs.agent')}
-          onClick={() => onPanelChange('agent')}
-        />
-      ) : null}
     </div>
   )
 }
 
 function FilesystemActionContent({
-  activePanel,
   currentUri,
   entries,
   onOpenResource,
@@ -1150,9 +1060,7 @@ function FilesystemActionContent({
   openingUri,
   sessionId,
   toolbarContainer,
-  showAgentTab,
 }: {
-  activePanel: FilesystemPanel
   currentUri: string
   entries: VikingFsEntry[]
   onOpenResource: ResourceOpenHandler
@@ -1160,28 +1068,18 @@ function FilesystemActionContent({
   openingUri: string | null
   sessionId?: string
   toolbarContainer: HTMLDivElement | null
-  showAgentTab: boolean
 }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {activePanel === 'terminal' || !showAgentTab ? (
-        <TerminalPanel
-          currentUri={currentUri}
-          entries={entries}
-          onOpenResource={onOpenResource}
-          onSessionChange={onSessionChange}
-          openingUri={openingUri}
-          sessionId={sessionId}
-          toolbarContainer={toolbarContainer}
-        />
-      ) : (
-        <AgentPanel
-          initialSessionId={sessionId}
-          onOpenResource={onOpenResource}
-          onSessionChange={onSessionChange}
-          toolbarContainer={toolbarContainer}
-        />
-      )}
+      <TerminalPanel
+        currentUri={currentUri}
+        entries={entries}
+        onOpenResource={onOpenResource}
+        onSessionChange={onSessionChange}
+        openingUri={openingUri}
+        sessionId={sessionId}
+        toolbarContainer={toolbarContainer}
+      />
     </div>
   )
 }

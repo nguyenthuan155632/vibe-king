@@ -8,14 +8,7 @@ vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<object>()),
   Navigate: ({ to }: { to: string }) => <output>{to}</output>,
 }))
-const state = vi.hoisted(() => ({ mode: 'api_key' }))
-vi.mock('#/features/connection/hooks/use-app-connection', () => ({
-  useAppConnection: () => ({ serverMode: state.mode }),
-}))
-afterEach(() => {
-  cleanup()
-  state.mode = 'api_key'
-})
+afterEach(cleanup)
 it('opens the user management page directly instead of an empty landing page', async () => {
   const Index = Route.options.component as ComponentType & {
     preload?: () => Promise<unknown>
@@ -23,11 +16,4 @@ it('opens the user management page directly instead of an empty landing page', a
   await Index.preload?.()
   render(<Index />)
   expect(screen.getByText('/admin/users')).toBeTruthy()
-})
-
-it('opens Gateway management in local development without unavailable Admin APIs', async () => {
-  state.mode = 'dev'
-  const Index = Route.options.component as ComponentType
-  render(<Index />)
-  expect(screen.getByText('/admin/gateway')).toBeTruthy()
 })

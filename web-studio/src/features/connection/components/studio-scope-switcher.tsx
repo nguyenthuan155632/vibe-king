@@ -110,7 +110,6 @@ export function StudioScopeSwitcher({
     identityScopeKey,
     connectionRole,
     isConnectionRoleLoading,
-    isGatewayHost,
     serverMode,
     switchIdentity,
     switchManagementAccount,
@@ -152,12 +151,10 @@ export function StudioScopeSwitcher({
   const canListAccounts =
     showAccountScope &&
     (managementMode || trusted) &&
-    ((trusted && !isConnectionRoleLoading) ||
-      capabilities.canManageAccounts ||
-      (isGatewayHost && connectionRole === 'root' && !isConnectionRoleLoading))
+    ((trusted && !isConnectionRoleLoading) || capabilities.canManageAccounts)
   const adminConnection = {
     ...connection,
-    apiKey: connection.adminApiKey || (isGatewayHost ? connection.apiKey : ''),
+    apiKey: connection.adminApiKey,
   }
   const accounts = useQuery({
     queryKey: ['scope-accounts', identityScopeKey],
@@ -476,7 +473,7 @@ export function StudioScopeSwitcher({
                   {notice(t('scope.savedAccountsHint'))}
                 </>
               )}
-              {canListAccounts && managementMode && !isGatewayHost ? (
+              {canListAccounts && managementMode ? (
                 <ScopeCreateAccount
                   connection={adminConnection}
                   onCreated={() => setOpen(null)}

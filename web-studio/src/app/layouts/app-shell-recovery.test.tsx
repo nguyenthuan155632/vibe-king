@@ -43,9 +43,6 @@ vi.mock('#/features/connection/hooks/use-studio-service', () => ({
 vi.mock('#/features/connection/hooks/use-studio-capabilities', () => ({
   useStudioCapabilities: () => ({}),
 }))
-vi.mock('#/features/admin/gateway/lib/use-gateway', () => ({
-  useGateway: () => ({ allowed: false }),
-}))
 vi.mock('#/features/connection/hooks/use-app-connection', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   useAppConnection: () => ({
@@ -230,10 +227,10 @@ it.each([
   ['root', '/admin/settings'],
   ['user', '/admin/settings'],
 ])(
-  'keeps gateway routes in management with authorized navigation for %s',
+  'keeps management routes in management with authorized navigation for %s',
   (role, destination) => {
     state.mode = 'api_key'
-    state.pathname = '/admin/gateway/profiles'
+    state.pathname = '/admin/configuration'
     state.surface = 'management'
     state.role = role
     state.control = 'stored-control-key'
@@ -258,7 +255,7 @@ it.each([
   },
 )
 
-it('keeps gateway management out of the workbench even when a Root credential is saved', () => {
+it('keeps management navigation out of the workbench even when a Root credential is saved', () => {
   state.mode = 'api_key'
   state.pathname = '/home'
   state.role = 'root'
@@ -268,7 +265,7 @@ it('keeps gateway management out of the workbench even when a Root credential is
       <span />
     </IdentityScopedAppShell>,
   )
-  expect(screen.queryByRole('link', { name: 'Gateway' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Users' })).toBeNull()
   expect(
     screen.queryByRole('link', { name: 'VibeKing configuration' }),
   ).toBeNull()

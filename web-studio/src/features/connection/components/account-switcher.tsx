@@ -114,7 +114,6 @@ export function AccountSwitcher({
     activateProfile,
     connectionRole,
     isConnectionRoleLoading,
-    isGatewayHost,
     setGeneratedCredential,
     serverMode,
     switchIdentity,
@@ -163,25 +162,18 @@ export function AccountSwitcher({
     serverMode,
   })
 
-  const canManageAccounts =
-    allowManagement &&
-    (isGatewayHost
-      ? connectionRole === 'root' && !isConnectionRoleLoading
-      : capabilities.canManageAccounts)
+  const canManageAccounts = allowManagement && capabilities.canManageAccounts
 
   const adminConnection = React.useMemo<AdminConnection>(
     () => ({
       accountId: connection.accountId,
-      apiKey:
-        connection.adminApiKey || (isGatewayHost ? connection.apiKey : ''),
+      apiKey: connection.adminApiKey,
       baseUrl: connection.baseUrl,
       userId: connection.userId,
     }),
     [
       connection.accountId,
       connection.adminApiKey,
-      connection.apiKey,
-      isGatewayHost,
       connection.baseUrl,
       connection.userId,
     ],
@@ -229,12 +221,6 @@ export function AccountSwitcher({
 
     setSwitchingAccountId(accountId)
     try {
-      if (isGatewayHost) {
-        await switchManagementAccount(accountId)
-        setOpen(false)
-        toast.success(t('toast.switched', { account: accountId }))
-        return
-      }
       const users = await fetchAdminUsers(adminConnection, accountId)
       assertCurrentIdentity()
       const firstUser = selectAccountUser(users, connection.userId, false)
@@ -634,21 +620,19 @@ export function AccountSwitcher({
                           className="h-9 pl-8 text-xs"
                         />
                       </div>
-                      {!isGatewayHost && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-9 shrink-0 text-xs"
-                          onClick={() => {
-                            setOpen(false)
-                            setCreateOpen(true)
-                          }}
-                        >
-                          <PlusIcon className="size-3.5" />
-                          {t('create')}
-                        </Button>
-                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-9 shrink-0 text-xs"
+                        onClick={() => {
+                          setOpen(false)
+                          setCreateOpen(true)
+                        }}
+                      >
+                        <PlusIcon className="size-3.5" />
+                        {t('create')}
+                      </Button>
                     </div>
                     <div className="max-h-60 overflow-y-auto p-1.5">
                       {accountsQuery.isLoading ? (

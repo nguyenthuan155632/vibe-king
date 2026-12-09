@@ -36,7 +36,6 @@ vi.mock('#/features/connection/hooks/use-app-connection', () => ({
     activeProfileId: 'source',
     activateProfile: vi.fn(),
     connectionRole: 'root',
-    isGatewayHost: false,
     isConnectionRoleLoading: false,
     serverMode: 'api_key',
     switchIdentity,

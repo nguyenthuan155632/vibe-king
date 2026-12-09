@@ -1,7 +1,6 @@
 import type { NavItem, NavSubItem } from '#/app/navigation/workbench-navigation'
 import { StudioHeader } from '#/app/layouts/studio-header'
 import { StudioManagementNavigation } from '#/app/navigation/studio-management-navigation'
-import { shouldShowGatewayNavigation } from '#/app/navigation/visibility'
 import {
   NAV_ITEMS,
   NAV_SECTIONS,
@@ -18,7 +17,6 @@ import {
   isManagementPath,
   isSharedStudioPath,
 } from '#/features/connection/lib/studio-mode'
-import { canManageStudioGateway } from '#/features/connection/lib/studio-permissions'
 import { CrossDeviceVerifyDialog } from '#/features/oauth/components/cross-device-verify-dialog'
 import {
   featureForPath,
@@ -52,23 +50,12 @@ export function StudioLayout({ children }: { children: React.ReactNode }) {
   })
   const agentIntegrationsHref =
     'https://docs.vibeking.invalid/en/agent-integrations/01-overview'
-  const opensourceApiHref = 'https://docs.vibeking.invalid/en/api/01-overview'
+  const sdkApiHref = 'https://docs.vibeking.invalid/en/api/01-overview'
   const [crossDeviceVerifyOpen, setCrossDeviceVerifyOpen] =
     React.useState(false)
-  const {
-    connection,
-    connectionRole,
-    isConnectionRoleLoading,
-    isGatewayHost,
-    serverMode,
-    studioMode,
-  } = useAppConnection()
+  const { connectionRole, serverMode, studioMode } = useAppConnection()
   const service = useStudioService()
   const { provider } = service
-  const sdkApiHref =
-    provider === 'volcengine'
-      ? 'https://docs.volcengine.com/docs/84313/2381937'
-      : opensourceApiHref
   const { canManage } = useStudioMode()
   const managementMode =
     isManagementPath(pathname) ||
@@ -77,21 +64,6 @@ export function StudioLayout({ children }: { children: React.ReactNode }) {
     pathname,
     managementMode ? 'management' : 'workbench',
   )
-  const permissionInput = {
-    serviceProvider: provider,
-    hasControlCredential: Boolean(connection.adminApiKey.trim()),
-    isRoleLoading: isConnectionRoleLoading,
-    role: connectionRole,
-    serverMode,
-  }
-  const canManageGateway =
-    service.ready && canManageStudioGateway(permissionInput)
-  const showGateway = shouldShowGatewayNavigation({
-    isGatewayHost,
-    serverMode,
-    allowed: canManageGateway,
-  })
-  const navSections = isGatewayHost ? [] : NAV_SECTIONS
   const crossDeviceVerifyActive =
     pathname === '/oauth/verify' ||
     pathname.startsWith('/oauth/verify/') ||
@@ -138,7 +110,6 @@ export function StudioLayout({ children }: { children: React.ReactNode }) {
       <StudioHeader
         managementMode={managementMode}
         canManage={canManage}
-        isGatewayHost={isGatewayHost}
         settingsPath={settingsPath}
       />
       <div className="flex min-h-0 flex-1">
@@ -148,79 +119,72 @@ export function StudioLayout({ children }: { children: React.ReactNode }) {
           className="top-14 h-[calc(100svh-3.5rem)]"
         >
           <SidebarContent className="gap-0 py-1">
-            {managementMode && (canManage || isGatewayHost) ? (
+            {managementMode && canManage ? (
               <StudioManagementNavigation
                 pathname={pathname}
-                isRoot={connectionRole === 'root' && !isGatewayHost}
-                showGateway={showGateway}
-                gatewayOnly={isGatewayHost}
+                isRoot={connectionRole === 'root'}
                 developmentMode={serverMode === 'dev'}
               />
             ) : null}
             {!managementMode &&
-              navSections
-                .filter((section) =>
-                  visibleNavItems.some((item) => item.section === section.id),
-                )
-                .map((section) => (
-                  <SidebarGroup key={section.id} className="pb-1">
-                    <SidebarGroupLabel className="h-7 px-2 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
-                      {t(section.titleKey, { ns: 'appShell' })}
-                    </SidebarGroupLabel>
-                    <SidebarGroupContent>
-                      <SidebarMenu>
-                        {visibleNavItems
-                          .filter((item) => item.section === section.id)
-                          .map((item) => {
-                            const isActive =
-                              pathname === item.to ||
-                              pathname.startsWith(`${item.to}/`)
-                            const title = t(item.titleKey, { ns: 'appShell' })
+              NAV_SECTIONS.filter((section) =>
+                visibleNavItems.some((item) => item.section === section.id),
+              ).map((section) => (
+                <SidebarGroup key={section.id} className="pb-1">
+                  <SidebarGroupLabel className="h-7 px-2 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
+                    {t(section.titleKey, { ns: 'appShell' })}
+                  </SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {visibleNavItems
+                        .filter((item) => item.section === section.id)
+                        .map((item) => {
+                          const isActive =
+                            pathname === item.to ||
+                            pathname.startsWith(`${item.to}/`)
+                          const title = t(item.titleKey, { ns: 'appShell' })
 
-                            if (item.children) {
-                              return (
-                                <NavGroupItem
-                                  key={item.id}
-                                  item={
-                                    item as NavItem & {
-                                      children: readonly NavSubItem[]
-                                    }
-                                  }
-                                  pathname={pathname}
-                                  title={title}
-                                  t={t}
-                                />
-                              )
-                            }
-
-                            const Icon = item.icon
-
+                          if (item.children) {
                             return (
-                              <SidebarMenuItem key={item.id}>
-                                <SidebarMenuButton
-                                  render={<Link to={item.to} />}
-                                  isActive={isActive}
-                                  tooltip={title}
-                                  className="h-9"
-                                >
-                                  <Icon />
-                                  <span>{title}</span>
-                                </SidebarMenuButton>
-                              </SidebarMenuItem>
+                              <NavGroupItem
+                                key={item.id}
+                                item={
+                                  item as NavItem & {
+                                    children: readonly NavSubItem[]
+                                  }
+                                }
+                                pathname={pathname}
+                                title={title}
+                                t={t}
+                              />
                             )
-                          })}
-                      </SidebarMenu>
-                    </SidebarGroupContent>
-                  </SidebarGroup>
-                ))}
+                          }
 
-            <SidebarGroup
-              className="pb-1"
-              hidden={provider !== 'opensource' || isGatewayHost}
-            >
+                          const Icon = item.icon
+
+                          return (
+                            <SidebarMenuItem key={item.id}>
+                              <SidebarMenuButton
+                                render={<Link to={item.to} />}
+                                isActive={isActive}
+                                tooltip={title}
+                                className="h-9"
+                              >
+                                <Icon />
+                                <span>{title}</span>
+                              </SidebarMenuButton>
+                            </SidebarMenuItem>
+                          )
+                        })}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              ))}
+
+            <SidebarGroup className="pb-1" hidden={provider !== 'opensource'}>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {provider === 'opensource' && !isGatewayHost ? (
+                  {provider === 'opensource' ? (
                     <SidebarMenuItem>
                       <SidebarMenuButton
                         onClick={openCrossDeviceVerify}
@@ -243,7 +207,7 @@ export function StudioLayout({ children }: { children: React.ReactNode }) {
               </SidebarGroupContent>
             </SidebarGroup>
 
-            <SidebarGroup className="pb-1" hidden={isGatewayHost}>
+            <SidebarGroup className="pb-1">
               <SidebarGroupLabel className="h-7 px-2 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">
                 {t('sidebar.groups.resources', { ns: 'appShell' })}
               </SidebarGroupLabel>
@@ -253,11 +217,7 @@ export function StudioLayout({ children }: { children: React.ReactNode }) {
                     <SidebarMenuButton
                       render={
                         <a
-                          href={
-                            provider === 'volcengine'
-                              ? sdkApiHref
-                              : 'https://docs.vibeking.invalid/'
-                          }
+                          href="https://docs.vibeking.invalid/"
                           target="_blank"
                           rel="noreferrer"
                         />
@@ -281,7 +241,7 @@ export function StudioLayout({ children }: { children: React.ReactNode }) {
                       <span>{t('footer.sdkApi', { ns: 'appShell' })}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
-                  {provider === 'opensource' && !isGatewayHost ? (
+                  {provider === 'opensource' ? (
                     <SidebarMenuItem>
                       <SidebarMenuButton
                         render={
@@ -322,7 +282,7 @@ export function StudioLayout({ children }: { children: React.ReactNode }) {
         </SidebarInset>
       </div>
 
-      {provider === 'opensource' && !isGatewayHost ? (
+      {provider === 'opensource' ? (
         <CrossDeviceVerifyDialog
           open={crossDeviceVerifyOpen}
           onOpenChange={setCrossDeviceVerifyOpen}

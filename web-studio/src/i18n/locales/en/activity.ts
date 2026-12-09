@@ -1,19 +1,15 @@
 const activity = {
   sessions: {
-    page: {
-      placeholder: 'Sessions and Bot workspace is under construction.',
-    },
     threadList: {
       title: 'Sessions',
       backToList: 'Back to sessions',
-      newSession: 'New Session',
       count: '{{count}} session',
       count_other: '{{count}} sessions',
       loading: 'Loading sessions...',
       loadFailed: 'Could not load sessions',
       retry: 'Retry',
       emptyTitle: 'No sessions yet',
-      emptyDescription: 'Select the plus button to start a new conversation.',
+      emptyDescription: 'Sessions recorded by connected agents appear here.',
       deleteSession: 'Delete “{{title}}”',
       deleteConfirmTitle: 'Delete session?',
       deleteConfirmDescription:
@@ -23,16 +19,11 @@ const activity = {
       deleting: 'Deleting...',
       deleteSuccess: 'Session deleted',
       deleteFailed: 'Could not delete session: {{error}}',
-      shortcut: '⌘ N to create a new session',
     },
     chat: {
       emptyReadDescription: 'This session has no messages yet.',
       historyLoadFailed: 'Could not load conversation history: {{error}}',
-      sendFailed: 'Could not send message: {{error}}',
       copy: 'Copy',
-      emptyDescription: 'Explore your knowledge base and start a conversation.',
-      placeholder: 'Type a message...',
-      emptyState: 'Select or create a session to start chatting.',
       thinking: 'Thinking...',
       generating: 'Generating',
       reasoning: 'Reasoning',
@@ -55,8 +46,6 @@ const activity = {
         failed: 'Failed',
         running: 'Running...',
       },
-      send: 'Send',
-      cancel: 'Stop',
     },
     impact: {
       title: 'Memory impact',
@@ -81,7 +70,8 @@ const activity = {
       viewExperienceImpact: 'View impact for this experience',
     },
     empty: {
-      description: 'Select a session from the list or create a new one.',
+      description:
+        'Select a session from the list to view its conversation history.',
       title: 'No session selected',
     },
   },
@@ -192,7 +182,6 @@ const activity = {
     },
     tabs: {
       terminal: 'Terminal',
-      agent: 'Agent',
     },
     actionPanel: {
       collapse: 'Collapse panel',
@@ -220,39 +209,6 @@ const activity = {
         user: 'Personalized user memories',
         resources: 'External resources the Agent can reference',
         system: 'Built-in system resources',
-      },
-    },
-    agent: {
-      history: 'Session history',
-      newSession: 'New session',
-      creating: 'Creating Filesystem session...',
-      detectingBot: 'Detecting bot mode...',
-      createFailed: 'Failed to create session: {{error}}',
-      retry: 'Retry',
-      botDisabledFooter: 'Enable bot mode to chat with the Agent',
-      historyTitle: 'Agent session history',
-      historyDescription:
-        'Conversations are shared with VikingBot, including legacy Agent sessions saved in this browser.',
-      loadingSessions: 'Loading sessions...',
-      noSessions: 'No session history yet',
-      createTimeout:
-        'Creating the Filesystem session timed out. Check your connection settings and try again.',
-      newSessionTitle: 'New Filesystem session',
-      botPrompt: {
-        title: 'Please enable bot mode',
-        description:
-          'The current service has not enabled Agent chat. Start the service in bot mode and try again.',
-        command: 'vibeking-server --with-bot',
-        retry: 'Detect again',
-      },
-      empty: {
-        heading: 'Agent actions sync with the tree on the left',
-        body: 'After you send a question, `viking://` files in the tool call output become clickable links — click to locate them on the left and open them in the middle.',
-        prompts: [
-          'Summarize the current directory',
-          'Recursively find related docs',
-          'Explain how this resource relates to the project',
-        ],
       },
     },
     terminal: {

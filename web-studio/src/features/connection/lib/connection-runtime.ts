@@ -54,8 +54,6 @@ export type AppConnectionContextValue = {
   generatedCredential: GeneratedCredential | null
   identityScopeKey: string
   isConnectionRoleLoading: boolean
-  isGatewayHost: boolean
-  vibekingUrl: string
   openConnectionSettings: () => void
   reconnect: () => void
   serverHealth: Record<string, unknown> | null
@@ -460,11 +458,7 @@ export function resolveSwitchedIdentity(
 export function createManagementAccountConnection(
   connection: ConnectionDraft,
   accountId: string,
-  isGatewayHost = false,
 ): ConnectionDraft {
-  if (isGatewayHost) {
-    return { ...connection, accountId: accountId.trim() }
-  }
   return {
     ...connection,
     accountId: accountId.trim(),

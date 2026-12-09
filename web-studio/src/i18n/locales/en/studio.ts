@@ -54,12 +54,6 @@ const studio = {
     networkFailed:
       'Cannot connect to the service. Check the service address and network.',
     details: 'Technical details',
-
-    botHealth: 'Bot health check failed ({{status}})',
-    botSteer: 'Bot steer failed ({{status}})',
-    botInterrupt: 'Bot interrupt failed ({{status}})',
-    expectedEventStream: 'Expected {{contentType}} response',
-    sseFailed: 'SSE request failed ({{status}}): {{detail}}',
     imageLoadFailed: 'Image failed to load',
     invalidMessage: '{{location}}: invalid message',
     sessionMessages: 'Session messages',
@@ -71,9 +65,6 @@ const studio = {
     clipboardFailed: 'Clipboard copy failed',
     missingServerUrl: 'Missing server URL',
     invalidServerUrl: 'Invalid server URL',
-    connectionChanged: 'Active request belongs to a different connection',
-    noActiveRequest: 'Session has no active request to steer',
-    inputRejected: 'Bot did not accept the input',
     restartTimeout: 'Restart timed out',
     modelResponseUnavailable: 'Model configuration response is unavailable',
     invalidTaskResponse: 'Invalid task response',
@@ -82,8 +73,6 @@ const studio = {
     invalidSvg: 'Mermaid returned invalid SVG markup.',
     invalidConfigObject: 'ov.conf must contain a JSON object',
     configUpdateFailed: 'Could not update ov.conf',
-    gatewayUnavailable: 'Gateway is unavailable for this connection',
-    botAccountRequired: 'Select an account before managing bots',
     waitUsage: 'Usage: /wait [--timeout seconds]',
     unknown: 'Unknown error',
     requestFailed: 'VibeKing request failed',
@@ -161,22 +150,10 @@ const studio = {
     },
   },
 
-  selectSessionRecord:
-    'Select a session from the list to view its conversation history.',
-  noSessionRecords: 'No session records are accessible to this identity.',
-  sessionRecords: 'Session records',
   processingTasks: 'Processing tasks',
   backToFiles: 'Back to files',
   showOverview: 'Show statistics and queues',
   hideOverview: 'Hide statistics and queues',
-  connectionSummary: {
-    opensource:
-      'The workspace is configured for an open-source service. Extensions and management require their own configuration and permissions.',
-    volcengine:
-      'The workspace is configured for a hosted service. Only verified extensions are shown; a user API key does not grant management access.',
-    unknown:
-      'Available features appear after connection verification. Select a service type for a custom address.',
-  },
 
   watchesReadDescription:
     'View configured synchronization tasks and their status.',
@@ -200,10 +177,6 @@ const studio = {
   },
   serviceType: 'Service Type',
   auto: 'Detect automatically',
-  serviceHint:
-    'Automatic detection uses Volcengine for official endpoints and open source for other addresses. For a hosted proxy, select Volcengine hosted. Features appear after connection verification.',
-  cloudManagement:
-    'Hosted management requires a separate management service. A data key does not enable management.',
   connectionSettings: 'Connection settings',
   retry: 'Retry',
   loading: 'Loading…',
@@ -225,11 +198,6 @@ const studio = {
       description:
         'This service uses trusted authentication. Configure its Root API Key in connection settings, then select an Account and User ID without a User API Key.',
     },
-    gatewayAuthMode: {
-      title: 'Gateway requires API key authentication',
-      description:
-        'Connect to an open-source service in API key mode using a verified management key. Trusted mode is not supported by Gateway user binding.',
-    },
     checking: {
       title: 'Checking availability',
       description: 'Verifying this connection and its read capabilities.',
@@ -242,7 +210,7 @@ const studio = {
     managementRequired: {
       title: 'Independent management authorization required',
       description:
-        'Native management is available for authorized open-source management connections. Hosted management requires a separate backend.',
+        'Management is available for connections with an authorized management key.',
     },
     unknownProvider: {
       title: 'Confirm the service type',

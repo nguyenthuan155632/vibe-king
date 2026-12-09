@@ -8,14 +8,9 @@ import { useTranslation } from 'react-i18next'
 export function AdminRoute() {
   const { t } = useTranslation('appShell')
   const { canManage } = useStudioMode()
-  const { isConnectionRoleLoading, isGatewayHost, serverMode } =
-    useAppConnection()
+  const { isConnectionRoleLoading, serverMode } = useAppConnection()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  // A standalone gateway keeps its independent /access authorization.
-  const standaloneGateway =
-    isGatewayHost &&
-    (pathname === '/admin/gateway' || pathname.startsWith('/admin/gateway/'))
-  if (isConnectionSettingsPath(pathname) || standaloneGateway) return <Outlet />
+  if (isConnectionSettingsPath(pathname)) return <Outlet />
   if (isConnectionRoleLoading) return <p role="status">{t('modes.checking')}</p>
   if (!canManage)
     return (

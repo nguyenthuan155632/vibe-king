@@ -1,16 +1,13 @@
 import { CompassIcon } from 'lucide-react'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAppConnection } from '#/features/connection/hooks/use-app-connection'
 import { useStudioService } from '#/features/connection/hooks/use-studio-service'
-import { Composer } from '#/features/workbench/sessions/components/composer'
 import { MemoryImpact } from '#/features/workbench/sessions/components/memory-impact'
 import { MessageList } from '#/features/workbench/sessions/components/message-list'
-import { useChat } from '#/features/workbench/sessions/lib/use-chat'
 import { useSessionTitles } from '#/features/workbench/sessions/lib/use-session-titles'
 import {
-  useCreateSession,
   useSession,
   useSessionMessages,
 } from '#/features/workbench/sessions/lib/use-sessions'
@@ -20,8 +17,6 @@ const PRODUCT_NAME = 'VibeKing'
 
 interface ThreadProps {
   sessionId: string
-  draft?: boolean
-  onPersisted?: () => void
 }
 
 export function Thread(props: ThreadProps) {
@@ -31,92 +26,20 @@ export function Thread(props: ThreadProps) {
   )
 }
 
-function SessionThread({ sessionId, draft = false, onPersisted }: ThreadProps) {
+function SessionThread({ sessionId }: ThreadProps) {
   const { t } = useTranslation('sessions')
   const service = useStudioService()
-  const canChat = service.ready && service.provider === 'opensource'
   const { identityScopeKey } = useAppConnection()
   const { getTitle } = useSessionTitles(identityScopeKey)
   const title = getTitle(sessionId)
 
-  const [historyId] = useState(draft ? undefined : sessionId)
-  const persisted = useRef(!draft)
-  const creating = useRef(false)
-  const mounted = useRef(false)
-  const [creationError, setCreationError] = useState<string>()
-  const createSession = useCreateSession()
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-  const { data: session } = useSession(historyId)
+  const { data: session } = useSession(sessionId)
   const {
     data: historyMessages,
     isPending: historyLoading,
     error: historyError,
-  } = useSessionMessages(historyId)
-
-  const chat = useChat({
-    identityScopeKey,
-    sessionId,
-    initialMessages: historyMessages,
-    persistMessages: true,
-  })
-
-  const isStreaming = chat.status === 'streaming'
-
-  const handleSend = useCallback(
-    async (message: string) => {
-      if (!canChat || !message.trim() || creating.current) return false
-      if (!persisted.current) {
-        creating.current = true
-        setCreationError(undefined)
-        try {
-          await createSession.mutateAsync(sessionId)
-          onPersisted?.()
-          if (!mounted.current) return false
-          persisted.current = true
-        } catch (error) {
-          if (mounted.current)
-            setCreationError(
-              error instanceof Error ? error.message : String(error),
-            )
-          return false
-        } finally {
-          creating.current = false
-        }
-      }
-      const sending = chat.send(message)
-      if (chat.status === 'streaming') {
-        await sending
-      }
-      return true
-    },
-    [canChat, chat, createSession, sessionId, onPersisted],
-  )
-
-  // ---- Auto-scroll ----
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const bottomRef = useRef<HTMLDivElement>(null)
-  const isNearBottomRef = useRef(true)
-  const scrollRafRef = useRef(0)
-
-  const handleScroll = useCallback(() => {
-    const el = scrollRef.current
-    if (!el) return
-    isNearBottomRef.current =
-      el.scrollHeight - el.scrollTop - el.clientHeight < 100
-  }, [])
-
-  useEffect(() => {
-    if (!isNearBottomRef.current) return
-    cancelAnimationFrame(scrollRafRef.current)
-    scrollRafRef.current = requestAnimationFrame(() => {
-      bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-    })
-  }, [chat.messages.length, chat.streamingParts, chat.streamingInsertIndex])
+  } = useSessionMessages(sessionId)
+  const messages = historyMessages ?? []
 
   const [showBackground, setShowBackground] = useState(false)
 
@@ -132,7 +55,7 @@ function SessionThread({ sessionId, draft = false, onPersisted }: ThreadProps) {
     }
   }, [])
 
-  const isEmpty = chat.messages.length === 0 && !isStreaming
+  const isEmpty = messages.length === 0
 
   return (
     <div className="relative flex h-full min-h-0 flex-1 flex-col">
@@ -153,21 +76,15 @@ function SessionThread({ sessionId, draft = false, onPersisted }: ThreadProps) {
 
       <div className="relative z-10 flex h-12 items-center justify-between gap-4 border-b border-border/50 bg-background/95 px-6">
         <h2 className="truncate text-sm font-medium text-foreground">
-          {draft && title === sessionId
-            ? t('threadList.newSession')
-            : title || sessionId}
+          {title || sessionId}
         </h2>
         {service.provider === 'opensource' ? (
           <MemoryImpact session={session} />
         ) : null}
       </div>
 
-      <div
-        ref={scrollRef}
-        onScroll={handleScroll}
-        className="relative z-10 flex flex-1 flex-col items-center overflow-y-auto px-4 pt-6 pb-6"
-      >
-        {historyId && historyLoading ? (
+      <div className="relative z-10 flex flex-1 flex-col items-center overflow-y-auto px-4 pt-6 pb-6">
+        {historyLoading ? (
           <div role="status" className="py-6 text-sm text-muted-foreground">
             {t('threadList.loading')}
           </div>
@@ -176,46 +93,16 @@ function SessionThread({ sessionId, draft = false, onPersisted }: ThreadProps) {
             {t('chat.historyLoadFailed', { error: historyError.message })}
           </div>
         ) : isEmpty ? (
-          <ThreadEmpty canChat={canChat} />
+          <ThreadEmpty />
         ) : (
-          <MessageList
-            messages={chat.messages}
-            streaming={
-              isStreaming
-                ? {
-                    parts: chat.streamingParts,
-                    insertIndex: chat.streamingInsertIndex,
-                    iteration: chat.iteration,
-                  }
-                : undefined
-            }
-          />
+          <MessageList messages={messages} />
         )}
-        <div ref={bottomRef} />
       </div>
-
-      {(creationError || chat.error) && (
-        <div
-          role="alert"
-          className="relative z-10 mx-auto w-full max-w-4xl px-4 py-2 text-sm text-destructive"
-        >
-          {t('chat.sendFailed', { error: creationError || chat.error })}
-        </div>
-      )}
-      {canChat ? (
-        <div className="relative z-10">
-          <Composer
-            onSend={handleSend}
-            onCancel={chat.abort}
-            isStreaming={isStreaming}
-          />
-        </div>
-      ) : null}
     </div>
   )
 }
 
-function ThreadEmpty({ canChat }: { canChat: boolean }) {
+function ThreadEmpty() {
   const { t } = useTranslation('sessions')
 
   return (
@@ -228,7 +115,7 @@ function ThreadEmpty({ canChat }: { canChat: boolean }) {
           {PRODUCT_NAME}
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          {t(canChat ? 'chat.emptyDescription' : 'chat.emptyReadDescription')}
+          {t('chat.emptyReadDescription')}
         </p>
       </div>
     </div>

@@ -13,10 +13,8 @@ import { Route as UsersRouteImport } from './routes/users'
 import { Route as PlaygroundRouteImport } from './routes/playground'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as MemoriesRouteImport } from './routes/memories'
-import { Route as GatewayRouteImport } from './routes/gateway'
 import { Route as ConfigRouteImport } from './routes/config'
 import { Route as WatchesRouteRouteImport } from './routes/watches/route'
-import { Route as VikingbotRouteRouteImport } from './routes/vikingbot/route'
 import { Route as TasksRouteRouteImport } from './routes/tasks/route'
 import { Route as SkillsRouteRouteImport } from './routes/skills/route'
 import { Route as SettingsRouteRouteImport } from './routes/settings/route'
@@ -32,7 +30,6 @@ import { Route as ArrangerRouteRouteImport } from './routes/arranger/route'
 import { Route as AgentExperienceRouteRouteImport } from './routes/agent-experience/route'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as VikingbotIndexRouteImport } from './routes/vikingbot/index'
 import { Route as SessionsIndexRouteImport } from './routes/sessions/index'
 import { Route as CompileIndexRouteImport } from './routes/compile/index'
 import { Route as AgentExperienceIndexRouteImport } from './routes/agent-experience/index'
@@ -40,7 +37,6 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as UsersSplatRouteImport } from './routes/users.$'
 import { Route as OauthVerifyRouteImport } from './routes/oauth/verify'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
-import { Route as GatewaySplatRouteImport } from './routes/gateway.$'
 import { Route as ConnectionsUserKeyRouteImport } from './routes/connections/user-key'
 import { Route as ConnectionsNewRouteImport } from './routes/connections/new'
 import { Route as ConnectionsProfileIdRouteImport } from './routes/connections/$profileId'
@@ -49,10 +45,7 @@ import { Route as AgentExperienceExperienceUriRouteImport } from './routes/agent
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as AdminConfigurationRouteImport } from './routes/admin/configuration'
 import { Route as AdminUsersRouteRouteImport } from './routes/admin/users/route'
-import { Route as AdminGatewayRouteRouteImport } from './routes/admin/gateway/route'
-import { Route as AdminVikingbotIndexRouteImport } from './routes/admin/vikingbot/index'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users/index'
-import { Route as AdminGatewayIndexRouteImport } from './routes/admin/gateway/index'
 import { Route as AdminConfigurationIndexRouteImport } from './routes/admin/configuration/index'
 import { Route as AdminAgentEvolutionIndexRouteImport } from './routes/admin/agent-evolution/index'
 import { Route as CompileTasksTaskIdRouteImport } from './routes/compile/tasks/$taskId'
@@ -61,16 +54,9 @@ import { Route as AdminUsersMemoryTemplatesRouteImport } from './routes/admin/us
 import { Route as AdminUsersGroupsRouteImport } from './routes/admin/users/groups'
 import { Route as AdminOauthVerifyRouteImport } from './routes/admin/oauth/verify'
 import { Route as AdminOauthConsentRouteImport } from './routes/admin/oauth/consent'
-import { Route as AdminGatewayRequestsRouteImport } from './routes/admin/gateway/requests'
-import { Route as AdminGatewayKeysRouteImport } from './routes/admin/gateway/keys'
-import { Route as AdminGatewayConnectRouteImport } from './routes/admin/gateway/connect'
 import { Route as AdminConnectionsNewRouteImport } from './routes/admin/connections/new'
 import { Route as AdminConnectionsProfileIdRouteImport } from './routes/admin/connections/$profileId'
 import { Route as AdminConfigurationServerRouteImport } from './routes/admin/configuration/server'
-import { Route as AdminGatewayUpstreamsIndexRouteImport } from './routes/admin/gateway/upstreams/index'
-import { Route as AdminGatewayProfilesIndexRouteImport } from './routes/admin/gateway/profiles/index'
-import { Route as AdminGatewayUpstreamsUpstreamIdRouteImport } from './routes/admin/gateway/upstreams/$upstreamId'
-import { Route as AdminGatewayProfilesProfileIdRouteImport } from './routes/admin/gateway/profiles/$profileId'
 
 const UsersRoute = UsersRouteImport.update({
   id: '/users',
@@ -92,11 +78,6 @@ const MemoriesRoute = MemoriesRouteImport.update({
   path: '/memories',
   getParentRoute: () => rootRouteImport,
 } as any)
-const GatewayRoute = GatewayRouteImport.update({
-  id: '/gateway',
-  path: '/gateway',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ConfigRoute = ConfigRouteImport.update({
   id: '/config',
   path: '/config',
@@ -105,11 +86,6 @@ const ConfigRoute = ConfigRouteImport.update({
 const WatchesRouteRoute = WatchesRouteRouteImport.update({
   id: '/watches',
   path: '/watches',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VikingbotRouteRoute = VikingbotRouteRouteImport.update({
-  id: '/vikingbot',
-  path: '/vikingbot',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TasksRouteRoute = TasksRouteRouteImport.update({
@@ -187,11 +163,6 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const VikingbotIndexRoute = VikingbotIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => VikingbotRouteRoute,
-} as any)
 const SessionsIndexRoute = SessionsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -226,11 +197,6 @@ const OauthConsentRoute = OauthConsentRouteImport.update({
   id: '/oauth/consent',
   path: '/oauth/consent',
   getParentRoute: () => rootRouteImport,
-} as any)
-const GatewaySplatRoute = GatewaySplatRouteImport.update({
-  id: '/$',
-  path: '/$',
-  getParentRoute: () => GatewayRoute,
 } as any)
 const ConnectionsUserKeyRoute = ConnectionsUserKeyRouteImport.update({
   id: '/connections/user-key',
@@ -273,25 +239,10 @@ const AdminUsersRouteRoute = AdminUsersRouteRouteImport.update({
   path: '/users',
   getParentRoute: () => AdminRouteRoute,
 } as any)
-const AdminGatewayRouteRoute = AdminGatewayRouteRouteImport.update({
-  id: '/gateway',
-  path: '/gateway',
-  getParentRoute: () => AdminRouteRoute,
-} as any)
-const AdminVikingbotIndexRoute = AdminVikingbotIndexRouteImport.update({
-  id: '/vikingbot/',
-  path: '/vikingbot/',
-  getParentRoute: () => AdminRouteRoute,
-} as any)
 const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminUsersRouteRoute,
-} as any)
-const AdminGatewayIndexRoute = AdminGatewayIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AdminGatewayRouteRoute,
 } as any)
 const AdminConfigurationIndexRoute = AdminConfigurationIndexRouteImport.update({
   id: '/',
@@ -335,21 +286,6 @@ const AdminOauthConsentRoute = AdminOauthConsentRouteImport.update({
   path: '/oauth/consent',
   getParentRoute: () => AdminRouteRoute,
 } as any)
-const AdminGatewayRequestsRoute = AdminGatewayRequestsRouteImport.update({
-  id: '/requests',
-  path: '/requests',
-  getParentRoute: () => AdminGatewayRouteRoute,
-} as any)
-const AdminGatewayKeysRoute = AdminGatewayKeysRouteImport.update({
-  id: '/keys',
-  path: '/keys',
-  getParentRoute: () => AdminGatewayRouteRoute,
-} as any)
-const AdminGatewayConnectRoute = AdminGatewayConnectRouteImport.update({
-  id: '/connect',
-  path: '/connect',
-  getParentRoute: () => AdminGatewayRouteRoute,
-} as any)
 const AdminConnectionsNewRoute = AdminConnectionsNewRouteImport.update({
   id: '/connections/new',
   path: '/connections/new',
@@ -366,30 +302,6 @@ const AdminConfigurationServerRoute =
     id: '/server',
     path: '/server',
     getParentRoute: () => AdminConfigurationRoute,
-  } as any)
-const AdminGatewayUpstreamsIndexRoute =
-  AdminGatewayUpstreamsIndexRouteImport.update({
-    id: '/upstreams/',
-    path: '/upstreams/',
-    getParentRoute: () => AdminGatewayRouteRoute,
-  } as any)
-const AdminGatewayProfilesIndexRoute =
-  AdminGatewayProfilesIndexRouteImport.update({
-    id: '/profiles/',
-    path: '/profiles/',
-    getParentRoute: () => AdminGatewayRouteRoute,
-  } as any)
-const AdminGatewayUpstreamsUpstreamIdRoute =
-  AdminGatewayUpstreamsUpstreamIdRouteImport.update({
-    id: '/upstreams/$upstreamId',
-    path: '/upstreams/$upstreamId',
-    getParentRoute: () => AdminGatewayRouteRoute,
-  } as any)
-const AdminGatewayProfilesProfileIdRoute =
-  AdminGatewayProfilesProfileIdRouteImport.update({
-    id: '/profiles/$profileId',
-    path: '/profiles/$profileId',
-    getParentRoute: () => AdminGatewayRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -408,15 +320,12 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRouteRoute
   '/skills': typeof SkillsRouteRoute
   '/tasks': typeof TasksRouteRoute
-  '/vikingbot': typeof VikingbotRouteRouteWithChildren
   '/watches': typeof WatchesRouteRoute
   '/config': typeof ConfigRoute
-  '/gateway': typeof GatewayRouteWithChildren
   '/memories': typeof MemoriesRoute
   '/onboarding': typeof OnboardingRoute
   '/playground': typeof PlaygroundRoute
   '/users': typeof UsersRouteWithChildren
-  '/admin/gateway': typeof AdminGatewayRouteRouteWithChildren
   '/admin/users': typeof AdminUsersRouteRouteWithChildren
   '/admin/configuration': typeof AdminConfigurationRouteWithChildren
   '/admin/settings': typeof AdminSettingsRoute
@@ -425,7 +334,6 @@ export interface FileRoutesByFullPath {
   '/connections/$profileId': typeof ConnectionsProfileIdRoute
   '/connections/new': typeof ConnectionsNewRoute
   '/connections/user-key': typeof ConnectionsUserKeyRoute
-  '/gateway/$': typeof GatewaySplatRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/verify': typeof OauthVerifyRoute
   '/users/$': typeof UsersSplatRoute
@@ -433,13 +341,9 @@ export interface FileRoutesByFullPath {
   '/agent-experience/': typeof AgentExperienceIndexRoute
   '/compile/': typeof CompileIndexRoute
   '/sessions/': typeof SessionsIndexRoute
-  '/vikingbot/': typeof VikingbotIndexRoute
   '/admin/configuration/server': typeof AdminConfigurationServerRoute
   '/admin/connections/$profileId': typeof AdminConnectionsProfileIdRoute
   '/admin/connections/new': typeof AdminConnectionsNewRoute
-  '/admin/gateway/connect': typeof AdminGatewayConnectRoute
-  '/admin/gateway/keys': typeof AdminGatewayKeysRoute
-  '/admin/gateway/requests': typeof AdminGatewayRequestsRoute
   '/admin/oauth/consent': typeof AdminOauthConsentRoute
   '/admin/oauth/verify': typeof AdminOauthVerifyRoute
   '/admin/users/groups': typeof AdminUsersGroupsRoute
@@ -448,13 +352,7 @@ export interface FileRoutesByFullPath {
   '/compile/tasks/$taskId': typeof CompileTasksTaskIdRoute
   '/admin/agent-evolution/': typeof AdminAgentEvolutionIndexRoute
   '/admin/configuration/': typeof AdminConfigurationIndexRoute
-  '/admin/gateway/': typeof AdminGatewayIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
-  '/admin/vikingbot/': typeof AdminVikingbotIndexRoute
-  '/admin/gateway/profiles/$profileId': typeof AdminGatewayProfilesProfileIdRoute
-  '/admin/gateway/upstreams/$upstreamId': typeof AdminGatewayUpstreamsUpstreamIdRoute
-  '/admin/gateway/profiles/': typeof AdminGatewayProfilesIndexRoute
-  '/admin/gateway/upstreams/': typeof AdminGatewayUpstreamsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -471,7 +369,6 @@ export interface FileRoutesByTo {
   '/tasks': typeof TasksRouteRoute
   '/watches': typeof WatchesRouteRoute
   '/config': typeof ConfigRoute
-  '/gateway': typeof GatewayRouteWithChildren
   '/memories': typeof MemoriesRoute
   '/onboarding': typeof OnboardingRoute
   '/playground': typeof PlaygroundRoute
@@ -482,7 +379,6 @@ export interface FileRoutesByTo {
   '/connections/$profileId': typeof ConnectionsProfileIdRoute
   '/connections/new': typeof ConnectionsNewRoute
   '/connections/user-key': typeof ConnectionsUserKeyRoute
-  '/gateway/$': typeof GatewaySplatRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/verify': typeof OauthVerifyRoute
   '/users/$': typeof UsersSplatRoute
@@ -490,13 +386,9 @@ export interface FileRoutesByTo {
   '/agent-experience': typeof AgentExperienceIndexRoute
   '/compile': typeof CompileIndexRoute
   '/sessions': typeof SessionsIndexRoute
-  '/vikingbot': typeof VikingbotIndexRoute
   '/admin/configuration/server': typeof AdminConfigurationServerRoute
   '/admin/connections/$profileId': typeof AdminConnectionsProfileIdRoute
   '/admin/connections/new': typeof AdminConnectionsNewRoute
-  '/admin/gateway/connect': typeof AdminGatewayConnectRoute
-  '/admin/gateway/keys': typeof AdminGatewayKeysRoute
-  '/admin/gateway/requests': typeof AdminGatewayRequestsRoute
   '/admin/oauth/consent': typeof AdminOauthConsentRoute
   '/admin/oauth/verify': typeof AdminOauthVerifyRoute
   '/admin/users/groups': typeof AdminUsersGroupsRoute
@@ -505,13 +397,7 @@ export interface FileRoutesByTo {
   '/compile/tasks/$taskId': typeof CompileTasksTaskIdRoute
   '/admin/agent-evolution': typeof AdminAgentEvolutionIndexRoute
   '/admin/configuration': typeof AdminConfigurationIndexRoute
-  '/admin/gateway': typeof AdminGatewayIndexRoute
   '/admin/users': typeof AdminUsersIndexRoute
-  '/admin/vikingbot': typeof AdminVikingbotIndexRoute
-  '/admin/gateway/profiles/$profileId': typeof AdminGatewayProfilesProfileIdRoute
-  '/admin/gateway/upstreams/$upstreamId': typeof AdminGatewayUpstreamsUpstreamIdRoute
-  '/admin/gateway/profiles': typeof AdminGatewayProfilesIndexRoute
-  '/admin/gateway/upstreams': typeof AdminGatewayUpstreamsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -530,15 +416,12 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRouteRoute
   '/skills': typeof SkillsRouteRoute
   '/tasks': typeof TasksRouteRoute
-  '/vikingbot': typeof VikingbotRouteRouteWithChildren
   '/watches': typeof WatchesRouteRoute
   '/config': typeof ConfigRoute
-  '/gateway': typeof GatewayRouteWithChildren
   '/memories': typeof MemoriesRoute
   '/onboarding': typeof OnboardingRoute
   '/playground': typeof PlaygroundRoute
   '/users': typeof UsersRouteWithChildren
-  '/admin/gateway': typeof AdminGatewayRouteRouteWithChildren
   '/admin/users': typeof AdminUsersRouteRouteWithChildren
   '/admin/configuration': typeof AdminConfigurationRouteWithChildren
   '/admin/settings': typeof AdminSettingsRoute
@@ -547,7 +430,6 @@ export interface FileRoutesById {
   '/connections/$profileId': typeof ConnectionsProfileIdRoute
   '/connections/new': typeof ConnectionsNewRoute
   '/connections/user-key': typeof ConnectionsUserKeyRoute
-  '/gateway/$': typeof GatewaySplatRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/verify': typeof OauthVerifyRoute
   '/users/$': typeof UsersSplatRoute
@@ -555,13 +437,9 @@ export interface FileRoutesById {
   '/agent-experience/': typeof AgentExperienceIndexRoute
   '/compile/': typeof CompileIndexRoute
   '/sessions/': typeof SessionsIndexRoute
-  '/vikingbot/': typeof VikingbotIndexRoute
   '/admin/configuration/server': typeof AdminConfigurationServerRoute
   '/admin/connections/$profileId': typeof AdminConnectionsProfileIdRoute
   '/admin/connections/new': typeof AdminConnectionsNewRoute
-  '/admin/gateway/connect': typeof AdminGatewayConnectRoute
-  '/admin/gateway/keys': typeof AdminGatewayKeysRoute
-  '/admin/gateway/requests': typeof AdminGatewayRequestsRoute
   '/admin/oauth/consent': typeof AdminOauthConsentRoute
   '/admin/oauth/verify': typeof AdminOauthVerifyRoute
   '/admin/users/groups': typeof AdminUsersGroupsRoute
@@ -570,13 +448,7 @@ export interface FileRoutesById {
   '/compile/tasks/$taskId': typeof CompileTasksTaskIdRoute
   '/admin/agent-evolution/': typeof AdminAgentEvolutionIndexRoute
   '/admin/configuration/': typeof AdminConfigurationIndexRoute
-  '/admin/gateway/': typeof AdminGatewayIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
-  '/admin/vikingbot/': typeof AdminVikingbotIndexRoute
-  '/admin/gateway/profiles/$profileId': typeof AdminGatewayProfilesProfileIdRoute
-  '/admin/gateway/upstreams/$upstreamId': typeof AdminGatewayUpstreamsUpstreamIdRoute
-  '/admin/gateway/profiles/': typeof AdminGatewayProfilesIndexRoute
-  '/admin/gateway/upstreams/': typeof AdminGatewayUpstreamsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -596,15 +468,12 @@ export interface FileRouteTypes {
     | '/settings'
     | '/skills'
     | '/tasks'
-    | '/vikingbot'
     | '/watches'
     | '/config'
-    | '/gateway'
     | '/memories'
     | '/onboarding'
     | '/playground'
     | '/users'
-    | '/admin/gateway'
     | '/admin/users'
     | '/admin/configuration'
     | '/admin/settings'
@@ -613,7 +482,6 @@ export interface FileRouteTypes {
     | '/connections/$profileId'
     | '/connections/new'
     | '/connections/user-key'
-    | '/gateway/$'
     | '/oauth/consent'
     | '/oauth/verify'
     | '/users/$'
@@ -621,13 +489,9 @@ export interface FileRouteTypes {
     | '/agent-experience/'
     | '/compile/'
     | '/sessions/'
-    | '/vikingbot/'
     | '/admin/configuration/server'
     | '/admin/connections/$profileId'
     | '/admin/connections/new'
-    | '/admin/gateway/connect'
-    | '/admin/gateway/keys'
-    | '/admin/gateway/requests'
     | '/admin/oauth/consent'
     | '/admin/oauth/verify'
     | '/admin/users/groups'
@@ -636,13 +500,7 @@ export interface FileRouteTypes {
     | '/compile/tasks/$taskId'
     | '/admin/agent-evolution/'
     | '/admin/configuration/'
-    | '/admin/gateway/'
     | '/admin/users/'
-    | '/admin/vikingbot/'
-    | '/admin/gateway/profiles/$profileId'
-    | '/admin/gateway/upstreams/$upstreamId'
-    | '/admin/gateway/profiles/'
-    | '/admin/gateway/upstreams/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -659,7 +517,6 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/watches'
     | '/config'
-    | '/gateway'
     | '/memories'
     | '/onboarding'
     | '/playground'
@@ -670,7 +527,6 @@ export interface FileRouteTypes {
     | '/connections/$profileId'
     | '/connections/new'
     | '/connections/user-key'
-    | '/gateway/$'
     | '/oauth/consent'
     | '/oauth/verify'
     | '/users/$'
@@ -678,13 +534,9 @@ export interface FileRouteTypes {
     | '/agent-experience'
     | '/compile'
     | '/sessions'
-    | '/vikingbot'
     | '/admin/configuration/server'
     | '/admin/connections/$profileId'
     | '/admin/connections/new'
-    | '/admin/gateway/connect'
-    | '/admin/gateway/keys'
-    | '/admin/gateway/requests'
     | '/admin/oauth/consent'
     | '/admin/oauth/verify'
     | '/admin/users/groups'
@@ -693,13 +545,7 @@ export interface FileRouteTypes {
     | '/compile/tasks/$taskId'
     | '/admin/agent-evolution'
     | '/admin/configuration'
-    | '/admin/gateway'
     | '/admin/users'
-    | '/admin/vikingbot'
-    | '/admin/gateway/profiles/$profileId'
-    | '/admin/gateway/upstreams/$upstreamId'
-    | '/admin/gateway/profiles'
-    | '/admin/gateway/upstreams'
   id:
     | '__root__'
     | '/'
@@ -717,15 +563,12 @@ export interface FileRouteTypes {
     | '/settings'
     | '/skills'
     | '/tasks'
-    | '/vikingbot'
     | '/watches'
     | '/config'
-    | '/gateway'
     | '/memories'
     | '/onboarding'
     | '/playground'
     | '/users'
-    | '/admin/gateway'
     | '/admin/users'
     | '/admin/configuration'
     | '/admin/settings'
@@ -734,7 +577,6 @@ export interface FileRouteTypes {
     | '/connections/$profileId'
     | '/connections/new'
     | '/connections/user-key'
-    | '/gateway/$'
     | '/oauth/consent'
     | '/oauth/verify'
     | '/users/$'
@@ -742,13 +584,9 @@ export interface FileRouteTypes {
     | '/agent-experience/'
     | '/compile/'
     | '/sessions/'
-    | '/vikingbot/'
     | '/admin/configuration/server'
     | '/admin/connections/$profileId'
     | '/admin/connections/new'
-    | '/admin/gateway/connect'
-    | '/admin/gateway/keys'
-    | '/admin/gateway/requests'
     | '/admin/oauth/consent'
     | '/admin/oauth/verify'
     | '/admin/users/groups'
@@ -757,13 +595,7 @@ export interface FileRouteTypes {
     | '/compile/tasks/$taskId'
     | '/admin/agent-evolution/'
     | '/admin/configuration/'
-    | '/admin/gateway/'
     | '/admin/users/'
-    | '/admin/vikingbot/'
-    | '/admin/gateway/profiles/$profileId'
-    | '/admin/gateway/upstreams/$upstreamId'
-    | '/admin/gateway/profiles/'
-    | '/admin/gateway/upstreams/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -782,10 +614,8 @@ export interface RootRouteChildren {
   SettingsRouteRoute: typeof SettingsRouteRoute
   SkillsRouteRoute: typeof SkillsRouteRoute
   TasksRouteRoute: typeof TasksRouteRoute
-  VikingbotRouteRoute: typeof VikingbotRouteRouteWithChildren
   WatchesRouteRoute: typeof WatchesRouteRoute
   ConfigRoute: typeof ConfigRoute
-  GatewayRoute: typeof GatewayRouteWithChildren
   MemoriesRoute: typeof MemoriesRoute
   OnboardingRoute: typeof OnboardingRoute
   PlaygroundRoute: typeof PlaygroundRoute
@@ -830,13 +660,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MemoriesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/gateway': {
-      id: '/gateway'
-      path: '/gateway'
-      fullPath: '/gateway'
-      preLoaderRoute: typeof GatewayRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/config': {
       id: '/config'
       path: '/config'
@@ -849,13 +672,6 @@ declare module '@tanstack/react-router' {
       path: '/watches'
       fullPath: '/watches'
       preLoaderRoute: typeof WatchesRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/vikingbot': {
-      id: '/vikingbot'
-      path: '/vikingbot'
-      fullPath: '/vikingbot'
-      preLoaderRoute: typeof VikingbotRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tasks': {
@@ -963,13 +779,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/vikingbot/': {
-      id: '/vikingbot/'
-      path: '/'
-      fullPath: '/vikingbot/'
-      preLoaderRoute: typeof VikingbotIndexRouteImport
-      parentRoute: typeof VikingbotRouteRoute
-    }
     '/sessions/': {
       id: '/sessions/'
       path: '/'
@@ -1018,13 +827,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/oauth/consent'
       preLoaderRoute: typeof OauthConsentRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/gateway/$': {
-      id: '/gateway/$'
-      path: '/$'
-      fullPath: '/gateway/$'
-      preLoaderRoute: typeof GatewaySplatRouteImport
-      parentRoute: typeof GatewayRoute
     }
     '/connections/user-key': {
       id: '/connections/user-key'
@@ -1082,33 +884,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteRouteImport
       parentRoute: typeof AdminRouteRoute
     }
-    '/admin/gateway': {
-      id: '/admin/gateway'
-      path: '/gateway'
-      fullPath: '/admin/gateway'
-      preLoaderRoute: typeof AdminGatewayRouteRouteImport
-      parentRoute: typeof AdminRouteRoute
-    }
-    '/admin/vikingbot/': {
-      id: '/admin/vikingbot/'
-      path: '/vikingbot'
-      fullPath: '/admin/vikingbot/'
-      preLoaderRoute: typeof AdminVikingbotIndexRouteImport
-      parentRoute: typeof AdminRouteRoute
-    }
     '/admin/users/': {
       id: '/admin/users/'
       path: '/'
       fullPath: '/admin/users/'
       preLoaderRoute: typeof AdminUsersIndexRouteImport
       parentRoute: typeof AdminUsersRouteRoute
-    }
-    '/admin/gateway/': {
-      id: '/admin/gateway/'
-      path: '/'
-      fullPath: '/admin/gateway/'
-      preLoaderRoute: typeof AdminGatewayIndexRouteImport
-      parentRoute: typeof AdminGatewayRouteRoute
     }
     '/admin/configuration/': {
       id: '/admin/configuration/'
@@ -1166,27 +947,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminOauthConsentRouteImport
       parentRoute: typeof AdminRouteRoute
     }
-    '/admin/gateway/requests': {
-      id: '/admin/gateway/requests'
-      path: '/requests'
-      fullPath: '/admin/gateway/requests'
-      preLoaderRoute: typeof AdminGatewayRequestsRouteImport
-      parentRoute: typeof AdminGatewayRouteRoute
-    }
-    '/admin/gateway/keys': {
-      id: '/admin/gateway/keys'
-      path: '/keys'
-      fullPath: '/admin/gateway/keys'
-      preLoaderRoute: typeof AdminGatewayKeysRouteImport
-      parentRoute: typeof AdminGatewayRouteRoute
-    }
-    '/admin/gateway/connect': {
-      id: '/admin/gateway/connect'
-      path: '/connect'
-      fullPath: '/admin/gateway/connect'
-      preLoaderRoute: typeof AdminGatewayConnectRouteImport
-      parentRoute: typeof AdminGatewayRouteRoute
-    }
     '/admin/connections/new': {
       id: '/admin/connections/new'
       path: '/connections/new'
@@ -1208,61 +968,8 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminConfigurationServerRouteImport
       parentRoute: typeof AdminConfigurationRoute
     }
-    '/admin/gateway/upstreams/': {
-      id: '/admin/gateway/upstreams/'
-      path: '/upstreams'
-      fullPath: '/admin/gateway/upstreams/'
-      preLoaderRoute: typeof AdminGatewayUpstreamsIndexRouteImport
-      parentRoute: typeof AdminGatewayRouteRoute
-    }
-    '/admin/gateway/profiles/': {
-      id: '/admin/gateway/profiles/'
-      path: '/profiles'
-      fullPath: '/admin/gateway/profiles/'
-      preLoaderRoute: typeof AdminGatewayProfilesIndexRouteImport
-      parentRoute: typeof AdminGatewayRouteRoute
-    }
-    '/admin/gateway/upstreams/$upstreamId': {
-      id: '/admin/gateway/upstreams/$upstreamId'
-      path: '/upstreams/$upstreamId'
-      fullPath: '/admin/gateway/upstreams/$upstreamId'
-      preLoaderRoute: typeof AdminGatewayUpstreamsUpstreamIdRouteImport
-      parentRoute: typeof AdminGatewayRouteRoute
-    }
-    '/admin/gateway/profiles/$profileId': {
-      id: '/admin/gateway/profiles/$profileId'
-      path: '/profiles/$profileId'
-      fullPath: '/admin/gateway/profiles/$profileId'
-      preLoaderRoute: typeof AdminGatewayProfilesProfileIdRouteImport
-      parentRoute: typeof AdminGatewayRouteRoute
-    }
   }
 }
-
-interface AdminGatewayRouteRouteChildren {
-  AdminGatewayConnectRoute: typeof AdminGatewayConnectRoute
-  AdminGatewayKeysRoute: typeof AdminGatewayKeysRoute
-  AdminGatewayRequestsRoute: typeof AdminGatewayRequestsRoute
-  AdminGatewayIndexRoute: typeof AdminGatewayIndexRoute
-  AdminGatewayProfilesProfileIdRoute: typeof AdminGatewayProfilesProfileIdRoute
-  AdminGatewayUpstreamsUpstreamIdRoute: typeof AdminGatewayUpstreamsUpstreamIdRoute
-  AdminGatewayProfilesIndexRoute: typeof AdminGatewayProfilesIndexRoute
-  AdminGatewayUpstreamsIndexRoute: typeof AdminGatewayUpstreamsIndexRoute
-}
-
-const AdminGatewayRouteRouteChildren: AdminGatewayRouteRouteChildren = {
-  AdminGatewayConnectRoute: AdminGatewayConnectRoute,
-  AdminGatewayKeysRoute: AdminGatewayKeysRoute,
-  AdminGatewayRequestsRoute: AdminGatewayRequestsRoute,
-  AdminGatewayIndexRoute: AdminGatewayIndexRoute,
-  AdminGatewayProfilesProfileIdRoute: AdminGatewayProfilesProfileIdRoute,
-  AdminGatewayUpstreamsUpstreamIdRoute: AdminGatewayUpstreamsUpstreamIdRoute,
-  AdminGatewayProfilesIndexRoute: AdminGatewayProfilesIndexRoute,
-  AdminGatewayUpstreamsIndexRoute: AdminGatewayUpstreamsIndexRoute,
-}
-
-const AdminGatewayRouteRouteWithChildren =
-  AdminGatewayRouteRoute._addFileChildren(AdminGatewayRouteRouteChildren)
 
 interface AdminUsersRouteRouteChildren {
   AdminUsersGroupsRoute: typeof AdminUsersGroupsRoute
@@ -1296,7 +1003,6 @@ const AdminConfigurationRouteWithChildren =
   AdminConfigurationRoute._addFileChildren(AdminConfigurationRouteChildren)
 
 interface AdminRouteRouteChildren {
-  AdminGatewayRouteRoute: typeof AdminGatewayRouteRouteWithChildren
   AdminUsersRouteRoute: typeof AdminUsersRouteRouteWithChildren
   AdminConfigurationRoute: typeof AdminConfigurationRouteWithChildren
   AdminSettingsRoute: typeof AdminSettingsRoute
@@ -1306,11 +1012,9 @@ interface AdminRouteRouteChildren {
   AdminOauthConsentRoute: typeof AdminOauthConsentRoute
   AdminOauthVerifyRoute: typeof AdminOauthVerifyRoute
   AdminAgentEvolutionIndexRoute: typeof AdminAgentEvolutionIndexRoute
-  AdminVikingbotIndexRoute: typeof AdminVikingbotIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
-  AdminGatewayRouteRoute: AdminGatewayRouteRouteWithChildren,
   AdminUsersRouteRoute: AdminUsersRouteRouteWithChildren,
   AdminConfigurationRoute: AdminConfigurationRouteWithChildren,
   AdminSettingsRoute: AdminSettingsRoute,
@@ -1320,7 +1024,6 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminOauthConsentRoute: AdminOauthConsentRoute,
   AdminOauthVerifyRoute: AdminOauthVerifyRoute,
   AdminAgentEvolutionIndexRoute: AdminAgentEvolutionIndexRoute,
-  AdminVikingbotIndexRoute: AdminVikingbotIndexRoute,
 }
 
 const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
@@ -1352,29 +1055,6 @@ const SessionsRouteRouteWithChildren = SessionsRouteRoute._addFileChildren(
   SessionsRouteRouteChildren,
 )
 
-interface VikingbotRouteRouteChildren {
-  VikingbotIndexRoute: typeof VikingbotIndexRoute
-}
-
-const VikingbotRouteRouteChildren: VikingbotRouteRouteChildren = {
-  VikingbotIndexRoute: VikingbotIndexRoute,
-}
-
-const VikingbotRouteRouteWithChildren = VikingbotRouteRoute._addFileChildren(
-  VikingbotRouteRouteChildren,
-)
-
-interface GatewayRouteChildren {
-  GatewaySplatRoute: typeof GatewaySplatRoute
-}
-
-const GatewayRouteChildren: GatewayRouteChildren = {
-  GatewaySplatRoute: GatewaySplatRoute,
-}
-
-const GatewayRouteWithChildren =
-  GatewayRoute._addFileChildren(GatewayRouteChildren)
-
 interface UsersRouteChildren {
   UsersSplatRoute: typeof UsersSplatRoute
 }
@@ -1401,10 +1081,8 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRouteRoute: SettingsRouteRoute,
   SkillsRouteRoute: SkillsRouteRoute,
   TasksRouteRoute: TasksRouteRoute,
-  VikingbotRouteRoute: VikingbotRouteRouteWithChildren,
   WatchesRouteRoute: WatchesRouteRoute,
   ConfigRoute: ConfigRoute,
-  GatewayRoute: GatewayRouteWithChildren,
   MemoriesRoute: MemoriesRoute,
   OnboardingRoute: OnboardingRoute,
   PlaygroundRoute: PlaygroundRoute,

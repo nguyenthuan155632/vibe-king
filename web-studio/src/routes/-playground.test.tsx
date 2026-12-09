@@ -20,7 +20,7 @@ it.each(
       basepath,
       history: createMemoryHistory({
         initialEntries: [
-          `${bookmark}?file=viking%3A%2F%2Fresources%2Fguide.md&uri=viking%3A%2F%2Fresources%2F&panel=agent&session=session-123&upload=true#L10`,
+          `${bookmark}?file=viking%3A%2F%2Fresources%2Fguide.md&uri=viking%3A%2F%2Fresources%2F&session=session-123&upload=true#L10`,
         ],
       }),
     })
@@ -32,7 +32,6 @@ it.each(
     expect(router.state.location.search).toEqual({
       file: 'viking://resources/guide.md',
       uri: 'viking://resources/',
-      panel: 'agent',
       session: 'session-123',
       upload: true,
     })

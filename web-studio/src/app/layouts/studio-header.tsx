@@ -15,12 +15,10 @@ import { useTranslation } from 'react-i18next'
 export function StudioHeader({
   managementMode,
   canManage,
-  isGatewayHost,
   settingsPath,
 }: {
   managementMode: boolean
   canManage: boolean
-  isGatewayHost: boolean
   settingsPath: '/settings' | '/admin/settings'
 }) {
   const { t } = useTranslation('appShell')
@@ -30,12 +28,11 @@ export function StudioHeader({
   const showAccountScope = hasStudioAccountScope(pathname)
   const { connection, identityScopeKey } = useAppConnection()
   const showManagementEntry =
-    !isGatewayHost &&
-    (canManage ||
-      resolveConfiguredServiceProvider(
-        connection.baseUrl,
-        connection.serviceSelection,
-      ) === 'opensource')
+    canManage ||
+    resolveConfiguredServiceProvider(
+      connection.baseUrl,
+      connection.serviceSelection,
+    ) === 'opensource'
   return (
     <header className="z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background px-3 sm:gap-4 sm:px-4">
       <div className="flex min-w-0 items-center gap-2 sm:gap-4">
@@ -80,14 +77,11 @@ export function StudioHeader({
             canManage={canManage}
           />
         ) : null}
-        <StudioApiKeyMenu
-          managementMode={managementMode}
-          isGatewayHost={isGatewayHost}
-        />
+        <StudioApiKeyMenu managementMode={managementMode} />
         <div aria-hidden="true" className="mx-0.5 h-5 w-px bg-border/70" />
         <StudioSettingsMenu
           key={`${connection.baseUrl}:${connection.accountId}`}
-          canManage={canManage && !isGatewayHost}
+          canManage={canManage}
           managementMode={managementMode}
         />
       </div>

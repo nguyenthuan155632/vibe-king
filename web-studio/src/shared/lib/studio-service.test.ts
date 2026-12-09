@@ -193,7 +193,7 @@ describe('capability response contracts', () => {
       classifyCapabilityResponse('monitoring', { result: { status: 'ok' } }),
     ).toBe('unknown')
   })
-  it.each(['/home', '/vikingbot', '/compile'])(
+  it.each(['/home', '/compile'])(
     'keeps %s hidden until the entire hosted page is adapted',
     (path) => {
       expect(

@@ -25,7 +25,6 @@ import {
   createIdentityScopeKey,
   createManagementAccountConnection,
   detectConnectionIdentity,
-  isBrowser,
   isConnectionRole,
   normalizeConnectionDraft,
   persistConnection,
@@ -39,7 +38,6 @@ import {
 import type { ServerMode } from '#/features/connection/lib/health'
 import {
   fetchServerHealth,
-  normalizeBaseUrl,
   readServerIdentity,
   resetServerHealthCache,
   resolveServerAuthMode,
@@ -91,10 +89,6 @@ export function AppConnectionProvider({
   const authPromptSuppressedUntilRef = React.useRef(0)
   const connectionRevisionRef = React.useRef(0)
   const connectionGenerationRef = React.useRef(0)
-  const hostDiscoveryRef = React.useRef<Promise<Record<
-    string,
-    unknown
-  > | null> | null>(null)
   const profileEntryPending = React.useRef(false)
   const navigate = useNavigate()
   const pathname = useRouterState({
@@ -169,8 +163,6 @@ export function AppConnectionProvider({
     queryClient.clear()
     setConnectionAttempt((attempt) => attempt + 1)
   }, [queryClient])
-  const [isGatewayHost, setIsGatewayHost] = React.useState(false)
-  const [vibekingUrl, setVibekingUrl] = React.useState('')
   const [generatedCredential, setGeneratedCredential] =
     React.useState<GeneratedCredential | null>(null)
 
@@ -321,45 +313,8 @@ export function AppConnectionProvider({
     setServerMode('checking')
     setServerHealth(null)
     void (async () => {
-      // A standalone Studio is bound to the gateway serving /studio. Discover
-      // that host without forwarding credentials saved for another server.
-      if (
-        isBrowser() &&
-        window.location.pathname.startsWith('/studio') &&
-        normalizeBaseUrl(connection.baseUrl) !== window.location.origin
-      ) {
-        hostDiscoveryRef.current ??= fetchServerHealth(
-          window.location.origin,
-        ).catch(() => null)
-        const host = await hostDiscoveryRef.current
-        if (isCancelled()) return
-        if (host?.service === 'vibeking-gateway') {
-          setIsGatewayHost(true)
-          setVibekingUrl(
-            typeof host.vibeking_url === 'string' ? host.vibeking_url : '',
-          )
-          const next = synchronizeConnectionRuntime(
-            {
-              ...connection,
-              serviceSelection: 'opensource',
-              baseUrl: window.location.origin,
-              apiKey: '',
-              adminApiKey: '',
-              accountId: 'default',
-              userId: 'default',
-            },
-            'checking',
-            studioMode,
-          )
-          queryClient.clear()
-          connectionGenerationRef.current += 1
-          setConnection(next)
-          return
-        }
-      }
       let health: Record<string, unknown>
       try {
-        // The gateway answers an invalid OV key with health minus identity.
         try {
           health = await fetchServerHealth(
             connection.baseUrl,
@@ -409,12 +364,6 @@ export function AppConnectionProvider({
         return
       }
       if (!isCancelled()) {
-        setIsGatewayHost(health.service === 'vibeking-gateway')
-        setVibekingUrl(
-          typeof health.vibeking_url === 'string'
-            ? health.vibeking_url
-            : '',
-        )
         const mode = resolveServerAuthMode(health)
         const healthUsesDataKey =
           studioMode !== 'management' || !connection.adminApiKey
@@ -740,8 +689,6 @@ export function AppConnectionProvider({
         '\u0000' +
         createIdentityScopeKey(connection, serverMode),
       isConnectionRoleLoading,
-      isGatewayHost,
-      vibekingUrl,
       openConnectionSettings,
       reconnect,
       serverHealth:
@@ -838,11 +785,7 @@ export function AppConnectionProvider({
         commitConnection(
           serverMode === 'trusted'
             ? { ...connection, accountId: accountId.trim(), userId: 'default' }
-            : createManagementAccountConnection(
-                connection,
-                accountId,
-                isGatewayHost,
-              ),
+            : createManagementAccountConnection(connection, accountId),
           false,
           true,
         )
@@ -855,8 +798,6 @@ export function AppConnectionProvider({
     connectionRole,
     generatedCredential,
     isConnectionRoleLoading,
-    isGatewayHost,
-    vibekingUrl,
     navigate,
     openConnectionSettings,
     pathname,

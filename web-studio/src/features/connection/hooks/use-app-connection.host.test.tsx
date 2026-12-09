@@ -1,14 +1,11 @@
 // @vitest-environment jsdom
-import {
-  AppConnectionProvider,
-  useAppConnection,
-} from '#/features/connection/hooks/use-app-connection'
+import { AppConnectionProvider } from '#/features/connection/hooks/use-app-connection'
 import {
   QueryClient,
   QueryClientProvider,
   useQuery,
 } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 const { health, navigate } = vi.hoisted(() => ({
@@ -61,65 +58,6 @@ it('does not show filesystem data cached for the previous user after re-entering
     </QueryClientProvider>,
   )
   expect(screen.getByTestId('files').textContent).toBe('loading')
-  queryClient.clear()
-})
-
-it('discovers the Studio gateway origin before using a stale saved Base URL or key', async () => {
-  window.history.replaceState(null, '', '/studio/')
-  localStorage.setItem(
-    'ov_console_connection',
-    JSON.stringify({
-      baseUrl: 'https://previous-ov.example',
-      adminApiKey: 'previous-root-key',
-      apiKey: 'previous-user-key',
-      accountId: 'old',
-      userId: 'old',
-    }),
-  )
-  health.mockResolvedValue({
-    service: 'vibeking-gateway',
-    auth_mode: 'api_key',
-    vibeking_url: 'https://ov.example',
-  })
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
-  function State() {
-    const { connection, isGatewayHost, serverMode } = useAppConnection()
-    return (
-      <output>
-        {JSON.stringify({ connection, isGatewayHost, serverMode })}
-      </output>
-    )
-  }
-  render(
-    <QueryClientProvider client={queryClient}>
-      <AppConnectionProvider>
-        <State />
-      </AppConnectionProvider>
-    </QueryClientProvider>,
-  )
-  await waitFor(() =>
-    expect(screen.getByRole('status').textContent).toContain(
-      '"serverMode":"api_key"',
-    ),
-  )
-  const state = JSON.parse(screen.getByRole('status').textContent || '{}')
-  expect(state.isGatewayHost).toBe(true)
-  expect(state.connection).toEqual({
-    baseUrl: window.location.origin,
-    serviceSelection: 'opensource',
-    accountId: 'default',
-    userId: 'default',
-    apiKey: '',
-    adminApiKey: '',
-  })
-  expect(
-    health.mock.calls.every(
-      ([baseUrl, headers]) =>
-        baseUrl === window.location.origin && !headers?.['X-API-Key'],
-    ),
-  ).toBe(true)
   queryClient.clear()
 })
 

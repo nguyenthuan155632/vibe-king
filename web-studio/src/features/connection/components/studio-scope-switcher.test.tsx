@@ -88,7 +88,6 @@ vi.mock('#/features/connection/hooks/use-app-connection', () => ({
     connectionRole: state.role,
     isConnectionRoleLoading: false,
     serverMode: state.serverMode,
-    isGatewayHost: false,
     activateProfile: state.activateProfile,
     switchIdentity: state.switchIdentity,
     switchManagementAccount: state.switchManagementAccount,

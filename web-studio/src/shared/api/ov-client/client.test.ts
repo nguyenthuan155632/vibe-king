@@ -209,11 +209,11 @@ describe('createOvClient API key selection', () => {
   })
 })
 
-it('uses the control credential for Studio bot management only', async () => {
+it('uses the control credential for Studio management requests only', async () => {
   const { client, requests } = createRecordingClient()
   client.setConnection({ adminApiKey: 'admin-key', apiKey: 'user-key' })
-  await client.instance.get('/api/v1/admin/accounts/team/bot/connections')
-  await client.instance.post('/bot/v1/chat/stream')
+  await client.instance.get('/api/v1/admin/accounts/team/users')
+  await client.instance.post('/api/v1/sessions')
   expect(readRequestHeader(requests[0], 'X-API-Key')).toBe('admin-key')
   expect(readRequestHeader(requests[1], 'X-API-Key')).toBe('user-key')
 })
@@ -226,8 +226,8 @@ it('scopes Studio root management to the selected account without asserting a da
     accountId: 'team',
     identityHeaders: false,
   })
-  await client.instance.get('/api/v1/admin/accounts/team/bot/connections')
-  await client.instance.get('/bot/v1/chat')
+  await client.instance.get('/api/v1/admin/accounts/team/users')
+  await client.instance.get('/api/v1/sessions')
   expect(readRequestHeader(requests[0], 'X-VibeKing-Studio-Account')).toBe('')
   expect(readRequestHeader(requests[0], 'X-VibeKing-Account')).toBe('')
   expect(readRequestHeader(requests[1], 'X-VibeKing-Studio-Account')).toBe('')

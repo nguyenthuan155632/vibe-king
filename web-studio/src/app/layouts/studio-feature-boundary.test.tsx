@@ -50,34 +50,11 @@ afterEach(() => {
   state.role = 'admin'
   state.controlKey = 'mock-admin'
 })
-it.each(['user', 'admin'])(
-  'blocks Root-only bot management before child effects for %s',
-  (role) => {
-    state.provider = 'opensource'
-    state.pathname = '/admin/vikingbot'
-    state.role = role
-    render(
-      <StudioFeatureBoundary>
-        <span data-testid="bot child" />
-      </StudioFeatureBoundary>,
-    )
-    expect(screen.queryByTestId('bot child')).toBeNull()
-    expect(screen.getByText('states.managementRequired.title')).toBeTruthy()
-  },
-)
-it('allows Root bot management and Account Admin experience settings', () => {
+it('allows Account Admin configuration access', () => {
   state.provider = 'opensource'
-  state.pathname = '/admin/vikingbot'
-  state.role = 'root'
-  const view = render(
-    <StudioFeatureBoundary>
-      <span data-testid="management child" />
-    </StudioFeatureBoundary>,
-  )
-  expect(screen.getByTestId('management child')).toBeTruthy()
   state.role = 'admin'
   state.pathname = '/admin/configuration'
-  view.rerender(
+  render(
     <StudioFeatureBoundary>
       <span data-testid="management child" />
     </StudioFeatureBoundary>,
@@ -107,18 +84,6 @@ it('does not mount management pages in development mode', () => {
   )
   expect(screen.queryByTestId('configuration child')).toBeNull()
   expect(screen.getByText('states.managementRequired.title')).toBeTruthy()
-})
-it('keeps the embedded Gateway available in development mode', () => {
-  state.provider = 'opensource'
-  state.mode = 'dev'
-  state.role = 'root'
-  state.pathname = '/admin/gateway/keys'
-  render(
-    <StudioFeatureBoundary>
-      <span data-testid="gateway child" />
-    </StudioFeatureBoundary>,
-  )
-  expect(screen.getByTestId('gateway child')).toBeTruthy()
 })
 it('does not mount an incompatible extension or its effects through a deep link', () => {
   state.pathname = '/compile'
@@ -161,36 +126,6 @@ it('does not mount personal-directory requests before a custom deployment is ide
   )
   expect(screen.queryByTestId('directory child')).toBeNull()
   expect(screen.getByText('states.unknownProvider.title')).toBeTruthy()
-})
-
-it.each([
-  '/admin/gateway',
-  '/admin/gateway/upstreams/model',
-  '/admin/gateway/keys',
-])(
-  'blocks hosted Gateway deep link %s before mounting children',
-  (pathname) => {
-    state.pathname = pathname
-    render(
-      <StudioFeatureBoundary>
-        <span data-testid="gateway-child" />
-      </StudioFeatureBoundary>,
-    )
-    expect(screen.queryByTestId('gateway-child')).toBeNull()
-  },
-)
-it('allows trusted connections to reach Gateway access verification', () => {
-  Object.assign(state, {
-    pathname: '/admin/gateway',
-    provider: 'opensource',
-    mode: 'trusted',
-  })
-  render(
-    <StudioFeatureBoundary>
-      <span data-testid="gateway-child" />
-    </StudioFeatureBoundary>,
-  )
-  expect(screen.getByTestId('gateway-child')).toBeTruthy()
 })
 
 it('allows a configured trusted connection to mount workbench pages', () => {

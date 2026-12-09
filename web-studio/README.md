@@ -1,8 +1,8 @@
 # VibeKing Web Studio
 
-Web Studio is the React/Vite frontend workspace for VibeKing. It is a static single page application for resource management, retrieval, bot-backed sessions, and operational diagnostics.
+Web Studio is the React/Vite frontend workspace for VibeKing. It is a static single page application for resource management, retrieval, session history, and operational diagnostics.
 
-Web Studio does not embed VibeKing storage, indexing, retrieval, task queues, or VikingBot runtime. It must connect to a running VibeKing Server.
+Web Studio does not embed VibeKing storage, indexing, retrieval, or task queues. It must connect to a running VibeKing Server.
 
 ## Runtime Contract
 
@@ -12,23 +12,6 @@ Default local server URL:
 http://127.0.0.1:1933
 ```
 
-The sessions UI requires VikingBot endpoints proxied by VibeKing Server:
-
-```text
-GET  /bot/v1/health
-POST /bot/v1/chat
-POST /bot/v1/chat/stream
-POST /bot/v1/feedback
-```
-
-For local development and deployment, start VibeKing Server with bot support:
-
-```bash
-vibeking-server --with-bot
-```
-
-Without `--with-bot`, core APIs such as resources, search, tasks, and system status may still work, but `/bot/v1/*` returns `503`; the sessions page cannot provide real chat behavior.
-
 ## Quick Start
 
 ### 1. Start the Server
@@ -36,19 +19,19 @@ Without `--with-bot`, core APIs such as resources, search, tasks, and system sta
 From the repository root:
 
 ```bash
-uv pip install -e ".[bot,dev]"
+uv pip install -e ".[dev]"
 vibeking-server init
 vibeking-server doctor
-vibeking-server --with-bot
+vibeking-server
 ```
 
 Or from the published package:
 
 ```bash
-uv pip install -e ".[bot]"
+uv pip install -e .
 vibeking-server init
 vibeking-server doctor
-vibeking-server --with-bot
+vibeking-server
 ```
 
 Check the required server surface:
@@ -56,7 +39,6 @@ Check the required server surface:
 ```bash
 curl http://127.0.0.1:1933/health
 curl http://127.0.0.1:1933/ready
-curl http://127.0.0.1:1933/bot/v1/health
 ```
 
 ### 2. Start Web Studio
@@ -87,9 +69,9 @@ The connection dialog can still override the server URL, API key, account ID, an
 
 ### Filesystem Page
 
-Open `/filesystem` to browse and preview context, run terminal commands, or use the Agent panel. When Studio is served under `/studio`, the URL is `/studio/filesystem`.
+Open `/filesystem` to browse and preview context, and run terminal commands. When Studio is served under `/studio`, the URL is `/studio/filesystem`.
 
-The former `/playground` route redirects to `/filesystem`, preserving the selected file, directory, panel, session, and URL fragment. Existing browser-stored layout and history remain available.
+The former `/playground` route redirects to `/filesystem`, preserving the selected file, directory, session, and URL fragment. Existing browser-stored layout and history remain available.
 
 ## Connection and Auth
 
@@ -134,7 +116,7 @@ src/gen/ov-client
 Do not edit generated files by hand. Regenerate them from the target VibeKing Server version:
 
 ```bash
-vibeking-server --with-bot
+vibeking-server
 cd web-studio
 npm run gen-server-client
 ```
@@ -175,7 +157,7 @@ Web Studio deploys as static files from `dist/`. VibeKing Server remains a separ
 Production-like example:
 
 ```bash
-vibeking-server --host 0.0.0.0 --port 1933 --with-bot
+vibeking-server --host 0.0.0.0 --port 1933
 ```
 
 Production deployments should configure `server.root_api_key` in `ov.conf`. If Web Studio and VibeKing Server are served from different origins, include the Web Studio origin in `server.cors_origins`.
@@ -185,10 +167,7 @@ Minimum health checks:
 ```bash
 curl https://ov-api.example.com/health
 curl https://ov-api.example.com/ready
-curl https://ov-api.example.com/bot/v1/health
 ```
-
-`/bot/v1/health` is part of the Web Studio deployment contract. A healthy core server without a healthy bot proxy is not enough for the sessions UI.
 
 ### 2. Build Static Files
 
@@ -248,10 +227,6 @@ server {
         proxy_pass http://127.0.0.1:1933;
     }
 
-    location /bot/ {
-        proxy_pass http://127.0.0.1:1933;
-    }
-
     location /health {
         proxy_pass http://127.0.0.1:1933;
     }
@@ -284,7 +259,6 @@ In this layout, Web Studio is mounted under `/web-studio/`, while VibeKing API p
 
 ```text
 https://ov.example.com/api/*
-https://ov.example.com/bot/*
 https://ov.example.com/health
 https://ov.example.com/ready
 ```
@@ -329,10 +303,6 @@ server {
         proxy_pass http://127.0.0.1:1933;
     }
 
-    location /bot/ {
-        proxy_pass http://127.0.0.1:1933;
-    }
-
     location /health {
         proxy_pass http://127.0.0.1:1933;
     }
@@ -343,7 +313,7 @@ server {
 }
 ```
 
-Do not set `VITE_OV_BASE_URL` to `https://ov.example.com/web-studio`. `/web-studio/` is only the frontend mount path; VibeKing API requests should still go to `https://ov.example.com/api/*` and `https://ov.example.com/bot/*`.
+Do not set `VITE_OV_BASE_URL` to `https://ov.example.com/web-studio`. `/web-studio/` is only the frontend mount path; VibeKing API requests should still go to `https://ov.example.com/api/*`.
 
 ### 6. Docker Server Dependency
 
@@ -360,22 +330,9 @@ docker run -d \
   registry.vibeking.invalid/vibeking:latest
 ```
 
-The image starts VikingBot by default. Do not pass `--without-bot` and do not set `VIBEKING_WITH_BOT=0` for a Web Studio deployment that needs sessions/chat.
-
 Web Studio static files are still built and hosted separately unless your deployment image or platform explicitly bundles `web-studio/dist`.
 
 ## Troubleshooting
-
-### `/bot/v1/*` Returns 503
-
-The server was not started with `--with-bot`, or the VikingBot gateway failed to start. Install bot dependencies and restart:
-
-```bash
-uv pip install -e ".[bot,dev]"
-vibeking-server --with-bot
-```
-
-Check server logs for `Bot API proxy enabled`.
 
 ### Client Generation Cannot Fetch OpenAPI
 
@@ -383,7 +340,7 @@ Check server logs for `Bot API proxy enabled`.
 
 ### Browser Shows CORS Errors
 
-If Web Studio and VibeKing Server use different origins, add the Web Studio origin to `server.cors_origins` in `ov.conf` and restart the server. For same-origin deployment, proxy `/api/`, `/bot/`, `/health`, and `/ready` to VibeKing Server.
+If Web Studio and VibeKing Server use different origins, add the Web Studio origin to `server.cors_origins` in `ov.conf` and restart the server. For same-origin deployment, proxy `/api/`, `/health`, and `/ready` to VibeKing Server.
 
 ### Connection Dialog Keeps Reopening
 
@@ -393,4 +350,3 @@ The API key is missing or invalid, the key belongs to a different server, or the
 
 - [Web Studio internationalization contribution guide](./CONTRIBUTING.md): translation ownership, dynamic server text, and the review checklist.
 - [VibeKing server deployment](../docs/en/guides/03-deployment.md): server-side deployment details.
-- [VikingBot validation with VibeKing Server](../bot/docs/vikingbot-phase1-validation-with-vibeking-server.md): bot proxy validation flow.

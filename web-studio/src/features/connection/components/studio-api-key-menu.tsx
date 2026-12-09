@@ -25,16 +25,15 @@ function maskKey(key: string) {
 
 export function StudioApiKeyMenu({
   managementMode,
-  isGatewayHost = false,
 }: {
   managementMode: boolean
-  isGatewayHost?: boolean
+  /** Unused; accepted until the header stops passing it. */
 }) {
   const { t } = useTranslation('appShell')
   const { connection, connectionRole, serverMode } = useAppConnection()
   const apiKey =
     managementMode || serverMode === 'trusted'
-      ? connection.adminApiKey || (isGatewayHost ? connection.apiKey : '')
+      ? connection.adminApiKey
       : connection.apiKey
   const identityLabel = managementMode
     ? connectionRole === 'admin'

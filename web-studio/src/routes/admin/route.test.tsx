@@ -8,7 +8,6 @@ const state = vi.hoisted(() => ({
   canManage: false,
   loading: false,
   pathname: '/admin/users',
-  gatewayHost: false,
   serverMode: 'api_key',
 }))
 vi.mock('#/features/connection/hooks/use-studio-mode', () => ({
@@ -17,7 +16,6 @@ vi.mock('#/features/connection/hooks/use-studio-mode', () => ({
 vi.mock('#/features/connection/hooks/use-app-connection', () => ({
   useAppConnection: () => ({
     isConnectionRoleLoading: state.loading,
-    isGatewayHost: state.gatewayHost,
     serverMode: state.serverMode,
   }),
 }))
@@ -39,7 +37,6 @@ afterEach(() => {
   state.canManage = false
   state.loading = false
   state.pathname = '/admin/users'
-  state.gatewayHost = false
   state.serverMode = 'api_key'
 })
 async function mount() {
@@ -49,12 +46,7 @@ async function mount() {
   await Admin.preload?.()
   render(<Admin />)
 }
-it.each([
-  '/admin/users',
-  '/admin/configuration',
-  '/admin/gateway',
-  '/admin/gateway/upstreams/new',
-])(
+it.each(['/admin/users', '/admin/configuration'])(
   'blocks direct management URL %s without mounting its effects',
   async (pathname) => {
     state.pathname = pathname
@@ -97,10 +89,3 @@ it.each([
     expect(screen.getByTestId('management-page')).toBeTruthy()
   },
 )
-
-it('preserves the standalone gateway authorization flow without granting user administration', async () => {
-  state.gatewayHost = true
-  state.pathname = '/admin/gateway/keys'
-  await mount()
-  expect(screen.getByTestId('management-page')).toBeTruthy()
-})

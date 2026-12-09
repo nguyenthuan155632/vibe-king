@@ -9,7 +9,6 @@ import {
   getSessionIdArchiveByArchiveId,
   getSessionIdContext,
   getSessions,
-  postBotV1Chat,
   postSessionIdCommit,
   postSessionIdMessages,
   postSessions,
@@ -21,14 +20,10 @@ import {
   ovClient,
   OvClientError,
 } from '#/shared/api/ov-client/index'
-import { fetchSse } from '#/shared/lib/sse'
 
 import type { SessionMemoryDiff } from '#/features/workbench/sessions/lib/memory-diff'
 import { parseSessionMemoryDiff } from '#/features/workbench/sessions/lib/memory-diff'
-import type {
-  Message,
-  MessagePart,
-} from '#/features/workbench/sessions/lib/types/message'
+import type { Message } from '#/features/workbench/sessions/lib/types/message'
 import type {
   AddMessageResult,
   CommitSessionResult,
@@ -39,7 +34,6 @@ import type {
   SessionListItem,
   SessionMeta,
 } from '@ov-server/api/v1/sessions'
-import type { BotChatRequest, BotChatResponse } from '@ov-server/bot/v1/chat'
 
 // ---------------------------------------------------------------------------
 // Session CRUD
@@ -227,57 +221,6 @@ export async function fetchSessionMessages(
   ])
 }
 
-// Share four slots across title backfills from both conversation entry points.
-let activeTitleRequests = 0
-const titleWaiters: Array<() => void> = []
-
-export async function fetchSessionFirstTitle(
-  sessionId: string,
-): Promise<string> {
-  if (activeTitleRequests >= 4) {
-    await new Promise<void>((resolve) => titleWaiters.push(resolve))
-  } else {
-    activeTitleRequests += 1
-  }
-  try {
-    const session = await fetchSession(sessionId)
-    const count = Math.max(0, Math.floor(session.commit_count || 0))
-    for (let index = 1; index <= count; index += 1) {
-      try {
-        const archive = await fetchSessionArchive(
-          sessionId,
-          `archive_${String(index).padStart(3, '0')}`,
-        )
-        const title = firstUserTitle(archive.messages)
-        if (title) return title
-      } catch (error) {
-        if (!isMissingArchive(error)) throw error
-      }
-    }
-    return firstUserTitle((await fetchSessionContext(sessionId)).messages)
-  } finally {
-    const next = titleWaiters.shift()
-    if (next) next()
-    else activeTitleRequests -= 1
-  }
-}
-
-function firstUserTitle(value: unknown): string {
-  const first = parseSessionMessages(value).find(
-    (message) =>
-      message.role === 'user' &&
-      message.parts.some((part) => part.type === 'text' && part.text.trim()),
-  )
-  return (
-    first?.parts
-      .flatMap((part) => (part.type === 'text' ? [part.text] : []))
-      .join(' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 60) || ''
-  )
-}
-
 export async function fetchSessionMemoryDiffs(
   session: SessionMeta,
 ): Promise<SessionMemoryDiff[]> {
@@ -409,230 +352,4 @@ export async function searchSessionToolResult(
     },
   )
   return getOvResult<unknown>(Promise.resolve(response))
-}
-
-// ---------------------------------------------------------------------------
-// Bot Chat
-// ---------------------------------------------------------------------------
-
-function extractErrorMessage(text: string, fallback: string): string {
-  if (!text.trim()) return fallback
-
-  try {
-    const parsed = JSON.parse(text) as unknown
-    if (parsed && typeof parsed === 'object') {
-      const record = parsed as Record<string, unknown>
-      if (typeof record.detail === 'string') return record.detail
-      const error = record.error
-      if (error && typeof error === 'object') {
-        const message = (error as Record<string, unknown>).message
-        if (typeof message === 'string') return message
-      }
-    }
-  } catch {
-    // Fall through to raw text.
-  }
-
-  return text
-}
-
-function buildFetchHeaders(): Record<string, string> {
-  const conn = ovClient.getConnection()
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  const apiKey = conn.apiKey || (conn.identityHeaders ? conn.adminApiKey : '')
-  if (apiKey) headers['X-API-Key'] = apiKey
-  if (conn.identityHeaders) {
-    if (conn.accountId) headers['X-VibeKing-Account'] = conn.accountId
-    if (conn.userId) headers['X-VibeKing-User'] = conn.userId
-  }
-  return headers
-}
-
-export async function fetchBotHealth(): Promise<unknown> {
-  const baseUrl = ovClient.getOptions().baseUrl
-  const response = await fetch(`${baseUrl}/bot/v1/health`, {
-    method: 'GET',
-    headers: buildFetchHeaders(),
-  })
-
-  if (!response.ok) {
-    const text = await response.text().catch(() => '')
-    throw new OvClientError({
-      code: response.status === 503 ? 'BOT_MODE_DISABLED' : 'BOT_HEALTH_FAILED',
-      message: extractErrorMessage(
-        text,
-        i18n.t('studio:errors.botHealth', { status: response.status }),
-      ),
-      responseBody: text,
-      statusCode: response.status,
-    })
-  }
-
-  return response.json().catch(() => ({ status: 'ok' }))
-}
-
-/**
- * Send a streaming chat request and return standards-compliant SSE messages.
- */
-export async function sendChatStream(
-  request: BotChatRequest,
-  signal?: AbortSignal,
-): Promise<ReturnType<typeof fetchSse>> {
-  const baseUrl = ovClient.getOptions().baseUrl
-  const conn = ovClient.getConnection()
-  return fetchSse(`${baseUrl}/bot/v1/chat/stream`, {
-    method: 'POST',
-    headers: {
-      ...buildFetchHeaders(),
-      Accept: 'text/event-stream',
-    },
-    body: JSON.stringify({
-      ...request,
-      user_id: request.user_id || conn.userId || undefined,
-      stream: true,
-    }),
-    signal,
-  })
-}
-
-/** Send a non-streaming chat request. */
-export async function sendChat(
-  request: BotChatRequest,
-): Promise<BotChatResponse> {
-  const conn = ovClient.getConnection()
-  const response = await postBotV1Chat({
-    body: {
-      ...request,
-      user_id: request.user_id || conn.userId || undefined,
-    },
-    throwOnError: true,
-  } as unknown as NonNullable<Parameters<typeof postBotV1Chat<true>>[0]>)
-
-  return response.data as BotChatResponse
-}
-
-export type InterruptChatSessionResult = {
-  interrupted: boolean
-}
-
-export type SteerChatSessionResult = {
-  accepted: boolean
-}
-
-export async function steerChatSession(
-  sessionId: string,
-  request: BotChatRequest,
-): Promise<SteerChatSessionResult> {
-  const baseUrl = ovClient.getOptions().baseUrl
-  const conn = ovClient.getConnection()
-  const response = await fetch(
-    `${baseUrl}/bot/v1/sessions/${encodeURIComponent(sessionId)}/steer`,
-    {
-      method: 'POST',
-      headers: buildFetchHeaders(),
-      body: JSON.stringify({
-        ...request,
-        session_id: sessionId,
-        user_id: request.user_id || conn.userId || undefined,
-      }),
-    },
-  )
-
-  if (!response.ok) {
-    const text = await response.text().catch(() => '')
-    throw new OvClientError({
-      code: 'BOT_STEER_FAILED',
-      message: extractErrorMessage(
-        text,
-        i18n.t('studio:errors.botSteer', { status: response.status }),
-      ),
-      responseBody: text,
-      statusCode: response.status,
-    })
-  }
-
-  return response.json().catch(() => ({ accepted: false }))
-}
-
-export async function interruptChatSession(
-  sessionId: string,
-): Promise<InterruptChatSessionResult> {
-  const baseUrl = ovClient.getOptions().baseUrl
-  const response = await fetch(
-    `${baseUrl}/bot/v1/sessions/${encodeURIComponent(sessionId)}/interrupt`,
-    {
-      method: 'POST',
-      headers: buildFetchHeaders(),
-    },
-  )
-
-  if (!response.ok) {
-    const text = await response.text().catch(() => '')
-    throw new OvClientError({
-      code: 'BOT_INTERRUPT_FAILED',
-      message: extractErrorMessage(
-        text,
-        i18n.t('studio:errors.botInterrupt', { status: response.status }),
-      ),
-      responseBody: text,
-      statusCode: response.status,
-    })
-  }
-
-  return response.json().catch(() => ({ interrupted: false }))
-}
-
-// ---------------------------------------------------------------------------
-// Part serialization helpers (Message → API request format)
-// ---------------------------------------------------------------------------
-
-export function serializeParts(
-  parts: MessagePart[],
-): Array<Record<string, unknown>> {
-  return parts.flatMap((part) => {
-    if (part.type === 'text') {
-      return [{ type: 'text', text: part.text }]
-    }
-    if (part.type === 'image_url') {
-      return [
-        {
-          type: 'image_url',
-          image_url: { ...part.image_url },
-        },
-      ]
-    }
-    if (part.type === 'context') {
-      return [
-        {
-          type: 'context',
-          uri: part.uri,
-          context_type: part.context_type,
-          abstract: part.abstract,
-        },
-      ]
-    }
-    if (
-      part.type === 'reasoning' ||
-      part.type === 'iteration' ||
-      part.type === 'tool_result'
-    )
-      return []
-
-    // tool
-    const d: Record<string, unknown> = {
-      type: 'tool',
-      tool_id: part.tool_id,
-      tool_name: part.tool_name,
-      tool_uri: part.tool_uri,
-      skill_uri: part.skill_uri,
-      tool_status: part.tool_status,
-    }
-    if (part.tool_input) d.tool_input = part.tool_input
-    if (part.tool_output) d.tool_output = part.tool_output
-    if (part.duration_ms != null) d.duration_ms = part.duration_ms
-    if (part.prompt_tokens != null) d.prompt_tokens = part.prompt_tokens
-    if (part.completion_tokens != null)
-      d.completion_tokens = part.completion_tokens
-    return [d]
-  })
 }

@@ -1,19 +1,12 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import {
-  LoaderCircleIcon,
-  MessageSquareIcon,
-  PlusIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { LoaderCircleIcon, MessageSquareIcon, Trash2Icon } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useAppConnection } from '#/features/connection/hooks/use-app-connection'
-import { useStudioService } from '#/features/connection/hooks/use-studio-service'
 import { useSessionTitles } from '#/features/workbench/sessions/lib/use-session-titles'
 import {
-  useCreateSession,
   useDeleteSession,
   useSessionListByRecency,
 } from '#/features/workbench/sessions/lib/use-sessions'
@@ -38,7 +31,6 @@ interface ThreadListProps {
 
 export function ThreadList({ activeSessionId, className }: ThreadListProps) {
   const { i18n, t } = useTranslation('sessions')
-  const { provider } = useStudioService()
   const { identityScopeKey } = useAppConnection()
   const navigate = useNavigate()
   const {
@@ -49,19 +41,12 @@ export function ThreadList({ activeSessionId, className }: ThreadListProps) {
     isPending,
     refetch,
   } = useSessionListByRecency()
-  const { getTitle, removeTitle, setTitle } = useSessionTitles(identityScopeKey)
-  const createSession = useCreateSession()
+  const { getTitle, removeTitle } = useSessionTitles(identityScopeKey)
   const deleteSession = useDeleteSession()
   const [sessionToDelete, setSessionToDelete] = useState<{
     id: string
     title: string
   } | null>(null)
-
-  const handleNewSession = useCallback(async () => {
-    const result = await createSession.mutateAsync(undefined)
-    setTitle(result.session_id, t('threadList.newSession'))
-    void navigate({ to: '/sessions', search: { s: result.session_id } })
-  }, [createSession, navigate, setTitle, t])
 
   const handleDeleteSession = useCallback(async () => {
     if (!sessionToDelete) return
@@ -108,9 +93,7 @@ export function ThreadList({ activeSessionId, className }: ThreadListProps) {
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-border/70 px-4">
         <div className="min-w-0">
           <h1 className="text-sm font-semibold text-foreground">
-            {provider === 'volcengine'
-              ? t('studio:sessionRecords')
-              : t('threadList.title')}
+            {t('threadList.title')}
           </h1>
           {!isPending && (!isError || sessions.length > 0) ? (
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -118,23 +101,6 @@ export function ThreadList({ activeSessionId, className }: ThreadListProps) {
             </p>
           ) : null}
         </div>
-        {provider === 'opensource' ? (
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="outline"
-            disabled={createSession.isPending}
-            onClick={handleNewSession}
-            aria-label={t('threadList.newSession')}
-            title={t('threadList.newSession')}
-          >
-            {createSession.isPending ? (
-              <LoaderCircleIcon className="animate-spin" />
-            ) : (
-              <PlusIcon />
-            )}
-          </Button>
-        ) : null}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
@@ -176,9 +142,7 @@ export function ThreadList({ activeSessionId, className }: ThreadListProps) {
                 {t('threadList.emptyTitle')}
               </p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                {provider === 'opensource'
-                  ? t('threadList.emptyDescription')
-                  : t('studio:noSessionRecords')}
+                {t('threadList.emptyDescription')}
               </p>
             </div>
           )
@@ -281,12 +245,6 @@ export function ThreadList({ activeSessionId, className }: ThreadListProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {provider === 'opensource' ? (
-        <div className="shrink-0 border-t border-border/70 px-4 py-3 text-[11px] text-muted-foreground">
-          {t('threadList.shortcut')}
-        </div>
-      ) : null}
     </aside>
   )
 }

@@ -167,7 +167,6 @@ vi.mock('#/features/connection/hooks/use-app-connection', () => ({
     activateProfile,
     connectionRole: 'user',
     isConnectionRoleLoading: false,
-    isGatewayHost: false,
     serverMode: 'api_key',
   }),
 }))

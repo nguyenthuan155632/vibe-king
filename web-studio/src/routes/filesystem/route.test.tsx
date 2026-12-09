@@ -19,14 +19,13 @@ const mocks = vi.hoisted(() => ({
   provider: 'opensource',
   uploadProvider: vi.fn(),
   preview: vi.fn(),
-  agent: vi.fn(),
   terminal: vi.fn(),
   fetchFsStat: vi.fn(),
   invalidateList: vi.fn(),
   navigate: vi.fn(),
   dataManagement: vi.fn(),
   refreshLabel: 'refresh',
-  search: {} as { file?: string; panel?: 'agent' | 'terminal'; uri?: string },
+  search: {} as { file?: string; uri?: string },
 }))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
@@ -105,9 +104,6 @@ vi.mock('#/features/workbench/filesystem/components/context-explorer', () => ({
   FilesystemResizeHandle: () => null,
 }))
 
-vi.mock('#/features/workbench/filesystem/components/agent-panel', () => ({
-  AgentPanel: mocks.agent,
-}))
 vi.mock('#/features/workbench/filesystem/components/terminal-panel', () => ({
   TerminalPanel: mocks.terminal,
 }))
@@ -142,7 +138,6 @@ describe('filesystem context tree refresh', () => {
     mocks.provider = 'opensource'
     mocks.uploadProvider.mockClear()
     mocks.preview.mockClear()
-    mocks.agent.mockReset().mockReturnValue(null)
     mocks.terminal.mockReset().mockReturnValue(null)
     mocks.search = { file: firstFile, uri: parentDirectory }
     mocks.fetchFsStat.mockReset()
@@ -186,7 +181,7 @@ describe('filesystem context tree refresh', () => {
 
   it('shows only the CLI tab for hosted reads while keeping local tools unavailable', async () => {
     mocks.provider = 'volcengine'
-    mocks.search = { file: firstFile, panel: 'agent', uri: parentDirectory }
+    mocks.search = { file: firstFile, uri: parentDirectory }
     render(<FilesystemRoute />)
     await userEvent.click(
       screen.getByRole('button', { name: 'dataManagement:historyTitle' }),
@@ -201,12 +196,9 @@ describe('filesystem context tree refresh', () => {
     expect(mocks.preview.mock.lastCall?.[0].readOnly).not.toBe(true)
     expect(mocks.preview.mock.lastCall?.[0].defaultReadLimit).toBe(10000)
     expect(mocks.uploadProvider.mock.lastCall?.[0]).toBe(false)
-    expect(mocks.agent).not.toHaveBeenCalled()
     expect(mocks.terminal).toHaveBeenCalled()
-    expect(mocks.agent).not.toHaveBeenCalled()
     expect(screen.getAllByRole('tab')).toHaveLength(1)
     expect(screen.getByRole('tab', { name: 'tabs.terminal' })).toBeTruthy()
-    expect(screen.queryByRole('tab', { name: 'tabs.agent' })).toBeNull()
     expect(screen.queryByText('addResource.title')).toBeNull()
   })
 

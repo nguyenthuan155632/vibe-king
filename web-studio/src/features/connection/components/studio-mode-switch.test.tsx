@@ -184,7 +184,7 @@ it('retains the Return to Management entry in the workbench', () => {
       .getAttribute('href'),
   ).toBe('/admin')
 })
-it('keeps the Gateway management entry in development mode', () => {
+it('keeps the management entry in development mode', () => {
   mocks.serverMode = 'dev'
   render(<StudioModeSwitch managementMode={false} />)
   expect(

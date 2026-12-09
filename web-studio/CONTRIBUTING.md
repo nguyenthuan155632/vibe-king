@@ -91,7 +91,7 @@ Do not copy localization mappings into route components.
 | Known queue, role, metric, and enum display names          | IDs, paths, URIs, filenames, operation identifiers  |
 | User-facing validation and error summaries                 | Raw error details and diagnostic payloads           |
 
-Project terms such as `Agent`, `Root`, `Trusted`, `VikingBot`, `VLM`, and `Embedding` may remain in English when they name a product role or technical concept. Keep the same choice across pages.
+Project terms such as `Agent`, `Root`, `Trusted`, `VLM`, and `Embedding` may remain in English when they name a product role or technical concept. Keep the same choice across pages.
 
 ## Pull Request Checklist
 

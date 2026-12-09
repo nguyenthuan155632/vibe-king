@@ -40,7 +40,6 @@ it.each([
   '/connections/user-key',
   '/admin/connections/profile-one',
   '/admin/users',
-  '/admin/vikingbot',
   '/admin/configuration',
   '/filesystem',
 ])(
@@ -74,7 +73,7 @@ it('never grants hosted connections open source administration', () => {
     }),
   ).toBe(false)
 })
-it('keeps Gateway administration available in development mode', () => {
+it('does not open management in development mode', () => {
   expect(
     canOpenManagement({
       connection: { ...connection, adminApiKey: '' },
@@ -83,7 +82,7 @@ it('keeps Gateway administration available in development mode', () => {
       serverMode: 'dev',
       isRoleLoading: false,
     }),
-  ).toBe(true)
+  ).toBe(false)
 })
 it('entry preferences cannot grant management or make a Root-only connection a data identity', () => {
   expect(
@@ -124,8 +123,7 @@ it('keeps shared operational pages in the preceding mode without affecting busin
   for (const path of [
     '/admin/users',
     '/admin/configuration',
-    '/admin/gateway',
-    '/admin/gateway/profiles/new',
+    '/admin/users/groups',
   ]) {
     expect(resolveStudioMode(path, 'workbench')).toBe('management')
     expect(connectionSettingsPath(path, 'workbench')).toBe('/admin/settings')

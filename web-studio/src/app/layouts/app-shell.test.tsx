@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AppShell } from '#/app/layouts/app-shell'
 import { ConnectionScopedRouteContent } from '#/app/layouts/connection-boundary'
-import { shouldShowGatewayNavigation } from '#/app/navigation/visibility'
 
 const bootstrap = vi.hoisted(() => ({
   health: vi.fn(),
@@ -82,57 +81,6 @@ it('keeps existing connections out of first-use onboarding', () => {
   render(<AppShell>{null}</AppShell>)
   expect(screen.getByText('/settings')).toBeTruthy()
   expect(screen.queryByRole('heading')).toBeNull()
-})
-
-describe('gateway navigation', () => {
-  it.each([
-    ['dev', true, true],
-    ['api_key', true, true],
-    ['trusted', true, true],
-    ['api_key', false, false],
-    ['offline', true, false],
-    ['checking', true, false],
-  ] as const)('%s allowed %s: %s', (serverMode, allowed, visible) => {
-    expect(
-      shouldShowGatewayNavigation({
-        isGatewayHost: false,
-        serverMode,
-        allowed,
-      }),
-    ).toBe(visible)
-  })
-
-  it('always shows the entry on a standalone gateway', () => {
-    expect(
-      shouldShowGatewayNavigation({
-        isGatewayHost: true,
-        serverMode: 'offline',
-        allowed: false,
-      }),
-    ).toBe(true)
-  })
-})
-
-it('opens a fresh standalone Gateway Studio without the data-connection wizard', async () => {
-  localStorage.clear()
-  sessionStorage.clear()
-  window.history.replaceState(null, '', '/studio/')
-  bootstrap.health.mockResolvedValueOnce({
-    service: 'vibeking-gateway',
-    auth_mode: 'api_key',
-  })
-  try {
-    render(
-      <AppShell>
-        <span data-testid="business-route" />
-      </AppShell>,
-    )
-    expect(await screen.findByTestId('connected-provider')).toBeTruthy()
-    expect(bootstrap.health).toHaveBeenCalledWith(window.location.origin)
-    expect(screen.queryByRole('heading')).toBeNull()
-  } finally {
-    window.history.replaceState(null, '', '/')
-  }
 })
 
 it('renders first-use onboarding only at /onboarding', () => {

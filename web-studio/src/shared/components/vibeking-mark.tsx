@@ -8,7 +8,7 @@ export function VibeKingMark(props: ComponentProps<'svg'>) {
       aria-hidden="true"
       {...props}
     >
-      <path d="M20.5 84H31L70 16.45H67ZM37 84 76 16.45V84Z" />
+      <path d="M16 70 11 30 33 48 50 22 67 48 89 30 84 70ZM16 76H84V84H16Z" />
     </svg>
   )
 }

@@ -7,10 +7,7 @@ import {
   isManagementPath,
   isSharedStudioPath,
 } from '#/features/connection/lib/studio-mode'
-import {
-  canManageStudioGateway,
-  resolveStudioManagementCapabilities,
-} from '#/features/connection/lib/studio-permissions'
+import { resolveStudioManagementCapabilities } from '#/features/connection/lib/studio-permissions'
 import { featureForPath } from '#/shared/lib/studio-service'
 import { Button } from '#/shared/ui/button'
 import { Link, useRouterState } from '@tanstack/react-router'
@@ -24,7 +21,6 @@ export function StudioFeatureBoundary({ children }: { children: ReactNode }) {
     connection,
     connectionRole,
     isConnectionRoleLoading,
-    isGatewayHost,
     serverMode,
     studioMode,
   } = useAppConnection()
@@ -35,12 +31,7 @@ export function StudioFeatureBoundary({ children }: { children: ReactNode }) {
     service.ready && service.provider === 'volcengine' && Boolean(probe)
   const capabilities = useStudioCapabilities()
   const capability = feature ? capabilities[feature.id] : undefined
-  if (
-    isConnectionSettingsPath(pathname) ||
-    pathname === '/' ||
-    (isGatewayHost && feature?.id === 'gateway')
-  )
-    return children
+  if (isConnectionSettingsPath(pathname) || pathname === '/') return children
   let reason: string | undefined
   if (serverMode === 'trusted' && !connection.adminApiKey.trim())
     reason = 'trustedCredentialRequired'
@@ -57,29 +48,7 @@ export function StudioFeatureBoundary({ children }: { children: ReactNode }) {
       role: connectionRole,
       serverMode,
     })
-    if (serverMode === 'dev' && feature.id !== 'gateway')
-      reason = 'managementRequired'
-    else if (
-      feature.id === 'gateway' &&
-      service.provider === 'opensource' &&
-      serverMode !== 'api_key' &&
-      serverMode !== 'dev' &&
-      serverMode !== 'trusted'
-    )
-      reason = 'gatewayAuthMode'
-    else if (
-      feature.id === 'gateway'
-        ? !canManageStudioGateway({
-            serviceProvider: service.provider,
-            hasControlCredential: Boolean(connection.adminApiKey.trim()),
-            isRoleLoading: isConnectionRoleLoading,
-            role: connectionRole,
-            serverMode,
-          })
-        : feature.id === 'botManagement'
-          ? !permissions.canManageAccounts
-          : !permissions.canManageUsers
-    )
+    if (serverMode === 'dev' || !permissions.canManageUsers)
       reason = 'managementRequired'
   } else if (pathname.startsWith('/oauth') && service.provider !== 'opensource')
     reason = 'unavailable'

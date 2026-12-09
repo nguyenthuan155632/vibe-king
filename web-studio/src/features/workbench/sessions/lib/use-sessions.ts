@@ -2,9 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useAppConnection } from '#/features/connection/hooks/use-app-connection'
 import {
-  createSession,
   deleteSession,
-  fetchBotHealth,
   fetchSession,
   fetchSessionMemoryDiffs,
   fetchSessionMessages,
@@ -16,16 +14,6 @@ import type { Message } from '#/features/workbench/sessions/lib/types/message'
 import type { SessionMeta } from '@ov-server/api/v1/sessions'
 
 const SESSIONS_KEY = ['sessions'] as const
-const BOT_HEALTH_KEY = ['bot', 'health'] as const
-
-export function useBotHealth() {
-  return useQuery({
-    queryKey: BOT_HEALTH_KEY,
-    queryFn: fetchBotHealth,
-    retry: false,
-    staleTime: 15_000,
-  })
-}
 
 export function useSessionList() {
   return useQuery({
@@ -104,17 +92,6 @@ export function useSessionMemoryDiffs(
     queryFn: () => fetchSessionMemoryDiffs(session!),
     enabled: Boolean(enabled && session && session.commit_count > 0),
     staleTime: 30_000,
-  })
-}
-
-export function useCreateSession() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (sessionId?: string) => createSession(sessionId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: SESSIONS_KEY })
-    },
   })
 }
 

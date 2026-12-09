@@ -91,8 +91,6 @@ export const STUDIO_FEATURES = [
   // adapted for hosted deployments. One healthy endpoint cannot enable them.
   { id: 'home', domain: 'extensions', to: '/home' },
   { id: 'arranger', domain: 'extensions', to: '/arranger' },
-
-  { id: 'vikingbot', domain: 'extensions', to: '/vikingbot' },
   { id: 'compile', domain: 'extensions', to: '/compile' },
   { id: 'agentExperience', domain: 'extensions', to: '/agent-experience' },
   {
@@ -113,8 +111,6 @@ export const STUDIO_FEATURES = [
     to: '/monitoring',
     probe: '/api/v1/observer/system',
   },
-  { id: 'gateway', domain: 'management', to: '/admin/gateway' },
-  { id: 'botManagement', domain: 'management', to: '/admin/vikingbot' },
   { id: 'configuration', domain: 'management', to: '/admin/configuration' },
   {
     id: 'agentEvolutionSettings',

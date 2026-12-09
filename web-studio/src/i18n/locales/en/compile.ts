@@ -113,7 +113,7 @@ export default {
     connection: 'Open connection settings',
     adminGuide: 'Administrator setup guide',
     technical:
-      'Administrators can configure an Agent Runtime (compile_api.base_url) or use the built-in VikingBot runtime. Credential requirements are determined by the server.',
+      'Administrators can configure an Agent Runtime (compile_api.base_url). Credential requirements are determined by the server.',
   },
   builtin: {
     'llm-wiki': {
