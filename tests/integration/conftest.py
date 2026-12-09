@@ -92,6 +92,8 @@ def server_url(temp_dir):
     yield url
 
     server.should_exit = True
-    thread.join(timeout=5)
+    # The app lifespan closes the service on the server thread; wait for it so
+    # the close below does not race with it.
+    thread.join(timeout=60)
     loop.run_until_complete(svc.close())
     loop.close()

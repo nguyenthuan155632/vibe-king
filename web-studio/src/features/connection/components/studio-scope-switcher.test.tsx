@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { StudioScopeSwitcher } from '#/features/connection/components/studio-scope-switcher'
+import { connectionSettingsPath } from '#/features/connection/lib/studio-mode'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -405,7 +406,7 @@ it.each([
 ] as const)(
   'omits Account and User controls and directory queries when the page has no Account scope: %s',
   (path) => {
-    mount(path, false)
+    mount(connectionSettingsPath(path), false)
     expect(
       screen.getByRole('button', { name: 'connections.switch' }),
     ).toBeTruthy()

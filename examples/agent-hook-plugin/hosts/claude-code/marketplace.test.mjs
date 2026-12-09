@@ -7,26 +7,14 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const pluginDir = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const repoRoot = resolve(pluginDir, "..", "..");
 const PLUGIN_NAME = "vibeking-memory";
 
 const readJson = (path) => JSON.parse(readFileSync(path, "utf-8"));
 const hooks = () => readJson(join(pluginDir, "hooks", "hooks.json")).hooks;
 
-test("both marketplace catalogs point at this directory under the manifest's name", () => {
+test("the manifest carries the plugin's name and the files it points at exist", () => {
   const manifest = readJson(join(pluginDir, ".claude-plugin", "plugin.json"));
   assert.equal(manifest.name, PLUGIN_NAME);
-  const root = readJson(join(repoRoot, ".claude-plugin", "marketplace.json"));
-  assert.equal(root.name, "vibeking");
-  assert.deepEqual(root.plugins.find((p) => p?.name === PLUGIN_NAME)?.source, {
-    source: "git-subdir",
-    url: "https://git.vibeking.invalid/vibe-king.git",
-    path: "examples/agent-hook-plugin",
-    ref: "main",
-  });
-  const local = readJson(join(repoRoot, "examples", ".claude-plugin", "marketplace.json"));
-  assert.equal(local.name, "vibeking");
-  assert.equal(local.plugins.find((p) => p?.name === PLUGIN_NAME)?.source, "./agent-hook-plugin");
   for (const rel of [manifest.mcpServers, manifest.types]) assert.ok(existsSync(join(pluginDir, rel)), rel);
 });
 

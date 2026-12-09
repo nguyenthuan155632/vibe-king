@@ -1236,9 +1236,7 @@ async def test_grep_stops_scheduling_later_batches_after_node_limit(monkeypatch)
         lambda uri, ctx=None: uri.replace("vibe://", "/"),
     )
     monkeypatch.setattr(fs.agfs, "read", fake_agfs_read, raising=False)
-    # Patch the wrapped module so pytest restores the existing constant instead
-    # of deleting it through the compatibility proxy after this test.
-    monkeypatch.setattr(vibe_fs_module._wrapped, "_DEFAULT_GREP_FILE_CONCURRENCY", 2)
+    monkeypatch.setattr(vibe_fs_module, "_DEFAULT_GREP_FILE_CONCURRENCY", 2)
 
     result = await fs.grep("vibe://resources", pattern="match", node_limit=2)
 

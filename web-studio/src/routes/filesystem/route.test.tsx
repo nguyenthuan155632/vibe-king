@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type * as RouterModule from '@tanstack/react-router'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentType, PropsWithChildren } from 'react'
@@ -29,7 +30,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
-  const actual = await importOriginal()
+  const actual = await importOriginal<typeof RouterModule>()
   return {
     ...actual,
     getRouteApi: () => ({ useSearch: () => mocks.search }),

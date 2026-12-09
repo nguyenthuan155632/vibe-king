@@ -233,7 +233,7 @@ catalog:
 @pytest.mark.parametrize(
     ("url", "expected"),
     [
-        ("git@github.com:volcengine/VibeKing.git", "git.vibeking.invalid/vibe-king"),
+        ("git@github.com:example-org/example-repo.git", "github.com/example-org/example-repo"),
         ("https://User@GitHub.com/Org/Repo.git", "github.com/Org/Repo"),
         ("ssh://git@host.com:29418/t/repo", "host.com/t/repo"),
     ],

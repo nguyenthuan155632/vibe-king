@@ -30,7 +30,7 @@ async def test_delete_resource_http_removes_real_shared_directory(
     result = response.json()["result"]
     assert result["uri"] == uri
     assert result["semantic_root_uri"] == parent
-    assert result["semantic_status"] == "complete"
+    assert result["semantic_status"] == "queued"
     with pytest.raises(NotFoundError):
         await service.fs.stat(f"{uri}/nested.txt", ctx=ctx)
     assert await service.vibe_fs.exists(parent, ctx=ctx)

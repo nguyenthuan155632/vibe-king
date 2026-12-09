@@ -341,6 +341,8 @@ async def test_trajectory_rollout_analyzer_evaluates_before_extracting_trajector
         request_context=SimpleNamespace(
             user=SimpleNamespace(account_id="default", user_id="u"),
             account_id="default",
+            group_ids=(),
+            role="user",
         ),
         evaluator_context=evaluator_context,
     )

@@ -8,7 +8,7 @@
 
 A host module (`hosts/<id>/host.mjs`) describes the host and decides nothing. Its contract is `lib/flow/host.d.mts`: `id`, `sessionPrefix`, `events` (host event name to stage: start, prompt, turnEnd, compactSoon, end, compacted, toolCall, toolResult), `budgets`, `canDetach`, `syncEvents`, `detachEvents`, `facts`, `config`, `toolHints`, and the functions `read` and `decode` (pure), `locate`, `emit`, `tool`, `mcpSession`, `legacyCursor`, `present`, `compress` and `observe` (told what each event did, for files the host keeps for its own UI; it cannot change the answer). `decode.mjs` beside it turns the host's transcript into turns. A host module does no network, no queue and no state files.
 
-`scripts/hook.mjs <event> <host>` is the one hook entry, `scripts/uri-guard.mjs <host>` the guard, `servers/mcp-proxy.mjs` the one MCP proxy. OpenCode, DSH and pi run the same flow in-process through their own `host.mjs`.
+`scripts/hook.mjs <event> <host>` is the one hook entry, `scripts/uri-guard.mjs <host>` the guard, `servers/mcp-proxy.mjs` the one MCP proxy. The two hosts are `hosts/claude-code` and `hosts/cursor`.
 
 ## Where state lives
 
@@ -27,11 +27,10 @@ Adding a row:
 
 1. Add `"name": "X.Y.Z"` to `lib/server-features.json`.
 2. Add `"name"` to the `ServerFeature` union in `lib/server-features.d.mts`, so TypeScript callers can name it.
-3. Add boundary cases for the row (the version itself, the release before it, a development build of it) to `tests/fixtures/server_feature_versions.json`.
 
 Rules for a row:
 
 - The version is the next unreleased release at the time the server change merges, the release its users will first see it in.
 - Only the release part of a version is compared, so a development build such as `0.5.7.dev44` counts as 0.5.7.
-- A version that cannot be read, or none at all, counts as not supporting. Both readers accept the PEP 440 grammar and nothing else; `tests/fixtures/server_feature_versions.json` holds the cases both test suites check.
+- A version that cannot be read, or none at all, counts as not supporting. The reader accepts the PEP 440 grammar and nothing else.
 - Callers ask the table before they use a capability. They do not infer support from a 404 or another error from the server.

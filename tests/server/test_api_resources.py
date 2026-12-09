@@ -842,7 +842,8 @@ async def test_shared_temp_upload_failed_consume_is_retryable(
     read_bytes = service.vibe_fs.read_file_bytes
 
     async def fail_shared_read(uri, **kwargs):
-        if uri.startswith("vibe://upload/"):
+        # Fail only the content read; the submit step still reads the metadata.
+        if uri.startswith("vibe://upload/") and not uri.endswith("/meta"):
             raise OSError("shared content temporarily unavailable")
         return await read_bytes(uri, **kwargs)
 

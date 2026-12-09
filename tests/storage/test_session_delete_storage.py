@@ -158,6 +158,7 @@ async def test_session_rm_rechecks_existence_after_waiting_for_tree_lock(storage
 async def test_ttl_recycles_under_native_tree_lease_and_retries_failed_deletion(
     tmp_path, monkeypatch
 ):
+    pytest.importorskip("lupa", reason="fakeredis needs lupa to run Lua scripts")
     from vibeking.scheduling.expiry.api import CallbackRequest, ItemIdentity
     from vibeking.ttl.adapter import TTLBackfillRequest, TTLRecycleRequest
     from vibeking.ttl.runtime import DirectoryTTL

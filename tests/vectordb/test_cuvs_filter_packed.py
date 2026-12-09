@@ -4,8 +4,9 @@
 import gc
 import json
 
-import numpy as np
 import pytest
+
+np = pytest.importorskip("numpy")
 
 from vibeking.storage.vectordb.index.cuvs_index import (
     CuVSDenseIndex,

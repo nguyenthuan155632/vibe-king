@@ -140,7 +140,7 @@ function isSection(value) {
 
 /**
  * ov.conf spells its sections snake_case while a host may call itself
- * `claude-code` or `trae-cn`, so both spellings land on the same block. The
+ * `claude-code`, so both spellings land on the same block. The
  * normalization stays inline rather than importing `config-schema.mjs`, which
  * the portable agent-plugins bundle would then have to ship as well.
  */

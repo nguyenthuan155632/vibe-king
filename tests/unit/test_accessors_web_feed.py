@@ -161,7 +161,7 @@ class TestRegistryRouting:
         assert isinstance(acc, WebFeedAccessor)
 
     def test_git_url_still_wins(self, registry):
-        acc = registry.get_accessor("https://git.vibeking.invalid/vibe-king")
+        acc = registry.get_accessor("https://github.com/example-org/example-repo")
         assert isinstance(acc, GitAccessor)
 
     def test_plain_page_routes_to_http(self, registry):

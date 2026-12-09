@@ -359,7 +359,7 @@ class TestHTTPAccessorPriorityRouting:
         registry.register(http)
         registry.register(git)
 
-        test_url = "https://git.vibeking.invalid/vibe-king"
+        test_url = "https://github.com/example-org/example-repo"
 
         # Both can handle the URL individually (this is OK!)
         assert git.can_handle(test_url) is True
@@ -439,8 +439,8 @@ class TestHTTPAccessorRawUrlConversion:
         return HTTPAccessor()
 
     def test_github_blob_conversion(self, accessor: HTTPAccessor) -> None:
-        blob_url = "https://git.vibeking.invalid/vibe-king/blob/main/docs/design.md"
-        expected = "https://raw.vibeking.invalid/vibe-king/main/docs/design.md"
+        blob_url = "https://github.com/example-org/example-repo/blob/main/docs/design.md"
+        expected = "https://raw.githubusercontent.com/example-org/example-repo/main/docs/design.md"
         assert accessor._convert_to_raw_url(blob_url) == expected
 
         blob_deep = "https://github.com/user/repo/blob/feature/branch/src/components/Button.tsx"
@@ -450,13 +450,13 @@ class TestHTTPAccessorRawUrlConversion:
         assert accessor._convert_to_raw_url(blob_deep) == expected_deep
 
     def test_github_non_blob_urls(self, accessor: HTTPAccessor) -> None:
-        repo_root = "https://git.vibeking.invalid/vibe-king"
+        repo_root = "https://github.com/example-org/example-repo"
         assert accessor._convert_to_raw_url(repo_root) == repo_root
 
-        issue_url = "https://git.vibeking.invalid/vibe-king/issues/1"
+        issue_url = "https://github.com/example-org/example-repo/issues/1"
         assert accessor._convert_to_raw_url(issue_url) == issue_url
 
-        raw_url = "https://raw.vibeking.invalid/vibe-king/main/README.md"
+        raw_url = "https://raw.githubusercontent.com/example-org/example-repo/main/README.md"
         assert accessor._convert_to_raw_url(raw_url) == raw_url
 
     def test_gitlab_blob_conversion(self, accessor: HTTPAccessor) -> None:

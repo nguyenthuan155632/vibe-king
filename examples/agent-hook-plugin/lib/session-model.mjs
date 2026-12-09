@@ -37,10 +37,6 @@ export function isBypassed(cfg, { sessionId, cwd } = {}) {
   return false;
 }
 
-function safeId(value, replacement = "_") {
-  return String(value || "unknown").replace(/[^A-Za-z0-9._-]/g, replacement);
-}
-
 export function deriveHarnessSessionId(prefix, sessionId, suffix = "") {
   if (!prefix || typeof prefix !== "string") {
     throw new Error("deriveHarnessSessionId requires a non-empty prefix");
@@ -52,8 +48,4 @@ export function deriveHarnessSessionId(prefix, sessionId, suffix = "") {
   if (!suffix) return base;
   const normalized = String(suffix).replace(/:/g, "-").replace(/[^A-Za-z0-9._-]/g, "-");
   return `${base}__${normalized}`;
-}
-
-export function deriveCodexSessionId(codexSessionId) {
-  return `cx-${safeId(codexSessionId, "_")}`;
 }

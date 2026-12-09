@@ -9,7 +9,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from vibeking.models.model_error import ModelError, ModelErrorKind
+pytest.importorskip("google.genai", reason="google-genai is not installed")
+
+from vibeking.models.model_error import ModelError, ModelErrorKind  # noqa: E402
 
 
 def _make_mock_embedding(values):

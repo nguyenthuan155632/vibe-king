@@ -91,6 +91,15 @@ class WatchRuntime:
 
     async def stop(self, *, timeout: Optional[float] = None) -> None:
         """Keep dependencies open if a submission cannot finish before timeout."""
+        if (
+            not self._running
+            and self._loop_task is None
+            and not self._submissions
+            and not self._reserved_runs
+        ):
+            # Already stopped: a repeated stop must not need the owner loop,
+            # which may be gone by now.
+            return
         await self._dispatcher.run(lambda: self._stop(timeout))
 
     async def _stop(self, timeout: Optional[float]) -> None:

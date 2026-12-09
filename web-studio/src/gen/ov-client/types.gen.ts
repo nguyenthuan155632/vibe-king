@@ -308,6 +308,26 @@ export type ConsistencyRequest = {
 };
 
 /**
+ * CpRequest
+ *
+ * Request model for cp.
+ */
+export type CpRequest = {
+    /**
+     * From Uri
+     */
+    from_uri: string;
+    /**
+     * To Uri
+     */
+    to_uri: string;
+    /**
+     * Recursive
+     */
+    recursive?: boolean;
+};
+
+/**
  * CreateAccountRequest
  */
 export type CreateAccountRequest = {
@@ -370,6 +390,10 @@ export type FindRequest = {
      */
     target_uri?: string | Array<string>;
     /**
+     * Context Type
+     */
+    context_type?: string | Array<string> | null;
+    /**
      * Peer Id
      */
     peer_id?: string | null;
@@ -395,6 +419,10 @@ export type FindRequest = {
      * Include Provenance
      */
     include_provenance?: boolean;
+    /**
+     * Tags
+     */
+    tags?: Array<string> | null;
     /**
      * Since
      */
@@ -613,6 +641,10 @@ export type SearchRequest = {
      */
     target_uri?: string | Array<string>;
     /**
+     * Context Type
+     */
+    context_type?: string | Array<string> | null;
+    /**
      * Peer Id
      */
     peer_id?: string | null;
@@ -642,6 +674,10 @@ export type SearchRequest = {
      * Include Provenance
      */
     include_provenance?: boolean;
+    /**
+     * Tags
+     */
+    tags?: Array<string> | null;
     /**
      * Since
      */

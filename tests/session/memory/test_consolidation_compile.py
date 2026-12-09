@@ -3,6 +3,7 @@
 """Tests for `ov compile --skill memory` in-place memory consolidation."""
 
 import asyncio
+import logging
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -766,8 +767,10 @@ async def test_compile_task_apply_outcomes(
     )
     from vibeking.service import memory_compile as log_module
 
-    log_module.logger.addHandler(caplog.handler)
-    request.addfinalizer(lambda: log_module.logger.removeHandler(caplog.handler))
+    # Newer pytest already attaches caplog to the non-propagating package logger.
+    if caplog.handler not in logging.getLogger("vibeking").handlers:
+        log_module.logger.addHandler(caplog.handler)
+        request.addfinalizer(lambda: log_module.logger.removeHandler(caplog.handler))
     caplog.set_level("INFO", logger="vibeking.service.memory_compile")
     directory = "vibe://user/u1/memories/entities"
     uri = f"{directory}/person/alice.md"

@@ -4,13 +4,64 @@
 """Global test fixtures"""
 
 import asyncio
+import atexit
+import json
+import os
+import shutil
 import socket
+import tempfile
 from functools import partial
 from pathlib import Path
 from typing import AsyncGenerator, Generator
 
 import pytest
 import pytest_asyncio
+
+
+def _use_hermetic_config() -> None:
+    """Point config lookup at a throwaway file instead of the user's own one.
+
+    Must run before any ``vibeking`` import, because loggers read the config
+    when modules are imported.
+    """
+    if os.environ.get("VIBEKING_CONFIG_FILE"):
+        return
+    root = Path(tempfile.mkdtemp(prefix="vibeking-tests-"))
+    atexit.register(shutil.rmtree, root, ignore_errors=True)
+    config_path = root / "ov.conf"
+    config_path.write_text(
+        json.dumps(
+            {
+                "storage": {
+                    "workspace": str(root / "data"),
+                    "agfs": {"backend": "local"},
+                    "vectordb": {"backend": "local"},
+                },
+                "vlm": {
+                    "provider": "openai",
+                    "model": "test-vlm",
+                    "api_key": "test-key",
+                    "api_base": "http://127.0.0.1:9/v1",
+                },
+                "embedding": {
+                    "dense": {
+                        "provider": "openai",
+                        "model": "test-embedder",
+                        "api_key": "test-key",
+                        "api_base": "http://127.0.0.1:9/v1",
+                        "dimension": 1024,
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    os.environ["VIBEKING_CONFIG_FILE"] = str(config_path)
+
+
+_use_hermetic_config()
+# Tests that exercise token handling set this themselves.
+os.environ.pop("GITHUB_TOKEN", None)
 
 from vibeking.models.embedder.base import DenseEmbedderBase, EmbedResult
 from vibeking.server.identity import RequestContext, Role

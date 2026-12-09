@@ -217,8 +217,8 @@ export async function writeHookState(clientId, nativeSessionId, value, options =
 /**
  * The `fetchJSON` a hook talks through.
  *
- * `getActorPeerId` is a getter rather than a value because Codex only knows its
- * peer after loading session state under the session lock, and because a stack
+ * `getActorPeerId` is a getter rather than a value because a host may only know
+ * its peer after loading session state under the session lock, and because a stack
  * whose every call names its own peer answers with the empty string. The
  * workspace peer behind the default is resolved on demand so those callers do
  * not pay for a lookup they never read.
@@ -413,7 +413,7 @@ export function shouldBypassAgent(cfg, input = {}) {
  * Both gates are predicates over `(cfg, stage)`: `enabled` says whether this
  * hook runs at all, `bypass` whether this session is one the plugin stays out
  * of. `sessionId` reads the session out of the payload — the default is the key
- * Claude Code and Codex send, and a host that spells it differently, or derives
+ * Claude Code sends, and a host that spells it differently, or derives
  * it, hands over its own resolver rather than turning the gate off.
  *
  * The write-path preamble — the enabled gate against this process's directory,

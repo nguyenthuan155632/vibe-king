@@ -7,15 +7,11 @@ that is absent — SKILL.md's core loop works without any of them.
 
 Availability summary:
 
-| Tool | Server requirement | Managed cloud service |
-|---|---|---|
-| `tree` | ≥ 0.4.14 | after the cloud rolls to 0.4.14 |
-| `write`, `edit` | ≥ 0.4.14 | after the cloud rolls to 0.4.14 |
-| `list_watches`, `cancel_watch` | ≥ 0.3.18, self-hosted / private | not exposed |
-
-The managed cloud runs stateless multi-instance serving, so account-level
-stateful tools (`list_watches`, `cancel_watch`) are trimmed there even when
-the underlying version has them.
+| Tool | Server requirement |
+|---|---|
+| `tree` | ≥ 0.4.14 |
+| `write`, `edit` | ≥ 0.4.14 |
+| `list_watches`, `cancel_watch` | ≥ 0.3.18 |
 
 ## `tree(uri, level_limit?)`
 
@@ -43,7 +39,7 @@ SKILL.md describes.
 ## `list_watches()` and `cancel_watch(to_uri)`
 
 Manage auto-refresh subscriptions created by `add_resource` with a watch
-interval (private / self-hosted deployments only). `list_watches` shows the
+interval . `list_watches` shows the
 account's active subscriptions; `cancel_watch` stops one by its target URI.
 Only touch watches the user asked about — cancelling someone's subscription is
 destructive.

@@ -269,6 +269,7 @@ async def test_restore_acl_and_reindex_identity(client_with_resource, service, m
         acl_mode=AclMode.RESTRICTED,
     )
     await service.fs.write(file_uri, content="v1", mode="create", wait=True, ctx=admin)
+    await service.resources.wait_processed()
     v1 = await service.fs.commit(message="acl restore v1", paths=[root], ctx=writer)
 
     assert await service.fs.show(v1["commit_oid"], path=file_uri, ctx=reader)
@@ -277,6 +278,9 @@ async def test_restore_acl_and_reindex_identity(client_with_resource, service, m
     assert snapshot["commit_oid"] == v1["commit_oid"]
 
     await service.fs.write(file_uri, content="v2", mode="replace", wait=True, ctx=writer)
+    # The parent summary refresh queued by the write holds the path lock; a
+    # commit issued while it runs is rejected as busy.
+    await service.resources.wait_processed()
     await service.fs.commit(message="acl restore v2", paths=[root], ctx=writer)
 
     with pytest.raises(PermissionDeniedError):
@@ -296,6 +300,7 @@ async def test_restore_acl_and_reindex_identity(client_with_resource, service, m
     assert [item["path"] for item in write_plan["diff"]["to_write"]] == ["document.md"]
 
     await service.fs.write(extra_uri, content="remove", mode="create", wait=True, ctx=admin)
+    await service.resources.wait_processed()
     await service.fs.commit(message="acl restore delete", paths=[root], ctx=admin)
     delete_plan = await service.fs.restore(
         project_dir=root,
@@ -347,6 +352,7 @@ async def test_restore_acl_and_reindex_identity(client_with_resource, service, m
     assert all(ctx.bypass_acl for ctx in reindex_contexts)
 
     await service.fs.set_acl(file_uri, [], ctx=admin, acl_mode=AclMode.RESTRICTED)
+    await service.resources.wait_processed()
     with pytest.raises(PermissionDeniedError):
         await service.fs.commit(message="unreadable descendant", paths=[root], ctx=reader)
 

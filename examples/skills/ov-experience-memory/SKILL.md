@@ -29,10 +29,7 @@ Choose the registered names that match the current runtime:
 
 | Runtime | Search | Read |
 | --- | --- | --- |
-| VibeKing MCP, Codex, Claude Code | `find` or `search` | `read` |
-| OpenCode, pi | `vibeking_find` or `vibeking_search` | `vibeking_read` |
-| OpenClaw | `vibeking__find` or `vibeking__search` | `vibeking__read` |
-| Hermes | `mcp__vibeking__find` or `mcp__vibeking__search` | `mcp__vibeking__read` |
+| VibeKing MCP, Claude Code, Cursor | `find` or `search` | `read` |
 
 The host may display MCP names with a namespace such as
 `mcp__vibeking__find`. Use the exact registered name and schema shown by the

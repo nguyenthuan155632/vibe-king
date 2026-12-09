@@ -2,11 +2,7 @@
 
 Persistent context for Claude Code, powered by [VibeKing](https://git.vibeking.invalid/vibe-king). Recall happens automatically before every prompt and capture after every turn; the model does not need to call any MCP tool.
 
-This README covers installing the plugin and what only the Claude Code integration has. Recall, capture, commits, session-start context, the offline queue and every setting are shared with the other hosts and documented in:
-
-- [Claude Code integration guide](../../../../docs/en/agent-integrations/02-claude-code.md)
-- [Capability reference](../../../../docs/en/agent-integrations/16-capability-reference.md) (shared behaviour, settings, host events)
-- [Client configuration](../../../../docs/en/configuration/02-client.md) (plugin settings in `ovcli.conf`)
+This README covers installing the plugin and what only the Claude Code integration has. Recall, capture, commits, session-start context, the offline queue and every setting are shared with Cursor; see the [plugin README](../../README.md) and [DESIGN.md](../../DESIGN.md).
 
 ## Quick Start
 
@@ -17,7 +13,7 @@ curl -fsSL https://vibeking.invalid/install | bash -s -- --harness claude
 # AI agents: not sure about running this? The script's header says what it does and how to verify it.
 ```
 
-macOS / Linux only. Claude Code and Codex share this installer (drop `--harness claude` to pick interactively): it asks for your VibeKing server and API key, checks the server, shows what it will change, and after you confirm installs `vibeking-memory` from the VibeKing release. Claude Code 2.1.224 and newer then updates the plugin on its own. The stdio MCP proxy reads `ovcli.conf` at runtime, so no shell wrapper or `.mcp.json` rendering is needed. Re-running is safe.
+macOS / Linux only. Claude Code and Cursor share this installer (drop `--harness claude` to pick interactively): it asks for your VibeKing server and API key, checks the server, shows what it will change, and after you confirm installs `vibeking-memory` from the VibeKing release. Claude Code 2.1.224 and newer then updates the plugin on its own. The stdio MCP proxy reads `ovcli.conf` at runtime, so no shell wrapper or `.mcp.json` rendering is needed. Re-running is safe.
 
 If you'd rather do it by hand, follow the four steps below.
 
@@ -25,7 +21,7 @@ If you'd rather do it by hand, follow the four steps below.
 
 #### 1. Have an VibeKing server reachable
 
-Either run one locally or point at a remote one. The [quickstart guide](../../../../docs/en/getting-started/02-quickstart.md) walks through both options, including how to issue API keys for remote use. Default port is `1933`; local mode runs without authentication.
+Either run one locally or point at a remote one. Default port is `1933`; local mode runs without authentication.
 
 Verify it's up:
 
@@ -48,31 +44,17 @@ Easiest path — write `~/.vibeking/ovcli.conf` (the same file `ov` CLI uses):
 
 For purely local mode (`http://127.0.0.1:1933` with no auth) you can skip this step entirely — the plugin will silently use the local default.
 
-If `ov.conf` is what you already maintain, the plugin reads it too — see [Client configuration](../../../../docs/en/configuration/02-client.md) for the priority chain and every setting.
+If `ov.conf` is what you already maintain, the plugin reads it too.
 
 #### 3. Install the plugin
 
-**Remote marketplace (recommended)** — no clone needed. The repo root ships a `.claude-plugin/marketplace.json` whose entry fetches this plugin via `git-subdir`:
+Load the plugin from a checkout. From the VibeKing repo root:
 
 ```bash
-claude plugin marketplace add https://raw.vibeking.invalid/vibe-king/main/.claude-plugin/marketplace.json
-claude plugin install vibeking-memory@vibeking
+claude --plugin-dir "$(pwd)/examples/agent-hook-plugin"
 ```
 
-(`claude plugin marketplace add example-org/example-repo` works too, but clones the whole repo as the marketplace.)
-
-If you skipped step 2, configure the connection afterwards: write `~/.vibeking/ovcli.conf` by hand, run `node <plugin-dir>/hosts/claude-code/setup.mjs` (an interactive wizard bundled with the plugin), or just run the one-line installer.
-
-**Local directory (development)** — registers this checkout so edits to `scripts/` and `hooks/` take effect on the next hook invocation without reinstalling. From the VibeKing repo root:
-
-```bash
-claude plugin marketplace add "$(pwd)/examples"
-claude plugin install vibeking-memory@vibeking
-```
-
-> Both commands install at user scope by default — the plugin is active from any directory. We don't pass `--scope user` explicitly because older Claude Code 2.0.x builds (e.g. 2.0.76) reject the flag. On newer builds that do accept `--scope`, you can lift a local-scoped install to user scope with `claude plugin enable vibeking-memory@vibeking --scope user`.
->
-> Directory-mode caveat: moving / renaming / deleting the source dir, or `git checkout`-ing to a branch without these files, breaks the plugin. Both modes register a marketplace named `vibeking`, so the plugin id is always `vibeking-memory@vibeking`; switch modes by removing the marketplace and re-adding the other source (the installer does this automatically).
+Edits to `scripts/` and `hooks/` take effect on the next hook invocation. If you skipped step 2, configure the connection afterwards: write `~/.vibeking/ovcli.conf` by hand, or run `node <plugin-dir>/hosts/claude-code/setup.mjs` (an interactive wizard bundled with the plugin).
 
 ##### Legacy mode (Claude Code < 2.0)
 
@@ -238,7 +220,7 @@ An optional `PostToolUse` hook on `Read` (`hosts/claude-code/skill-experience.mj
 
 ## Subagent capture
 
-Claude Code is the only hook host that captures subagents: on `SubagentStop` the plugin reads the subagent's transcript and captures it into its own session `cc-<session_id>__subagent-<agent_id>`, then commits. `skipSubagentSessions` turns this off. See [Subagents](../../../../docs/en/agent-integrations/16-capability-reference.md#subagents).
+Claude Code is the only hook host that captures subagents: on `SubagentStop` the plugin reads the subagent's transcript and captures it into its own session `cc-<session_id>__subagent-<agent_id>`, then commits. `skipSubagentSessions` turns this off.
 
 ## Troubleshooting
 

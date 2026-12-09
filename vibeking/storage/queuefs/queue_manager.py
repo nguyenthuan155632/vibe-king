@@ -469,7 +469,7 @@ class QueueManager:
         if self.EMBEDDING not in self._queue_threads:
             self._embedding_worker_stopped.set()
         alive_workers = []
-        for name, thread in self._queue_threads.items():
+        for name, thread in list(self._queue_threads.items()):
             thread.join(timeout=10.0)
             if thread.is_alive():
                 logger.info("Worker thread %s did not exit in time", short_hash(str(name)))

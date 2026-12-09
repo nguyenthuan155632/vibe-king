@@ -2,11 +2,25 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Unit tests for Gemini-specific EmbeddingModelConfig and EmbeddingConfig behavior."""
 
+import importlib.util
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from vibeking_cli.utils.config.embedding_config import EmbeddingConfig, EmbeddingModelConfig
+
+
+
+def _has_google_genai() -> bool:
+    try:
+        return importlib.util.find_spec("google.genai") is not None
+    except ModuleNotFoundError:
+        return False
+
+
+requires_genai = pytest.mark.skipif(
+    not _has_google_genai(), reason="google-genai is not installed"
+)
 
 
 def _gcfg(**kw) -> EmbeddingModelConfig:
@@ -17,17 +31,21 @@ def _gcfg(**kw) -> EmbeddingModelConfig:
 
 
 class TestGeminiDimension:
+    @requires_genai
     def test_stable_defaults_3072(self):
         assert _gcfg().get_effective_dimension() == 3072
 
+    @requires_genai
     def test_001_defaults_3072(self):
         cfg = EmbeddingModelConfig(model="gemini-embedding-001", provider="gemini", api_key="k")
         assert cfg.get_effective_dimension() == 3072
 
+    @requires_genai
     def test_004_defaults_768(self):
         cfg = EmbeddingModelConfig(model="text-embedding-004", provider="gemini", api_key="k")
         assert cfg.get_effective_dimension() == 768
 
+    @requires_genai
     def test_unknown_model_defaults_3072(self):
         cfg = EmbeddingModelConfig(model="gemini-embedding-future", provider="gemini", api_key="k")
         assert cfg.get_effective_dimension() == 3072
@@ -35,11 +53,13 @@ class TestGeminiDimension:
     def test_explicit_dimension_overrides_default(self):
         assert _gcfg(dimension=1536).get_effective_dimension() == 1536
 
+    @requires_genai
     def test_text_embedding_prefix_defaults_768(self):
         """text-embedding-* future models default to 768 via prefix rule."""
         cfg = EmbeddingModelConfig(model="text-embedding-005", provider="gemini", api_key="k")
         assert cfg.get_effective_dimension() == 768
 
+    @requires_genai
     def test_future_gemini_model_defaults_3072(self):
         """Future gemini-embedding-* models default to 3072 via fallback."""
         for model in ["gemini-embedding-2", "gemini-embedding-2.1", "gemini-embedding-3-preview"]:
@@ -48,6 +68,7 @@ class TestGeminiDimension:
 
 
 class TestGeminiContextRouting:
+    @requires_genai
     @patch("vibeking.models.embedder.gemini_embedders.genai.Client")
     def test_nonsymmetric_routes_query_and_document(self, mock_client):
         cfg = EmbeddingConfig(
@@ -64,6 +85,7 @@ class TestGeminiContextRouting:
         ]
         assert request.call_args.kwargs["config"].task_type is None
 
+    @requires_genai
     @patch("vibeking.models.embedder.gemini_embedders.genai.Client")
     def test_only_query_param_set(self, _mock):
         """When only query_param is set, document_param is None."""

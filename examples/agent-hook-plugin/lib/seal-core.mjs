@@ -3,7 +3,7 @@
  *
  * A harness plugin keeps registered secrets out of what the model sees and
  * gives tools the real values. The VibeKing server does the matching
- * (SEAL_PATH; see "Seal Texts" in docs/en/api/10-privacy.md) and turns a
+ * (SEAL_PATH) and turns a
  * reference back into its value (RESOLVE_PATH); this module builds the
  * requests, checks the answers and walks JSON-like values. Each adapter
  * decides where to call it and what a failure does there. The exported API

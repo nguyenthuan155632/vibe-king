@@ -540,7 +540,7 @@ export async function probeVibeKing(conn, { timeoutMs = 5000, mcp = true } = {})
 
 /**
  * The /health answer the rest of the report should read. A gateway that
- * authenticates ahead of VibeKing (Cloud behind the Volcengine gateway)
+ * authenticates ahead of VibeKing (for example a reverse proxy)
  * answers the credential-less probe with 401/403 before the request reaches
  * the server, so version, auth_mode and identity all come from the
  * authenticated probe instead.
@@ -577,18 +577,18 @@ export function assessProbes(report, probes, conn, keyInfo) {
       health = authed;
     } else if (!conn.apiKey && !conn.account && !conn.user) {
       report.fail(`GET /health → ${health.status} and no credentials are configured`, serverErrorMessage(health),
-        "this deployment authenticates /health itself (VibeKing Cloud does); set api_key in ~/.vibeking/ovcli.conf or VIBEKING_API_KEY");
+        "this deployment authenticates /health itself; set api_key in ~/.vibeking/ovcli.conf or VIBEKING_API_KEY");
       return summary;
     } else {
       report.fail(`api key rejected on /health → ${authed?.status || health.status}`,
         `${serverErrorMessage(authed) || serverErrorMessage(health) || "(no message)"} — key ${keyInfo?.display || "?"}`,
-        "this deployment authenticates /health itself and rejected this key; check it against the key issued for this deployment (VibeKing Cloud keys come from the Volcengine console)");
+        "this deployment authenticates /health itself and rejected this key; check it against the key issued for this deployment");
       return summary;
     }
   }
   if (health.status === 404) {
     report.fail(`GET /health → 404 at ${conn.baseUrl}`, "the url points at a web server, but not at an VibeKing API root",
-      "check for a missing path prefix (VibeKing Cloud needs /vibeking) or a reverse proxy that does not forward /health");
+      "check for a missing path prefix or a reverse proxy that does not forward /health");
     return summary;
   }
   if (health.status >= 300 && health.status < 400) {
@@ -934,7 +934,6 @@ export function existsPath(path) {
 // those names is a block a user may have written and the server refuses.
 const PLUGIN_ONLY_OV_CONF_KEYS = Object.fromEntries(
   Object.values(HARNESS_KEYS)
-    .filter((key) => key !== "openclaw")
     .map((key) => [key, `ovcli.conf plugin.${key}`]),
 );
 const READY_OK_VALUES = new Set(["ok", "not_configured", "not_supported"]);
@@ -1128,8 +1127,7 @@ export async function checkServerHealth(report, { baseUrl, ovConf, health, conn 
 //
 // The "Configuration" section is host-composed: these are the parts every
 // harness reports identically, called in order, with the host slotting its own
-// lines in between (Claude Code's enable verdict, Codex's credential-source
-// block). Each segment takes the harness spec `runDoctor` already carries.
+// lines in between (Claude Code's enable verdict). Each segment takes the harness spec `runDoctor` already carries.
 // ---------------------------------------------------------------------------
 
 /** ovcli.conf and ov.conf: where they are, whether they parse, what sits in them. */
@@ -1427,7 +1425,7 @@ export function checkEnvironment(report, { cliName, cliVersionArgs = ["--version
  * The "Connection" section. `account`/`user` are the configured identity: they
  * only reach the wire when the harness sends identity headers, but the probe
  * report compares them against what the key claims either way. `onSummary`
- * carries the host's verdict on the answer (Codex compares auth modes).
+ * carries the host's verdict on the answer.
  */
 export async function checkConnection(report, cfg, { keyInfo, peer, account = "", user = "" }, opts, { onSummary } = {}) {
   report.section("Connection");

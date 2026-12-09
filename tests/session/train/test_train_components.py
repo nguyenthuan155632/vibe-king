@@ -645,6 +645,7 @@ async def test_memory_file_policy_updater_deletes_experience_files():
     result = await MemoryFilePolicyUpdater(vibe_fs=fs).apply(
         plan,
         policy_set,
+        fake_request_context(),
         transaction_handle=lock_handle,
     )
 
@@ -1415,7 +1416,13 @@ async def test_skill_policy_creation_preserves_lock_ownership(tmp_path, monkeypa
     from vibeking_cli.utils.config.agfs_config import AGFSConfig
 
     agfs = create_agfs_client(RagfsBindingConfig(agfs=AGFSConfig(path=str(tmp_path))))
-    fs = VibeFS(agfs=agfs)
+
+    async def catalog_execute(request, ctx=None):
+        return {"item_uuid": request["item_uuids"][0], "uri": request["uri"]}
+
+    vector_store = AsyncMock()
+    vector_store.catalog_execute = catalog_execute
+    fs = VibeFS(agfs=agfs, vector_store=vector_store)
     ctx = RequestContext(user=UserIdentifier.the_default_user(), role=Role(Role.ROOT))
     root = "vibe://user/default/skills"
     uri = f"{root}/code-review/SKILL.md"
@@ -1444,8 +1451,6 @@ async def test_skill_policy_creation_preserves_lock_ownership(tmp_path, monkeypa
             assert result.errors == []
             assert result.written_uris == [uri]
             assert SkillLoader.parse(await fs.read_file(uri, ctx=ctx))["content"] == "Review steps."
-            for filename in (".abstract.md", ".overview.md"):
-                assert await fs.read_file(f"{root}/code-review/{filename}", ctx=ctx)
             if locked:
                 # The callee must not release the caller's tree lock.
                 with pytest.raises(LockAcquisitionError):

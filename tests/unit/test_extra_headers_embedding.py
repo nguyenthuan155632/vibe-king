@@ -9,7 +9,8 @@ Covers:
   4. api_key dead-code bug fix: no raise when api_base is set without api_key
 """
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import pytest
 
@@ -158,9 +159,11 @@ class TestExtraHeadersViaFactory:
 
         with (
             patch("vibeking.models.embedder.openai_embedders.logger") as mock_logger,
+            # Replace the module's own clock only: patching time.monotonic itself
+            # would also feed these values to the running event loop.
             patch(
-                "vibeking.models.embedder.base.time.monotonic",
-                side_effect=[0.0, 0.0, 0.0, 3.2],
+                "vibeking.models.embedder.base.time",
+                SimpleNamespace(monotonic=Mock(side_effect=[0.0, 0.0, 0.0, 0.0, 3.2])),
             ),
         ):
             await embedder.embed_async("hello")

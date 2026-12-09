@@ -335,12 +335,13 @@ async def test_tool_result_externalization_read_and_search(client: httpx.AsyncCl
 async def test_tool_result_externalization_respects_server_config_disabled(service):
     from vibeking.server.auth.plugins import DevAuthPlugin
 
-    app = create_app(
-        config=ServerConfig(
-            tool_output_externalization=ToolOutputExternalizationConfig(enabled=False)
-        ),
-        service=service,
+    config = ServerConfig(
+        tool_output_externalization=ToolOutputExternalizationConfig(enabled=False)
     )
+    # The service fixture is already running, so apply the deployment setting
+    # the way configure_runtime() does before start-up.
+    service.sessions.set_tool_output_externalization_config(config.tool_output_externalization)
+    app = create_app(config=config, service=service)
     set_service(service)
     # ASGITransport does not run the application lifespan that normally
     # initializes the configured auth plugin.

@@ -57,9 +57,7 @@ function trimmed(value) {
  * reads the workspace file, the machine registry and ovcli.conf's `plugin`
  * section, while the credential chain ends in ovcli.conf's `actor_peer_id`. The
  * more specific layer wins, so a `peerId` written for this harness outranks the
- * account-wide actor peer — codex resolved it that way and opencode and pi
- * resolved it the other way round, which meant one ovcli.conf produced two
- * different peers depending on which host read it.
+ * account-wide actor peer.
  *
  * ov.conf's harness block, where this tuning used to live, stays at the bottom.
  * It gets its own rank rather than riding the credential chain, which drops it
@@ -67,7 +65,7 @@ function trimmed(value) {
  *
  * `VIBEKING_PEER_ID` still outranks every file, except when the credentials
  * are pinned to ovcli.conf, where the environment is meant not to apply at all.
- * A host that names a peer itself (dsh's cordis patch) outranks all of them.
+ * A host that names a peer itself outranks all of them.
  *
  * Returns "" when nobody named one, which is what makes
  * `resolveEffectivePeerId()` derive one from `peer.source`.

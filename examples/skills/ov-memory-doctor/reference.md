@@ -1,6 +1,6 @@
 # VibeKing Context Doctor — reference
 
-Companion to SKILL.md: where things live, what the exact error strings mean, the symptom catalogue, and the notes for the hosts that have a doctor of their own. Paths assume the defaults; `VIBEKING_HOME`, `VIBEKING_CONFIG_FILE`, `VIBEKING_CLI_CONFIG_FILE`, `VIBEKING_DEBUG_LOG`, `VIBEKING_HOOK_STATE_DIR` and `VIBEKING_PENDING_DIR` relocate individual pieces. `<harness>` below is the client's config name: `claude_code`, `codex`, `cursor`, `trae`, `trae_cn`, `zcode`, `opencode`, `dsh`, `pi`, and so on.
+Companion to SKILL.md: where things live, what the exact error strings mean, the symptom catalogue, and the notes for Claude Code, which has a doctor of its own. Paths assume the defaults; `VIBEKING_HOME`, `VIBEKING_CONFIG_FILE`, `VIBEKING_CLI_CONFIG_FILE`, `VIBEKING_DEBUG_LOG`, `VIBEKING_HOOK_STATE_DIR` and `VIBEKING_PENDING_DIR` relocate individual pieces. `<harness>` below is the client's config name: `claude_code` or `cursor`.
 
 ## Where things live
 
@@ -11,7 +11,7 @@ Companion to SKILL.md: where things live, what the exact error strings mean, the
 | `~/.vibeking/ovcli.conf.<name>` | Saved CLI profiles (`ov config switch` copies one over `ovcli.conf`). `ovcli.conf.bak.<epoch>` are installer backups, not profiles. |
 | `<repo root>/.vibeking/config.json` / `config.local.json` | Workspace config layers, `version: 1` required: `peer.source`, `peer.id`, `recall.*`, `capture.*`, `bypass.session_patterns`, `labels`. `config.json` is committed and shared; `config.local.json` is private and gitignored. Trusted without a prompt, but connection and credential keys (`url`, `api_key`, `account`, `user`, `extra_headers`, …) are stripped with a warning and `${VAR}` is never expanded. A blanket `.vibeking/` rule in `.gitignore` stops `config.json` from ever being committed — narrow it to `.vibeking/media/` and `.vibeking/downloads/`. |
 | `~/.vibeking/workspaces/<slot>.json` | Per-machine workspace registry, one file per workspace (`<dir name>-<hash>.json`, mode 0600). Outranks both workspace files, and nothing writes it — a user creates the file by hand. An entry recorded for a different repository is ignored, not inherited. |
-| `~/.vibeking/agent-integrations/<client>/` | The runtime the installer assembled for Cursor, TRAE, TRAE CN, ZCode, GitHub Copilot and Antigravity; CodeBuddy Code and Qoder CLI keep a local marketplace under it. |
+| `~/.vibeking/agent-integrations/<client>/` | The runtime the installer assembled for Cursor. |
 | `~/.vibeking/hook-state/<client>/<session>.json` / `.lock` | Per-session hook state (capture cursor, recall and profile bookkeeping) and the lock serializing one session's hooks. |
 | `~/.vibeking/logs/<client>-hooks.log` | JSONL hook + proxy log (`cc-hooks.log` for Claude Code); written only when `VIBEKING_DEBUG=1` or `debug: true`. |
 | `~/.vibeking/pending/` | Offline write queue (retryable failures only); drained at session start after `/health` passes. |
@@ -32,11 +32,11 @@ The order above is the `auto` mode with a credential variable set, or with no ov
 
 Only trailing slashes are stripped from the url; no scheme check, no path normalisation. A path prefix added by a reverse proxy (for example `https://gateway.example.com/vibeking`) is legitimate; `/api/v1` or `/mcp` suffixes are not.
 
-`peer.source` decides the derivation. `git` (the default) is the template list `["{git_remote}", "{git_root}"]`: the normalized origin URL (`git@github.com:example-org/example-repo.git` → `github.com-volcengine-vibeking`, userinfo dropped so an embedded token can never reach the id), else the repository root path (the legacy `[^A-Za-z0-9] → -` rule), else nothing — outside a git repository no peer is sent at all, and what is remembered there goes to the user-level space. `{cwd}` is still a variable but sits in no default chain, and `{dir}` is the workspace root's directory name, empty when the directory is not a workspace. `cwd` is that legacy rule alone (the pre-git behaviour); `none` sends no peer, which is also what `VIBEKING_WORKSPACE_PEER=0` means. Anything else is a template, or a list of templates tried in order (`"git-{git_remote}"`, `["team-{dir}", "{cwd}"]`); a template naming an empty variable falls through to the next. Derivation is filesystem-only — no `git` subprocess — so it survives a missing `git` and a dubious-ownership refusal; worktrees converge through `commondir`, a submodule keeps its own identity, and `$HOME` and `/` are never workspace roots. Every clone of one repository shares one peer; a fork's origin differs, so it stays separate, and `gh pr checkout` does not change origin.
+`peer.source` decides the derivation. `git` (the default) is the template list `["{git_remote}", "{git_root}"]`: the normalized origin URL (`git@github.com:example-org/example-repo.git` → `github.com-example-org-example-repo`, userinfo dropped so an embedded token can never reach the id), else the repository root path (the legacy `[^A-Za-z0-9] → -` rule), else nothing — outside a git repository no peer is sent at all, and what is remembered there goes to the user-level space. `{cwd}` is still a variable but sits in no default chain, and `{dir}` is the workspace root's directory name, empty when the directory is not a workspace. `cwd` is that legacy rule alone (the pre-git behaviour); `none` sends no peer, which is also what `VIBEKING_WORKSPACE_PEER=0` means. Anything else is a template, or a list of templates tried in order (`"git-{git_remote}"`, `["team-{dir}", "{cwd}"]`); a template naming an empty variable falls through to the next. Derivation is filesystem-only — no `git` subprocess — so it survives a missing `git` and a dubious-ownership refusal; worktrees converge through `commondir`, a submodule keeps its own identity, and `$HOME` and `/` are never workspace roots. Every clone of one repository shares one peer; a fork's origin differs, so it stays separate, and `gh pr checkout` does not change origin.
 
 Peers minted before this need no migration: the old cwd-derived id is recomputed locally, `peer_scope: "all"` already sweeps it, and under `"actor"` recall asks it separately. Doctor prints it as `previous peer`. Across the workspace layers lists union rather than replace, with a leading `"!reset"` dropping what the lower layers contributed; unknown keys are kept and ignored, and a file declaring a version other than `1` is skipped with a warning.
 
-Sent headers: `Authorization: Bearer <key>`, `X-VibeKing-Account/User` (trusted mode only), `X-VibeKing-Actor-Peer`, `User-Agent: vibeking-memory-<client>/<version>`. The integrations never send `X-API-Key`. The open-source server still accepts it (and prefers it when both are sent), so a gateway that injects one shadows the key here; the Volcengine-hosted VibeKing Service accepts Bearer only.
+Sent headers: `Authorization: Bearer <key>`, `X-VibeKing-Account/User` (trusted mode only), `X-VibeKing-Actor-Peer`, `User-Agent: vibeking-memory-<client>/<version>`. The integrations never send `X-API-Key`. The server still accepts it (and prefers it when both are sent), so a gateway that injects one shadows the key here.
 
 ## Peer: giving a directory its own memory
 
@@ -140,7 +140,7 @@ Runtime signatures in the server log: `Dimension mismatch` (config), `Dense vect
 | `0 memories extracted` / commits never produce memories | VLM missing or failing, or embedding failing on the server | doctor `/ready: embedding`; ov.conf without a `vlm` section; server log `Backup VLM also failed` / `Credential … failed with auth` | Fix vlm/embedding in ov.conf, restart the server |
 | "server unreachable" right after editing ov.conf | The server exited at its restart because of the edit | doctor Server health lint; the startup text in the server's terminal | Fix the finding, start it again |
 | Recall empty and the index never grows after switching the embedding model | Dimension mismatch — every vector write is dropped | startup `EmbeddingRebuildRequiredError`, or log `Dense vector dimension mismatch` while it still runs | Original model, or a fresh workspace |
-| Installer: `Unsupported OS` | Windows | — | Manual install per the host's docs page |
+| Installer: `Unsupported OS` | Windows | — | Install by hand per the plugin README |
 
 ## Claude Code
 
@@ -149,10 +149,10 @@ The doctor is `hosts/claude-code/ov-memory-doctor.mjs`; `scripts/ov-memory-docto
 | Path | What |
 |---|---|
 | `~/.claude/plugins/installed_plugins.json` | Install registry: `plugins["vibeking-memory@vibeking"][0].installPath/version/lastUpdated`. |
-| `~/.claude/plugins/known_marketplaces.json` | Marketplace `vibeking` → `source` (`directory` path, `github`, or `url` of the TOS manifest), `installLocation`, `autoUpdate`. |
+| `~/.claude/plugins/known_marketplaces.json` | Marketplace `vibeking` → `source` (`directory` path, `github`, or `url` of a marketplace manifest), `installLocation`, `autoUpdate`. |
 | `~/.claude/plugins/cache/vibeking/vibeking-memory/<version>/` | The copy Claude Code actually runs. Keyed by `.claude-plugin/plugin.json` version. |
 | `~/.claude/settings.json` | `enabledPlugins`, `statusLine`, optional `env`, legacy `hooks`. |
-| `~/.vibeking/marketplaces/vibeking-claude/` | Directory marketplace older installers generated; a re-run of the installer moves the registration to the TOS URL marketplace. |
+| `~/.vibeking/marketplaces/vibeking-claude/` | Directory marketplace older installers generated; a re-run of the installer moves the registration to the URL marketplace. |
 | `~/.vibeking/memory-plugin-marketplace/` | Unpacked plugin bundle from the release; the marketplace only before Claude Code 2.1.224, and cannot self-update. |
 | `~/.vibeking/state/` | `last-recall.json`, `last-capture.json`, `last-session-event.json`, `daily-stats.json`, `server-probe.json`, `host-cli-probe.json`, `context-face.json`, `recall-digest.json`, `ws-identity-<hash>.json`. Written by Claude Code only. |
 | `~/.vibeking/last_inject.md` | Full text of the last SessionStart injection. |
@@ -174,40 +174,9 @@ The doctor is `hosts/claude-code/ov-memory-doctor.mjs`; `scripts/ov-memory-docto
 - A capture: take `ov_session_id` from `~/.vibeking/state/last-capture.json`. `last-capture.json` also holds `turns_captured`, `turns_queued` (retryable), `turns_failed` (dropped), `pending_tokens`, `commit_count`; `last-recall.json` holds `reason` (`ok`, `no_results`, `filtered_out`, `short_query`, `offline`, `bypass`, `disabled`, `bad_stdin`), `count`, `latency_ms`.
 - Statusline: `OV ✓` = `/health` 200 within 1s (says nothing about auth); `OV ⚠ slow` = probe timed out; `OV ✗ offline` = refused/DNS/TLS/non-2xx; `OV ⚡ bypass` = bypass matched; `✗ N dropped` = `turns_failed`. Segments disappear after 30 minutes of inactivity — a bare `OV ✓` means idle, not broken. A blank statusline: `statusLine.command` path gone, `VIBEKING_STATUSLINE=off`, or the plugin disabled.
 - Hook budgets in `hooks/hooks.json`: SessionStart 120s, UserPromptSubmit 60s, Stop and SubagentStop 45s, PreCompact and SessionEnd 30s, SubagentStart 10s, PreToolUse and PostToolUse 5s. A slow prompt by ~10–30s is the local compressor spawning `claude -p` (`VIBEKING_RECALL_COMPRESS=off` or `server`).
-- Updates: GitHub installs → `claude plugin marketplace update vibeking && claude plugin update vibeking-memory@vibeking`; TOS installs on Claude Code 2.1.224+ auto-update in the background, or on demand with `claude plugin update vibeking-memory@vibeking`; older TOS, archive and dev-checkout installs → re-run the installer.
+- Updates: git marketplace installs → `claude plugin marketplace update vibeking && claude plugin update vibeking-memory@vibeking`; URL marketplace installs on Claude Code 2.1.224+ auto-update in the background, or on demand with `claude plugin update vibeking-memory@vibeking`; older, archive and dev-checkout installs → re-run the installer.
 - `hosts/claude-code/setup.mjs` needs a TTY; on a fresh machine write `ovcli.conf` directly or re-run the installer. Never pipe `claude plugin list` into `grep -q`; capture the output first (early exit under `pipefail` reads as "not installed").
 - `VIBEKING_MEMORY_ENABLED=0` disables the hooks but not the MCP tools; `VIBEKING_MCP_URL` has no effect on this plugin.
-
-## Codex
-
-The doctor is `hosts/codex/ov-memory-doctor.mjs`; `scripts/ov-memory-doctor.mjs` hands over to it. Codex runs hooks from the plugin cache, so run the doctor from the copy this skill sits in. If the report says `cached plugin X differs from this copy`, rerun from `~/.codex/plugins/cache/vibeking/vibeking-memory/<newest version>/`.
-
-| Path | What |
-|---|---|
-| `~/.codex/config.toml` | `[features] hooks` (or legacy `plugin_hooks`), `[plugins."vibeking-memory@vibeking"] enabled`, `[marketplaces.vibeking]` (source, ref), `[hooks.state."vibeking-memory@vibeking:hosts/codex/hooks.json:<event>:0:0"] trusted_hash` for `session_start`, `user_prompt_submit`, `stop`, `session_end`, `pre_compact`. `CODEX_CONFIG_FILE` relocates it. |
-| `~/.codex/plugins/cache/vibeking/vibeking-memory/<version>/` | The copy Codex runs hooks from. Keyed by `.codex-plugin/plugin.json` version. |
-| `~/.codex/.tmp/marketplaces/vibeking/` | Git clone of the marketplace; `codex plugin list --json` reports the plugin inside it as the source path. |
-| `~/.vibeking/codex-plugin-state/recall-compressor-profile.json` | Cached local-compressor detection (`profile.enabled`, `model`, `source`); `VIBEKING_CODEX_STATE_DIR` relocates it. An older plugin's `<session_id>.json` there is read once as the starting cursor. |
-| `~/.vibeking/codex-plugin.rc.sh`, `~/.vibeking/codex-memory-plugin/runtime/` | Residue of the pre-marketplace installer. The rc script, if still sourced, exports `VIBEKING_*` and pins credentials to env mode. |
-
-| Doctor finding | Meaning | Action |
-|---|---|---|
-| `codex plugin list does not show …` | Plugin never installed, or installed under an old id | Re-run the installer with `--harness codex`. |
-| `hooks disabled in [features]` / `hooks feature is disabled in Codex` | The applicable hooks feature is disabled | Set `hooks = true` under `[features]` in `~/.codex/config.toml` (or `plugin_hooks = true` for older Codex), restart Codex. |
-| `[features] hooks enabled by default` | The live CLI reports hooks enabled; legacy `plugin_hooks` has no effect | Continue with the remaining checks. |
-| `[features] hooks is not set` (info) | The CLI probe could not determine the feature state and no legacy flag decides it | Verify with `codex features list`; an unset key alone does not prove hooks are disabled. |
-| `[plugins."…"] enabled = false` / `installed but disabled` | Plugin switched off in config.toml | Set `enabled = true`, restart Codex. |
-| `hooks disabled in [hooks.state]` | A hook was declined at the trust prompt | Remove `enabled = false` from that `[hooks.state."…"]` section; approve the hook again. |
-| `hooks without a trust record yet` | Codex has not yet approved those hooks (fresh install, or `hooks.json` changed on update) | Start a Codex session and accept the hook prompt; nothing is wrong. |
-| `marketplace 'vibeking' is not registered` / root missing | Marketplace removed or its clone deleted | Re-run the installer. |
-| `plugin.json does not declare skills` | Old plugin copy; the bundled skills are not loaded | Update the plugin. |
-| `credential source: env` unexpectedly | A stray `VIBEKING_*` var forces env mode; `ov config switch` and ovcli.conf edits do nothing | Unset the var (check shell rc files and `~/.vibeking/codex-plugin.rc.sh` residue). |
-| `more than one copy of vibeking-memory is installed` | Two plugin ids installed (legacy `vibeking-plugins-local`) | `codex plugin remove <stale id>`. |
-
-- Hook timeouts in `hosts/codex/hooks.json`: SessionStart 70s, UserPromptSubmit 130s, Stop 30s, SessionEnd 3s (Codex clamps it there; the hook detaches a worker), PreCompact 60s. A slow prompt is the local compressor (`codex exec`) on each recall; `VIBEKING_RECALL_COMPRESS=0` tests that.
-- Edit `~/.codex/config.toml` only for the keys named above. Disable the plugin with `codex plugin remove vibeking-memory@vibeking` or `enabled = false`.
-- Updates: GitHub/TOS git marketplaces → `codex plugin marketplace upgrade vibeking` (keeps the pinned ref; the installer re-registers with the current ref); local directory marketplaces, or an upgrade that reports up to date while the bug persists → re-run the installer.
-- `hosts/codex/setup.mjs` needs a TTY; on a fresh machine write `ovcli.conf` directly or re-run the installer. `~/.vibeking/state/*.json` and `cc-hooks.log` belong to Claude Code, not Codex.
 
 ## Links
 

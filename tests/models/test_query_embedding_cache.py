@@ -120,6 +120,7 @@ async def test_account_query_cache_isolated_by_account_and_config(mock_openai_tr
     mock_openai_transport(respond)
     base = VibeKingConfig.from_dict(
         {
+            "vlm": {"provider": "openai", "model": "test-vlm", "api_key": "test-key"},
             "embedding": {
                 "dense": {
                     "model": "shared-name",

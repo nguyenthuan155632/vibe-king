@@ -174,7 +174,7 @@ export const DEFAULT_TOOL_HINTS = {
 // in one is data (an `ov` argument, an HTTP payload, a grep pattern) as often as
 // a path the model hoped to open, so the command runs and the model gets a notice.
 // Only a name the host's hint table lists is guarded at all, so the PowerShell
-// names reach no host that does not map them (dsh's Windows `pwsh` tool does).
+// names reach no host that does not map them.
 const SHELL_TOOL_NAMES = new Set(["bash", "shell", "runcommand", "pwsh", "powershell"]);
 
 // `pattern` is where glob looks but what grep looks for: a grep for the text
@@ -220,7 +220,7 @@ export function evaluateUriNotice(toolName, input = {}, opts = {}) {
   return { uri: match.uri, reason: buildGuardNotice(match.uri, match.hint) };
 }
 
-/** The PreToolUse deny envelope claude-code, trae and zcode all read. */
+/** The PreToolUse deny envelope Claude Code reads. */
 export function denyHookSpecificOutput(reason) {
   return {
     hookSpecificOutput: {

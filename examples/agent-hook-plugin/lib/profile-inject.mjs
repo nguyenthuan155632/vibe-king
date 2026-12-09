@@ -168,7 +168,7 @@ async function lsDir(fetchJSON, dirUri, actorPeerId = "") {
 function elideProfile(content, maxTokens) {
   // Compute char budget from token budget using *this* content's CJK density,
   // not chars/4 — otherwise the truncated string can still blow the token cap
-  // for CJK-heavy profiles (Copilot review point).
+  // for CJK-heavy profiles.
   const maxChars = tokensToCharsBudget(content, maxTokens);
   if (estimateTokens(content) <= maxTokens) return content;
 
@@ -212,7 +212,7 @@ function formatListing(headerUri, entries, budgetTokens, moreHint = MEMORY_MORE_
   const header = `  ${headerUri}/`;
   const headerTokens = estimateTokens(header);
   // If the header alone busts the budget, emit just a one-line stub instead
-  // of silently violating the cap (Copilot review point).
+  // of silently violating the cap.
   const stubListing = () => {
     const stub = `  ${headerUri}/  (${entries.length} entries, budget too tight; ${moreHint})`;
     return { lines: [stub], used: estimateTokens(stub), dropped: entries.length };
@@ -447,8 +447,8 @@ function formatSkillCatalog(groups, budgetTokens) {
 export async function buildProfileBlock(fetchJSON, totalBudgetTokens, actorPeerId = "", options = {}) {
   const { skillCatalog = false, skillCatalogTokenBudget = 0, sessionStartMaxBytes = 0, peerOnly = false, userOnly = false } = options;
   if (peerOnly && !actorPeerId) return null;
-  // Hosts that spill (Claude Code, Codex) or drop (ZCode) oversized hook output
-  // get a byte cap. An estimated token is about 4 UTF-8 bytes at most, so the
+  // A host that spills oversized hook output to a file (Claude Code) gets a
+  // byte cap. An estimated token is about 4 UTF-8 bytes at most, so the
   // token budgets shrink to fit under it.
   const capTokens = sessionStartMaxBytes > 0
     ? Math.max(0, Math.floor(sessionStartMaxBytes / 4) - 50)

@@ -79,7 +79,8 @@ async def test_existing_store_failure_logs_first_error_then_info(caplog):
 
     logger = logging.getLogger("vibeking.observability.usage_audit.worker")
     previous_level = logger.level
-    logger.addHandler(caplog.handler)
+    if caplog.handler not in logging.getLogger("vibeking").handlers:
+        logger.addHandler(caplog.handler)
     logger.setLevel(logging.INFO)
     try:
         worker = UsageAuditWorker(FailedStore())

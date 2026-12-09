@@ -294,11 +294,7 @@
         "account": "default",
         "user": "default",
         "harnesses": {
-            "claude_code": {"enabled": false, "mode": "both"},
-            "codex": {"enabled": false, "mode": "backfill"},
-            "opencode": {"enabled": false, "mode": "watch", "experimental": true},
-            "hermes": {"enabled": false, "mode": "both", "user_field": "sender"},
-            "openclaw": {"enabled": false, "mode": "both", "user_field": "sender"}
+            "claude_code": {"enabled": false, "mode": "both"}
         }
     },
     "log": {

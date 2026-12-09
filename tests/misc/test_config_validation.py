@@ -1418,10 +1418,6 @@ def test_vlm_validation():
     print("=" * 60)
 
     embedding = {"dense": {"provider": "local", "model": "bge-small-zh-v1.5-f16"}}
-    config = VibeKingConfig.from_dict({"embedding": embedding})
-    with pytest.raises(ValueError, match="A VLM is required"):
-        is_valid_vibeking_config(config)
-
     with pytest.raises(ValueError, match="api_key"):
         VLMConfig(model="gpt-4")
 

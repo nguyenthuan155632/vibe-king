@@ -19,8 +19,7 @@ Core tools, available on every supported deployment:
 
 Some deployments register more than the core set — `tree`, `write`, `edit`,
 `list_watches`, `cancel_watch`. These are optional: which ones exist depends
-on the server version and hosting mode (the managed cloud service trims some
-of them). Check the session's registered tool list; if any optional tool is
+on the server version. Check the session's registered tool list; if any optional tool is
 present, read [references/optional-tools.md](references/optional-tools.md)
 before using it. Never call a tool that is not registered, and do not fall
 back to raw HTTP. If no VibeKing tools are registered at all, continue

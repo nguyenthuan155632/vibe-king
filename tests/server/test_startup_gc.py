@@ -29,7 +29,10 @@ def test_freeze_lifespan_preserves_gc_and_releases_after_error():
 import gc
 import weakref
 import pytest
-from vibeking.server.startup_gc import startup_gc_freeze
+from vibeking.server.startup_gc import logger, startup_gc_freeze
+# The first record a logger emits releases lazily replaced logging state,
+# which would otherwise change the frozen count inside the nested check.
+logger.warning("warm-up")
 threshold = gc.get_threshold()
 initial = gc.get_freeze_count()
 with startup_gc_freeze(False):

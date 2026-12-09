@@ -77,7 +77,7 @@ A git repository derives its peer from its `origin`, so every clone, worktree an
 
 A directory that is neither a repository nor marked gets no peer at all, and what is remembered there goes to the user-level space — which is why a scratch directory sees no project memory of its own.
 
-To give a directory its own memory under Claude Code or Codex, create `.vibeking/config.json` in it:
+To give a directory its own memory under Claude Code or Cursor, create `.vibeking/config.json` in it:
 
 ```json
 {"version": 1, "peer": {"id": "my-project"}}

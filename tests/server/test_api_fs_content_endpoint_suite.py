@@ -6,7 +6,6 @@ import httpx
 from vibeking.pyagfs.exceptions import AGFSHTTPError
 from vibeking.server.auth import get_request_context
 from vibeking.server.identity import RequestContext, Role
-from vibeking.service.reindex_executor import REINDEX_TASK_TYPE
 from vibeking.service.task_tracker import get_task_tracker
 from vibeking.storage.expr import Eq
 
@@ -161,10 +160,10 @@ async def test_reindex_sync_conflict_returns_error_payload(client, app, service,
     ctx = RequestContext(user=service.user, role=Role.ROOT)
     await service.vibe_fs.write_file(uri, "Existing file", ctx=ctx)
     monkeypatch.setitem(app.dependency_overrides, get_request_context, lambda: ctx)
-    tracker = get_task_tracker()
-    owner = {"account_id": ctx.account_id, "user_id": ctx.user.user_id}
-    active = await tracker.create_if_no_running(REINDEX_TASK_TYPE, uri, **owner)
-    assert active is not None
+    # Reindex admission is decided by path ownership, so the conflicting
+    # operation is modelled as a held lock on the same path.
+    agfs = service.vibe_fs._async_agfs
+    lease = await agfs.pathlock_acquire_exact(service.vibe_fs._uri_to_path(uri, ctx=ctx))
     try:
         response = await client.post(
             "/api/v1/content/reindex",
@@ -172,11 +171,8 @@ async def test_reindex_sync_conflict_returns_error_payload(client, app, service,
         )
         _assert_error(response, status_code=409, error_code="CONFLICT")
         assert response.json()["error"]["details"] == {"uri": uri}
-        stored = await tracker.get(active.task_id, **owner)
-        assert stored is not None
-        assert stored.status == active.status
     finally:
-        await tracker.cancel(active.task_id, **owner)
+        await agfs.pathlock_release(lease)
 
 
 async def test_consistency_reports_missing_index_until_sync_reindex(

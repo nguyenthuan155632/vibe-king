@@ -139,7 +139,7 @@ function toolPayload(block, kind) {
   return contentBlocksText(output) ?? output;
 }
 
-// pi, dsh and Codex dynamic tools return a list of content blocks. Keep their
+// Some tools return a list of content blocks. Keep their
 // text as text: stringified JSON turns line breaks into literal "\n".
 function contentBlocksText(value) {
   if (!Array.isArray(value) || value.length === 0) return null;
@@ -500,7 +500,7 @@ export function shapeCapturePayload(payload, role, cfg = {}, { toolNameById = {}
   const decision = faithful
     ? faithfulCaptureDecision(decisionText, cfg)
     : shouldCaptureText(decisionText, role, cfg, { filters: false });
-  // Codex scans turn.text for explicit-memory keywords; keep that scan based
+  // turn.text is scanned for explicit-memory keywords; keep that scan based
   // on the user's original words while the filtered parts go on the wire.
   const signalText = decision.shouldCapture && parts.length
     ? (faithful
@@ -713,18 +713,10 @@ function isPunctuationOnly(text) {
 /**
  * Is capture on for this config?
  *
- * The switch has four spellings in the wild: a boolean `autoCapture`, opencode's
- * `{ enabled }` object, dsh and pi's `syncTurns`, and the global `enabled`
- * that turns the whole plugin off. Reading it here rather than in each loader
- * is what keeps it from drifting a fifth time — and any spelling that says off
- * wins, so a config that disables capture under an older name still disables it.
+ * `autoCapture`, or the global `enabled` that turns the whole plugin off.
  */
 export function isCaptureEnabled(cfg = {}) {
-  for (const value of [cfg.enabled, cfg.autoCapture, cfg.capture, cfg.syncTurns]) {
-    if (value === false) return false;
-    if (value && typeof value === "object" && !Array.isArray(value) && value.enabled === false) return false;
-  }
-  return true;
+  return cfg.enabled !== false && cfg.autoCapture !== false;
 }
 
 export function shouldCaptureText(text, role, cfg = {}, { filters = true } = {}) {

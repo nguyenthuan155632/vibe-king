@@ -22,9 +22,9 @@ VibeKing has two common integration paths:
 | Mode | Best for | Recommended? |
 |------|----------|--------------|
 | HTTP server + SDK/CLI | Shared service, multi-session, multi-agent workloads | Yes, preferred for real deployments |
-| MCP | Claude Code, Cursor, Claude Desktop, OpenClaw, and other MCP hosts | Yes, for tool-based client integration |
+| MCP | Claude Code, Cursor and other MCP hosts | Yes, for tool-based client integration |
 
-For MCP specifically, follow the dedicated [MCP Integration Guide](../../docs/en/guides/06-mcp-integration.md).
+For MCP specifically, follow the dedicated MCP Integration Guide.
 
 ## Prerequisites
 
@@ -56,7 +56,7 @@ client = SyncHTTPClient(url="http://localhost:1933")
 client.initialize()
 ```
 
-See the dedicated [Server Mode Quick Start](../../docs/en/getting-started/03-quickstart-server.md) for the recommended shared-service setup.
+See the dedicated Server Mode Quick Start for the recommended shared-service setup.
 
 ### 2. What the Script Demonstrates
 
@@ -95,7 +95,7 @@ client = SyncHTTPClient(
 
 `root_key` is for administrative access. It does not directly work with tenant-scoped APIs such as
 `add_resource`, `find`, or `ls` unless you also pass `account` and `user`.
-See [Authentication](../../docs/en/guides/04-authentication.md) and [Server Mode Quick Start](../../docs/en/getting-started/03-quickstart-server.md).
+See Authentication and Server Mode Quick Start.
 
 ### Resource Ingestion
 
@@ -114,7 +114,7 @@ result = client.add_resource(
 )
 ```
 
-Imports return a `task_id` by default. Query `client.get_task(result["task_id"])` and read summaries or search the imported content only after the task reaches `completed`. See [Background Tasks](../../docs/en/api/17-tasks.md) for polling examples.
+Imports return a `task_id` by default. Query `client.get_task(result["task_id"])` and read summaries or search the imported content only after the task reaches `completed`. See Background Tasks for polling examples.
 
 ### Filesystem Access
 
@@ -230,16 +230,14 @@ Create `~/.vibeking/ov.conf` with storage, embedding, and VLM settings. A minima
 }
 ```
 
-You can also use Volcengine or Azure OpenAI. For current provider-specific examples, check the main [README](../../README.md) and the [Configuration Guide](../../docs/en/guides/01-configuration.md).
+You can also use Volcengine or Azure OpenAI. For current provider-specific examples, check the main [README](../../README.md) and the Configuration Guide.
 
 ## Recommended Next Steps
 
-- [Configuration Guide](../../docs/en/guides/01-configuration.md): review the current config model before moving to shared deployments.
-- [Server Mode Quick Start](../../docs/en/getting-started/03-quickstart-server.md): set up `vibeking-server` properly.
-- [MCP Integration Guide](../../docs/en/guides/06-mcp-integration.md): connect VibeKing to Claude Code, Cursor, Claude Desktop, or OpenClaw.
+- Configuration Guide: review the current config model before moving to shared deployments.
+- Server Mode Quick Start: set up `vibeking-server` properly.
 - [Claude Code Plugin](../agent-hook-plugin/hosts/claude-code/README.md): use VibeKing as persistent context inside Claude Code.
-- [OpenCode Plugin](../opencode-plugin/README.md): use VibeKing repository context and memory tools inside OpenCode.
-- [OpenClaw Plugin](../openclaw-plugin/README.md): integrate VibeKing with OpenClaw.
+- [Cursor](../agent-hook-plugin/README.md): the same plugin serves Cursor.
 
 ## Troubleshooting
 

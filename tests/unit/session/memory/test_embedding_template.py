@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
 
+import logging
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -83,8 +84,9 @@ class TestContentTemplateRendering:
 
         from vibeking.session.memory.utils import memory_file_utils as log_module
 
-        log_module.logger.addHandler(caplog.handler)
-        request.addfinalizer(lambda: log_module.logger.removeHandler(caplog.handler))
+        if caplog.handler not in logging.getLogger("vibeking").handlers:
+            log_module.logger.addHandler(caplog.handler)
+            request.addfinalizer(lambda: log_module.logger.removeHandler(caplog.handler))
         with caplog.at_level("INFO", logger="vibeking.session.memory.utils.memory_file_utils"):
             rendered = MemoryFileUtils.write(
                 memory_file,

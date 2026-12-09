@@ -3,8 +3,7 @@
  *
  * Every hook is a fresh Node process and this runs on prompt-level paths, so
  * the derivation is pure filesystem work — no `git` subprocess. That keeps it
- * inside the tightest hook budget (Codex allows SessionEnd 3s against
- * SessionStart's 70s), and it keeps working where git is absent from PATH or
+ * inside the tightest hook budget, and it keeps working where git is absent from PATH or
  * would refuse the repo over dubious ownership.
  *
  * The result is cached per cwd under the state dir so the several hooks of one

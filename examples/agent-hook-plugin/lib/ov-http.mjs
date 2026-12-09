@@ -46,8 +46,8 @@ function responseTraceId(body) {
  * it, so a network error is `{ ok: false, status: 0 }` and the retry rules in
  * `retryable.mjs` decide what happens next.
  *
- * `resolveActorPeerId` is a callback because Codex only knows its peer after
- * loading session state under the lock, well after the client is built.
+ * `resolveActorPeerId` is a callback because a host may only know its peer
+ * after loading session state under the lock, well after the client is built.
  * `requireJsonBody` is for the capture hooks, which would rather retry a body
  * they cannot parse than record the turn as sent.
  */
@@ -59,7 +59,6 @@ export function createOvHttp(cfg = {}, {
   extraHeaders,
   requireJsonBody = false,
 } = {}) {
-  // dsh and pi name this field `endpoint`; every other harness names it `baseUrl`.
   const baseUrl = cfg.baseUrl || cfg.endpoint || "";
   // A caller that owns its header map passes it in; every other harness gets the
   // operator's escape hatch from the environment. A deployment behind an

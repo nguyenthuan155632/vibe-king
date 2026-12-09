@@ -41,43 +41,43 @@ class FakeProc:
 class TestProbeTargetResolution:
     def test_explicit_branch_kept_for_plain_clone_url(self):
         url, branch, commit = _resolve_probe_target(
-            "https://git.vibeking.invalid/vibe-king.git", branch="dev"
+            "https://github.com/example-org/example-repo.git", branch="dev"
         )
-        assert url == "https://git.vibeking.invalid/vibe-king.git"
+        assert url == "https://github.com/example-org/example-repo.git"
         assert branch == "dev"
         assert commit is None
 
     def test_explicit_commit_wins_over_branch(self):
         url, branch, commit = _resolve_probe_target(
-            "https://git.vibeking.invalid/vibe-king.git",
+            "https://github.com/example-org/example-repo.git",
             branch="main",
             commit="a" * 40,
         )
-        assert url == "https://git.vibeking.invalid/vibe-king.git"
+        assert url == "https://github.com/example-org/example-repo.git"
         assert branch is None
         assert commit == "a" * 40
 
     def test_tree_url_branch_is_resolved(self):
         url, branch, commit = _resolve_probe_target(
-            "https://git.vibeking.invalid/vibe-king/tree/release-1.0"
+            "https://github.com/example-org/example-repo/tree/release-1.0"
         )
-        assert url == "https://git.vibeking.invalid/vibe-king"
+        assert url == "https://github.com/example-org/example-repo"
         assert branch == "release-1.0"
         assert commit is None
 
     def test_commit_pin_short_circuits(self):
         url, branch, commit = _resolve_probe_target(
-            "https://git.vibeking.invalid/vibe-king/commit/abcdef1234567890"
+            "https://github.com/example-org/example-repo/commit/abcdef1234567890"
         )
         assert commit == "abcdef1234567890"
         assert branch is None
 
     def test_explicit_commit_overrides_url_commit(self):
         url, branch, commit = _resolve_probe_target(
-            "https://git.vibeking.invalid/vibe-king/commit/abcdef1234567890",
+            "https://github.com/example-org/example-repo/commit/abcdef1234567890",
             commit="deadbeef",
         )
-        assert url == "https://git.vibeking.invalid/vibe-king"
+        assert url == "https://github.com/example-org/example-repo"
         assert branch is None
         assert commit == "deadbeef"
 
@@ -122,7 +122,7 @@ class TestProbeGitRemoteHead:
         )
 
         resource = await accessor.access(
-            "https://git.vibeking.invalid/vibe-king.git",
+            "https://github.com/example-org/example-repo.git",
             branch="main",
         )
 
@@ -143,7 +143,7 @@ class TestProbeGitRemoteHead:
         )
         try:
             result = await accessor.probe_git_remote_head(
-                "https://git.vibeking.invalid/vibe-king.git",
+                "https://github.com/example-org/example-repo.git",
                 branch="main",
             )
         finally:
@@ -165,7 +165,7 @@ class TestProbeGitRemoteHead:
         monkeypatch.setattr(git_accessor.asyncio, "create_subprocess_exec", fake_exec)
 
         ref, sha = await probe_git_remote_head(
-            "https://git.vibeking.invalid/vibe-king.git", branch="main"
+            "https://github.com/example-org/example-repo.git", branch="main"
         )
 
         assert ref == "refs/heads/main"
@@ -186,12 +186,12 @@ class TestProbeGitRemoteHead:
         monkeypatch.setattr(git_accessor.asyncio, "create_subprocess_exec", fake_exec)
 
         ref, sha = await probe_git_remote_head(
-            "https://git.vibeking.invalid/vibe-king.git"
+            "https://github.com/example-org/example-repo.git"
         )
 
         assert (ref, sha) == ("HEAD", "d" * 40)
         git_args = captured["args"]
-        assert git_args[:3] == ("git", "ls-remote", "https://git.vibeking.invalid/vibe-king.git")
+        assert git_args[:3] == ("git", "ls-remote", "https://github.com/example-org/example-repo.git")
         assert git_args[-1] == "HEAD"
         assert "--symref" not in git_args
 
@@ -203,7 +203,7 @@ class TestProbeGitRemoteHead:
         monkeypatch.setattr(git_accessor.asyncio, "create_subprocess_exec", fake_exec)
 
         result = await probe_git_remote_head(
-            "https://git.vibeking.invalid/vibe-king/commit/abcdef1234567890"
+            "https://github.com/example-org/example-repo/commit/abcdef1234567890"
         )
         assert result == ("", "abcdef1234567890")
 
@@ -223,7 +223,7 @@ class TestProbeGitRemoteHead:
 
         with pytest.raises(RuntimeError):
             await probe_git_remote_head(
-                "https://git.vibeking.invalid/vibe-king.git", branch="main"
+                "https://github.com/example-org/example-repo.git", branch="main"
             )
 
     @pytest.mark.asyncio
@@ -237,5 +237,5 @@ class TestProbeGitRemoteHead:
 
         with pytest.raises(RuntimeError, match="did not advertise"):
             await probe_git_remote_head(
-                "https://git.vibeking.invalid/vibe-king.git", branch="ghost"
+                "https://github.com/example-org/example-repo.git", branch="ghost"
             )

@@ -1,6 +1,6 @@
 # Reading and Personalizing the VibeKing Statusline
 
-A guide for an AI assistant (or you) to read the VibeKing statusline and **customize** it beyond the defaults the installer sets up. The "What each segment means" section below is the canonical glossary; the rest covers personalization recipes that env vars don't cover. For the environment-variable reference, see [docs/en/agent-integrations/02-claude-code.md](https://git.vibeking.invalid/vibe-king/blob/main/docs/en/agent-integrations/02-claude-code.md).
+A guide for an AI assistant (or you) to read the VibeKing statusline and **customize** it beyond the defaults the installer sets up. The "What each segment means" section below is the canonical glossary; the rest covers personalization recipes that env vars don't cover. For the environment-variable reference, see the [README](README.md).
 
 When a user asks for something the env vars don't cover, prefer the smallest local edit over inventing a new configurable knob.
 
@@ -95,7 +95,7 @@ Then point `.statusLine.command` at that wrapper. Keep the OV portion last so it
 
 ### Tighten or relax the network timeout
 
-`REQUEST_TIMEOUT_MS` in `$PLUGIN/hosts/claude-code/server-probe.mjs`. The default 1000 ms is generous for LAN and tight for transcontinental SaaS. The probe is cached for 5 s across processes (file-locked under `$STATE/`), so this only affects the first hit per cache window.
+`REQUEST_TIMEOUT_MS` in `$PLUGIN/hosts/claude-code/server-probe.mjs`. The default 1000 ms is generous for LAN and tight for a distant server. The probe is cached for 5 s across processes (file-locked under `$STATE/`), so this only affects the first hit per cache window.
 
 ### Add a custom segment
 

@@ -214,6 +214,8 @@ def fake_request_context(account_id: str = "default", user_id: str = "u"):
     return SimpleNamespace(
         user=SimpleNamespace(account_id=account_id, user_id=user_id),
         account_id=account_id,
+        group_ids=(),
+        role="user",
     )
 
 

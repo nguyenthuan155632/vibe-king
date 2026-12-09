@@ -37,8 +37,19 @@ from vibeking.observability.log_safety import (
 try:
     from opentelemetry import trace as otel_trace
     from opentelemetry._logs import set_logger_provider
-    from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
+    from opentelemetry.sdk._logs import LoggerProvider
     from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+
+    # Newer SDK releases no longer ship the logging handler; it lives in the
+    # separate logging instrumentation package. Without it only OTel log
+    # export is unavailable, trace context in logs keeps working.
+    try:
+        from opentelemetry.sdk._logs import LoggingHandler
+    except ImportError:
+        try:
+            from opentelemetry.instrumentation.logging.handler import LoggingHandler
+        except ImportError:
+            LoggingHandler = None
     from opentelemetry.sdk.resources import Resource
     from opentelemetry.trace import Status, StatusCode, format_span_id, format_trace_id
 

@@ -3,6 +3,7 @@
 """Integration tests for ResourceService watch functionality."""
 
 import asyncio
+import logging
 from types import SimpleNamespace
 from typing import AsyncGenerator
 from unittest.mock import AsyncMock, Mock
@@ -879,7 +880,8 @@ async def test_record_watch_execution_redacts_error_in_log(caplog):
     service = ResourceService(watch_manager=scheduler)
     error = "connector failed: api_key=secret-watch-key, Authorization: Bearer secret-token"
 
-    resource_service_module.logger.addHandler(caplog.handler)
+    if caplog.handler not in logging.getLogger("vibeking").handlers:
+        resource_service_module.logger.addHandler(caplog.handler)
     try:
         with caplog.at_level("INFO", logger=resource_service_module.logger.name):
             await service.record_watch_execution(
@@ -972,7 +974,7 @@ async def test_native_task_runs_after_submission_and_settles_after_work(
     to_uri = "vibe://resources/accepted-native"
     owner = {"account_id": request_context.account_id, "user_id": request_context.user.user_id}
     result = await service._execute_resource_ingestion(
-        path="https://git.vibeking.invalid/vibe-king.git",
+        path="https://github.com/example-org/example-repo.git",
         to=to_uri,
         ctx=request_context,
         defer_post_processing=True,
@@ -1266,7 +1268,7 @@ class TestWatchTaskCancellation:
         to_uri = "vibe://resources/cancel_test"
         manager = resource_service._get_watch_manager()
         task = await manager.create_task(
-            path="https://git.vibeking.invalid/vibe-king.git",
+            path="https://github.com/example-org/example-repo.git",
             to_uri=to_uri,
             account_id=request_context.account_id,
             user_id=request_context.user.user_id,

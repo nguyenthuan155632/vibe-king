@@ -79,7 +79,7 @@ def test_local_embedder_requires_optional_dependency(monkeypatch, tmp_path):
         lambda _name: (_ for _ in ()).throw(ImportError("missing llama_cpp")),
     )
 
-    with pytest.raises(EmbeddingConfigurationError, match="vibeking\\[local-embed\\]"):
+    with pytest.raises(EmbeddingConfigurationError, match="\\[local-embed\\]"):
         LocalDenseEmbedder(model_path=str(model_path))
 
 

@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
 
+import importlib.util
 import json
 from pathlib import Path
 
@@ -15,6 +16,10 @@ from vibeking.eval.ragas import (
 )
 
 EVAL_RESULTS_FILE = Path(__file__).parent.parent.parent / "eval_results.json"
+
+requires_ragas = pytest.mark.skipif(
+    importlib.util.find_spec("ragas") is None, reason="ragas is not installed"
+)
 
 
 def load_eval_results() -> dict:
@@ -93,6 +98,7 @@ def test_ragas_config_from_env(monkeypatch):
     assert config.max_retries == 2
 
 
+@requires_ragas
 def test_ragas_evaluator_initialization():
     """Test RagasEvaluator can be initialized."""
     evaluator = RagasEvaluator()
@@ -100,6 +106,7 @@ def test_ragas_evaluator_initialization():
     assert len(evaluator.metrics) >= 2
 
 
+@requires_ragas
 def test_ragas_evaluator_with_config():
     """Test RagasEvaluator with custom config."""
     config = RagasConfig(
@@ -115,6 +122,7 @@ def test_ragas_evaluator_with_config():
     assert evaluator.max_retries == 1
 
 
+@requires_ragas
 def test_ragas_evaluator_with_params():
     """Test RagasEvaluator with individual parameters."""
     evaluator = RagasEvaluator(
@@ -131,6 +139,7 @@ def test_ragas_evaluator_with_params():
     assert evaluator.show_progress is False
 
 
+@requires_ragas
 @pytest.mark.asyncio
 async def test_run_ragas_evaluation_with_file():
     """
@@ -173,6 +182,7 @@ async def test_run_ragas_evaluation_with_file():
     assert ragas_result.mean_scores is not None
 
 
+@requires_ragas
 @pytest.mark.asyncio
 async def test_run_ragas_evaluation_single_sample():
     """
@@ -206,6 +216,7 @@ async def test_run_ragas_evaluation_single_sample():
     assert len(ragas_result.results) == 1
 
 
+@requires_ragas
 def test_llm_config_from_env(monkeypatch):
     """Test LLM configuration from environment variables."""
     monkeypatch.setenv("RAGAS_LLM_API_KEY", "test-api-key")
@@ -216,6 +227,7 @@ def test_llm_config_from_env(monkeypatch):
     assert llm is not None
 
 
+@requires_ragas
 def test_ragas_evaluator_no_llm_error(monkeypatch):
     """Test that RagasEvaluator raises error when no LLM is configured."""
     monkeypatch.delenv("RAGAS_LLM_API_KEY", raising=False)

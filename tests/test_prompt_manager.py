@@ -70,7 +70,7 @@ def teardown_function() -> None:
     VibeKingConfigSingleton.reset_instance()
 
 
-def test_profile_memory_template_includes_stable_identity_work_style_and_preferences():
+def test_profile_memory_template_keeps_only_durable_current_state():
     template_path = builtin_memory_templates_dir() / "profile.yaml"
     schema = yaml.safe_load(template_path.read_text(encoding="utf-8"))
     text = "\n".join(
@@ -80,13 +80,13 @@ def test_profile_memory_template_includes_stable_identity_work_style_and_prefere
         ]
     )
 
-    assert '"who the user is"' in text
-    assert "identity, work style, and preferences" in text
-    assert "profession, experience level, technical background" in text
-    assert "communication style, work habits" in text
-    assert "Do NOT include transient conversation content" in text
-    assert "Each item: self-contained" in text
-    assert "Only record objective statuses" in text
+    assert "user-profile modeling expert" in text
+    assert "current durable states only" in text
+    assert "Basic identity: name, nickname, age" in text
+    assert "preferred tool/workflow, or other habitual choice -> PREFERENCES" in text
+    assert "A temporary mood/state" in text
+    assert "(as of YYYY-MM-DD)" in text
+    assert "Complete Markdown profile containing only durable current-state facts" in text
 
 
 def test_preferences_memory_template_keeps_topic_specific_preferences():
@@ -105,7 +105,7 @@ def test_preferences_memory_template_keeps_topic_specific_preferences():
     assert "specific topic" in text
     assert "code style, communication style, tools, workflow" in text
     assert "Store different topics as separate memory files" in text
-    assert "do not mix unrelated preferences" in text
+    assert "do NOT mix unrelated preferences" in text
 
 
 def test_prompt_manager_prefers_env_templates_dir_over_config(tmp_path, monkeypatch):

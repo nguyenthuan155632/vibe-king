@@ -47,14 +47,12 @@ export interface QueueStatusCardProps {
   title?: string
   /** Raw status text of the queue component returned by the Observer system */
   status?: string
-  isHealthy?: boolean
   customRows?: ParsedQueueRow[]
 }
 
 export function QueueStatusCard({
   title,
   status = '',
-  isHealthy = true,
   customRows,
 }: QueueStatusCardProps) {
   const { t } = useTranslation('monitoringPage')

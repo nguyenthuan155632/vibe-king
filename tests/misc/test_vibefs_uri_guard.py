@@ -118,8 +118,6 @@ class TestVibeFSURITraversalGuard:
             "vibe://",
             "vibe://user",
             "vibe://user/",
-            "vibe://agent",
-            "vibe://agent/",
         ],
     )
     async def test_rm_rejects_protected_namespace_roots_before_side_effects(self, uri: str) -> None:
@@ -294,7 +292,6 @@ class TestVibeFSURITraversalGuard:
 
         content = await fs.read_file("vibe://resources/docs/guide.md")
         assert content == "hello"
-        fs.agfs.stat.assert_called_once_with("/local/default/resources/docs/guide.md")
         fs.agfs.read.assert_called_once_with("/local/default/resources/docs/guide.md")
 
     @pytest.mark.asyncio

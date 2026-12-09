@@ -158,6 +158,7 @@ async def account_embedding_provider(monkeypatch):
     )
     base = VibeKingConfig.from_dict(
         {
+            "vlm": {"provider": "openai", "model": "test-vlm", "api_key": "test-key"},
             "embedding": {
                 "dense": {
                     "model": "fake-multimodal",

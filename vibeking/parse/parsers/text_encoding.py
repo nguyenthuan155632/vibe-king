@@ -211,11 +211,16 @@ def _choose_candidate(candidates: Iterable[_EncodingCandidate]) -> Optional[_Enc
 
     # Short CJK-only samples can remain ambiguous across Chinese, Japanese, and
     # Korean encodings without source charset or language metadata.
-    if first.encoding in _JAPANESE_ENCODINGS:
-        return first
-
     preferred_chinese = _preferred_chinese_candidate(consistent)
     detected_chinese = _preferred_chinese_candidate(consistent, from_detector_only=True)
+    if first.encoding in _JAPANESE_ENCODINGS:
+        # Big5 bytes also decode as runs of halfwidth katakana under CP932.
+        # Real Japanese text carries hiragana or fullwidth katakana, so when
+        # the detector also offers a clean Chinese decode, prefer that one.
+        if detected_chinese is not None and _has_only_halfwidth_kana(first.decoded):
+            return detected_chinese
+        return first
+
     for candidate in consistent:
         profile = _script_profile(candidate.decoded)
         if (
@@ -289,6 +294,11 @@ def _is_cjk(char: str) -> bool:
 
 def _is_kana(char: str) -> bool:
     return "\u3040" <= char <= "\u30ff" or "\uff66" <= char <= "\uff9f"
+
+
+def _has_only_halfwidth_kana(decoded: str) -> bool:
+    kana = [char for char in decoded[:1000] if _is_kana(char)]
+    return bool(kana) and all("\uff66" <= char <= "\uff9f" for char in kana)
 
 
 def _is_hangul_jamo(char: str) -> bool:

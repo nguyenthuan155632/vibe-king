@@ -354,7 +354,7 @@ async def test_native_git_enqueue_persists_internal_no_split_mode(
     service._preflight_git_source = AsyncMock(
         return_value=SimpleNamespace(
             source_name="repo",
-            source_path="https://git.vibeking.invalid/vibe-king.git",
+            source_path="https://github.com/example-org/example-repo.git",
             source_format="repository",
             head_sha=None,
         )
@@ -365,7 +365,7 @@ async def test_native_git_enqueue_persists_internal_no_split_mode(
     service._enqueue_add_resource_job = AsyncMock(return_value=SimpleNamespace(task_id="task-git"))
 
     result = await service.add_resource(
-        path="https://git.vibeking.invalid/vibe-king.git",
+        path="https://github.com/example-org/example-repo.git",
         ctx=ctx,
         to="vibe://resources/repo",
         args={"parse_mode": "no_split"},

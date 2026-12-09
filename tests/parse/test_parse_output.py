@@ -288,6 +288,9 @@ class TestLocalParseOutputStore:
         assert outside.exists()
 
     async def test_case_only_names_can_coexist(self, tmp_path) -> None:
+        (tmp_path / "probe").write_bytes(b"")
+        if (tmp_path / "PROBE").exists():
+            pytest.skip("filesystem is case-insensitive")
         store = LocalParseOutputStore(local_root=str(tmp_path / "out"))
         ref = await store.create_artifact(root_type="dir")
         await store.write_bytes(ref, "Readme.md", b"a")

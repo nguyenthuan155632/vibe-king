@@ -20,7 +20,6 @@ from vibeking.service.core import VibeKingService
 from vibeking.service.session_service import SessionService
 from vibeking.session import Session
 from vibeking_cli.session.user_id import UserIdentifier
-from vibeking_cli.utils.config.vibe_king_config import VibeKingConfig
 
 
 class _FakeAGFS:
@@ -168,17 +167,12 @@ def test_server_default_memory_policy_is_configured_on_session_service(fake_vibe
         "vibeking.service.session_service.get_default_registry",
         lambda: SimpleNamespace(list_names=lambda **_: ["profile"]),
     )
-    monkeypatch.setattr(
-        "vibeking.server.app.get_vibeking_config",
-        lambda: VibeKingConfig(),
-    )
     sessions = SessionService(vibe_fs=fake_vibe_fs)
-    service = SimpleNamespace(sessions=sessions)
     config = ServerConfig(
         user_config_defaults=UserConfig(memory_policy={"memory_types": ["profile"]})
     )
 
-    create_app(config=config, service=service)
+    sessions.set_default_user_memory_policy(config.user_config_defaults.memory_policy)
 
     assert sessions._default_user_memory_policy == {
         "self": {"enabled": True},
@@ -189,18 +183,13 @@ def test_server_default_memory_policy_is_configured_on_session_service(fake_vibe
 
 
 async def test_auto_commit_defaults_apply_to_new_sessions(fake_vibe_fs, monkeypatch):
-    ov_config = VibeKingConfig()
-    monkeypatch.setattr("vibeking.server.app.get_vibeking_config", lambda: ov_config)
     with pytest.raises(ValidationError, match="must be 0 or at least 300"):
         ServerConfig(user_config_defaults={"auto_commit_policy": {"idle_timeout_seconds": 299}})
     sessions = SessionService(vibe_fs=fake_vibe_fs)
     config = ServerConfig(
         user_config_defaults={"auto_commit_policy": {"idle_timeout_seconds": 300}}
     )
-    create_app(
-        config=config,
-        service=SimpleNamespace(sessions=sessions),
-    )
+    sessions.set_default_user_auto_commit_policy(config.user_config_defaults.auto_commit_policy)
     expected = config.user_config_defaults.auto_commit_policy
 
     session = SimpleNamespace(

@@ -76,7 +76,12 @@ async def test_search_endpoints_inline_visible_content_when_requested(
         {**hit, "content": sample_markdown_file.read_text()}
     ]
     if endpoint == "find":
-        assert stat_spy.await_count == 0
+        # Background initialisation of the user's memory directories may stat
+        # concurrently; only stats of the searched resource tree matter here.
+        resource_stats = [
+            call for call in stat_spy.await_args_list if "/resources" in str(call.args[0])
+        ]
+        assert resource_stats == []
         assert scroll_spy.await_count == 0
 
 

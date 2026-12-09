@@ -187,8 +187,8 @@ class TestGitAccessor:
     @pytest.mark.parametrize(
         "source",
         [
-            "https://git.vibeking.invalid/vibe-king",
-            "https://git.vibeking.invalid/vibe-king.git",
+            "https://github.com/example-org/example-repo",
+            "https://github.com/example-org/example-repo.git",
             "https://gitlab.com/org/repo",
             "http://github.com/org/repo",
         ],
@@ -200,8 +200,8 @@ class TestGitAccessor:
     @pytest.mark.parametrize(
         "source",
         [
-            "https://git.vibeking.invalid/vibe-king/tree/main",
-            "https://git.vibeking.invalid/vibe-king/tree/abc1234",
+            "https://github.com/example-org/example-repo/tree/main",
+            "https://github.com/example-org/example-repo/tree/abc1234",
         ],
     )
     def test_can_handle_github_with_ref(self, accessor: GitAccessor, source: str) -> None:
@@ -221,7 +221,7 @@ class TestGitAccessor:
 
     def test_can_handle_git_protocol_url(self, accessor: GitAccessor) -> None:
         """GitAccessor should handle git:// URLs."""
-        assert accessor.can_handle("git://git.vibeking.invalid/vibe-king.git") is True
+        assert accessor.can_handle("git://github.com/example-org/example-repo.git") is True
 
     @pytest.mark.parametrize(
         "source",
@@ -812,7 +812,7 @@ class TestGitAccessor:
         "source",
         [
             "https://example.com/page.html",
-            "https://git.vibeking.invalid/vibe-king/issues/123",
+            "https://github.com/example-org/example-repo/issues/123",
             "https://dev.azure.com/org/project/_build",
             "https://dev.azure.com/org/project/_git/repo?path=/README.md",
             "https://dev.azure.com/org/project/_git/repo/pullrequest/123",
@@ -828,7 +828,7 @@ class TestGitAccessor:
         self, accessor: GitAccessor, tmp_path: Path
     ) -> None:
         with patch.object(accessor, "_run_git", new_callable=AsyncMock) as run_git:
-            await accessor._git_clone("https://git.vibeking.invalid/vibe-king.git", str(tmp_path))
+            await accessor._git_clone("https://github.com/example-org/example-repo.git", str(tmp_path))
 
         clone_args = run_git.await_args.args[0]
         assert "--no-recurse-submodules" in clone_args
@@ -840,7 +840,7 @@ class TestGitAccessor:
         full_oid = "deadbeef" + "0" * 32
         with patch.object(accessor, "_run_git", new=AsyncMock(return_value=full_oid)) as run_git:
             await accessor._git_clone(
-                "https://git.vibeking.invalid/vibe-king.git",
+                "https://github.com/example-org/example-repo.git",
                 str(tmp_path),
                 branch="main",
                 commit="deadbeef",

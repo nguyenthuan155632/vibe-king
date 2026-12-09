@@ -179,7 +179,7 @@ function ovConfSection(ovFile, key) {
  * from, and the `plugin` keys and ov.conf block that name it are read there.
  *
  * `legacy` replaces the ov.conf block this harness would otherwise get for its
- * knobs (dsh's host hands it one of its own); `hostInput` is what an embedding
+ * knobs; `hostInput` is what an embedding
  * host named for this process, which is the more specific answer and outranks
  * every file; `logFile` is the log basename this harness has always used, and
  * a harness that never had a default log path does not get one invented for

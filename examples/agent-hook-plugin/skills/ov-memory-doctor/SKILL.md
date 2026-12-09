@@ -7,11 +7,11 @@ allowed-tools: Bash(node *ov-memory-doctor.mjs*)
 
 # VibeKing Context Doctor
 
-Troubleshooting for the VibeKing context integration in Claude Code, Codex, Cursor, TRAE, TRAE CN, ZCode, Antigravity, Kimi Code, CodeBuddy Code, Qoder CLI, GitHub Copilot, OpenCode, pi and DeepSeek Harness. Three things go wrong on a user's machine, each silently:
+Troubleshooting for the VibeKing context integration in Claude Code and Cursor. Three things go wrong on a user's machine, each silently:
 
-- **Install** — the plugin the host loads (Claude Code, Codex, Antigravity, Kimi Code, CodeBuddy Code, Qoder CLI, OpenCode, pi, DeepSeek Harness) or the hooks and MCP server the installer wrote into the host's configuration (Cursor, TRAE, ZCode, GitHub Copilot), the runtime beside them, and the skills. When these are wrong, nothing runs and nothing is logged anywhere.
+- **Install** — the plugin Claude Code loads, or the hooks and MCP server the installer wrote into Cursor's configuration, the runtime beside them, and the skills. When these are wrong, nothing runs and nothing is logged anywhere.
 - **Configuration** — `~/.vibeking/ovcli.conf`, `~/.vibeking/ov.conf` and `VIBEKING_*` environment variables, resolved as env → ovcli.conf → ov.conf → defaults. A malformed file reads as "no config" and the integration silently falls back to `http://127.0.0.1:1933` with no key (Claude Code disables itself instead); a stray env var silently overrides the file.
-- **Connection** — on a self-hosted server `/health` answers 200 even with a bad key, so everything can look reachable while every real request 401s. On VibeKing Cloud the gateway authenticates `/health` and `/ready` too, so the same probe answers 401 without a key and says nothing about the url.
+- **Connection** — on a self-hosted server `/health` answers 200 even with a bad key, so everything can look reachable while every real request 401s. Behind an authenticating proxy `/health` and `/ready` are gated too, so the same probe answers 401 without a key and says nothing about the url.
 
 When the resolved url is loopback, the server runs on this machine and the doctor adds a **Server health** section: whether anything listens on the port, plugin-only keys in `ov.conf` that make the server refuse to start, and `GET /ready`, the server's own per-subsystem verdict. For a remote server only `/ready` is probed. Everything else on the server side is `vibeking-server doctor`, run in the server's Python environment.
 
@@ -21,18 +21,10 @@ Run the one command for the host this session runs in:
 
 | Host | Command |
 |---|---|
-| Claude Code, Codex, OpenCode, pi, DeepSeek Harness | `node <directory of this skill>/../../scripts/ov-memory-doctor.mjs` |
+| Claude Code | `node <directory of this skill>/../../scripts/ov-memory-doctor.mjs` |
 | Cursor | `node ~/.vibeking/agent-integrations/cursor/scripts/ov-memory-doctor.mjs` |
-| TRAE | `node ~/.vibeking/agent-integrations/trae/scripts/ov-memory-doctor.mjs` |
-| TRAE CN | `node ~/.vibeking/agent-integrations/trae-cn/scripts/ov-memory-doctor.mjs` |
-| ZCode | `node ~/.vibeking/agent-integrations/zcode/scripts/ov-memory-doctor.mjs` |
-| Antigravity | `node ~/.vibeking/agent-integrations/antigravity/scripts/ov-memory-doctor.mjs` |
-| GitHub Copilot | `node ~/.vibeking/agent-integrations/copilot/scripts/ov-memory-doctor.mjs` |
-| Kimi Code | `node "${KIMI_CODE_HOME:-$HOME/.kimi-code}/plugins/managed/vibeking-memory/agent-integrations/kimicode/scripts/ov-memory-doctor.mjs"` |
-| CodeBuddy Code | `node ~/.vibeking/agent-integrations/codebuddy/marketplace/vibeking-memory/agent-integrations/codebuddy/scripts/ov-memory-doctor.mjs` |
-| Qoder CLI | `node ~/.vibeking/agent-integrations/qoder/marketplace/vibeking-memory/agent-integrations/qoder/scripts/ov-memory-doctor.mjs` |
 
-On the hosts of the first row the doctor ships in the same plugin as this skill, two directories above it; on Claude Code and Codex it hands over to that host's own doctor, which it recognises from the environment (pass `claude-code` or `codex` as the first argument if it reports another client). With `VIBEKING_HOME` set, the `~/.vibeking` copies live under it instead. Options: `--json` (machine-readable), `--offline` (skip network probes), `--timeout <ms>` (per probe, default 5000), `--no-color`.
+On Claude Code the doctor ships in the same plugin as this skill, two directories above it, and hands over to Claude Code's own doctor, which it recognises from the environment (pass `claude-code` as the first argument if it reports another client). With `VIBEKING_HOME` set, the `~/.vibeking` copy lives under it instead. Options: `--json` (machine-readable), `--offline` (skip network probes), `--timeout <ms>` (per probe, default 5000), `--no-color`.
 
 The report has sections such as Environment, Plugin install, Configuration, Workspace, Connection, Server health and Recent activity, and a Summary listing every ✗/⚠ with a fix. Read the whole report before acting: one root cause usually shows up in several sections (a bad key → "api key rejected" + "system/status → 401").
 
@@ -40,7 +32,7 @@ The API key is never printed in full. Three-segment keys are shown as `account=<
 
 ## Step 2 — map findings to causes
 
-Work top-down; fix the first ✗ and rerun before chasing the next. Findings that only Claude Code or Codex report are in the host sections of [reference.md](reference.md).
+Work top-down; fix the first ✗ and rerun before chasing the next. Findings that only Claude Code reports are in the Claude Code section of [reference.md](reference.md).
 
 | Doctor finding | Meaning | Action |
 |---|---|---|
@@ -48,24 +40,15 @@ Work top-down; fix the first ✗ and rerun before chasing the next. Findings tha
 | `<hooks file> not found` / `has no VibeKing hooks` | The integration was never installed for this host, or the host's config was rewritten without the VibeKing entries | Re-run the installer for this host. |
 | `<hooks file> cannot be parsed` | The host's config is not valid JSON; the installer refuses to overwrite a file it cannot read | Fix the JSON with the user, then re-run the installer. |
 | `an installed hook names a script that is not on disk` / `the MCP server points at a proxy that is not on disk` | The runtime directory was moved or deleted after install | Re-run the installer. |
-| `<host> has not loaded this plugin` | The plugin is assembled on disk but the host does not list it as installed and enabled. CodeBuddy Code, Qoder CLI: the host CLI was not on PATH at install time, or the plugin was uninstalled or disabled in the host. Kimi Code: its entry in `plugins/installed.json` is missing or disabled | If the plugin was disabled, re-enable it in the host; the installer keeps that choice. Otherwise re-run the installer, for CodeBuddy Code and Qoder CLI with the host CLI on PATH. |
-| `OpenCode does not load this plugin` / `loads a plugin that is not on disk` | OpenCode: neither the `plugins/vibeking.js` wrapper nor `@vibeking/opencode-plugin` in the config's plugin list is in place, or the wrapper points at a missing directory | Re-run the installer with `--harness opencode`. |
-| `OpenCode loads this plugin twice` | Both the file wrapper and the npm package are registered, so everything runs twice | Remove `@vibeking/opencode-plugin` from the plugin list, or re-run the installer. |
-| `the extension is not installed where pi discovers it` / `the MCP client dependency is not installed` | pi: nothing under `~/.pi/agent/extensions/vibeking`, or its `node_modules` is incomplete, in which case pi cannot load the extension at all | Re-run the installer with `--harness pi`, or run the `npm ci` command the finding prints. |
-| `pi's settings turn this extension off` | A `-` override for the extension in pi's user or project `settings.json`, as `pi config` writes when it is switched off | Turn it back on in `pi config`. |
-| `no DeepSeek Harness profile … has the plugin` / `installed in profile <p> but turned off` / `enables the plugin but has no copy of it` | DeepSeek Harness loads plugins per profile: the plugin is missing from the profile this session runs, or is off in its Plugins page | Run the `dsh plugin --profile <p> add` command the finding prints, or turn the plugin on in the Plugins page. |
-| `no config outside profile <p>'s cordis.patch.yml` | DeepSeek Harness: the connection is set in the profile's patch file, which the doctor does not read, so its connection checks may target another server than the plugin | Compare with `endpoint` and `apiKey` in that file, or move them to `~/.vibeking/ovcli.conf`. |
-| `ZCode's hook runner is off` | `hooks.enabled` is not `true` in `~/.zcode/cli/config.json`, so no hook fires | Re-run the installer, or set `hooks.enabled = true`. |
 | `no 'vibeking' MCP server` / `<mcp file> not found` | Hooks may work, but the VibeKing MCP tools are not wired up | Re-run the installer. |
-| `the installer wrote no MCP server` (info) | Antigravity already had an `vibeking` server in `~/.gemini/config/mcp_config.json`, and the installer left it as the only one | Nothing to fix; MCP findings then concern that server, not the plugin. |
 | `the MCP server is tagged for <other client>` | The proxy reads its configuration under another client's name | Re-run the installer for this host. |
 | `skills missing from …` | A skill was removed, or the installer kept a same-named directory it did not write | Re-run the installer; move the unmanaged directory aside first if the user agrees. |
 | `this copy was installed for <other client>` | The doctor was run from another host's copy | Run the command for this host from Step 1. |
 | `ovcli.conf cannot be parsed` / `no usable config` | Trailing comma/comment; the file is treated as absent and the localhost default applies | Fix the JSON. Fresh machine: create `~/.vibeking/ovcli.conf` with `url` + `api_key`, `chmod 600`. |
 | `node is not on PATH` / node < 18 | Hooks and the MCP server run `node`; GUI launches often lack nvm/volta shims | Put node on PATH for the environment that launches the host. |
 | `server unreachable` (refused / dns / timeout / tls) | Wrong url/port, server down, DNS/VPN, private CA | Compare with `curl -sS <url>/health`; curl OK + doctor fails ⇒ proxy or CA issue (Step 3). |
-| `base URL ends with /api/v1` or `/mcp`, no scheme, `GET /health → 404` | url shape wrong; Cloud needs the `/vibeking` prefix | Fix `url` to the API root. |
-| `/health is authenticated at this deployment` (info) / `api key rejected on /health → 401` | VibeKing Cloud gates `/health` and `/ready` at the gateway | The info line needs no fix. The ✗ means the gateway rejected this key: use one issued for that deployment. |
+| `base URL ends with /api/v1` or `/mcp`, no scheme, `GET /health → 404` | url shape wrong | Fix `url` to the API root. |
+| `/health is authenticated at this deployment` (info) / `api key rejected on /health → 401` | A proxy in front of the server gates `/health` and `/ready` | The info line needs no fix. The ✗ means the proxy rejected this key: use one issued for that deployment. |
 | `api key rejected` then `system/status → 401 Invalid API Key` | Key invalid/revoked/for another deployment | Get the key re-issued; check nothing overrides ovcli.conf ("← env" in the Configuration section). |
 | `using the ROOT api key` / `403 ROOT API keys cannot access tenant-scoped data APIs` | `api_key` fell through to `ov.conf server.root_api_key`, or the root key was pasted | Use a user/admin key. |
 | `server is in trusted mode and needs account + user` | Server identity comes from headers | Set `account` and `user` in ovcli.conf. |
@@ -84,17 +67,17 @@ Work top-down; fix the first ✗ and rerun before chasing the next. Findings tha
 | `server is still initializing (503 /ready)` | First start downloads a local embedding model, or init is slow | Wait and rerun; if it never finishes, read the server log. |
 | `docker container is up but has no ov.conf` | Official image started without a config mount (every request 503s) | Mount `~/.vibeking` at `/app/.vibeking`, or `docker exec -it vibeking vibeking-server init`. |
 
-More symptoms, exact error strings, where each piece lives and the per-host notes: [reference.md](reference.md).
+More symptoms, exact error strings, where each piece lives and the Claude Code notes: [reference.md](reference.md).
 
 ## Step 3 — targeted checks (only when the report is not conclusive)
 
-Prove hooks run at all: put `VIBEKING_DEBUG=1` in the environment that launches the host, run one turn, then read `~/.vibeking/logs/<client>-hooks.log` (`cc-hooks.log` on Claude Code; JSONL; grep `"error"`). An absent or unchanged log after a full turn means the hooks were not spawned. OpenCode, pi and DeepSeek Harness run in the host's own process and have no hooks log; the Recent activity section names the log each of them writes.
+Prove hooks run at all: put `VIBEKING_DEBUG=1` in the environment that launches the host, run one turn, then read `~/.vibeking/logs/<client>-hooks.log` (`cc-hooks.log` on Claude Code; JSONL; grep `"error"`). An absent or unchanged log after a full turn means the hooks were not spawned.
 
 Prove the key and identity by hand (`Bearer` is case-sensitive with exactly one space):
 
 ```bash
 URL=<url>; KEY=<key>
-curl -sS "$URL/health"                                  # reachability, version, auth_mode (401 on Cloud: the gateway gates /health)
+curl -sS "$URL/health"                                  # reachability, version, auth_mode (401 when a proxy gates /health)
 curl -sS -H "Authorization: Bearer $KEY" "$URL/health"  # 200 without account_id/user_id/role ⇒ key invalid
 curl -sS -w '\n%{http_code}\n' -H "Authorization: Bearer $KEY" "$URL/api/v1/system/status"  # real 401/403
 ```
@@ -107,7 +90,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' -X POST "$URL/mcp" \
   -H "Authorization: Bearer $KEY" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-Prove a capture landed: the VibeKing session id is the host's own session id behind a prefix (`cc-` Claude Code, `cx-` Codex, `cu-` Cursor, `tr-` TRAE, `trcn-` TRAE CN, `zc-` ZCode, `ag-` Antigravity, `kc-` Kimi Code, `cb-` CodeBuddy Code, `qd-` Qoder CLI, `cp-` GitHub Copilot), and hook hosts keep session state in `~/.vibeking/hook-state/<client>/`. `GET $URL/api/v1/sessions/<id>` (or `ov session get <id>`) should show the captured messages, and `commit_count > 0` proves extraction ran.
+Prove a capture landed: the VibeKing session id is the host's own session id behind a prefix (`cc-` Claude Code, `cu-` Cursor), and both keep session state in `~/.vibeking/hook-state/<client>/`. `GET $URL/api/v1/sessions/<id>` (or `ov session get <id>`) should show the captured messages, and `commit_count > 0` proves extraction ran.
 
 Second opinion from the CLI: `ov health` and `ov config validate` read the same `~/.vibeking/ovcli.conf`. `ov config list` reveals whether a different profile was switched in with `ov config switch`, which also retargets the integration unless env vars win.
 
@@ -123,13 +106,13 @@ docker logs --tail 100 vibeking           # container deployments
 ## Fixing
 
 - Edit `~/.vibeking/ovcli.conf` only with the user's agreement; show the change, keep unknown keys, keep mode 0600, never echo the key.
-- Install problems are fixed by re-running the installer for this host, not by editing the host's hook or MCP configuration by hand. The exceptions, the Claude Code and Codex switches named in reference.md, are edited only for the keys named there.
+- Install problems are fixed by re-running the installer for this host, not by editing the host's hook or MCP configuration by hand. The exceptions, the Claude Code switches named in reference.md, are edited only for the keys named there.
 - After changing `url`, installing or updating: restart the host or start a new session. Hooks re-read config per invocation, the MCP proxy does not.
 - Confirm the fix by rerunning the doctor, then by observing an `<vibeking-context>` block on the next prompt.
 
 ## Documentation
 
-- Source and issues: <https://git.vibeking.invalid/vibe-king> — the integrations live under `examples/`, the shared installer under `examples/memory-plugin-shared/`.
+- Source and issues: <https://git.vibeking.invalid/vibe-king> — the integration lives under `examples/agent-hook-plugin/`.
 - Documentation index (LLM-friendly): <https://docs.vibeking.invalid/llms.txt>; the harness integration pages under it cover install paths, configuration keys and known limitations.
 
 ## Rules

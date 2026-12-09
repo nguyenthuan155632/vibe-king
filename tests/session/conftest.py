@@ -5,7 +5,9 @@
 
 import asyncio
 from functools import partial
+from types import SimpleNamespace
 from typing import AsyncGenerator
+from unittest.mock import AsyncMock
 
 import pytest_asyncio
 
@@ -73,6 +75,13 @@ async def client(
         return data["task_id"]
 
     monkeypatch.setattr(queue_manager, "enqueue", enqueue_with_session_commit_fallback)
+    # No model is reachable in tests: sessions fall back to the built-in archive
+    # summary unless a test installs its own resolver.
+    monkeypatch.setattr(
+        service.sessions,
+        "_vlm_resolver",
+        SimpleNamespace(get_vlm=AsyncMock(return_value=None)),
+    )
     yield partial(service.sessions.session, request_context)
     if commit_tasks:
         await asyncio.gather(*commit_tasks, return_exceptions=True)

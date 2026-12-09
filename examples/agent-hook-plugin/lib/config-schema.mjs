@@ -1,17 +1,8 @@
 /**
  * Every knob a memory plugin reads, declared once.
  *
- * A setting stayed uniform across harnesses only when a shared module read it
- * on the hot path: `recallLimit`, `scoreThreshold` and `captureMaxLength` agree
- * everywhere because `recall-core` and `capture-utils` read them. Everything
- * else drifted — the same switch is `autoRecall` in three loaders, an
- * `autoRecall` *object* in opencode, `syncTurns` in dsh and pi, and absent from
- * the thin hook runtime — because each loader hand-wrote its own list and the
- * author picked a name. Three more lists then had to be kept in step by hand:
- * the doctor's known-knob set, the workspace file's dotted-key map, and the
- * implicit inventory inside `loadAgentHookConfig`.
- *
- * This module is the one list. The others are projections of it:
+ * This module is the one list. The doctor's known-knob set, the workspace
+ * file's dotted-key map and the loaders' inventory are projections of it:
  * `pluginConfigKeys()` for the doctor, `WORKSPACE_KNOB_MAP` for the workspace
  * file, and `resolveKnobs()` for every loader. A knob added here reaches all of
  * them; a knob spelled wrong reaches none.
@@ -46,19 +37,7 @@ export const KNOBS = [
   { name: "accountId", type: "string", default: "", capability: "connection" },
   { name: "userId", type: "string", default: "", capability: "connection" },
   { name: "authMode", type: "enum", values: ["trusted", "api_key"], default: "", env: "VIBEKING_AUTH_MODE", aliases: ["auth_mode"], capability: "connection" },
-  {
-    name: "timeoutMs",
-    type: "int",
-    default: 15000,
-    // opencode drives an editor session that tolerates a slower call; dsh runs
-    // inside a chat host that does not.
-    harness: { opencode: 30000, dsh: 10000 },
-    min: 1000,
-    max: 300000,
-    env: "VIBEKING_TIMEOUT_MS",
-    aliases: ["requestTimeoutMs"],
-    capability: "connection",
-  },
+  { name: "timeoutMs", type: "int", default: 15000, min: 1000, max: 300000, env: "VIBEKING_TIMEOUT_MS", aliases: ["requestTimeoutMs"], capability: "connection" },
   { name: "mcpEnabled", type: "bool", default: true, capability: "connection" },
   { name: "mcpToolCallTimeoutMs", type: "int", default: 60000, min: 1000, max: 600000, capability: "connection" },
   { name: "dataDir", type: "string", default: "", capability: "connection" },
@@ -83,8 +62,7 @@ export const KNOBS = [
   { name: "recallMaxContentChars", type: "int", default: 500, min: 100, max: 5000, env: "VIBEKING_RECALL_MAX_CONTENT_CHARS", capability: "recall" },
   { name: "recallPreferAbstract", type: "bool", default: true, env: "VIBEKING_RECALL_PREFER_ABSTRACT", capability: "recall" },
   { name: "recallPeerScope", type: "enum", values: ["all", "actor"], default: "all", env: "VIBEKING_RECALL_PEER_SCOPE", workspace: "recall.peer_scope", capability: "recall" },
-  // Magpie sends its own context requests without the shared hook's older-server retry.
-  { name: "recallEventsDecayProtection", type: "string", default: "30d", harness: { magpie: "" }, env: "VIBEKING_RECALL_EVENTS_DECAY_PROTECTION", capability: "recall" },
+  { name: "recallEventsDecayProtection", type: "string", default: "30d", env: "VIBEKING_RECALL_EVENTS_DECAY_PROTECTION", capability: "recall" },
   { name: "recallDedupTurns", type: "int", default: 5, min: 0, max: 20, env: "VIBEKING_RECALL_DEDUP_TURNS", workspace: "recall.dedup_turns", capability: "recall" },
   { name: "recallMaxTokens", type: "int", default: 1600, min: 64, max: 200000, env: "VIBEKING_RECALL_MAX_TOKENS", sendOnlyWhenConfigured: true, capability: "recall" },
   { name: "recallQueryExpansion", type: "enum", values: ["auto", "off"], default: "auto", env: "VIBEKING_RECALL_QUERY_EXPANSION", sendOnlyWhenConfigured: true, capability: "recall" },
@@ -106,10 +84,8 @@ export const KNOBS = [
     capability: "recall",
   },
 
-  // Digest compression, off unless asked for. Claude Code reads this as the
-  // tri-state off/client/server/auto through `normalizeRewriteMode`; Codex reads
-  // the same key as on/off. Both spellings stay declared so neither harness's
-  // users are told their config is a typo.
+  // Digest compression, off unless asked for. Claude Code reads this as
+  // off/client/server/auto through `normalizeRewriteMode`.
   { name: "recallCompress", type: "string", default: "off", env: "VIBEKING_RECALL_COMPRESS", aliases: ["recallRewrite"], capability: "recall" },
   { name: "recallCompressModel", type: "string", default: "", env: "VIBEKING_RECALL_COMPRESS_MODEL", capability: "recall" },
   { name: "recallCompressBaseUrl", type: "string", default: "", env: "VIBEKING_RECALL_COMPRESS_BASE_URL", capability: "recall" },
@@ -125,20 +101,14 @@ export const KNOBS = [
   { name: "recallCompressMaxBullets", type: "int", default: 6, min: 1, max: 50, env: "VIBEKING_RECALL_COMPRESS_MAX_BULLETS", sendOnlyWhenConfigured: true, capability: "recall" },
 
   // ── capture ───────────────────────────────────────────────────────────
-  // `syncTurns` is dsh and pi's spelling of the same switch. It stays an alias
-  // rather than a second knob so `ov config switch` moves both.
   {
     name: "autoCapture",
     type: "bool",
     default: true,
     env: "VIBEKING_AUTO_CAPTURE",
-    aliases: ["syncTurns"],
     workspace: "capture.enabled",
     capability: "capture",
   },
-  // Magpie uses these for capture when its gateway has no session or yields to a native plugin.
-  { name: "captureWithoutSession", type: "bool", default: false, capability: "capture" },
-  { name: "nativeAgents", type: "list", default: [], capability: "capture" },
   { name: "captureMode", type: "enum", values: ["semantic", "keyword"], default: "semantic", env: "VIBEKING_CAPTURE_MODE", capability: "capture" },
   { name: "captureMaxLength", type: "int", default: 24000, min: 200, max: 100000, env: "VIBEKING_CAPTURE_MAX_LENGTH", capability: "capture" },
   // Tool output is reported verbatim; the server owns truncation via
@@ -148,9 +118,6 @@ export const KNOBS = [
   // conversation extracts noticeably worse.
   { name: "captureAssistantTurns", type: "bool", default: true, env: "VIBEKING_CAPTURE_ASSISTANT_TURNS", capability: "capture" },
   { name: "captureLastAssistantOnStop", type: "bool", default: true, env: "VIBEKING_CAPTURE_LAST_ASSISTANT_ON_STOP", capability: "capture" },
-  // dsh is the only reader. Its Experience usage records need the completed
-  // tool results, so it captures them by default.
-  { name: "captureToolResults", type: "bool", default: false, harness: { dsh: true }, env: "VIBEKING_CAPTURE_TOOL_RESULTS", capability: "capture" },
   { name: "captureFilters", type: "list", default: [], env: "VIBEKING_CAPTURE_FILTERS", capability: "capture" },
   // 0 means "derive from timeoutMs": a write gets a longer budget than a read.
   { name: "captureTimeoutMs", type: "int", default: 0, min: 0, max: 600000, env: "VIBEKING_CAPTURE_TIMEOUT_MS", capability: "capture" },
@@ -176,13 +143,12 @@ export const KNOBS = [
   { name: "skillCatalog", type: "bool", default: true, env: "VIBEKING_SKILL_CATALOG", capability: "session" },
   { name: "skillCatalogTokenBudget", type: "int", default: 1200, min: 0, max: 20000, env: "VIBEKING_SKILL_CATALOG_TOKEN_BUDGET", capability: "session" },
   // Claude Code saves hook context over 10,000 chars to a file and shows the
-  // model a 2 KB preview; Codex spills past ~10,000 bytes; ZCode drops stdout
-  // over 32 KB. 0 means no cap.
+  // model a 2 KB preview. 0 means no cap.
   {
     name: "sessionStartMaxBytes",
     type: "int",
     default: 0,
-    harness: { claude_code: 9500, codex: 9500, zcode: 20000 },
+    harness: { claude_code: 9500 },
     min: 0,
     max: 1000000,
     env: "VIBEKING_SESSION_START_MAX_BYTES",
@@ -196,29 +162,15 @@ export const KNOBS = [
   { name: "repoContext", type: "bool", default: true, capability: "session" },
   { name: "repoContextCacheTtlMs", type: "int", default: 60000, min: 1000, max: 3600000, capability: "session" },
 
-  { name: "takeoverEnabled", type: "bool", default: false, env: "VIBEKING_TAKEOVER", capability: "session" },
-  { name: "takeoverTokenThreshold", type: "int", default: 30000, min: 1, max: 1000000, capability: "session" },
-  { name: "takeoverKeepRecentTurns", type: "int", default: 3, min: 0, max: 100, capability: "session" },
-  { name: "takeoverOverviewBudget", type: "int", default: 3000, min: 100, max: 50000, capability: "session" },
-  { name: "takeoverOverviewPollMs", type: "int", default: 2000, min: 0, max: 60000, capability: "session" },
-  { name: "takeoverOverviewPollMax", type: "int", default: 15, min: 1, max: 120, capability: "session" },
-
   { name: "bypassSession", type: "bool", default: false, env: "VIBEKING_BYPASS_SESSION", capability: "session" },
   {
     name: "bypassSessionPatterns",
     type: "list",
     default: [],
     env: "VIBEKING_BYPASS_SESSION_PATTERNS",
-    // pi shipped this under its own name before the shared matcher existed.
-    aliases: ["bypassPatterns"],
     workspace: "bypass.session_patterns",
     capability: "session",
   },
-
-  // Codex's OV-Usage footer. Strings rather than enums: the reader matches
-  // several spellings case-insensitively (off/false/0/disabled, expanded/full/details).
-  { name: "usageView", type: "string", default: "summary", env: "VIBEKING_USAGE_VIEW", workspace: "usage.view", capability: "session" },
-  { name: "usageOutput", type: "string", default: "auto", env: "VIBEKING_USAGE_OUTPUT", workspace: "usage.output", capability: "session" },
 
   // ── debug ─────────────────────────────────────────────────────────────
   { name: "debug", type: "bool", default: false, env: "VIBEKING_DEBUG", capability: "debug" },
@@ -265,26 +217,13 @@ export const WORKSPACE_RANGES = Object.fromEntries(
  * The harnesses that may appear as a per-harness object inside `plugin`.
  *
  * The key is snake_case because that is what ov.conf's own sections use; the
- * hyphenated spelling a host calls itself (`claude-code`, `trae-cn`) is
- * accepted too, so a user who copies the harness name out of the installer
- * lands on the right override instead of on a silent no-op.
+ * hyphenated spelling a host calls itself (`claude-code`) is accepted too, so
+ * a user who copies the harness name out of the host lands on the right
+ * override instead of on a silent no-op.
  */
 export const HARNESS_KEYS = {
   claudeCode: "claude_code",
-  codebuddy: "codebuddy",
-  codex: "codex",
   cursor: "cursor",
-  kimicode: "kimicode",
-  trae: "trae",
-  traeCn: "trae_cn",
-  zcode: "zcode",
-  opencode: "opencode",
-  dsh: "dsh",
-  pi: "pi",
-  openclaw: "openclaw",
-  qoder: "qoder",
-  antigravity: "antigravity",
-  copilot: "copilot",
 };
 
 export function harnessKey(harness) {
@@ -292,10 +231,9 @@ export function harnessKey(harness) {
 }
 
 /** Both accepted spellings of every harness, for the `plugin` section. */
-export const HARNESS_CONFIG_KEYS = new Set([
-  ...Object.values(HARNESS_KEYS).flatMap((key) => [key, key.replace(/_/g, "-")]),
-  "magpie", // Magpie supports ovcli.conf only, with no legacy ov.conf section.
-]);
+export const HARNESS_CONFIG_KEYS = new Set(
+  Object.values(HARNESS_KEYS).flatMap((key) => [key, key.replace(/_/g, "-")]),
+);
 
 export function knobDefault(knob, harness = "") {
   if (harness && knob.harness && knob.harness[harness] !== undefined) return knob.harness[harness];

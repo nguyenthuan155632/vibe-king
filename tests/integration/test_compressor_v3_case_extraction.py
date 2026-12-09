@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from datetime import datetime
 from typing import Any
@@ -192,13 +193,11 @@ def run_ingest(
             session_id,
             role="user",
             parts=[{"type": "text", "text": turn["user"]}],
-            created_at=session_time_str,
         )
         client.add_message(
             session_id,
             role="assistant",
             parts=[{"type": "text", "text": turn["assistant"]}],
-            created_at=session_time_str,
         )
 
     _log(f"added messages: count={len(CONVERSATION) * 2}")
@@ -291,8 +290,8 @@ def run_verify(client: ov.SyncHTTPClient, archive_uri: str | None = None) -> lis
 
 @pytest.mark.integration
 @pytest.mark.skipif(
-    not _local_server_available(DEFAULT_URL),
-    reason=f"VibeKing local server is not running at {DEFAULT_URL}",
+    os.environ.get("RUN_LIVE_SERVER_TESTS") != "1" or not _local_server_available(DEFAULT_URL),
+    reason=f"set RUN_LIVE_SERVER_TESTS=1 and run a VibeKing server at {DEFAULT_URL}",
 )
 def test_local_service_add_dialogue_commit_triggers_v3_case_extraction():
     client = ov.SyncHTTPClient(url=DEFAULT_URL, api_key=resolve_api_key(), timeout=300)

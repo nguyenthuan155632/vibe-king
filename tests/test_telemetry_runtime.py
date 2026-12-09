@@ -553,6 +553,9 @@ def test_init_otel_log_handler_forwards_headers(
 ):
     import logging
 
+    if logger_module.LoggingHandler is None:
+        pytest.skip("installed OpenTelemetry does not provide a logging handler")
+
     from opentelemetry.sdk._logs import LoggerProvider
     from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
 

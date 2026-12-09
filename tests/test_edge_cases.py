@@ -466,25 +466,18 @@ class TestBoundaryConditions:
         # Add a regular file
         (dir_a / "test.txt").write_text("test content")
 
-        class FakeAGFS:
-            def mkdir(self, path: str) -> None:
+        class RecordingStore:
+            async def mkdir(self, ref, rel_path: str = "") -> None:
                 pass
 
-            def write(self, path: str, content: bytes) -> None:
-                pass
-
-        class MockFS:
-            agfs = FakeAGFS()
-
-            def _uri_to_path(self, uri: str) -> str:
-                return uri
-
-            async def mkdir(self, uri: str, exist_ok: bool = False) -> None:
+            async def write_bytes(self, ref, rel_path: str, content: bytes) -> None:
                 pass
 
         # Should handle circular links without infinite recursion
         try:
-            result = await upload_directory(tmp_path, "vibe://test/", MockFS())
+            result = await upload_directory(
+                tmp_path, "test", store=RecordingStore(), artifact_ref=object()
+            )
             # Should complete without hanging
             assert result is None or result is not None
         except Exception as e:

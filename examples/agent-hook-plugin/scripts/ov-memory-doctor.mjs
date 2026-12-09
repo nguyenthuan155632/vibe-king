@@ -3,20 +3,16 @@
 /**
  * Client-side diagnostics for the hook hosts.
  *
- * Cursor, TRAE, TRAE CN, ZCode and GitHub Copilot are installed by writing into
- * the host's own configuration files rather than through a plugin marketplace,
- * so what can go wrong is different from Claude Code's and Codex's: the host
- * config may have lost the VibeKing entries, the assembled runtime beside the
- * integration may be missing or stale, or the client may simply never have
- * been installed.
- * Antigravity, Kimi Code, CodeBuddy Code and Qoder CLI load a plugin directory
- * instead, where the equivalent failure is a plugin the host never registered.
- * The configuration and connection sections are the ones every harness shares.
- * Claude Code and Codex have doctors of their own, and this script hands over
- * to them.
+ * Cursor is installed by writing into its own configuration files rather than
+ * through a plugin marketplace, so what can go wrong is different from Claude
+ * Code's: the host config may have lost the VibeKing entries, the runtime
+ * beside the integration may be missing or stale, or the client may simply
+ * never have been installed. The configuration and connection sections are
+ * the ones both hosts share. Claude Code has a doctor of its own, and this
+ * script hands over to it.
  *
  * Usage:
- *   node ov-memory-doctor.mjs [<client>] [--json] [--offline] [--timeout <ms>] [--no-color]
+ *   node ov-memory-doctor.mjs [cursor|claude-code] [--json] [--offline] [--timeout <ms>] [--no-color]
  *
  * The client defaults to the one this copy was installed for, else the host
  * the environment names. Exit code 1 when any check fails, 0 otherwise. Never
@@ -26,7 +22,7 @@
 import { spawnSync } from "node:child_process";
 import { readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve as resolvePath, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { loadAgentHookConfig } from "../lib/agent-hook-runtime.mjs";
@@ -52,33 +48,10 @@ const PLUGIN_ROOT = resolvePath(dirname(fileURLToPath(import.meta.url)), "..");
 const REQUIRED_PLUGIN_FILES = ["scripts/hook.mjs", "scripts/uri-guard.mjs", "servers/mcp-proxy.mjs", "hosts/index.mjs"];
 const SKILLS = ["vibeking-memory", "vibeking-skills", "ov-experience-memory", "vibeking-rule-search", "ov-memory-doctor"];
 
-// Kimi Code, CodeBuddy Code and Qoder CLI load a plugin in their own format,
-// with this integration two levels inside it.
-const hostPlugin = (...rest) => resolvePath(PLUGIN_ROOT, "..", "..", ...rest);
-const antigravityPlugin = (...rest) => join(homedir(), ".gemini", "config", "plugins", "vibeking-memory", ...rest);
-const copilotHome = (...rest) => join(process.env.COPILOT_HOME || join(homedir(), ".copilot"), ...rest);
-// CodeBuddy Code and Qoder CLI run an installed plugin from a versioned copy in
-// their cache. Uninstalling marks that copy orphaned instead of deleting it,
-// and disabling only flips the plugin's enabledPlugins entry.
-const hostLoaded = (...configDirs) => configDirs.some((dir) => {
-  const cache = join(dir, "plugins", "cache", "vibeking", "vibeking-memory");
-  let versions = [];
-  try {
-    versions = readdirSync(cache);
-  } catch {}
-  return versions.some((version) => !existsPath(join(cache, version, ".orphaned_at")))
-    && tryJson(join(dir, "settings.json"))?.enabledPlugins?.["vibeking-memory@vibeking"] !== false;
-});
-
 /**
- * Where each client keeps what the installer writes.
- *
- * ZCode reads hooks and MCP out of one config file; Cursor and TRAE keep them
- * apart, and TRAE's MCP path is the editor's platform-specific user directory.
- * A client with a `manifest` loads a host plugin that carries its own hooks and
- * MCP server, and `registered` says whether the host took it in. No client
- * names timeout budgets: each hook's requests share one deadline its host
- * adapter sets inside the hook's timeout, so no knob can make one outlive it.
+ * Where each client keeps what the installer writes. No client names timeout
+ * budgets: each hook's requests share one deadline its host adapter sets
+ * inside the hook's timeout, so no knob can make one outlive it.
  */
 const CLIENTS = {
   cursor: {
@@ -88,79 +61,6 @@ const CLIENTS = {
     mcp: () => join(homedir(), ".cursor", "mcp.json"),
     skills: () => join(homedir(), ".cursor", "skills"),
     extras: () => [join(homedir(), ".cursor", "rules", "vibeking-memory.mdc")],
-  },
-  trae: {
-    cliName: "trae",
-    launcherHint: "TRAE",
-    hooks: () => join(homedir(), ".trae", "hooks.json"),
-    mcp: () => (process.platform === "darwin"
-      ? join(homedir(), "Library", "Application Support", "Trae", "User", "mcp.json")
-      : join(homedir(), ".trae", "mcp.json")),
-    skills: () => join(homedir(), ".trae", "skills"),
-  },
-  "trae-cn": {
-    cliName: "trae",
-    launcherHint: "TRAE CN",
-    hooks: () => join(homedir(), ".trae-cn", "hooks.json"),
-    mcp: () => (process.platform === "darwin"
-      ? join(homedir(), "Library", "Application Support", "Trae CN", "User", "mcp.json")
-      : join(homedir(), ".trae-cn", "mcp.json")),
-    skills: () => join(homedir(), ".trae-cn", "skills"),
-  },
-  zcode: {
-    cliName: "zcode",
-    launcherHint: "ZCode",
-    hooks: () => join(homedir(), ".zcode", "cli", "config.json"),
-    mcp: () => join(homedir(), ".zcode", "cli", "config.json"),
-    skills: () => join(homedir(), ".zcode", "skills"),
-  },
-  antigravity: {
-    cliName: "agy",
-    launcherHint: "Antigravity",
-    hooks: () => antigravityPlugin("hooks.json"),
-    mcp: () => antigravityPlugin("mcp_config.json"),
-    skills: () => antigravityPlugin("skills"),
-  },
-  copilot: {
-    cliName: "copilot",
-    launcherHint: "GitHub Copilot",
-    hooks: () => copilotHome("hooks", "vibeking-copilot.json"),
-    mcp: () => copilotHome("mcp-config.json"),
-    skills: () => copilotHome("skills"),
-  },
-  kimicode: {
-    cliName: "kimi",
-    launcherHint: "Kimi Code",
-    manifest: () => hostPlugin("kimi.plugin.json"),
-    hooks: () => hostPlugin("kimi.plugin.json"),
-    mcp: () => hostPlugin("kimi.plugin.json"),
-    skills: () => hostPlugin("skills"),
-    registered: () => {
-      // Beside managed/, so it is found wherever KIMI_CODE_HOME put the plugin.
-      const plugins = tryJson(hostPlugin("..", "..", "installed.json"))?.plugins;
-      return Array.isArray(plugins) && plugins.some((plugin) => plugin?.id === "vibeking-memory" && plugin.enabled !== false);
-    },
-  },
-  codebuddy: {
-    cliName: "codebuddy",
-    launcherHint: "CodeBuddy Code",
-    manifest: () => hostPlugin(".codebuddy-plugin", "plugin.json"),
-    hooks: () => hostPlugin("hooks", "hooks.json"),
-    mcp: () => hostPlugin(".mcp.json"),
-    skills: () => hostPlugin("skills"),
-    registered: () => hostLoaded(join(homedir(), ".codebuddy")),
-  },
-  qoder: {
-    cliName: "qodercli",
-    launcherHint: "Qoder CLI",
-    manifest: () => hostPlugin(".qoder-plugin", "plugin.json"),
-    hooks: () => hostPlugin("hooks", "hooks.json"),
-    mcp: () => hostPlugin(".mcp.json"),
-    skills: () => hostPlugin("skills"),
-    registered: () => hostLoaded(
-      process.env.QODER_CONFIG_DIR || join(homedir(), ".qoder"),
-      process.env.QODERCN_CONFIG_DIR || join(homedir(), ".qoder-cn"),
-    ),
   },
 };
 
@@ -176,13 +76,13 @@ function resolveClient(argv) {
   return CLIENTS[basename(PLUGIN_ROOT)] ? basename(PLUGIN_ROOT) : "cursor";
 }
 
-// The hosts with a doctor of their own, under the names a user may pass.
-const OWN_DOCTORS = { "claude-code": "claude-code", claude: "claude-code", codex: "codex" };
+// The host with a doctor of its own, under the names a user may pass.
+const OWN_DOCTORS = { "claude-code": "claude-code", claude: "claude-code" };
 
 /**
- * Claude Code or Codex, when nothing names one of the clients above: the
- * argument, else where this copy sits, else what the host puts in the
- * environment of the commands it runs.
+ * Claude Code, when nothing names one of the clients above: the argument, else
+ * where this copy sits, else what the host puts in the environment of the
+ * commands it runs.
  */
 function ownDoctorHost(argv) {
   const named = argv.find((arg) => OWN_DOCTORS[arg] || CLIENTS[arg]);
@@ -191,16 +91,12 @@ function ownDoctorHost(argv) {
   const under = (dir) => Boolean(dir) && `${PLUGIN_ROOT}${sep}`.startsWith(`${resolvePath(dir)}${sep}`);
   const env = process.env;
   if (under(env.CLAUDE_CONFIG_DIR) || PLUGIN_ROOT.includes(`${sep}.claude${sep}`)) return "claude-code";
-  if (under(env.CODEX_HOME) || PLUGIN_ROOT.includes(`${sep}.codex${sep}`)) return "codex";
   if (env.CLAUDECODE || env.CLAUDE_PLUGIN_ROOT) return "claude-code";
-  if (env.CODEX_THREAD_ID || env.CODEX_SANDBOX || env.PLUGIN_ROOT) return "codex";
   return "";
 }
 
 const CLIENT = resolveClient(process.argv.slice(2));
 const SPEC = CLIENTS[CLIENT];
-// TRAE CN is served by the TRAE host directory.
-const HOST_DIR = CLIENT === "trae-cn" ? "trae" : CLIENT;
 
 function hookStateDir() {
   const root = process.env.VIBEKING_HOOK_STATE_DIR || join(homedir(), ".vibeking", "hook-state");
@@ -209,16 +105,15 @@ function hookStateDir() {
 
 function checkInstall(report) {
   report.section("Plugin install");
-  const manifestPath = SPEC.manifest ? SPEC.manifest() : join(PLUGIN_ROOT, "plugin.json");
-  const manifest = tryJson(manifestPath);
+  const manifest = tryJson(join(PLUGIN_ROOT, "plugin.json"));
   const installed = tryJson(join(PLUGIN_ROOT, "integration.json"));
   report.info(`running from ${homeShort(PLUGIN_ROOT)} (version ${manifest?.version || "?"}, client ${CLIENT})`);
   if (installed?.client && installed.client !== CLIENT) {
     report.warn(`this copy was installed for ${installed.client}, not ${CLIENT}`, "", `run the ${installed.client} copy, or pass the client name as an argument`);
   }
 
-  const missing = [...REQUIRED_PLUGIN_FILES, `hosts/${HOST_DIR}/host.mjs`].filter((rel) => !existsPath(join(PLUGIN_ROOT, rel)));
-  if (!manifest) missing.unshift(relative(PLUGIN_ROOT, manifestPath));
+  const missing = [...REQUIRED_PLUGIN_FILES, `hosts/${CLIENT}/host.mjs`].filter((rel) => !existsPath(join(PLUGIN_ROOT, rel)));
+  if (!manifest) missing.unshift("plugin.json");
   if (missing.length) report.fail("plugin files missing", missing.join(", "), `curl -fsSL https://vibeking.invalid/install | bash -s -- --harness ${CLIENT}`);
   else report.ok("plugin files present (hook entry, URI guard, MCP proxy, host module)");
 
@@ -228,11 +123,8 @@ function checkInstall(report) {
   const modules = existsPath(shared) ? readdirSync(shared).filter((name) => name.endsWith(".mjs")) : [];
   if (!modules.length) report.fail("the shared runtime is missing from this integration", homeShort(shared), `re-run the installer with --harness ${CLIENT}`);
   else report.ok(`shared runtime: ${modules.length} modules in ${homeShort(shared)}`);
-  if (!SPEC.manifest && !existsPath(join(PLUGIN_ROOT, "hosts", HOST_DIR, "hooks.json"))) {
+  if (!existsPath(join(PLUGIN_ROOT, "hosts", CLIENT, "hooks.json"))) {
     report.fail(`no hooks template for ${CLIENT}`, "", "re-run the installer");
-  }
-  if (SPEC.registered && !SPEC.registered()) {
-    report.fail(`${SPEC.launcherHint} has not loaded this plugin`, "it is assembled on disk, but the host's plugin registry does not list it as installed and enabled", `re-run the installer with --harness ${CLIENT}`);
   }
 
   const hooksPath = SPEC.hooks();
@@ -241,15 +133,13 @@ function checkInstall(report) {
   else if (!hooks.ok) report.fail(`${homeShort(hooksPath)} cannot be parsed`, hooks.error, "fix the JSON; the installer refuses to overwrite a file it cannot read");
   else {
     const text = JSON.stringify(hooks.data);
-    const declared = hooks.data.hooks?.events || hooks.data.hooks || hooks.data["vibeking-memory"] || {};
-    const events = Array.isArray(declared) ? declared.map((hook) => hook?.event) : Object.keys(declared);
-    // A file shared with the user's own hooks is told apart by the installer's
-    // tag; a host plugin's hooks are all ours and name the script directly.
-    if (!text.includes(SPEC.manifest ? "scripts/hook.mjs" : "VIBEKING_INTEGRATION_ID")) report.fail(`${homeShort(hooksPath)} has no VibeKing hooks`, `events present: ${events.join(", ") || "(none)"}`, `re-run the installer with --harness ${CLIENT}`);
+    const events = Object.keys(hooks.data.hooks || {});
+    // The file is shared with the user's own hooks; the installer's tag tells
+    // ours apart.
+    if (!text.includes("VIBEKING_INTEGRATION_ID")) report.fail(`${homeShort(hooksPath)} has no VibeKing hooks`, `events present: ${events.join(", ") || "(none)"}`, `re-run the installer with --harness ${CLIENT}`);
     else {
       report.ok(`hooks in ${homeShort(hooksPath)}: ${events.join(", ")}`);
       if (!text.includes("scripts/hook.mjs")) report.warn("the installed hook commands do not name scripts/hook.mjs", "they were written by an older installer", "re-run the installer");
-      if (CLIENT === "zcode" && hooks.data.hooks?.enabled !== true) report.fail("ZCode's hook runner is off", "config.json has hooks.enabled != true, so no hook fires", "re-run the installer, or set hooks.enabled = true");
     }
     for (const command of String(text).match(/'([^']*\.mjs)'/gu) || []) {
       const script = command.slice(1, -1);
@@ -259,7 +149,7 @@ function checkInstall(report) {
 
   const mcpPath = SPEC.mcp();
   const mcp = inspectJsonFile(mcpPath);
-  const server = mcp.ok ? (mcp.data.mcpServers?.vibeking || mcp.data.mcp?.servers?.vibeking) : null;
+  const server = mcp.ok ? mcp.data.mcpServers?.vibeking : null;
   if (installed?.capabilities && !installed.capabilities.includes("mcp")) {
     report.info("the installer wrote no MCP server: the 'vibeking' server registered before it is the only one");
   } else if (!mcp.exists) report.warn(`${homeShort(mcpPath)} not found`, "the VibeKing MCP tools are not wired up", `re-run the installer with --harness ${CLIENT}`);
@@ -268,7 +158,6 @@ function checkInstall(report) {
   else {
     report.ok(`MCP server 'vibeking' in ${homeShort(mcpPath)}`);
     const proxy = Array.isArray(server.args) ? server.args.find((arg) => String(arg).endsWith("mcp-proxy.mjs")) : "";
-    // A host plugin names its proxy relative to the plugin root.
     if (proxy && isAbsolute(proxy) && !existsPath(proxy)) report.fail("the MCP server points at a proxy that is not on disk", proxy, "re-run the installer");
     if (server.env?.VIBEKING_HOOK_SOURCE && server.env.VIBEKING_HOOK_SOURCE !== CLIENT) {
       report.warn(`the MCP server is tagged for ${server.env.VIBEKING_HOOK_SOURCE}`, `this copy serves ${CLIENT}; the proxy reads its configuration under the tagged client`, "re-run the installer");

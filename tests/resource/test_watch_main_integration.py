@@ -24,7 +24,7 @@ from tests.resource.test_watch_store import (
 )
 from tests.utils.watch_fixtures import reserve_watch
 
-REPO = "https://git.vibeking.invalid/vibe-king.git"
+REPO = "https://github.com/example-org/example-repo.git"
 SHA = "a" * 40
 CHECKPOINT = {"kind": "git", "head_sha": SHA, "instruction": ""}
 

@@ -3,8 +3,8 @@ from pathlib import Path
 
 from scripts.build_support.readme import pypi_long_description, rewrite_relative_urls
 
-RAW = "https://raw.vibeking.invalid/vibe-king/main/"
-BLOB = "https://git.vibeking.invalid/vibe-king/blob/main/"
+RAW = "https://raw.githubusercontent.com/example-org/example-repo/main/"
+BLOB = "https://github.com/example-org/example-repo/blob/main/"
 
 
 def test_rewrites_relative_html_images_and_links():

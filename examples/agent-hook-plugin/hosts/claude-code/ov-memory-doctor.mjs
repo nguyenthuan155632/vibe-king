@@ -364,7 +364,7 @@ const HOST = {
   cliName: "claude",
   launcherHint: "Claude Code",
   nodePathFix: "put node on PATH for the environment that launches Claude Code, or set PATH in the `env` block of ~/.claude/settings.json",
-  // Recall runs on the plain request timeout here; only Codex gives it its own.
+  // Recall runs on the plain request timeout here.
   timeoutBudgets: { UserPromptSubmit: "timeoutMs", Stop: "captureTimeoutMs" },
   onCliFound(report, cli) {
     report.ok(`claude ${cli.stdout.split("\n")[0]}`);

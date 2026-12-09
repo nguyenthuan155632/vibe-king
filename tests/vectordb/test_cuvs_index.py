@@ -461,6 +461,7 @@ def test_cuvs_host_shadow_is_immutable_compact_fp32():
 def test_cuvs_runtime_uploads_packed_rows_in_bounded_batches(
     monkeypatch, dtype, expected_upload_dtype
 ):
+    pytest.importorskip("numpy")
     class DeviceDataset:
         def __init__(self, shape, device_dtype):
             self.rows = [[None] * shape[1] for _ in range(shape[0])]

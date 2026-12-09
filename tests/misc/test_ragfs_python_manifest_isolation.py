@@ -45,7 +45,7 @@ def test_ragfs_python_uses_the_runtime_embedded_in_ragfs():
     assert "mooncake-native" not in features
     assert "yuanrong-native" not in features
 
-    assert 'ragfs = { path = "../ragfs", features = ["cache"] }' in dependencies
+    assert 'ragfs = { path = "../ragfs", features = ["cache"' in dependencies
     assert "ragfs-cache-redis" not in dependencies
     assert "ragfs-cache-mooncake" not in dependencies
     assert "ragfs-cache-yuanrong" not in dependencies

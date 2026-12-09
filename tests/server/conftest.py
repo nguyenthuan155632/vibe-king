@@ -214,8 +214,11 @@ async def app(service: VibeKingService):
 
     config = ServerConfig()
     fastapi_app = create_app(config=config, service=service)
-    # ASGITransport doesn't trigger lifespan, so wire up the service manually
-    service.pack_tasks.upload_store = TempUploadStore.build(fastapi_app.state.config)
+    # ASGITransport doesn't trigger lifespan, so wire up the service manually.
+    # Test modules may override ``service`` with a partial stand-in.
+    pack_tasks = getattr(service, "pack_tasks", None)
+    if pack_tasks is not None:
+        pack_tasks.upload_store = TempUploadStore.build(fastapi_app.state.config)
     set_service(service)
     # Manually initialize auth plugin (lifespan not triggered in ASGI tests)
     registry = get_registry()
