@@ -1,0 +1,11 @@
+{
+  "vibeking": {
+    "command": "node",
+    "args": [
+      "${CLAUDE_PLUGIN_ROOT}/servers/mcp-proxy.mjs"
+    ],
+    "env": {
+      "VIBEKING_HOOK_SOURCE": "claude-code"
+    }
+  }
+}

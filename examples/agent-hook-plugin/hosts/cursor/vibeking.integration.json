@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "vibeking-memory",
+  "version": "1.0.2",
+  "clients": [
+    "cursor"
+  ],
+  "capabilities": [
+    "hooks",
+    "mcp",
+    "rules",
+    "skills"
+  ]
+}

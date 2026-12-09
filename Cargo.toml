@@ -1,0 +1,14 @@
+[workspace]
+members = [
+    "crates/ov_cli",
+    "crates/ov_svr/volcengine",
+    "crates/ov_svr-python",
+    "crates/ragfs",
+    "crates/ragfs-python",
+]
+resolver = "2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

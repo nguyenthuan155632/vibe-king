@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "vibeking": {
+      "command": "node",
+      "args": [
+        "__VIBEKING_PLUGIN_ROOT__/servers/mcp-proxy.mjs"
+      ]
+    }
+  }
+}
