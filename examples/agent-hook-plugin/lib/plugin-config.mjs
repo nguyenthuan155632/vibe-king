@@ -72,7 +72,7 @@ export function loadPluginSettings(harness, env = process.env, options = {}) {
     shared[key] = value;
   }
   // Both spellings of the harness name find the same override, so copying
-  // `claude-code` out of the installer is not a silent no-op.
+  // the host's `claude-code` spelling into ovcli.conf is not a silent no-op.
   const key = harnessKey(harness);
   const scoped = {};
   for (const candidate of [key, key.replace(/_/g, "-")]) {

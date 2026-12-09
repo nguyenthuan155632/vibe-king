@@ -4,9 +4,9 @@
   "description": "Persistent context for Claude Code and Cursor — powered by VibeKing. Auto-recall relevant context (memories, resources and skills) and capture the conversation as it happens.",
   "author": {
     "name": "VibeKing",
-    "url": "https://git.vibeking.invalid/vibe-king"
+    "url": "https://github.com/nguyenthuan155632/vibe-king"
   },
-  "repository": "https://git.vibeking.invalid/vibe-king",
+  "repository": "https://github.com/nguyenthuan155632/vibe-king",
   "license": "Apache-2.0",
   "keywords": [
     "context",

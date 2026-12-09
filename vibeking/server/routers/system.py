@@ -212,7 +212,7 @@ async def system_status(
 
     ``result.user`` is the authenticated request's ``user_id`` (from API key or
     headers), not the process-wide service default — clients use this to resolve
-    multi-tenant paths (e.g. OpenClaw plugin).
+    multi-tenant paths.
     """
     service = get_service()
     return Response(

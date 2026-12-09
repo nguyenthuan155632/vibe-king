@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Replay driver: SDK-client chunking/ensure, batch append, commit, and crash reconcile."""
 
+import json
 from contextlib import closing
 from unittest.mock import AsyncMock, patch
 
@@ -11,7 +12,7 @@ from vibeking.ingest.models import BYTE_OFFSET, Cursor, NormalizedMessage, Sessi
 from vibeking.ingest.orchestrator import IngestOrchestrator
 from vibeking.ingest.poller import IngestPoller
 from vibeking.ingest.replay import ConversationReplayClient, SessionReplayer
-from vibeking.ingest.sources.hermes import HermesSource
+from vibeking.ingest.sources.claude_code import ClaudeCodeSource
 from vibeking_cli.exceptions import NotFoundError
 from vibeking_cli.utils.config.ingest_config import IngestConfig, IngestHarnessConfig
 
@@ -109,6 +110,14 @@ def _msgs():
     ]
 
 
+def _claude_log(tmp_path, text):
+    log = tmp_path / "projects" / "slug" / "s1.jsonl"
+    log.parent.mkdir(parents=True)
+    record = {"type": "user", "message": {"role": "user", "content": text}}
+    log.write_text(json.dumps(record) + "\n")
+    return log
+
+
 def _ref(sid="s1"):
     return SessionRef(harness="claude_code", native_session_id=sid, locator="/f")
 
@@ -141,10 +150,9 @@ async def test_append_batch_confirms_cursor_and_marks_needs_commit(tmp_path):
 
 
 async def test_reconcile_defers_replay_then_confirms_landed_batch(tmp_path):
-    log = tmp_path / "s1.jsonl"
-    log.write_text('{"role": "user", "content": "hello"}\n')
-    config = IngestHarnessConfig(enabled=True, paths=[str(tmp_path)])
-    source = HermesSource(config, fallback_user="test")
+    log = _claude_log(tmp_path, "hello")
+    config = IngestHarnessConfig(enabled=True, paths=[str(log.parent.parent)])
+    source = ClaudeCodeSource(config, fallback_user="test")
     sdk = _FakeSDK()
     append = sdk.batch_add_messages
 
@@ -157,10 +165,10 @@ async def test_reconcile_defers_replay_then_confirms_landed_batch(tmp_path):
         replayer = SessionReplayer(ConversationReplayClient(sdk), store)
         with patch.object(sdk, "batch_add_messages", side_effect=append_then_timeout):
             stats = await IngestOrchestrator(IngestConfig(), replayer).backfill_source(
-                "hermes", config, source
+                "claude_code", config, source
             )
-        assert stats.errors == ["hermes/s1: append response lost"]
-        pending = store.get("hermes", "s1")
+        assert stats.errors == ["claude_code/s1: append response lost"]
+        pending = store.get("claude_code", "s1")
         assert pending is not None
         assert pending.cursor.offset == 0
         assert pending.pending_count == len(sdk.batches) == 1
@@ -168,35 +176,34 @@ async def test_reconcile_defers_replay_then_confirms_landed_batch(tmp_path):
     with closing(CursorStore(state)) as store:
         replayer = SessionReplayer(ConversationReplayClient(sdk), store)
         orchestrator = IngestOrchestrator(IngestConfig(), replayer)
-        poller = IngestPoller([("hermes", config, source)], replayer)
+        poller = IngestPoller([("claude_code", config, source)], replayer)
         with patch.object(
             sdk, "get_session", side_effect=OSError("temporary session read failure")
         ):
-            stats = await orchestrator.backfill_source("hermes", config, source)
+            stats = await orchestrator.backfill_source("claude_code", config, source)
             assert stats.sessions == 0
-            assert stats.errors == ["hermes/s1: pending batch reconciliation deferred"]
+            assert stats.errors == ["claude_code/s1: pending batch reconciliation deferred"]
             await poller._tick()
-            assert store.get("hermes", "s1") == pending
+            assert store.get("claude_code", "s1") == pending
             assert len(sdk.batches) == 1
 
         await poller._tick()
-        confirmed = store.get("hermes", "s1")
+        confirmed = store.get("claude_code", "s1")
         assert confirmed is not None
         assert confirmed.cursor.offset == log.stat().st_size
         assert confirmed.pending_count == 0
         assert confirmed.needs_commit
 
-        stats = await orchestrator.backfill_source("hermes", config, source)
+        stats = await orchestrator.backfill_source("claude_code", config, source)
         assert (stats.sessions, stats.messages, stats.committed, stats.errors) == (1, 0, 1, [])
         assert len(sdk.batches) == 1
-        assert sdk.commits == [("import__hermes__s1", 0)]
+        assert sdk.commits == [("import__claude_code__s1", 0)]
 
 
 async def test_reconcile_drops_unlanded_batch(tmp_path):
-    log = tmp_path / "s1.jsonl"
-    log.write_text('{"role": "user", "content": "retry this message"}\n')
-    config = IngestHarnessConfig(enabled=True, paths=[str(tmp_path)])
-    source = HermesSource(config, fallback_user="test")
+    log = _claude_log(tmp_path, "retry this message")
+    config = IngestHarnessConfig(enabled=True, paths=[str(log.parent.parent)])
+    source = ClaudeCodeSource(config, fallback_user="test")
     sdk = _FakeSDK()
     state = tmp_path / "state"
 
@@ -206,24 +213,24 @@ async def test_reconcile_drops_unlanded_batch(tmp_path):
             sdk, "batch_add_messages", side_effect=TimeoutError("append did not land")
         ):
             stats = await IngestOrchestrator(IngestConfig(), replayer).backfill_source(
-                "hermes", config, source
+                "claude_code", config, source
             )
-        assert stats.errors == ["hermes/s1: append did not land"]
+        assert stats.errors == ["claude_code/s1: append did not land"]
         assert sdk.batches == []
-        pending = store.get("hermes", "s1")
+        pending = store.get("claude_code", "s1")
         assert pending is not None and pending.pending_count == 1
         assert pending.cursor.offset == 0
 
     with closing(CursorStore(state)) as store:
         replayer = SessionReplayer(ConversationReplayClient(sdk), store)
         stats = await IngestOrchestrator(IngestConfig(), replayer).backfill_source(
-            "hermes", config, source
+            "claude_code", config, source
         )
         assert (stats.sessions, stats.messages, stats.committed, stats.errors) == (1, 1, 1, [])
         [(session_id, messages)] = sdk.batches
-        assert session_id == "import__hermes__s1"
+        assert session_id == "import__claude_code__s1"
         assert [message["content"] for message in messages] == ["retry this message"]
-        confirmed = store.get("hermes", "s1")
+        confirmed = store.get("claude_code", "s1")
         assert confirmed is not None
         assert confirmed.cursor.offset == log.stat().st_size
         assert confirmed.pending_count == 0

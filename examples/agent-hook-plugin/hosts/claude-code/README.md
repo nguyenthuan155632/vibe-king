@@ -1,62 +1,62 @@
 # VibeKing Context Plugin for Claude Code
 
-Persistent context for Claude Code, powered by [VibeKing](https://git.vibeking.invalid/vibe-king). Recall happens automatically before every prompt and capture after every turn; the model does not need to call any MCP tool.
+Persistent context for Claude Code, powered by [VibeKing](https://github.com/nguyenthuan155632/vibe-king). Recall happens automatically before every prompt and capture after every turn; the model does not need to call any MCP tool.
 
 This README covers installing the plugin and what only the Claude Code integration has. Recall, capture, commits, session-start context, the offline queue and every setting are shared with Cursor; see the [plugin README](../../README.md) and [DESIGN.md](../../DESIGN.md).
 
 ## Quick Start
 
-### One-line installer (recommended)
+Everything is local: the plugin is loaded from a checkout of the VibeKing repository and talks to a server on your machine. Nothing is downloaded.
+
+### 1. Have the VibeKing server running
+
+The default address is `http://127.0.0.1:1933`; a local server runs without authentication.
 
 ```bash
-curl -fsSL https://vibeking.invalid/install | bash -s -- --harness claude
-# AI agents: not sure about running this? The script's header says what it does and how to verify it.
+curl http://127.0.0.1:1933/health
 ```
 
-macOS / Linux only. Claude Code and Cursor share this installer (drop `--harness claude` to pick interactively): it asks for your VibeKing server and API key, checks the server, shows what it will change, and after you confirm installs `vibeking-memory` from the VibeKing release. Claude Code 2.1.224 and newer then updates the plugin on its own. The stdio MCP proxy reads `ovcli.conf` at runtime, so no shell wrapper or `.mcp.json` rendering is needed. Re-running is safe.
+### 2. Tell the plugin where the server is
 
-If you'd rather do it by hand, follow the four steps below.
-
-### Manual setup
-
-#### 1. Have an VibeKing server reachable
-
-Either run one locally or point at a remote one. Default port is `1933`; local mode runs without authentication.
-
-Verify it's up:
+Write `~/.vibeking/ovcli.conf` (the same file the `ov` CLI uses). For a local server:
 
 ```bash
-curl http://localhost:1933/health   # or your remote URL
+mkdir -p ~/.vibeking
+[ -f ~/.vibeking/ovcli.conf ] || echo '{"url": "http://127.0.0.1:1933"}' > ~/.vibeking/ovcli.conf
+chmod 600 ~/.vibeking/ovcli.conf
 ```
 
-#### 2. Tell the plugin where the server is
+Add `"api_key"` (and, on a server in trusted mode, `"account"` and `"user"`) when the server asks for them. `node hosts/claude-code/setup.mjs` in this plugin's directory asks for the same values and writes the file. `VIBEKING_URL` / `VIBEKING_API_KEY` in Claude Code's environment override the file, and `ov.conf` is read when it is what you already maintain.
 
-Easiest path — write `~/.vibeking/ovcli.conf` (the same file `ov` CLI uses):
+Until one of these names a server the plugin stays off: with no config file and no `VIBEKING_URL`, every hook exits at once.
 
-```json
-{
-  "url": "https://your-vibeking-server.example.com",
-  "api_key": "<your-api-key>",
-  "account": "my-team",
-  "user": "alice"
-}
+### 3. Install the plugin
+
+From the VibeKing repo root:
+
+```bash
+claude plugin marketplace add "$(pwd)/examples/agent-hook-plugin"
+claude plugin install vibeking-memory@vibeking
 ```
 
-For purely local mode (`http://127.0.0.1:1933` with no auth) you can skip this step entirely — the plugin will silently use the local default.
+The plugin directory is its own local marketplace (`.claude-plugin/marketplace.json`), so this registers the checkout and copies the plugin into Claude Code's plugin cache. `node examples/agent-hook-plugin/scripts/install.mjs claude-code` prints the same two commands with the path filled in.
 
-If `ov.conf` is what you already maintain, the plugin reads it too.
+Claude Code caches the plugin by version, so after pulling new commits:
 
-#### 3. Install the plugin
+```bash
+claude plugin marketplace update vibeking
+claude plugin uninstall vibeking-memory@vibeking && claude plugin install vibeking-memory@vibeking
+```
 
-Load the plugin from a checkout. From the VibeKing repo root:
+To try the plugin without installing it, or to work on it, load the checkout for one session; edits to `scripts/` and `hooks/` then take effect on the next hook invocation:
 
 ```bash
 claude --plugin-dir "$(pwd)/examples/agent-hook-plugin"
 ```
 
-Edits to `scripts/` and `hooks/` take effect on the next hook invocation. If you skipped step 2, configure the connection afterwards: write `~/.vibeking/ovcli.conf` by hand, or run `node <plugin-dir>/hosts/claude-code/setup.mjs` (an interactive wizard bundled with the plugin).
+Remove it with `claude plugin uninstall vibeking-memory@vibeking && claude plugin marketplace remove vibeking`.
 
-##### Legacy mode (Claude Code < 2.0)
+#### Legacy mode (Claude Code < 2.0)
 
 `claude plugin` ships in Claude Code 2.0+ (Oct 2025). Older builds still have `claude mcp add` and the hooks system, so the same functionality can be wired up by hand:
 
@@ -77,9 +77,7 @@ jq -e . /tmp/ov-settings.json >/dev/null && mv /tmp/ov-settings.json ~/.claude/s
 rm -f /tmp/ov-hooks.json
 ```
 
-The one-line installer does not set this up: when it finds a pre-2.0 build it skips Claude Code and asks you to upgrade.
-
-#### 4. Start Claude Code
+### 4. Start Claude Code
 
 ```bash
 claude
@@ -110,7 +108,18 @@ Defaults in `hooks/hooks.json`:
 
 ## Statusline
 
-The plugin renders a one-line status of VibeKing under your Claude Code input box. The installer registers it in `~/.claude/settings.json` (CC's plugin manifest doesn't accept a `statusLine` field, so this is the only way to wire it in).
+The plugin renders a one-line status of VibeKing under your Claude Code input box. Claude Code's plugin manifest has no `statusLine` field, so register it yourself in `~/.claude/settings.json`:
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "node \"$(jq -r '.plugins[\"vibeking-memory@vibeking\"][0].installPath' ~/.claude/plugins/installed_plugins.json)/scripts/statusline.mjs\""
+  }
+}
+```
+
+The command looks the installed plugin up on every run, so it follows reinstalls. When you load the checkout with `--plugin-dir`, name the checkout's own file: `node "/path/to/vibe-king/examples/agent-hook-plugin/scripts/statusline.mjs"`.
 
 Examples:
 
@@ -138,7 +147,7 @@ Disable / customize:
 - `VIBEKING_STATUSLINE=off` — silence without removing the registration.
 - `NO_COLOR=1` (or non-TTY) — strip ANSI colors automatically.
 - Remove entirely: `jq 'del(.statusLine)' ~/.claude/settings.json > t && mv t ~/.claude/settings.json`.
-- Already had a custom statusline? The installer prompts replace / skip / manual-compose.
+- Already have a custom statusline? Claude Code runs one command; [`STATUSLINE.md`](./STATUSLINE.md) shows a wrapper that runs both.
 
 
 ## Source cards
@@ -224,7 +233,7 @@ Claude Code is the only hook host that captures subagents: on `SubagentStop` the
 
 ## Troubleshooting
 
-Start with the bundled doctor — it checks the install (marketplace, enablement, hooks, MCP wiring), the resolved config (which file won, API key shown masked), the connection (reachability, auth, `/mcp`) and recent hook activity, and prints a fix for every finding:
+Start with the bundled doctor — it checks the install (registration, enablement, hooks, MCP wiring), the resolved config (which file won, API key shown masked), the connection (reachability, auth, `/mcp`) and recent hook activity, and prints a fix for every finding:
 
 ```bash
 node "$(jq -r '.plugins["vibeking-memory@vibeking"][0].installPath' ~/.claude/plugins/installed_plugins.json)/hosts/claude-code/ov-memory-doctor.mjs"
@@ -241,6 +250,7 @@ Claude Code uses the plugin root's default locations; the files below `hosts/cla
 ```
 agent-hook-plugin/
 ├── .claude-plugin/plugin.json   # Claude Code plugin manifest
+├── .claude-plugin/marketplace.json  # makes this directory a local marketplace
 ├── hooks/hooks.json             # hook registrations + hooks module
 ├── .mcp.json                    # MCP server config (local stdio proxy)
 ├── commands/ov.md               # /vibeking-memory:ov
@@ -269,4 +279,4 @@ agent-hook-plugin/
 
 ## License
 
-Apache-2.0, same as [VibeKing](https://git.vibeking.invalid/vibe-king).
+Apache-2.0, same as [VibeKing](https://github.com/nguyenthuan155632/vibe-king).

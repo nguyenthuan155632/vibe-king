@@ -137,7 +137,7 @@ async def test_memory_usage_extractor_list_counts_only_experience_files(name):
 async def test_memory_usage_extractor_drops_the_tags_suffix_from_mcp_text_results():
     spaced = f"{EXPERIENCES}/order exchange.md"
     deep = f"{EXPERIENCES}/nested/deep.md"
-    openclaw = f"{EXPERIENCES}/table result.md"
+    tabular = f"{EXPERIENCES}/table result.md"
     events = await extract(
         tool(
             "mcp__plugin_vibeking-memory_vibeking__find",
@@ -160,7 +160,7 @@ async def test_memory_usage_extractor_drops_the_tags_suffix_from_mcp_text_result
             "[file] notes tags=[]\n[file] .overview.md\n[dir] nested",
             call_id="plain-list",
         ),
-        tool("ov_search", output=f"1  memory  {openclaw}  2  0.91  exchange procedure"),
+        tool("ov_search", output=f"1  memory  {tabular}  2  0.91  exchange procedure"),
     )
     assert [e.resource_uri for e in events] == [
         spaced,
@@ -169,7 +169,7 @@ async def test_memory_usage_extractor_drops_the_tags_suffix_from_mcp_text_result
         f"{EXPERIENCES}/tagged.md",
         deep,
         f"{EXPERIENCES}/notes tags=[]",
-        openclaw,
+        tabular,
     ]
 
 
@@ -247,7 +247,7 @@ async def test_memory_usage_extractor_ignores_other_users_experience_uris():
         "vibe://user/other/memories/experiences/other.md",
         f"{MEMORIES}/preferences/p.md",
         f"{MEMORIES}/trajectories/t.md",
-        f"{EXPERIENCES}/own.md?source=codex",
+        f"{EXPERIENCES}/own.md?source=other",
         f"{EXPERIENCES}/own.md#approach",
         f"{EXPERIENCES}/.abstract.md",
         f"{EXPERIENCES}/.overview.md",

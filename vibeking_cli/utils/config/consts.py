@@ -49,7 +49,7 @@ VIBEKING_VERSION_ENV = "VIBEKING_VERSION"
 
 # =============================================================================
 # Plugin-only Environment Variables
-# (used by Claude Code Memory Plugin, OpenClaw Plugin, etc.)
+# (used by the Claude Code Memory Plugin, etc.)
 # =============================================================================
 
 VIBEKING_DEBUG_ENV = "VIBEKING_DEBUG"

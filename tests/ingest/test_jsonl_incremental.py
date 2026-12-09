@@ -5,16 +5,18 @@
 import json
 import os
 
-from vibeking.ingest.sources.hermes import HermesSource
+from vibeking.ingest.sources.claude_code import ClaudeCodeSource
 from vibeking_cli.utils.config.ingest_config import IngestHarnessConfig
 
 
 def _src(root):
-    return HermesSource(IngestHarnessConfig(enabled=True, paths=[str(root)]), fallback_user="t")
+    return ClaudeCodeSource(
+        IngestHarnessConfig(enabled=True, paths=[str(root.parent)]), fallback_user="t"
+    )
 
 
 def _rec(role, content):
-    return json.dumps({"role": role, "content": content})
+    return json.dumps({"type": role, "message": {"role": role, "content": content}})
 
 
 def test_partial_trailing_line_not_consumed(tmp_path):

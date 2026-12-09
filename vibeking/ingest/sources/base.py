@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Log-source abstraction: one ABC + two intermediates so a new harness is a thin subclass.
 
-- ``JsonlLogSource``  — append-only JSONL (Claude Code, Codex, Hermes, OpenClaw); byte-offset cursor.
-- ``SqliteLogSource`` — relational SQLite (OpenCode, MiMo); (time, id) cursor, polled read-only.
+- ``JsonlLogSource``  — append-only JSONL (Claude Code); byte-offset cursor.
+- ``SqliteLogSource`` — relational SQLite (Cursor); (time, id) cursor, polled read-only.
 """
 
 from __future__ import annotations
@@ -21,11 +21,7 @@ from vibeking.ingest.models import (
     NormalizedMessage,
     SessionRef,
 )
-from vibeking.ingest.peer import (
-    assistant_peer_id,
-    resolve_git_human_peer,
-    safe_external_peer,
-)
+from vibeking.ingest.peer import assistant_peer_id, resolve_git_human_peer
 from vibeking_cli.utils import get_logger
 
 if TYPE_CHECKING:
@@ -48,7 +44,6 @@ class LogSource(ABC):
 
     name: ClassVar[str] = ""  # set by @register_source
     cursor_kind: ClassVar[str] = BYTE_OFFSET
-    is_group_chat: ClassVar[bool] = False  # group agents map user turns to original usernames
 
     def __init__(self, harness_cfg: "IngestHarnessConfig", *, fallback_user: str = "default"):
         self.cfg = harness_cfg
@@ -79,11 +74,7 @@ class LogSource(ABC):
     def assistant_peer(self, model: Optional[str], provider: Optional[str] = None) -> Optional[str]:
         return assistant_peer_id(self.name, model, provider)
 
-    def user_peer(
-        self, *, cwd: Optional[str] = None, raw_user: Optional[str] = None
-    ) -> Optional[str]:
-        if self.is_group_chat:
-            return safe_external_peer(raw_user) or safe_external_peer(self.fallback_user)
+    def user_peer(self, *, cwd: Optional[str] = None) -> Optional[str]:
         return resolve_git_human_peer(cwd, self.fallback_user)
 
 

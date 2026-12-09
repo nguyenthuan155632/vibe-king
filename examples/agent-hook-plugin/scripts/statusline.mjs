@@ -3,7 +3,7 @@
 /**
  * VibeKing statusline for Claude Code.
  *
- * Wired into ~/.claude/settings.json `.statusLine` by the plugin installer.
+ * Registered by hand in ~/.claude/settings.json `.statusLine` (see the README).
  * CC invokes this command on each conversation update, fresh process, with
  * a JSON payload on stdin (session_id, cwd, model, transcript_path, ...).
  *

@@ -70,7 +70,7 @@ def main():
     try:
         # Add a URL resource
         result = client.add_resource(
-            path="https://raw.vibeking.invalid/vibe-king/refs/heads/main/README.md",
+            path="https://raw.githubusercontent.com/nguyenthuan155632/vibe-king/refs/heads/main/README.md",
         )
 
         task_id = result["task_id"]

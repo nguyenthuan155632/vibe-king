@@ -50,7 +50,7 @@ export const getReady = <ThrowOnError extends boolean = false>(options?: Options
  *
  * ``result.user`` is the authenticated request's ``user_id`` (from API key or
  * headers), not the process-wide service default — clients use this to resolve
- * multi-tenant paths (e.g. OpenClaw plugin).
+ * multi-tenant paths.
  */
 export const getSystemStatus = <ThrowOnError extends boolean = false>(options?: Options<GetSystemStatusData, ThrowOnError>) => (options?.client ?? client).get<GetSystemStatusResponses, GetSystemStatusErrors, ThrowOnError>({
     responseType: 'json',

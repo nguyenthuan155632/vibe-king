@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Configuration for the conversation-log ingest subsystem (``vibeking-server ingest``).
 
-Ingest parses local agent-harness conversation logs (Claude Code, Codex, OpenCode,
-Hermes, OpenClaw, Cursor) and "replays" them through VibeKing's session pipeline.
+Ingest parses local agent-harness conversation logs (Claude Code, Cursor) and
+"replays" them through VibeKing's session pipeline.
 See ``vibeking/ingest/`` for the runtime.
 """
 
@@ -63,13 +63,6 @@ class IngestHarnessConfig(BaseModel):
         default=5.0,
         gt=0,
         description="Incremental poll cadence for this harness (watch mode).",
-    )
-    user_field: str = Field(
-        default="",
-        description=(
-            "For group-chat harnesses (hermes/openclaw): the log key holding the original "
-            "username, used as the user-side peer_id. Empty = use the adapter default."
-        ),
     )
     experimental: bool = Field(
         default=False,

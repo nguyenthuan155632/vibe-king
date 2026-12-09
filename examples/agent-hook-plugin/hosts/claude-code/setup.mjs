@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Standalone ovcli.conf setup for marketplace installs of the Claude Code plugin:
+ * Standalone ovcli.conf setup for the Claude Code plugin:
  *
  *   node hosts/claude-code/setup.mjs
  */

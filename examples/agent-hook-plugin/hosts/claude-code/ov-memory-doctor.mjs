@@ -4,7 +4,7 @@
  * Client-side diagnostics for the VibeKing Claude Code memory plugin.
  *
  * Covers the three things that go wrong on a user's machine — the plugin
- * install (marketplace / enablement / hooks / MCP wiring), the client config
+ * install (registration / enablement / hooks / MCP wiring), the client config
  * (which file won, is the JSON valid, what the key claims) and the connection
  * to the server (reachability, auth, tenant-data access, /mcp) — plus the
  * runtime evidence the hooks leave behind. When the server runs on this
@@ -57,6 +57,7 @@ const PLUGIN_NAME = "vibeking-memory";
 const MARKETPLACE = "vibeking";
 const LEGACY_MARKETPLACE = "vibeking-plugins-local";
 const CLAUDE_DIR = join(homedir(), ".claude");
+const REINSTALL = `claude plugin marketplace update ${MARKETPLACE} && claude plugin uninstall ${PLUGIN_ID} && claude plugin install ${PLUGIN_ID}`;
 const STATE_FILES = ["last-recall.json", "last-capture.json", "last-session-event.json", "daily-stats.json", "server-probe.json", "host-cli-probe.json", "context-face.json"];
 const REQUIRED_PLUGIN_FILES = [".claude-plugin/plugin.json", "hooks/hooks.json", ".mcp.json", "servers/mcp-proxy.mjs", "scripts/hook.mjs", "scripts/uri-guard.mjs", "hosts/claude-code/host.mjs"];
 
@@ -78,21 +79,24 @@ function checkInstall(report, { cliOnPath }) {
   const manifest = tryJson(join(PLUGIN_ROOT, ".claude-plugin", "plugin.json"));
   const version = manifest?.version || "?";
   const inCache = PLUGIN_ROOT.includes(`${join(".claude", "plugins", "cache")}`);
-  report.info(`running from ${homeShort(PLUGIN_ROOT)} (version ${version}, ${inCache ? "marketplace cache" : "directory install / dev checkout"})`);
+  report.info(`running from ${homeShort(PLUGIN_ROOT)} (version ${version}, ${inCache ? "installed copy" : "checkout"})`);
+  // From a checkout the plugin directory is its own local marketplace.
+  const install = `claude plugin marketplace add ${inCache ? "<vibe-king checkout>/examples/agent-hook-plugin" : homeShort(PLUGIN_ROOT)} && claude plugin install ${PLUGIN_ID}`;
+  const sessionOnly = inCache ? "" : `until then it loads only in sessions started with: claude --plugin-dir ${homeShort(PLUGIN_ROOT)}`;
 
   const missing = REQUIRED_PLUGIN_FILES.filter((rel) => !existsPath(join(PLUGIN_ROOT, rel)));
-  if (missing.length) report.fail("plugin files missing", missing.join(", "), "reinstall: claude plugin uninstall vibeking-memory@vibeking && claude plugin install vibeking-memory@vibeking");
+  if (missing.length) report.fail("plugin files missing", missing.join(", "), inCache ? REINSTALL : "restore the missing files in the checkout (git status shows what changed)");
   else report.ok("plugin files present (hooks, MCP proxy, scripts)");
   if (!existsPath(join(PLUGIN_ROOT, "skills"))) {
     report.warn("no skills/ directory in this plugin copy", "the installed copy predates the bundled skills; Claude Code caches by version, so `claude plugin update` is a no-op until the version changes",
-      "claude plugin marketplace update vibeking && claude plugin uninstall vibeking-memory@vibeking && claude plugin install vibeking-memory@vibeking");
+      REINSTALL);
   }
 
   // Registry: installed_plugins.json
   const installed = inspectJsonFile(join(CLAUDE_DIR, "plugins", "installed_plugins.json"));
   let installPath = "";
   if (!installed.exists) {
-    report.warn("~/.claude/plugins/installed_plugins.json not found", "no plugin has ever been installed through the marketplace on this machine");
+    report.warn("~/.claude/plugins/installed_plugins.json not found", "no plugin has ever been installed on this machine", install);
   } else if (!installed.ok) {
     report.fail("~/.claude/plugins/installed_plugins.json is unreadable", installed.error);
   } else {
@@ -100,8 +104,7 @@ function checkInstall(report, { cliOnPath }) {
     const ids = Object.keys(plugins).filter((id) => id.startsWith(`${PLUGIN_NAME}@`) || id.startsWith("claude-code-memory-plugin@"));
     const entries = Array.isArray(plugins[PLUGIN_ID]) ? plugins[PLUGIN_ID] : (plugins[PLUGIN_ID] ? [plugins[PLUGIN_ID]] : []);
     if (!entries.length) {
-      report.fail(`${PLUGIN_ID} is not registered in installed_plugins.json`, ids.length ? `found instead: ${ids.join(", ")}` : "",
-        "curl -fsSL https://vibeking.invalid/install | bash -s -- --harness claude");
+      report.fail(`${PLUGIN_ID} is not registered in installed_plugins.json`, [ids.length ? `found instead: ${ids.join(", ")}` : "", sessionOnly].filter(Boolean).join("\n"), install);
     } else {
       const entry = entries[0];
       installPath = entry.installPath || "";
@@ -131,14 +134,14 @@ function checkInstall(report, { cliOnPath }) {
     const entry = known.data[MARKETPLACE];
     if (!entry) {
       report.fail(`marketplace '${MARKETPLACE}' is not registered`, `known: ${Object.keys(known.data).join(", ") || "(none)"}`,
-        "re-run the installer: curl -fsSL https://vibeking.invalid/install | bash -s -- --harness claude");
+        install);
     } else {
       const source = entry.source || {};
       const location = entry.installLocation || source.path || "";
       const desc = source.source === "directory" ? `directory ${homeShort(source.path || "")}` : source.source === "github" ? `github ${source.repo || ""}` : source.source === "url" ? `url ${source.url || ""}` : JSON.stringify(source);
       if (/\.json$/i.test(String(source.path || ""))) {
         report.warn(`marketplace '${MARKETPLACE}' is registered as a file (${homeShort(source.path)})`, "file-type marketplaces mis-derive installLocation and `claude plugin marketplace update` fails with EISDIR",
-          "claude plugin marketplace remove vibeking && re-run the installer (it registers a directory)");
+          `claude plugin marketplace remove ${MARKETPLACE} && ${install}`);
       } else if (source.source === "url") {
         // Claude Code caches a URL marketplace as a bare manifest file, so there
         // is no directory at installLocation to check.
@@ -149,7 +152,7 @@ function checkInstall(report, { cliOnPath }) {
         report.info((declared ?? entry.autoUpdate) ?"auto-update is on (Claude Code checks in the background during interactive sessions; a new version loads after restart)" : "auto-update is off: update with claude plugin update vibeking-memory@vibeking, or enable it for this marketplace in /plugin");
       } else if (location && !existsPath(join(location, ".claude-plugin", "marketplace.json"))) {
         report.fail(`marketplace '${MARKETPLACE}' points at a missing directory`, `${desc}\nexpected ${homeShort(join(location, ".claude-plugin", "marketplace.json"))}`,
-          "the checkout/archive was moved or deleted; re-run the installer");
+          `the checkout was moved or deleted; claude plugin marketplace remove ${MARKETPLACE} && ${install}`);
       } else {
         report.ok(`marketplace '${MARKETPLACE}' → ${desc}`);
         if (source.source === "directory" && location) {
@@ -158,7 +161,7 @@ function checkInstall(report, { cliOnPath }) {
           if (pluginSrc && typeof pluginSrc === "object" && pluginSrc.source === "git-subdir") {
             report.info(`marketplace fetches ${pluginSrc.url || "?"}@${pluginSrc.ref || "?"} ${pluginSrc.path || ""} (update: claude plugin marketplace update vibeking && claude plugin update ${PLUGIN_ID})`);
           } else if (pluginSrc) {
-            report.info("directory marketplace: updates need the installer to be re-run (claude plugin update cannot fetch)");
+            report.info(`installed from a local checkout: after pulling new commits, ${REINSTALL}`);
           }
         }
       }
@@ -189,12 +192,12 @@ function checkInstall(report, { cliOnPath }) {
     }
     const statusCmd = String(settings.data.statusLine?.command || "");
     if (statusCmd.includes("installed_plugins.json")) {
-      // The installer's command resolves the current plugin install on each run.
+      // A command that looks the install path up on each run follows updates.
       report.ok("statusline registered (runs the installed plugin)");
     } else if (statusCmd.includes("statusline.mjs")) {
       const m = /node\s+"?([^"]+statusline\.mjs)"?/.exec(statusCmd);
       const path = m ? expandHome(m[1]) : "";
-      if (path && !existsPath(path)) report.warn("statusLine points at a missing statusline.mjs", homeShort(path), "re-run the installer or fix .statusLine.command in ~/.claude/settings.json");
+      if (path && !existsPath(path)) report.warn("statusLine points at a missing statusline.mjs", homeShort(path), "point .statusLine.command in ~/.claude/settings.json at scripts/statusline.mjs in the installed plugin");
       else if (path && !path.startsWith(PLUGIN_ROOT) && !(installPath && path.startsWith(resolvePath(installPath)))) {
         report.warn("statusline runs from a different plugin copy than the hooks", homeShort(path), "point .statusLine.command at the registered install, or accept that the two may differ in version");
       } else report.ok(`statusline registered (${homeShort(path)})`);
@@ -230,7 +233,7 @@ function checkInstall(report, { cliOnPath }) {
       try { rows = JSON.parse(list.stdout); } catch { rows = []; }
       const mine = rows.filter((r) => r?.id === PLUGIN_ID);
       const others = rows.filter((r) => r?.id !== PLUGIN_ID && /vibeking|claude-code-memory-plugin/.test(String(r?.id)));
-      if (!mine.length) report.fail(`claude plugin list does not show ${PLUGIN_ID}`, others.length ? `shows: ${others.map((r) => r.id).join(", ")}` : "", `claude plugin install ${PLUGIN_ID}`);
+      if (!mine.length) report.fail(`claude plugin list does not show ${PLUGIN_ID}`, others.length ? `shows: ${others.map((r) => r.id).join(", ")}` : "", install);
       else {
         const row = mine[0];
         if (row.enabled === false) report.fail(`claude plugin list: ${PLUGIN_ID} is disabled`, "", `claude plugin enable ${PLUGIN_ID}`);
@@ -259,7 +262,7 @@ function checkConfig(report, cfg, host) {
   else if (cfg.configured !== false) reason = "VIBEKING_URL names the server";
   else reason = "neither ovcli.conf nor ov.conf parses";
   if (enabled) report.ok(`plugin enabled (${reason})`);
-  else report.fail(`plugin disabled — every hook exits immediately (${reason})`, "", envEnabled === false ? "unset VIBEKING_MEMORY_ENABLED" : "create ~/.vibeking/ovcli.conf with url + api_key, or set VIBEKING_MEMORY_ENABLED=1 plus VIBEKING_URL/VIBEKING_API_KEY");
+  else report.fail(`plugin disabled — every hook exits immediately (${reason})`, "", envEnabled === false ? "unset VIBEKING_MEMORY_ENABLED" : 'create ~/.vibeking/ovcli.conf (chmod 600) with the server url, e.g. {"url": "http://127.0.0.1:1933"} for a local server, plus api_key when the server asks for one; or set VIBEKING_URL (and VIBEKING_API_KEY)');
 
   // Resolved values + sources
   const keyInfo = reportCredentials(report, cfg, credentialSources(cfg, cliConf, ovConf), { account: cfg.accountId, user: cfg.userId });

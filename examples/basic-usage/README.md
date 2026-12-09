@@ -42,7 +42,7 @@ uv pip install -e . --force-reinstall
 ### 1. Run the Example Script
 
 ```bash
-git clone https://git.vibeking.invalid/vibe-king.git
+git clone https://github.com/nguyenthuan155632/vibe-king.git
 cd VibeKing/examples/basic-usage
 python basic_usage.py
 ```

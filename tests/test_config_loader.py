@@ -379,7 +379,7 @@ def test_generic_code_hosting_domains_load_from_config():
 
 
 def test_vibeking_config_handles_nested_parser_compatibility(monkeypatch):
-    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/codex-no-config.json")
+    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/vibeking-no-config.json")
 
     from vibeking_cli.utils.config import vibe_king_config as config_module
     from vibeking_cli.utils.config.vibe_king_config import (
@@ -413,7 +413,7 @@ def test_vibeking_config_handles_nested_parser_compatibility(monkeypatch):
 
 
 def test_vibeking_config_ignores_unknown_fields(monkeypatch, caplog):
-    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/codex-no-config.json")
+    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/vibeking-no-config.json")
     logger = logging.getLogger("vibeking_cli.utils.config.vibe_king_config")
     monkeypatch.setattr(logger, "handlers", [*logger.handlers, caplog.handler])
     caplog.set_level(logging.INFO, logger=logger.name)
@@ -433,7 +433,7 @@ def test_vibeking_config_ignores_unknown_fields(monkeypatch, caplog):
             "ingest": {
                 "harnesses": {
                     "claude_code": {"enabled": True, "commit": {"keep_recent_count": 2}},
-                    "codex": {
+                    "cursor": {
                         "retired_field": "test-secret",
                         "commit": {"retired_field": "test-secret"},
                     },
@@ -466,14 +466,14 @@ def test_vibeking_config_ignores_unknown_fields(monkeypatch, caplog):
     assert "cache" not in dumped["storage"]["agfs"]
     assert "unknown_field" not in dumped["markdown"]
     assert "retired_field" not in dumped["vlm"]["credentials"][0]
-    assert "retired_field" not in dumped["ingest"]["harnesses"]["codex"]
-    assert "retired_field" not in dumped["ingest"]["harnesses"]["codex"]["commit"]
+    assert "retired_field" not in dumped["ingest"]["harnesses"]["cursor"]
+    assert "retired_field" not in dumped["ingest"]["harnesses"]["cursor"]["commit"]
     assert "unknown configuration fields ignored" in caplog.text
     assert "test-secret" not in caplog.text
 
 
 def test_memory_extraction_output_format_defaults_to_python_and_accepts_json(monkeypatch):
-    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/codex-no-config.json")
+    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/vibeking-no-config.json")
 
     default_config = VibeKingConfig.from_dict({})
     json_config = VibeKingConfig.from_dict({"memory": {"extraction_output_format": "json"}})
@@ -485,7 +485,7 @@ def test_memory_extraction_output_format_defaults_to_python_and_accepts_json(mon
 
 
 def test_memory_maintenance_review_tokens_defaults_and_validates(monkeypatch):
-    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/codex-no-config.json")
+    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/vibeking-no-config.json")
 
     default_config = VibeKingConfig.from_dict({})
     custom_config = VibeKingConfig.from_dict({"memory": {"maintenance_review_tokens": 4096}})
@@ -497,7 +497,7 @@ def test_memory_maintenance_review_tokens_defaults_and_validates(monkeypatch):
 
 
 def test_vibeking_config_ignores_deprecated_memory_version(monkeypatch):
-    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/codex-no-config.json")
+    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/vibeking-no-config.json")
 
     from vibeking_cli.utils.config.vibe_king_config import (
         VibeKingConfig,
@@ -515,7 +515,7 @@ def test_vibeking_config_ignores_deprecated_memory_version(monkeypatch):
 
 
 def test_vibeking_config_ignores_deprecated_agent_memory_enabled(monkeypatch):
-    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/codex-no-config.json")
+    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/vibeking-no-config.json")
 
     from vibeking_cli.utils.config.vibe_king_config import (
         VibeKingConfig,
@@ -538,7 +538,7 @@ def test_vibeking_config_ignores_deprecated_agent_memory_enabled(monkeypatch):
 
 
 def test_vibeking_config_ignores_deprecated_code_summary_mode(monkeypatch):
-    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/codex-no-config.json")
+    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/vibeking-no-config.json")
 
     config = VibeKingConfig.from_dict(
         {"parsers": {"code": {"code_summary_mode": "llm", "max_line_length": 120}}}
@@ -549,7 +549,7 @@ def test_vibeking_config_ignores_deprecated_code_summary_mode(monkeypatch):
 
 
 def test_vibeking_config_transaction_redo_recovery_enabled_defaults_true(monkeypatch):
-    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/codex-no-config.json")
+    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/vibeking-no-config.json")
 
     from vibeking_cli.utils.config.vibe_king_config import (
         VibeKingConfig,
@@ -564,7 +564,7 @@ def test_vibeking_config_transaction_redo_recovery_enabled_defaults_true(monkeyp
 
 
 def test_vibeking_config_transaction_redo_recovery_enabled_can_be_disabled(monkeypatch):
-    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/codex-no-config.json")
+    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/vibeking-no-config.json")
 
     from vibeking_cli.utils.config.vibe_king_config import (
         VibeKingConfig,
@@ -581,7 +581,7 @@ def test_vibeking_config_transaction_redo_recovery_enabled_can_be_disabled(monke
 
 
 def test_vibeking_config_singleton_preserves_value_error_for_bad_config(tmp_path, monkeypatch):
-    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/codex-no-config.json")
+    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/vibeking-no-config.json")
 
     from vibeking_cli.utils.config.vibe_king_config import VibeKingConfigSingleton
 
@@ -595,7 +595,7 @@ def test_vibeking_config_singleton_preserves_value_error_for_bad_config(tmp_path
 
 
 def test_vibeking_config_singleton_loads_utf8_bom_config(tmp_path, monkeypatch):
-    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/codex-no-config.json")
+    monkeypatch.setenv(VIBEKING_CONFIG_ENV, "/tmp/vibeking-no-config.json")
 
     from vibeking_cli.utils.config import vibe_king_config as config_module
 
@@ -703,7 +703,7 @@ def test_early_logger_initialization_is_reconfigured_to_file_output(tmp_path, mo
     logger_module._stop_std_stream_listeners()
 
     VibeKingConfigSingleton.reset_instance()
-    monkeypatch.setenv("VIBEKING_CONFIG_FILE", "/tmp/codex-no-config.json")
+    monkeypatch.setenv("VIBEKING_CONFIG_FILE", "/tmp/vibeking-no-config.json")
 
     early_logger = logger_module.get_logger(logger_name)
     vibeking_root = logging.getLogger("vibeking")

@@ -13,7 +13,7 @@ ov add-resource ./project --include "*.py,*.md" --ignore-dirs "node_modules"
 ov add-resource https://example.com/guide.md
 
 # Git repository with watch
-ov add-resource https://git.vibeking.invalid/vibe-king \
+ov add-resource https://github.com/nguyenthuan155632/vibe-king \
   --to "vibe://resources/repos/VibeKing" \
   --watch-interval 60
 

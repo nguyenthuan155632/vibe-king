@@ -16,8 +16,6 @@ lib/
 # Shared memory-plugin JS source — not a Python build artifact.
 !examples/memory-plugin-shared/lib/
 !examples/agent-hook-plugin/lib/
-!examples/opencode-plugin/lib/
-!examples/opencode-plugin/lib/**
 !examples/pi-coding-agent-extension/lib/
 !examples/pi-coding-agent-extension/lib/**
 lib64/
@@ -68,7 +66,6 @@ test-reports/
 report.html
 temp/
 
-# codex
 diagrams/
 doc-fetch-resources/
 
@@ -222,7 +219,6 @@ examples/data/
 vibeking/_version.py
 specs/
 .trae/
-.codex/
 .ttadk/
 tests/integration/.tmp_*/
 
@@ -247,16 +243,10 @@ node_modules/
 # The plugins that publish as an npm package or as a tarball generate these on
 # the way out; only the plugins a host installs by pointing at a directory in
 # this repository keep their copies in git.
-examples/opencode-plugin/lib/shared/
 examples/dsh-memory-plugin/shared/
 examples/magpie-memory-plugin/shared/
 examples/pi-coding-agent-extension/shared/
-examples/openclaw-plugin/shared/
-examples/hermes-plugin/node/shared/
-examples/opencode-plugin/skills/
 examples/dsh-memory-plugin/skills/
 examples/pi-coding-agent-extension/skills/
-# The Hermes plugin pins its one npm dependency exactly; a local npm install must not commit a lock.
-examples/hermes-plugin/package-lock.json
 /.local/
 /benchmark/ark4-0/

@@ -25,7 +25,7 @@ def test_off_mode_excluded():
         enabled=True,
         harnesses={
             "claude_code": IngestHarnessConfig(enabled=True, mode="off"),
-            "codex": IngestHarnessConfig(enabled=False, mode="both"),
+            "cursor": IngestHarnessConfig(enabled=False, mode="both"),
         },
     )
     assert cfg.enabled_harnesses() == {}

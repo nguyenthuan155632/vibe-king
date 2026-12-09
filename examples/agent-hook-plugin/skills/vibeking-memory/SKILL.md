@@ -154,6 +154,6 @@ owner, then the field. It stands for a value you are not meant to read.
 ## Beyond the MCP tools
 
 More advanced VibeKing operations are available through the `ov` CLI —
-normal agent work rarely needs it. If it is not installed, see
-<https://docs.vibeking.invalid/en/getting-started/05-cli-setup/llms.txt>. The full
-VibeKing documentation index is at <https://docs.vibeking.invalid/llms.txt>.
+normal agent work rarely needs it. If it is not installed, build it from a
+checkout of the VibeKing repository with `cargo install --path crates/ov_cli`
+(`crates/ov_cli/README.md` there documents its commands).

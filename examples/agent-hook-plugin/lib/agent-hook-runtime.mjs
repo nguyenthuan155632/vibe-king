@@ -54,7 +54,7 @@ export function loadAgentHookConfig(
   const config = buildPluginConfig(clientId, {
     cwd,
     env,
-    // An installer-written entry names the version it installed; otherwise it
+    // A hook command written by install.mjs names the version it installed; otherwise it
     // is the plugin's own.
     version: env.VIBEKING_INTEGRATION_VERSION,
     manifestUrl: PLUGIN_MANIFEST,

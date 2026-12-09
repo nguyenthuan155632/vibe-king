@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Beijing Volcano Engine Technology Co., Ltd.
 # SPDX-License-Identifier: AGPL-3.0
-"""peer_id resolution: assistant model peers, human/git peers, group usernames."""
+"""peer_id resolution: assistant model peers, human/git peers."""
 
 import json
 from pathlib import Path
@@ -14,8 +14,8 @@ from vibeking.ingest.peer import (
 
 def test_assistant_peer_with_and_without_provider():
     assert assistant_peer_id("claude_code", "claude-opus-4-8") == "claude_code__claude-opus-4-8"
-    assert assistant_peer_id("opencode", "glm-4.7", "tiktok") == "opencode__tiktok__glm-4.7"
-    assert assistant_peer_id("codex", None) == "codex__unknown"
+    assert assistant_peer_id("cursor", "glm-4.7", "ark") == "cursor__ark__glm-4.7"
+    assert assistant_peer_id("cursor", None) == "cursor__unknown"
 
 
 def test_external_peer_readable_and_sanitized():

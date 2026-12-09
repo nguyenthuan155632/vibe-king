@@ -3,8 +3,8 @@
 /**
  * Client-side diagnostics for the hook hosts.
  *
- * Cursor is installed by writing into its own configuration files rather than
- * through a plugin marketplace, so what can go wrong is different from Claude
+ * Cursor is installed by `scripts/install.mjs` writing into its own
+ * configuration files, not as a plugin, so what can go wrong is different from Claude
  * Code's: the host config may have lost the VibeKing entries, the runtime
  * beside the integration may be missing or stale, or the client may simply
  * never have been installed. The configuration and connection sections are
@@ -49,7 +49,7 @@ const REQUIRED_PLUGIN_FILES = ["scripts/hook.mjs", "scripts/uri-guard.mjs", "ser
 const SKILLS = ["vibeking-memory", "vibeking-skills", "ov-experience-memory", "vibeking-rule-search", "ov-memory-doctor"];
 
 /**
- * Where each client keeps what the installer writes. No client names timeout
+ * Where each client keeps what `scripts/install.mjs` writes. No client names timeout
  * budgets: each hook's requests share one deadline its host adapter sets
  * inside the hook's timeout, so no knob can make one outlive it.
  */
@@ -103,8 +103,22 @@ function hookStateDir() {
   return join(root, CLIENT);
 }
 
+/**
+ * The command that installs this client again: `install.mjs` in the checkout
+ * an installed copy was made from, or beside this script in a checkout.
+ */
+function reinstallHint() {
+  const source = tryJson(join(PLUGIN_ROOT, "integration.json"))?.source;
+  const beside = join(PLUGIN_ROOT, "scripts", "install.mjs");
+  const script = source
+    ? homeShort(join(source, "scripts", "install.mjs"))
+    : existsPath(beside) ? homeShort(beside) : "<vibe-king checkout>/examples/agent-hook-plugin/scripts/install.mjs";
+  return `node ${script} ${CLIENT}`;
+}
+
 function checkInstall(report) {
   report.section("Plugin install");
+  const reinstall = reinstallHint();
   const manifest = tryJson(join(PLUGIN_ROOT, "plugin.json"));
   const installed = tryJson(join(PLUGIN_ROOT, "integration.json"));
   report.info(`running from ${homeShort(PLUGIN_ROOT)} (version ${manifest?.version || "?"}, client ${CLIENT})`);
@@ -114,36 +128,36 @@ function checkInstall(report) {
 
   const missing = [...REQUIRED_PLUGIN_FILES, `hosts/${CLIENT}/host.mjs`].filter((rel) => !existsPath(join(PLUGIN_ROOT, rel)));
   if (!manifest) missing.unshift("plugin.json");
-  if (missing.length) report.fail("plugin files missing", missing.join(", "), `curl -fsSL https://vibeking.invalid/install | bash -s -- --harness ${CLIENT}`);
+  if (missing.length) report.fail("plugin files missing", missing.join(", "), reinstall);
   else report.ok("plugin files present (hook entry, URI guard, MCP proxy, host module)");
 
   // An absent runtime is ERR_MODULE_NOT_FOUND on the first hook, which the host
   // reports as nothing at all.
   const shared = join(PLUGIN_ROOT, "lib");
   const modules = existsPath(shared) ? readdirSync(shared).filter((name) => name.endsWith(".mjs")) : [];
-  if (!modules.length) report.fail("the shared runtime is missing from this integration", homeShort(shared), `re-run the installer with --harness ${CLIENT}`);
+  if (!modules.length) report.fail("the shared runtime is missing from this integration", homeShort(shared), reinstall);
   else report.ok(`shared runtime: ${modules.length} modules in ${homeShort(shared)}`);
   if (!existsPath(join(PLUGIN_ROOT, "hosts", CLIENT, "hooks.json"))) {
-    report.fail(`no hooks template for ${CLIENT}`, "", "re-run the installer");
+    report.fail(`no hooks template for ${CLIENT}`, "", reinstall);
   }
 
   const hooksPath = SPEC.hooks();
   const hooks = inspectJsonFile(hooksPath);
-  if (!hooks.exists) report.fail(`${homeShort(hooksPath)} not found`, `${SPEC.launcherHint} has no hook configuration on this machine`, `re-run the installer with --harness ${CLIENT}`);
-  else if (!hooks.ok) report.fail(`${homeShort(hooksPath)} cannot be parsed`, hooks.error, "fix the JSON; the installer refuses to overwrite a file it cannot read");
+  if (!hooks.exists) report.fail(`${homeShort(hooksPath)} not found`, `${SPEC.launcherHint} has no hook configuration on this machine`, reinstall);
+  else if (!hooks.ok) report.fail(`${homeShort(hooksPath)} cannot be parsed`, hooks.error, `fix the JSON, then ${reinstall} (it refuses to overwrite a file it cannot read)`);
   else {
     const text = JSON.stringify(hooks.data);
     const events = Object.keys(hooks.data.hooks || {});
-    // The file is shared with the user's own hooks; the installer's tag tells
-    // ours apart.
-    if (!text.includes("VIBEKING_INTEGRATION_ID")) report.fail(`${homeShort(hooksPath)} has no VibeKing hooks`, `events present: ${events.join(", ") || "(none)"}`, `re-run the installer with --harness ${CLIENT}`);
+    // The file is shared with the user's own hooks; the tag on each command
+    // tells ours apart.
+    if (!text.includes("VIBEKING_INTEGRATION_ID")) report.fail(`${homeShort(hooksPath)} has no VibeKing hooks`, `events present: ${events.join(", ") || "(none)"}`, reinstall);
     else {
       report.ok(`hooks in ${homeShort(hooksPath)}: ${events.join(", ")}`);
-      if (!text.includes("scripts/hook.mjs")) report.warn("the installed hook commands do not name scripts/hook.mjs", "they were written by an older installer", "re-run the installer");
+      if (!text.includes("scripts/hook.mjs")) report.warn("the installed hook commands do not name scripts/hook.mjs", "they were written by an older install", reinstall);
     }
     for (const command of String(text).match(/'([^']*\.mjs)'/gu) || []) {
       const script = command.slice(1, -1);
-      if (!existsPath(script)) report.fail("an installed hook names a script that is not on disk", script, "re-run the installer");
+      if (!existsPath(script)) report.fail("an installed hook names a script that is not on disk", script, reinstall);
     }
   }
 
@@ -151,25 +165,25 @@ function checkInstall(report) {
   const mcp = inspectJsonFile(mcpPath);
   const server = mcp.ok ? mcp.data.mcpServers?.vibeking : null;
   if (installed?.capabilities && !installed.capabilities.includes("mcp")) {
-    report.info("the installer wrote no MCP server: the 'vibeking' server registered before it is the only one");
-  } else if (!mcp.exists) report.warn(`${homeShort(mcpPath)} not found`, "the VibeKing MCP tools are not wired up", `re-run the installer with --harness ${CLIENT}`);
+    report.info("the install wrote no MCP server: the 'vibeking' server registered before it is the only one");
+  } else if (!mcp.exists) report.warn(`${homeShort(mcpPath)} not found`, "the VibeKing MCP tools are not wired up", reinstall);
   else if (!mcp.ok) report.fail(`${homeShort(mcpPath)} cannot be parsed`, mcp.error, "fix the JSON");
-  else if (!server) report.fail(`no 'vibeking' MCP server in ${homeShort(mcpPath)}`, "", `re-run the installer with --harness ${CLIENT}`);
+  else if (!server) report.fail(`no 'vibeking' MCP server in ${homeShort(mcpPath)}`, "", reinstall);
   else {
     report.ok(`MCP server 'vibeking' in ${homeShort(mcpPath)}`);
     const proxy = Array.isArray(server.args) ? server.args.find((arg) => String(arg).endsWith("mcp-proxy.mjs")) : "";
-    if (proxy && isAbsolute(proxy) && !existsPath(proxy)) report.fail("the MCP server points at a proxy that is not on disk", proxy, "re-run the installer");
+    if (proxy && isAbsolute(proxy) && !existsPath(proxy)) report.fail("the MCP server points at a proxy that is not on disk", proxy, reinstall);
     if (server.env?.VIBEKING_HOOK_SOURCE && server.env.VIBEKING_HOOK_SOURCE !== CLIENT) {
-      report.warn(`the MCP server is tagged for ${server.env.VIBEKING_HOOK_SOURCE}`, `this copy serves ${CLIENT}; the proxy reads its configuration under the tagged client`, "re-run the installer");
+      report.warn(`the MCP server is tagged for ${server.env.VIBEKING_HOOK_SOURCE}`, `this copy serves ${CLIENT}; the proxy reads its configuration under the tagged client`, reinstall);
     }
   }
 
   const skillsDir = SPEC.skills();
   const absent = SKILLS.filter((skill) => !existsPath(join(skillsDir, skill, "SKILL.md")));
-  if (absent.length) report.warn(`skills missing from ${homeShort(skillsDir)}`, absent.join(", "), `re-run the installer with --harness ${CLIENT}`);
+  if (absent.length) report.warn(`skills missing from ${homeShort(skillsDir)}`, absent.join(", "), reinstall);
   else report.ok(`${SKILLS.length} skills in ${homeShort(skillsDir)}`);
   for (const extra of SPEC.extras?.() || []) {
-    if (!existsPath(extra)) report.warn(`${homeShort(extra)} is missing`, "", `re-run the installer with --harness ${CLIENT}`);
+    if (!existsPath(extra)) report.warn(`${homeShort(extra)} is missing`, "", reinstall);
   }
 }
 
@@ -177,7 +191,7 @@ function checkConfig(report, cfg, host) {
   report.section("Configuration");
   const { cliConf, ovConf } = inspectConfigFiles(report, host);
   if (!cliConf.ok && !ovConf.ok && !(process.env.VIBEKING_URL || process.env.VIBEKING_BASE_URL)) {
-    report.fail("no usable config — the plugin falls back to http://127.0.0.1:1933 with no key", "", "create ~/.vibeking/ovcli.conf with url + api_key (chmod 600)");
+    report.fail("no usable config — the plugin falls back to http://127.0.0.1:1933 with no key", "", 'create ~/.vibeking/ovcli.conf (chmod 600) with the server url, e.g. {"url": "http://127.0.0.1:1933"} for a local server, plus api_key when the server asks for one');
   }
   const keyInfo = reportCredentials(report, cfg, credentialSources(cfg, cliConf, ovConf), { account: cfg.account, user: cfg.user });
   report.info(`auth mode ${cfg.authMode} (identity headers ${cfg.sendIdentityHeaders ? "sent" : "not sent"})`);

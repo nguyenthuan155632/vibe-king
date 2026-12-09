@@ -1,6 +1,6 @@
 # VibeKing Agent Plugins (Agent Plugins 1.0)
 
-Portable [Agent Plugins 1.0](https://agent-plugins.org/specification) package for [VibeKing](https://git.vibeking.invalid/vibe-king): persistent context for coding agents.
+Portable [Agent Plugins 1.0](https://agent-plugins.org/specification) package for [VibeKing](https://github.com/nguyenthuan155632/vibe-king): persistent context for coding agents.
 
 Agent Plugins 1.0 is a vendor-neutral packaging format for extending coding agents. A plugin is a plain directory with a `plugin.json` manifest, auto-discovered Agent Skills under `skills/`, and optional MCP server declarations in `mcp.json` — one package that any conforming client can load the same way. This directory is that package for VibeKing.
 

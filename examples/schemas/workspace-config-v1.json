@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.vibeking.invalid/vibe-king/main/examples/schemas/workspace-config-v1.json",
+  "$id": "https://raw.githubusercontent.com/nguyenthuan155632/vibe-king/main/examples/schemas/workspace-config-v1.json",
   "title": "VibeKing workspace configuration (v1)",
   "description": "Schema for <workspace-root>/.vibeking/config.json and config.local.json, and for the `settings` object of a ~/.vibeking/workspaces/<slot>.json registry entry. Connection and credential settings belong in ovcli.conf and the environment; a workspace file that names one has it stripped with a warning.",
   "type": "object",

@@ -11,24 +11,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
-
-
-def iso_from_epoch_ms(value: Any) -> Optional[str]:
-    """Best-effort ISO-8601 from an epoch-millisecond integer (used by SQLite/JSONL adapters)."""
-    try:
-        ms = int(value)
-    except (TypeError, ValueError):
-        return None
-    if ms <= 0:
-        return None
-    # Heuristic: 10-digit values are seconds, 13-digit are milliseconds.
-    seconds = ms / 1000.0 if ms > 10_000_000_000 else float(ms)
-    try:
-        return datetime.fromtimestamp(seconds, tz=timezone.utc).isoformat()
-    except (OverflowError, OSError, ValueError):
-        return None
 
 
 # Cursor kinds.
@@ -41,8 +24,8 @@ class NormalizedMessage:
     """A single conversation turn, harness-agnostic, ready for OV replay.
 
     ``peer_id`` is resolved by the adapter (see ``peer.py``): assistant turns ->
-    ``{harness}/{model}``; user turns -> a human identifier (git identity for
-    single-user dev harnesses, original username for group-chat harnesses).
+    ``{harness}/{model}``; user turns -> a human identifier (git identity of the
+    session cwd repo).
     """
 
     role: str  # "user" | "assistant"

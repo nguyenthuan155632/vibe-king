@@ -10,13 +10,13 @@ The `ov add-resource` command imports external resources into VibeKing's context
 | Local directory | `/User/volcengine/Photo/Travels/2026/` |
 | ZIP archive | `./docs-of-project.zip` (unzipped on server) |
 | URL | `https://example.com/guide.md`, `https://arxiv.org/pdf/2602.09540` |
-| Git repo | `https://git.vibeking.invalid/vibe-king`, `git@code.xxxx.org:vibe/vibe.git` |
+| Git repo | `https://github.com/nguyenthuan155632/vibe-king`, `git@code.xxxx.org:vibe/vibe.git` |
 
 ## Basic Usage
 
 ```bash
 # From URL
-ov add-resource https://git.vibeking.invalid/vibe-king
+ov add-resource https://github.com/nguyenthuan155632/vibe-king
 ov add-resource https://arxiv.org/pdf/2602.09540
 
 # From local file
@@ -75,7 +75,7 @@ Create a watch task to re-import periodically:
 
 ```bash
 # Refresh every 60 minutes, bound to a fixed URI
-ov add-resource https://git.vibeking.invalid/vibe-king \
+ov add-resource https://github.com/nguyenthuan155632/vibe-king \
   --to "vibe://resources/repos/VibeKing" \
   --watch-interval 60
 
@@ -83,7 +83,7 @@ ov add-resource https://git.vibeking.invalid/vibe-king \
 ov add-resource https://example.com/spec.md --watch-interval 30
 
 # Cancel watch for the same target
-ov add-resource https://git.vibeking.invalid/vibe-king \
+ov add-resource https://github.com/nguyenthuan155632/vibe-king \
   --to "vibe://resources/repos/VibeKing" \
   --watch-interval 0
 ```

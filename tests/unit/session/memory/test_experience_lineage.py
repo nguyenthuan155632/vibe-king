@@ -25,7 +25,7 @@ def _ctx() -> RequestContext:
 
 def test_collect_read_experience_uris_supports_generic_vibeking_reads():
     uri = "vibe://user/alice/memories/experiences/order-exchange.md"
-    opencode_uri = "vibe://user/alice/memories/experiences/opencode.md"
+    second_uri = "vibe://user/alice/memories/experiences/second.md"
     messages = [
         Message(
             id="call",
@@ -65,7 +65,7 @@ def test_collect_read_experience_uris_supports_generic_vibeking_reads():
                 ToolPart(
                     tool_id="read-2-current-user",
                     tool_name="vibeking_read",
-                    tool_input={"uri": opencode_uri},
+                    tool_input={"uri": second_uri},
                     tool_status="completed",
                 ),
                 ToolPart(
@@ -105,7 +105,7 @@ def test_collect_read_experience_uris_supports_generic_vibeking_reads():
         ),
     ]
 
-    assert collect_read_experience_uris(messages, ctx=_ctx()) == [uri, opencode_uri]
+    assert collect_read_experience_uris(messages, ctx=_ctx()) == [uri, second_uri]
 
 
 @pytest.mark.parametrize(

@@ -1125,7 +1125,7 @@ mod tests {
         let _tz = ScopedEnvVar::set("TZ", "Asia/Singapore");
         let result = json!([
             {
-                "uri": "vibe://resources/hermes-agent/CONTRIBUTING.md",
+                "uri": "vibe://resources/sample-repo/CONTRIBUTING.md",
                 "size": 44394,
                 "isDir": false,
                 "modTime": "2026-06-09T07:47:22Z",
@@ -1144,7 +1144,7 @@ mod tests {
         let _tz = ScopedEnvVar::set("TZ", "Asia/Singapore");
         let result = json!([
             {
-                "uri": "vibe://resources/hermes-agent/CONTRIBUTING.md",
+                "uri": "vibe://resources/sample-repo/CONTRIBUTING.md",
                 "size": 44394,
                 "isDir": false,
                 "modTime": "2026-06-10T16:30:17Z",

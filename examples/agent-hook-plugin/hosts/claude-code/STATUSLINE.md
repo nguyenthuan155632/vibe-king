@@ -1,6 +1,6 @@
 # Reading and Personalizing the VibeKing Statusline
 
-A guide for an AI assistant (or you) to read the VibeKing statusline and **customize** it beyond the defaults the installer sets up. The "What each segment means" section below is the canonical glossary; the rest covers personalization recipes that env vars don't cover. For the environment-variable reference, see the [README](README.md).
+A guide to reading the VibeKing statusline and **customizing** it beyond the defaults. The "What each segment means" section below is the canonical glossary; the rest covers personalization recipes that env vars don't cover. For the environment-variable reference, see the [README](README.md).
 
 When a user asks for something the env vars don't cover, prefer the smallest local edit over inventing a new configurable knob.
 
@@ -10,7 +10,7 @@ When a user asks for something the env vars don't cover, prefer the smallest loc
 
 The statusline runs from the plugin copy Claude Code installed. Throughout this doc:
 
-- **`$PLUGIN`** = the installed plugin's root. Find it with `jq -r '.plugins["vibeking-memory@vibeking"][0].installPath' ~/.claude/plugins/installed_plugins.json` (under `$CLAUDE_CONFIG_DIR` when that is set). The command the installer registers looks this path up on every run, so the statusline follows plugin updates. Claude Code installs each update into a new directory, so a local edit under `$PLUGIN` lasts until the next plugin update.
+- **`$PLUGIN`** = the installed plugin's root. Find it with `jq -r '.plugins["vibeking-memory@vibeking"][0].installPath' ~/.claude/plugins/installed_plugins.json` (under `$CLAUDE_CONFIG_DIR` when that is set). The command in the [README](README.md#statusline) looks this path up on every run, so the statusline follows plugin updates. When you load a checkout with `--plugin-dir`, `$PLUGIN` is that checkout's `examples/agent-hook-plugin`. Claude Code installs each update into a new directory, so a local edit under `$PLUGIN` lasts until the next plugin update.
 - **`$STATE`** = `~/.vibeking/state` (override via `VIBEKING_HOME`). Where hook-written JSON snapshots live.
 
 Resolve `$PLUGIN` once before editing anything — every relative path below is anchored to it.
@@ -81,7 +81,7 @@ Helpers `green / red / yellow / cyan / dim` wrap an ANSI SGR code. Adjust the co
 
 ### Compose with an existing statusline
 
-The installer detects an existing `.statusLine.command` and offers replace / skip. To run **both**, write a small wrapper that fans the same JSON payload to each and concatenates the outputs (substitute the actual `$PLUGIN` path you resolved above):
+Claude Code runs a single `.statusLine.command`. To run **both** this statusline and one you already have, write a small wrapper that fans the same JSON payload to each and concatenates the outputs (substitute the actual `$PLUGIN` path you resolved above):
 
 ```bash
 #!/usr/bin/env bash

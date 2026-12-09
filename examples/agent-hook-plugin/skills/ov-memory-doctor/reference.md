@@ -8,10 +8,10 @@ Companion to SKILL.md: where things live, what the exact error strings mean, the
 |---|---|
 | `~/.vibeking/ovcli.conf` | Client connection: `url`, `api_key`, `account`, `user`, optional `plugin.<harness>.*` tuning. Mode 0600. |
 | `~/.vibeking/ov.conf` | Server config. The integrations read only `server.url/host/port`, `server.root_api_key` (last-resort key) and a legacy top-level `<harness>` block. |
-| `~/.vibeking/ovcli.conf.<name>` | Saved CLI profiles (`ov config switch` copies one over `ovcli.conf`). `ovcli.conf.bak.<epoch>` are installer backups, not profiles. |
+| `~/.vibeking/ovcli.conf.<name>` | Saved CLI profiles (`ov config switch` copies one over `ovcli.conf`). `ovcli.conf.bak.<epoch>` are backups the setup wizard leaves, not profiles. |
 | `<repo root>/.vibeking/config.json` / `config.local.json` | Workspace config layers, `version: 1` required: `peer.source`, `peer.id`, `recall.*`, `capture.*`, `bypass.session_patterns`, `labels`. `config.json` is committed and shared; `config.local.json` is private and gitignored. Trusted without a prompt, but connection and credential keys (`url`, `api_key`, `account`, `user`, `extra_headers`, …) are stripped with a warning and `${VAR}` is never expanded. A blanket `.vibeking/` rule in `.gitignore` stops `config.json` from ever being committed — narrow it to `.vibeking/media/` and `.vibeking/downloads/`. |
 | `~/.vibeking/workspaces/<slot>.json` | Per-machine workspace registry, one file per workspace (`<dir name>-<hash>.json`, mode 0600). Outranks both workspace files, and nothing writes it — a user creates the file by hand. An entry recorded for a different repository is ignored, not inherited. |
-| `~/.vibeking/agent-integrations/<client>/` | The runtime the installer assembled for Cursor. |
+| `~/.vibeking/agent-integrations/<client>/` | The runtime `scripts/install.mjs` copied from the checkout for Cursor, with `integration.json` (client, version, capabilities, `source` checkout). `~/.cursor/hooks.json` and `~/.cursor/mcp.json` point into it. |
 | `~/.vibeking/hook-state/<client>/<session>.json` / `.lock` | Per-session hook state (capture cursor, recall and profile bookkeeping) and the lock serializing one session's hooks. |
 | `~/.vibeking/logs/<client>-hooks.log` | JSONL hook + proxy log (`cc-hooks.log` for Claude Code); written only when `VIBEKING_DEBUG=1` or `debug: true`. |
 | `~/.vibeking/pending/` | Offline write queue (retryable failures only); drained at session start after `/health` passes. |
@@ -101,7 +101,7 @@ Hook log stages worth grepping: `health_check` (connectivity), `push_turns` / `c
 | `~/.vibeking/ov.conf` (or `VIBEKING_CONFIG_FILE`, then `/etc/vibeking/ov.conf`) | The server's config. The doctor checks the copy the integration resolves for plugin-only keys; a server started with another `--config` runs from that file instead. |
 | `<storage.workspace>/` | Data: `vibe/` (content), `vectordb/context/` (index), `_system/queue/queue.db`. `storage.workspace` defaults to `./data` relative to the server's cwd. |
 | `<workspace>/log/vibeking.log` | Only with `log.output: "file"`. Default is stdout (terminal / tmux / nohup file / `journalctl -u vibeking` / `docker logs vibeking`). Time-rotated as `vibeking.log.YYYY-MM-DD`. |
-| docker | Container `vibeking`, image `registry.vibeking.invalid/vibeking`, `~/.vibeking` mounted at `/app/.vibeking` (config, ovcli.conf and data). `docker exec vibeking vibeking-server doctor` works. |
+| docker | Container `vibeking`, `~/.vibeking` mounted at `/app/.vibeking` (config, ovcli.conf and data). `docker exec vibeking vibeking-server doctor` works. |
 
 Process: `<python> -E …/bin/vibeking-server` — match `vibeking-server` in the command line, never the process name (`Python`). Default bind `127.0.0.1:1933`; `--host`/`--port` override `server.host`/`server.port`. The port is bound only after initialization finishes, so "connection refused" during startup is normal; `/health` 200 says nothing about embedding or VLM. A server that exits at startup prints the reason in its own terminal — running `vibeking-server` in the foreground is the quickest way to see it. It is the user's process: ask before stopping or restarting it.
 
@@ -140,7 +140,7 @@ Runtime signatures in the server log: `Dimension mismatch` (config), `Dense vect
 | `0 memories extracted` / commits never produce memories | VLM missing or failing, or embedding failing on the server | doctor `/ready: embedding`; ov.conf without a `vlm` section; server log `Backup VLM also failed` / `Credential … failed with auth` | Fix vlm/embedding in ov.conf, restart the server |
 | "server unreachable" right after editing ov.conf | The server exited at its restart because of the edit | doctor Server health lint; the startup text in the server's terminal | Fix the finding, start it again |
 | Recall empty and the index never grows after switching the embedding model | Dimension mismatch — every vector write is dropped | startup `EmbeddingRebuildRequiredError`, or log `Dense vector dimension mismatch` while it still runs | Original model, or a fresh workspace |
-| Installer: `Unsupported OS` | Windows | — | Install by hand per the plugin README |
+| `install.mjs`: `need a POSIX shell` | The Cursor hook commands it writes are POSIX shell | — | Run it on macOS, Linux or under WSL |
 
 ## Claude Code
 
@@ -149,20 +149,18 @@ The doctor is `hosts/claude-code/ov-memory-doctor.mjs`; `scripts/ov-memory-docto
 | Path | What |
 |---|---|
 | `~/.claude/plugins/installed_plugins.json` | Install registry: `plugins["vibeking-memory@vibeking"][0].installPath/version/lastUpdated`. |
-| `~/.claude/plugins/known_marketplaces.json` | Marketplace `vibeking` → `source` (`directory` path, `github`, or `url` of a marketplace manifest), `installLocation`, `autoUpdate`. |
+| `~/.claude/plugins/known_marketplaces.json` | Marketplace `vibeking` → `source` (`directory`: the path of the checkout's `examples/agent-hook-plugin`, which is its own local marketplace), `installLocation`. |
 | `~/.claude/plugins/cache/vibeking/vibeking-memory/<version>/` | The copy Claude Code actually runs. Keyed by `.claude-plugin/plugin.json` version. |
 | `~/.claude/settings.json` | `enabledPlugins`, `statusLine`, optional `env`, legacy `hooks`. |
-| `~/.vibeking/marketplaces/vibeking-claude/` | Directory marketplace older installers generated; a re-run of the installer moves the registration to the URL marketplace. |
-| `~/.vibeking/memory-plugin-marketplace/` | Unpacked plugin bundle from the release; the marketplace only before Claude Code 2.1.224, and cannot self-update. |
 | `~/.vibeking/state/` | `last-recall.json`, `last-capture.json`, `last-session-event.json`, `daily-stats.json`, `server-probe.json`, `host-cli-probe.json`, `context-face.json`, `recall-digest.json`, `ws-identity-<hash>.json`. Written by Claude Code only. |
 | `~/.vibeking/last_inject.md` | Full text of the last SessionStart injection. |
 
 | Doctor finding | Meaning | Action |
 |---|---|---|
-| `plugin disabled — every hook exits immediately` | No parseable config, `VIBEKING_MEMORY_ENABLED=0`, or `claude_code.enabled: false` in ov.conf | Fix the reason it names. Fresh machine: create `~/.vibeking/ovcli.conf` with `url` + `api_key` (`chmod 600`). |
-| `not registered in installed_plugins.json` / `claude plugin list does not show …` | Plugin never installed, or installed under an old id | Re-run the installer with `--harness claude`. |
+| `plugin disabled — every hook exits immediately` | No parseable config, `VIBEKING_MEMORY_ENABLED=0`, or `claude_code.enabled: false` in ov.conf | Fix the reason it names. Fresh machine: create `~/.vibeking/ovcli.conf` (`chmod 600`) with `{"url": "http://127.0.0.1:1933"}` for a local server, plus `api_key` when the server asks for one. |
+| `not registered in installed_plugins.json` / `claude plugin list does not show …` | Plugin never installed (a `claude --plugin-dir` session loads it without registering it), or installed under an old id | `claude plugin marketplace add <vibe-king checkout>/examples/agent-hook-plugin && claude plugin install vibeking-memory@vibeking`. |
 | `plugin is disabled in ~/.claude/settings.json` | Installed but `enabledPlugins` is false/missing | `claude plugin enable vibeking-memory@vibeking`, restart Claude Code. |
-| `marketplace 'vibeking' … missing directory` / registered as a file | The checkout/archive moved, or a file-type marketplace (fails `marketplace update` with EISDIR) | `claude plugin marketplace remove vibeking`, then re-run the installer. |
+| `marketplace 'vibeking' … missing directory` / registered as a file | The checkout moved, or a file-type marketplace (fails `marketplace update` with EISDIR) | `claude plugin marketplace remove vibeking`, then add the checkout's `examples/agent-hook-plugin` directory and install again (row above). |
 | `no skills/ directory in this plugin copy` / registered version behind the repo | Stale version-keyed cache; `claude plugin update` is a no-op when the version string did not change | `claude plugin marketplace update vibeking && claude plugin uninstall vibeking-memory@vibeking && claude plugin install vibeking-memory@vibeking`. |
 | `legacy vibeking hooks … settings.json` / extra plugin ids / user-scope MCP `vibeking` | Pre-2.0 install residue; every hook fires twice, MCP server registered twice | Remove the vibeking entries from `.hooks` in `~/.claude/settings.json` (back it up), `claude plugin uninstall <stale id>`, `claude mcp remove vibeking -s user`. |
 | `last auto-recall … reason=offline/bypass/disabled/short_query` | The hook ran and chose not to inject | `offline` → connection; `bypass` → `VIBEKING_BYPASS_SESSION*`; `short_query` → prompt shorter than `minQueryLength`; only `no_results`/`filtered_out` mean the search ran. A 401 on the search call also reads as `no_results`. |
@@ -174,11 +172,10 @@ The doctor is `hosts/claude-code/ov-memory-doctor.mjs`; `scripts/ov-memory-docto
 - A capture: take `ov_session_id` from `~/.vibeking/state/last-capture.json`. `last-capture.json` also holds `turns_captured`, `turns_queued` (retryable), `turns_failed` (dropped), `pending_tokens`, `commit_count`; `last-recall.json` holds `reason` (`ok`, `no_results`, `filtered_out`, `short_query`, `offline`, `bypass`, `disabled`, `bad_stdin`), `count`, `latency_ms`.
 - Statusline: `OV ✓` = `/health` 200 within 1s (says nothing about auth); `OV ⚠ slow` = probe timed out; `OV ✗ offline` = refused/DNS/TLS/non-2xx; `OV ⚡ bypass` = bypass matched; `✗ N dropped` = `turns_failed`. Segments disappear after 30 minutes of inactivity — a bare `OV ✓` means idle, not broken. A blank statusline: `statusLine.command` path gone, `VIBEKING_STATUSLINE=off`, or the plugin disabled.
 - Hook budgets in `hooks/hooks.json`: SessionStart 120s, UserPromptSubmit 60s, Stop and SubagentStop 45s, PreCompact and SessionEnd 30s, SubagentStart 10s, PreToolUse and PostToolUse 5s. A slow prompt by ~10–30s is the local compressor spawning `claude -p` (`VIBEKING_RECALL_COMPRESS=off` or `server`).
-- Updates: git marketplace installs → `claude plugin marketplace update vibeking && claude plugin update vibeking-memory@vibeking`; URL marketplace installs on Claude Code 2.1.224+ auto-update in the background, or on demand with `claude plugin update vibeking-memory@vibeking`; older, archive and dev-checkout installs → re-run the installer.
-- `hosts/claude-code/setup.mjs` needs a TTY; on a fresh machine write `ovcli.conf` directly or re-run the installer. Never pipe `claude plugin list` into `grep -q`; capture the output first (early exit under `pipefail` reads as "not installed").
+- Updates: the plugin is installed from a local checkout and cached by version, so after pulling new commits run `claude plugin marketplace update vibeking && claude plugin uninstall vibeking-memory@vibeking && claude plugin install vibeking-memory@vibeking`. A `claude --plugin-dir` session always runs the checkout as it is.
+- `hosts/claude-code/setup.mjs` needs a TTY; on a fresh machine without one, write `ovcli.conf` directly. Never pipe `claude plugin list` into `grep -q`; capture the output first (early exit under `pipefail` reads as "not installed").
 - `VIBEKING_MEMORY_ENABLED=0` disables the hooks but not the MCP tools; `VIBEKING_MCP_URL` has no effect on this plugin.
 
 ## Links
 
-- Source: <https://git.vibeking.invalid/vibe-king>
-- Docs index: <https://docs.vibeking.invalid/llms.txt>
+- Source: <https://github.com/nguyenthuan155632/vibe-king>

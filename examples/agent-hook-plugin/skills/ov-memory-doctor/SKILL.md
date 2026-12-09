@@ -9,7 +9,7 @@ allowed-tools: Bash(node *ov-memory-doctor.mjs*)
 
 Troubleshooting for the VibeKing context integration in Claude Code and Cursor. Three things go wrong on a user's machine, each silently:
 
-- **Install** — the plugin Claude Code loads, or the hooks and MCP server the installer wrote into Cursor's configuration, the runtime beside them, and the skills. When these are wrong, nothing runs and nothing is logged anywhere.
+- **Install** — the plugin Claude Code loads, or the hooks and MCP server `scripts/install.mjs` wrote into Cursor's configuration, the runtime beside them, and the skills. When these are wrong, nothing runs and nothing is logged anywhere.
 - **Configuration** — `~/.vibeking/ovcli.conf`, `~/.vibeking/ov.conf` and `VIBEKING_*` environment variables, resolved as env → ovcli.conf → ov.conf → defaults. A malformed file reads as "no config" and the integration silently falls back to `http://127.0.0.1:1933` with no key (Claude Code disables itself instead); a stray env var silently overrides the file.
 - **Connection** — on a self-hosted server `/health` answers 200 even with a bad key, so everything can look reachable while every real request 401s. Behind an authenticating proxy `/health` and `/ready` are gated too, so the same probe answers 401 without a key and says nothing about the url.
 
@@ -36,15 +36,15 @@ Work top-down; fix the first ✗ and rerun before chasing the next. Findings tha
 
 | Doctor finding | Meaning | Action |
 |---|---|---|
-| `plugin files missing` / `the shared runtime is not assembled beside this integration` | A partial or interrupted install; the first hook dies on a missing module and the host reports nothing | Re-run the installer (`curl -fsSL https://vibeking.invalid/install \| bash -s -- --harness <client>`). |
-| `<hooks file> not found` / `has no VibeKing hooks` | The integration was never installed for this host, or the host's config was rewritten without the VibeKing entries | Re-run the installer for this host. |
-| `<hooks file> cannot be parsed` | The host's config is not valid JSON; the installer refuses to overwrite a file it cannot read | Fix the JSON with the user, then re-run the installer. |
-| `an installed hook names a script that is not on disk` / `the MCP server points at a proxy that is not on disk` | The runtime directory was moved or deleted after install | Re-run the installer. |
-| `no 'vibeking' MCP server` / `<mcp file> not found` | Hooks may work, but the VibeKing MCP tools are not wired up | Re-run the installer. |
-| `the MCP server is tagged for <other client>` | The proxy reads its configuration under another client's name | Re-run the installer for this host. |
-| `skills missing from …` | A skill was removed, or the installer kept a same-named directory it did not write | Re-run the installer; move the unmanaged directory aside first if the user agrees. |
+| `plugin files missing` / `the shared runtime is not assembled beside this integration` | A partial or interrupted install; the first hook dies on a missing module and the host reports nothing | Cursor: run the install script again (below). Claude Code: reinstall the plugin (reference.md). |
+| `<hooks file> not found` / `has no VibeKing hooks` | The integration was never installed for this host, or the host's config was rewritten without the VibeKing entries | Run the install script again. |
+| `<hooks file> cannot be parsed` | The host's config is not valid JSON; the install script refuses to overwrite a file it cannot read | Fix the JSON with the user, then run the install script again. |
+| `an installed hook names a script that is not on disk` / `the MCP server points at a proxy that is not on disk` | The runtime directory was moved or deleted after install | Run the install script again. |
+| `no 'vibeking' MCP server` / `<mcp file> not found` | Hooks may work, but the VibeKing MCP tools are not wired up | Run the install script again. If `mcp.json` already held a `vibeking` server the script did not write, it was kept on purpose. |
+| `the MCP server is tagged for <other client>` | The proxy reads its configuration under another client's name | Run the install script again. |
+| `skills missing from …` | A skill was removed, or the install script kept a same-named directory it did not write | Run the install script again; move the unmanaged directory aside first if the user agrees. |
 | `this copy was installed for <other client>` | The doctor was run from another host's copy | Run the command for this host from Step 1. |
-| `ovcli.conf cannot be parsed` / `no usable config` | Trailing comma/comment; the file is treated as absent and the localhost default applies | Fix the JSON. Fresh machine: create `~/.vibeking/ovcli.conf` with `url` + `api_key`, `chmod 600`. |
+| `ovcli.conf cannot be parsed` / `no usable config` | Trailing comma/comment; the file is treated as absent and the localhost default applies | Fix the JSON. Fresh machine: create `~/.vibeking/ovcli.conf` (`chmod 600`) with `{"url": "http://127.0.0.1:1933"}` for a local server, plus `api_key` when the server asks for one. |
 | `node is not on PATH` / node < 18 | Hooks and the MCP server run `node`; GUI launches often lack nvm/volta shims | Put node on PATH for the environment that launches the host. |
 | `server unreachable` (refused / dns / timeout / tls) | Wrong url/port, server down, DNS/VPN, private CA | Compare with `curl -sS <url>/health`; curl OK + doctor fails ⇒ proxy or CA issue (Step 3). |
 | `base URL ends with /api/v1` or `/mcp`, no scheme, `GET /health → 404` | url shape wrong | Fix `url` to the API root. |
@@ -66,6 +66,14 @@ Work top-down; fix the first ✗ and rerun before chasing the next. Findings tha
 | `/ready: vectordb → …` / `/ready: agfs → …` | Storage broken: disk full, two servers on one workspace, corrupted index | Server log; stop the duplicate; free disk. |
 | `server is still initializing (503 /ready)` | First start downloads a local embedding model, or init is slow | Wait and rerun; if it never finishes, read the server log. |
 | `docker container is up but has no ov.conf` | Official image started without a config mount (every request 503s) | Mount `~/.vibeking` at `/app/.vibeking`, or `docker exec -it vibeking vibeking-server init`. |
+
+The install script, for the Cursor rows above, is in the checkout of the VibeKing repository the integration was installed from; `source` in `~/.vibeking/agent-integrations/cursor/integration.json` names that checkout, and each finding's fix line prints the full command:
+
+```bash
+node <vibe-king checkout>/examples/agent-hook-plugin/scripts/install.mjs            # add --dry-run to list the changes first
+```
+
+It downloads nothing, writes only under `~/.cursor` and `~/.vibeking/agent-integrations/cursor`, keeps other hooks and MCP servers, and is safe to run again.
 
 More symptoms, exact error strings, where each piece lives and the Claude Code notes: [reference.md](reference.md).
 
@@ -106,14 +114,13 @@ docker logs --tail 100 vibeking           # container deployments
 ## Fixing
 
 - Edit `~/.vibeking/ovcli.conf` only with the user's agreement; show the change, keep unknown keys, keep mode 0600, never echo the key.
-- Install problems are fixed by re-running the installer for this host, not by editing the host's hook or MCP configuration by hand. The exceptions, the Claude Code switches named in reference.md, are edited only for the keys named there.
+- Install problems are fixed by running the install script again (Cursor) or reinstalling the plugin (Claude Code, reference.md), not by editing the host's hook or MCP configuration by hand. The exceptions, the Claude Code switches named in reference.md, are edited only for the keys named there.
 - After changing `url`, installing or updating: restart the host or start a new session. Hooks re-read config per invocation, the MCP proxy does not.
 - Confirm the fix by rerunning the doctor, then by observing an `<vibeking-context>` block on the next prompt.
 
 ## Documentation
 
-- Source and issues: <https://git.vibeking.invalid/vibe-king> — the integration lives under `examples/agent-hook-plugin/`.
-- Documentation index (LLM-friendly): <https://docs.vibeking.invalid/llms.txt>; the harness integration pages under it cover install paths, configuration keys and known limitations.
+- Source and issues: <https://github.com/nguyenthuan155632/vibe-king> — the integration lives under `examples/agent-hook-plugin/`; its `README.md` and `hosts/claude-code/README.md` cover install, configuration keys and known limitations.
 
 ## Rules
 

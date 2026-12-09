@@ -3,10 +3,8 @@
 """peer_id resolution for replayed turns.
 
 - assistant turns -> ``{harness}__{model}`` (or ``{harness}__{provider}__{model}``)
-- user turns:
-    * single-user dev harnesses (claude_code/codex/opencode) -> git identity of the
-      session cwd repo, falling back to the configured OV user;
-    * group-chat harnesses (hermes/openclaw) -> the original username from the log.
+- user turns -> git identity of the session cwd repo, falling back to the configured
+  OV user.
 
 peer_id must match VibeKing's identifier rules (``[a-zA-Z0-9_.@-]+``). Safe ASCII
 values stay human-readable except for the reserved ``ext-`` namespace; non-ASCII and

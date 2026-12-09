@@ -1,0 +1,13 @@
+{
+  "name": "vibeking",
+  "owner": {
+    "name": "VibeKing"
+  },
+  "plugins": [
+    {
+      "name": "vibeking-memory",
+      "source": "./",
+      "description": "Persistent context for Claude Code, powered by VibeKing."
+    }
+  ]
+}

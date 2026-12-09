@@ -12,7 +12,7 @@ import { createVibeKingMcpProxy } from "../lib/mcp-proxy-core.mjs";
 import { loadHost } from "../hosts/index.mjs";
 
 /**
- * The installer writes the client id into the MCP server's environment; it is
+ * Each host's MCP entry carries the client id in the server's environment; it is
  * the only thing that tells this proxy which harness launched it. A hand-written
  * entry that names none resolves through the layers every harness shares rather
  * than borrowing another client's `plugin.<harness>` section.

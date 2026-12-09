@@ -1,10 +1,10 @@
 /**
  * Interactive ovcli.conf setup wizard shared by the VibeKing memory plugins.
  *
- * Lets a pure-marketplace install (no installer script) configure the server
- * URL and API key that both the lifecycle hooks and the stdio MCP proxy read:
+ * Writes the server URL and API key that both the lifecycle hooks and the
+ * stdio MCP proxy read:
  *
- *   node <plugin>/scripts/setup.mjs
+ *   node <plugin>/hosts/claude-code/setup.mjs
  *
  * Conventions: show current values, keep existing secrets on empty input,
  * merge-write (never drop unknown fields), back up the previous file, 0600.
