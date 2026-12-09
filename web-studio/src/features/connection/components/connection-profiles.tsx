@@ -4,7 +4,6 @@ import { useAppConnection } from '#/features/connection/hooks/use-app-connection
 import { flushCredentialStorage } from '#/features/connection/lib/credential-storage'
 import { formatHostedIdentity } from '#/features/connection/lib/identity-label'
 import {
-  CLOUD_SETUP_URL,
   StudioSetupError,
   StudioSetupRequestError,
   verifyStudioSetup,
@@ -30,13 +29,6 @@ import {
 } from '#/shared/ui/dialog'
 import { Field, FieldLabel } from '#/shared/ui/field'
 import { Input } from '#/shared/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '#/shared/ui/select'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ChevronDownIcon } from 'lucide-react'
 import * as React from 'react'
@@ -133,11 +125,6 @@ export function ConnectionProfilesList({ editorId }: { editorId?: string }) {
     draft?.connection.serviceSelection === 'opensource' &&
     Boolean(draft.connection.adminApiKey.trim())
   const [deleting, setDeleting] = React.useState<ConnectionProfile | null>(null)
-  const openSourceUrlRef = React.useRef(
-    draft?.connection.serviceSelection === 'volcengine'
-      ? ''
-      : draft?.connection.baseUrl || '',
-  )
   function closeEditor() {
     setDraft(null)
     void navigate({ to: settingsPath })
@@ -393,61 +380,6 @@ export function ConnectionProfilesList({ editorId }: { editorId?: string }) {
                       }
                       {...PLAIN_INPUT_PROPS}
                     />
-                  </Field>
-                  <Field className="gap-2">
-                    <FieldLabel htmlFor="profile-provider">
-                      {t('serviceType')}
-                    </FieldLabel>
-                    <Select
-                      value={draft.connection.serviceSelection}
-                      items={[
-                        {
-                          value: 'opensource',
-                          label: t('providers.opensource'),
-                        },
-                        {
-                          value: 'volcengine',
-                          label: t('providers.volcengine'),
-                        },
-                      ]}
-                      onValueChange={(value) => {
-                        if (value !== 'opensource' && value !== 'volcengine')
-                          return
-                        setDirectoryIdentitySelected(false)
-                        if (
-                          draft.connection.serviceSelection !== 'volcengine'
-                        ) {
-                          openSourceUrlRef.current = draft.connection.baseUrl
-                        }
-                        setDraft({
-                          ...draft,
-                          connection: {
-                            ...draft.connection,
-                            baseUrl:
-                              value === 'volcengine'
-                                ? CLOUD_SETUP_URL
-                                : openSourceUrlRef.current,
-                            serviceSelection: value,
-                            apiKey: '',
-                          },
-                        })
-                      }}
-                    >
-                      <SelectTrigger
-                        id="profile-provider"
-                        className="w-full data-[size=default]:h-10"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent align="start">
-                        <SelectItem value="opensource">
-                          {t('providers.opensource')}
-                        </SelectItem>
-                        <SelectItem value="volcengine">
-                          {t('providers.volcengine')}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
                   </Field>
                   {PROFILE_FIELDS.filter(
                     (field) =>

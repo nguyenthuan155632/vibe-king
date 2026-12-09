@@ -257,75 +257,6 @@ it('accepts an older hosted profile without an API key after manual verification
   await waitFor(() => expect(done).toHaveBeenCalledOnce())
   expect(screen.queryByRole('alert')).toBeNull()
 })
-it('selects the configured open-source address when switching from hosted', () => {
-  const hosted = {
-    serviceSelection: 'volcengine',
-    baseUrl: 'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-    apiKey: 'hosted-key',
-    adminApiKey: '',
-    accountId: 'default',
-    userId: 'default',
-  }
-  localStorage.setItem(
-    'ov_console_connection_profiles',
-    JSON.stringify({
-      activeId: 'hosted',
-      profiles: [
-        { id: 'hosted', name: 'Hosted', connection: hosted },
-        {
-          id: 'opensource',
-          name: 'Open source',
-          connection: {
-            ...hosted,
-            serviceSelection: 'opensource',
-            baseUrl: 'https://configured.example/ov',
-          },
-        },
-      ],
-    }),
-  )
-  render(<StudioSetup onComplete={vi.fn()} />)
-  fireEvent.click(screen.getByLabelText('studio:providers.opensource'))
-  expect(
-    screen.getByRole('combobox', { name: 'connectionChoice' }).textContent,
-  ).toContain('openSourceConnection · ')
-  expect(
-    screen.getAllByTitle('https://configured.example/ov').length,
-  ).toBeGreaterThan(0)
-  expect(screen.queryByLabelText('settings:fields.baseUrl')).toBeNull()
-})
-
-it('offers the local development service when only a hosted link is saved', () => {
-  localStorage.setItem(
-    'ov_console_connection_profiles',
-    JSON.stringify({
-      activeId: 'hosted',
-      profiles: [
-        {
-          id: 'hosted',
-          name: 'Hosted',
-          connection: {
-            serviceSelection: 'volcengine',
-            baseUrl: 'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-            apiKey: 'hosted-key',
-            adminApiKey: '',
-            accountId: 'default',
-            userId: 'default',
-          },
-        },
-      ],
-    }),
-  )
-  render(<StudioSetup onComplete={vi.fn()} />)
-  fireEvent.click(screen.getByLabelText('studio:providers.opensource'))
-  expect(
-    screen.getByRole('combobox', { name: 'connectionChoice' }).textContent,
-  ).toContain('openSourceConnection · 127.0.0.1:1933')
-  expect(screen.getAllByTitle('http://127.0.0.1:1933').length).toBeGreaterThan(
-    0,
-  )
-  expect(screen.queryByLabelText('settings:fields.baseUrl')).toBeNull()
-})
 it('requires a valid new open-source address before continuing', () => {
   render(<StudioSetup onComplete={vi.fn()} />)
   const next = screen.getByRole<HTMLButtonElement>('button', { name: 'next' })
@@ -440,59 +371,6 @@ it('keeps the user in setup on verification failure', async () => {
   )
   expect(done).not.toHaveBeenCalled()
 })
-it('displays the hosted endpoint without offering an editable address', async () => {
-  render(<StudioSetup onComplete={vi.fn()} />)
-  fireEvent.click(screen.getByLabelText('studio:providers.volcengine'))
-  const endpoint = 'https://api.vikingdb.cn-beijing.volces.com/vibeking'
-  expect(screen.getByText(endpoint)).toBeTruthy()
-  expect(screen.queryByRole('textbox', { name: 'hostedEndpoint' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'next' }))
-  expect(screen.queryByRole('radio')).toBeNull()
-  expect(screen.getByText('studio:providers.volcengine')).toBeTruthy()
-  expect(screen.getByText(endpoint)).toBeTruthy()
-  fireEvent.change(screen.getByLabelText('keyLabel'), {
-    target: { value: 'hosted-key' },
-  })
-  fireEvent.click(screen.getByRole('button', { name: 'verify' }))
-  await waitFor(() =>
-    expect(mocks.verify).toHaveBeenCalledWith(
-      expect.objectContaining({ baseUrl: endpoint, apiKey: 'hosted-key' }),
-      expect.any(AbortSignal),
-    ),
-  )
-})
-
-it('keeps each workspace draft isolated when switching on the first step', () => {
-  render(<StudioSetup onComplete={vi.fn()} />)
-  const url = () =>
-    screen.getByLabelText<HTMLInputElement>('settings:fields.baseUrl')
-  const key = () => screen.getByLabelText<HTMLInputElement>('keyLabel')
-  fireEvent.change(url(), { target: { value: 'http://oss.test' } })
-  fireEvent.click(screen.getByRole('button', { name: 'next' }))
-  fireEvent.change(key(), { target: { value: 'synthetic-oss' } })
-  fireEvent.click(screen.getByRole('button', { name: 'back' }))
-  fireEvent.click(screen.getByLabelText('studio:providers.volcengine'))
-  expect(screen.getByLabelText('hostedEndpoint').textContent).toBe(
-    'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-  )
-  fireEvent.click(screen.getByRole('button', { name: 'next' }))
-  expect(screen.queryByLabelText('hostedEndpoint')).toBeNull()
-  expect(key().value).toBe('')
-  fireEvent.change(key(), { target: { value: 'synthetic-cloud' } })
-  fireEvent.click(screen.getByRole('button', { name: 'back' }))
-  fireEvent.click(screen.getByLabelText('studio:providers.opensource'))
-  expect(url().value).toBe('http://oss.test')
-  fireEvent.click(screen.getByRole('button', { name: 'next' }))
-  expect(key().value).toBe('synthetic-oss')
-  fireEvent.click(screen.getByRole('button', { name: 'back' }))
-  fireEvent.click(screen.getByLabelText('studio:providers.volcengine'))
-  expect(screen.getByLabelText('hostedEndpoint').textContent).toBe(
-    'https://api.vikingdb.cn-beijing.volces.com/vibeking',
-  )
-  fireEvent.click(screen.getByRole('button', { name: 'next' }))
-  expect(key().value).toBe('synthetic-cloud')
-})
-
 it('loads the logo from the deployment base path', () => {
   vi.stubEnv('BASE_URL', '/studio/')
   const { container } = render(<StudioSetup onComplete={vi.fn()} />)

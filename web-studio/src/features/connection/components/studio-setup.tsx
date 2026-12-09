@@ -269,44 +269,6 @@ export function StudioSetup({
     setVerified(null)
     setError('')
   }
-  function switchProvider(provider: (typeof PROVIDERS)[number][0]) {
-    if (busy) return
-    const current =
-      draft.serviceSelection === 'volcengine' ? 'volcengine' : 'opensource'
-    if (provider === current) return
-    connectionRevisionRef.current += 1
-    verifiedSelectionRef.current = null
-    providerSelectionsRef.current[current] = selectedConnectionId
-    if (selectedConnectionId === NEW_CONNECTION)
-      newDraftsRef.current[current] = draft
-    const nextId =
-      provider === 'volcengine'
-        ? NEW_CONNECTION
-        : (providerSelectionsRef.current[provider] ??
-          savedConnections.find(
-            (profile) => profile.connection.serviceSelection === provider,
-          )?.id ??
-          NEW_CONNECTION)
-    setControlVerified(false)
-    setSelectedDirectoryIdentity(false)
-    setSelectedConnectionId(nextId)
-    const savedHostedConnection = savedConnections.find(
-      (profile) => profile.connection.serviceSelection === 'volcengine',
-    )?.connection
-    setDraft(
-      nextId === NEW_CONNECTION
-        ? (newDraftsRef.current[provider] ??
-            (provider === 'volcengine' && savedHostedConnection
-              ? withoutCredentials(savedHostedConnection)
-              : newConnectionDraft(provider)))
-        : withoutCredentials(
-            savedConnections.find((profile) => profile.id === nextId)!
-              .connection,
-          ),
-    )
-    setVerified(null)
-    setError('')
-  }
   async function submit(event: React.FormEvent) {
     event.preventDefault()
     if (busy) return
@@ -488,33 +450,6 @@ export function StudioSetup({
             <CardContent className="px-6 py-5 sm:px-8">
               {step === 0 ? (
                 <div className="space-y-4">
-                  <fieldset className="space-y-3">
-                    <legend className="text-sm font-medium">
-                      {t('studio:serviceType')}
-                    </legend>
-                    <div className="grid grid-cols-2 gap-3">
-                      {PROVIDERS.map(([provider, Icon]) => (
-                        <label
-                          key={provider}
-                          className="flex min-h-16 cursor-pointer items-center gap-2.5 rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted/40 has-checked:border-foreground has-checked:bg-muted/40 has-focus-visible:ring-2 has-focus-visible:ring-ring"
-                        >
-                          <input
-                            className="sr-only"
-                            type="radio"
-                            name="provider"
-                            value={provider}
-                            checked={draft.serviceSelection === provider}
-                            onChange={() => switchProvider(provider)}
-                          />
-                          <Icon
-                            aria-hidden="true"
-                            className="size-4 shrink-0 text-muted-foreground"
-                          />
-                          {t(`studio:providers.${provider}`)}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
                   {draft.serviceSelection === 'opensource' ? (
                     <div className="space-y-2">
                       <p className="text-sm font-medium">
