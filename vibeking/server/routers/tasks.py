@@ -21,7 +21,6 @@ from vibeking.service.task_tracker import get_task_tracker
 from vibeking_cli.exceptions import (
     FailedPreconditionError,
     VibeKingError,
-    PermissionDeniedError,
 )
 
 router = APIRouter(prefix="/api/v1", tags=["tasks"])
@@ -77,8 +76,6 @@ async def cancel_task(
     _ctx: RequestContext = Depends(get_request_context),
 ):
     """Request cooperative cancellation of a background task."""
-    if _ctx.role == Role.ROOT:
-        raise PermissionDeniedError("ROOT may not cancel tasks")
     tracker = get_task_tracker()
     try:
         task = await tracker.cancel(

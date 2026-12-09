@@ -39,7 +39,7 @@ export function CompileDetail() {
   const skillName = useCompileSkillName()
   const { taskId } = routeApi.useParams(),
     { t, i18n } = useTranslation('compile')
-  const { identityScopeKey, connectionRole } = useAppConnection(),
+  const { identityScopeKey } = useAppConnection(),
     client = useQueryClient()
   const { invalidateAll, invalidatePreview } = useInvalidateVibeFs()
   const [tab, setTab] = useState<'overview' | 'events' | 'result'>('overview')
@@ -139,14 +139,7 @@ export function CompileDetail() {
                 <Button
                   variant="outline"
                   className="ml-auto"
-                  title={
-                    connectionRole === 'root' ? t('rootCancel') : undefined
-                  }
-                  disabled={
-                    connectionRole === 'root' ||
-                    task.status === 'cancelling' ||
-                    stop.isPending
-                  }
+                  disabled={task.status === 'cancelling' || stop.isPending}
                   onClick={() => {
                     if (window.confirm(t('stopConfirm'))) stop.mutate()
                   }}

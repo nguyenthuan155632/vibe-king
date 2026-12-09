@@ -299,7 +299,6 @@ export default {
     'Review the current Skill and re-enter any private parameters before running.',
   stop: 'Stop task',
   stopConfirm: 'Stop this task? Content already written may remain.',
-  rootCancel: 'ROOT cannot cancel tasks.',
   overview: 'Overview',
   events: 'Execution log',
   result: 'Result',
