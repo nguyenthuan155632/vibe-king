@@ -117,7 +117,6 @@ class VibeKingBuildExt(build_ext):
     def run(self):
         self.build_ov_cli_artifact()
         self.build_ragfs_python_artifact()
-        self.build_ov_svr_python_artifact()
         self.cmake_executable = CMAKE_PATH
 
         if SKIP_CPP_BUILD:
@@ -276,21 +275,12 @@ class VibeKingBuildExt(build_ext):
             label="ragfs-python",
         )
 
-    def build_ov_svr_python_artifact(self):
-        """Build ov_svr-python (Rust ov_svr bindings) and vendor the extension."""
-        self._build_maturin_native_artifact(
-            crate_dir=Path("crates/ov_svr-python").resolve(),
-            module_name="ov_svr_python",
-            label="ov_svr-python",
-        )
-
     def _build_maturin_native_artifact(self, crate_dir, module_name, label):
         """Build a maturin Rust crate via maturin and copy the stable-ABI
         native extension into ``vibeking/lib/`` so it ships inside the
         vibeking wheel.
 
-        ``OV_SKIP_RAGFS_BUILD=1`` skips every Rust native artifact (the
-        historical env name predates the second crate and now covers both);
+        ``OV_SKIP_RAGFS_BUILD=1`` skips the Rust native artifact;
         ``OV_REQUIRE_RAGFS_BUILD`` (or any wheel build) makes failures fatal.
         """
         require_artifact = self._should_require_ragfs_artifact()
@@ -606,8 +596,6 @@ setup(
         "vibeking": [
             "lib/ragfs_python*.so",
             "lib/ragfs_python*.pyd",
-            "lib/ov_svr_python*.so",
-            "lib/ov_svr_python*.pyd",
             "bin/ov",
             "bin/ov.exe",
             "server/account_stores/sql/*.sql",

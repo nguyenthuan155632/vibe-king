@@ -97,7 +97,6 @@ class CollectionAdapter(ABC):
 
     # Maximum number of records per single data-plane request (upsert / fetch / delete).
     # ``None`` means no batching (suitable for backends without a hard limit).
-    # VikingDB-backed adapters override this to 100 to avoid 400 errors.
     _DATA_BATCH_SIZE: int | None = None
 
     mode: str
@@ -118,8 +117,8 @@ class CollectionAdapter(ABC):
     _TRUNCATABLE_STRING_FIELDS: tuple[str, ...] = ("abstract",)
     _TRUNCATABLE_TEXT_FIELDS: tuple[str, ...] = ("content",)
 
-    # Per-backend byte limits. ``None`` means no truncation. VikingDB-backed
-    # adapters set both limits; local adapters keep the complete values.
+    # Per-backend byte limits. ``None`` means no truncation. Remote adapters
+    # may set limits; local adapters keep the complete values.
     _STRING_FIELD_BYTE_LIMIT: int | None = None
     _TEXT_FIELD_BYTE_LIMIT: int | None = None
 
@@ -553,10 +552,7 @@ class CollectionAdapter(ABC):
     ) -> list[Dict[str, Any]]:
         decay_request = (advance or {}).get("time_decay")
         if decay_request is not None and self.mode not in {"opengauss", "pgvector"}:
-            from vibeking.utils.time_decay import (
-                build_time_decay_fusion_spec,
-                build_time_decay_post_process_ops,
-            )
+            from vibeking.utils.time_decay import build_time_decay_fusion_spec
             from vibeking.utils.time_utils import parse_iso_datetime
 
             protection = decay_request["protection"]
@@ -571,12 +567,6 @@ class CollectionAdapter(ABC):
                         "scale_ms": spec.scale_ms,
                         "decay": spec.decay,
                     }
-                }
-            elif self.mode in {"vikingdb", "volcengine"}:
-                advance = {
-                    "post_process_ops": build_time_decay_post_process_ops(
-                        protection=protection, origin=origin
-                    )
                 }
             else:
                 raise NotImplementedError(f"Time decay is not supported by {self.mode}")

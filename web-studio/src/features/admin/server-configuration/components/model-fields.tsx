@@ -41,7 +41,6 @@ export const providers: Record<EditableModelKind, string[]> = {
     'volcengine',
     'openai',
     'azure',
-    'vikingdb',
     'jina',
     'ollama',
     'gemini',
@@ -61,14 +60,7 @@ export function bindingFields(
     { key: 'provider', options: providers[kind], required: true },
   ]
   fields.push({ key: 'model' })
-  if (provider === 'vikingdb')
-    fields.push(
-      { key: 'ak', type: 'secret', required: true },
-      { key: 'sk', type: 'secret', required: true },
-      { key: 'host' },
-      ...(kind === 'embedding' ? [{ key: 'region' }] : []),
-    )
-  else if (!['local', 'ollama', 'openai-codex'].includes(provider))
+  if (!['local', 'ollama', 'openai-codex'].includes(provider))
     fields.push({
       key: 'api_key',
       type: 'secret',
@@ -76,7 +68,7 @@ export function bindingFields(
         provider !== 'litellm' &&
         !(kind === 'embedding' && provider === 'openai'),
     })
-  if (provider !== 'vikingdb' && provider !== 'local')
+  if (provider !== 'local')
     fields.push({
       key: 'api_base',
       required: provider === 'azure',

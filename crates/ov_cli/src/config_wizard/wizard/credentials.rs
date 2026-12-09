@@ -3,16 +3,12 @@
 use super::prompts::{InputValueLabel, LiveRegion, PromptResult, prompt_text, status_live_lines};
 use crate::config::Config;
 use crate::config_wizard::store::{
-    ApiKeyRole, BYTEPLUS_SERVICE_URL, ConfigDraft, ConfigKind, IdentityField, build_config,
-    custom_allows_empty_api_key,
+    ApiKeyRole, ConfigDraft, IdentityField, build_config, custom_allows_empty_api_key,
     validate_candidate_config, validate_candidate_config_with_role, validate_identity_value,
 };
 use crate::error::{Error, Result};
 use crate::theme;
 use colored::Colorize;
-
-const VIBEKING_SERVICE_API_KEY_URL: &str =
-    "https://console.volcengine.com/vikingdb/vibeking/region:vibeking+cn-beijing";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum IdentityMode {
@@ -35,17 +31,6 @@ pub(super) enum CustomEditKeyAction {
     UseRootForNormal,
     ClearRootKey,
     ClearAllKeys,
-}
-
-pub(super) fn provider_labels() -> [&'static str; 2] {
-    ["VibeKing Managed Service", "Custom"]
-}
-
-pub(super) fn api_key_label(optional: bool) -> &'static str {
-    match optional {
-        true => "API key (optional)",
-        false => "API key",
-    }
 }
 
 pub(super) fn custom_api_key_input_label(mode: CustomKeyMode) -> &'static str {
@@ -151,23 +136,17 @@ pub(super) fn user_key_redirect_helper_lines() -> Vec<String> {
 }
 
 pub(super) fn should_confirm_detected_root_key(
-    kind: ConfigKind,
     key_mode: Option<CustomKeyMode>,
     api_key_role: Option<ApiKeyRole>,
 ) -> bool {
-    kind == ConfigKind::Custom
-        && key_mode == Some(CustomKeyMode::UserKey)
-        && api_key_role == Some(ApiKeyRole::Root)
+    key_mode == Some(CustomKeyMode::UserKey) && api_key_role == Some(ApiKeyRole::Root)
 }
 
 pub(super) fn should_confirm_detected_user_key(
-    kind: ConfigKind,
     key_mode: Option<CustomKeyMode>,
     api_key_role: Option<ApiKeyRole>,
 ) -> bool {
-    kind == ConfigKind::Custom
-        && key_mode == Some(CustomKeyMode::RootKey)
-        && api_key_role == Some(ApiKeyRole::Regular)
+    key_mode == Some(CustomKeyMode::RootKey) && api_key_role == Some(ApiKeyRole::Regular)
 }
 
 pub(super) fn has_non_empty(value: Option<&str>) -> bool {
@@ -183,28 +162,8 @@ pub(super) fn has_normal_user_key(api_key: Option<&str>, root_api_key: Option<&s
         .is_none_or(|root_api_key| root_api_key != api_key)
 }
 
-pub(crate) fn vibeking_service_validation_failure_choices() -> [&'static str; 2] {
-    ["Retry API key", "Cancel"]
-}
-
 pub(crate) fn custom_validation_failure_choices() -> [&'static str; 3] {
     ["Edit server URL", "Edit API key", "Cancel"]
-}
-
-pub(crate) fn edit_api_key_choice_labels(
-    kind: ConfigKind,
-    has_existing: bool,
-) -> Vec<&'static str> {
-    if !has_existing {
-        return Vec::new();
-    }
-
-    match kind {
-        ConfigKind::VibeKingService => vec!["Keep existing API key", "Replace API key"],
-        ConfigKind::Custom => {
-            vec!["Keep existing API key", "Replace API key", "Clear API key"]
-        }
-    }
 }
 
 pub(crate) fn should_prompt_root_identity(
@@ -229,8 +188,7 @@ pub(super) async fn validate_draft(
     draft: &ConfigDraft,
 ) -> Result<ValidatedConfig> {
     let mut config = build_config(draft)?;
-    let require_api_key = draft.kind == ConfigKind::VibeKingService
-        || (draft.kind == ConfigKind::Custom && !custom_allows_empty_api_key(&draft.url));
+    let require_api_key = !custom_allows_empty_api_key(&draft.url);
     ui.render(&status_live_lines(section, "Validating connection..."))?;
     let mut root_api_key_role = None;
     let api_key_role = if config
@@ -360,10 +318,6 @@ fn least_privilege_user_key_notice() -> String {
 }
 
 pub(super) fn root_key_used_for_normal_commands(config: &Config) -> bool {
-    if ConfigKind::from_config(config) != ConfigKind::Custom {
-        return false;
-    }
-
     let Some(api_key) = config.api_key.as_deref().map(str::trim) else {
         return false;
     };
@@ -372,23 +326,6 @@ pub(super) fn root_key_used_for_normal_commands(config: &Config) -> bool {
     };
 
     !api_key.is_empty() && api_key == root_api_key
-}
-
-pub(super) fn vibeking_service_api_key_helper_lines(url: &str) -> Vec<String> {
-    if url.trim_end_matches('/') == BYTEPLUS_SERVICE_URL {
-        return vec![
-            theme::muted(format!("Server: {url}")).to_string(),
-            theme::muted("Enter your BytePlus VibeKing API key.").to_string(),
-        ];
-    }
-    vec![
-        format!(
-            "{} {}",
-            theme::muted("Get your API key:"),
-            VIBEKING_SERVICE_API_KEY_URL
-        ),
-        theme::muted("Go to User Management → API Key to view and copy your key.").to_string(),
-    ]
 }
 
 pub(crate) fn custom_api_key_helper_lines(allow_empty: bool) -> Vec<String> {

@@ -29,43 +29,8 @@ pub(crate) enum ConfigCommands {
 
 #[derive(Subcommand)]
 pub(crate) enum ConfigAddTarget {
-    /// Add an VibeKing Service config
-    OvService(ConfigAddOvServiceArgs),
     /// Add a custom config
     Custom(ConfigAddCustomArgs),
-}
-
-#[derive(Args, Debug, Clone)]
-pub(crate) struct ConfigAddOvServiceArgs {
-    /// Saved config name. Agents should pass this for idempotent retries; generated when omitted.
-    #[arg(long, value_name = "name", help_heading = "Common options")]
-    pub(crate) name: Option<String>,
-    /// Read API key from stdin
-    #[arg(long, conflicts_with = "api_key_env", help_heading = "Common options")]
-    pub(crate) api_key_stdin: bool,
-    /// Read API key from an environment variable
-    #[arg(
-        long,
-        conflicts_with = "api_key_stdin",
-        value_name = "env",
-        help_heading = "Common options"
-    )]
-    pub(crate) api_key_env: Option<String>,
-    /// Account identifier to send as X-VibeKing-Account
-    #[arg(long, value_name = "account", help_heading = "Advanced options")]
-    pub(crate) account: Option<String>,
-    /// User identifier to send as X-VibeKing-User
-    #[arg(long, value_name = "user", help_heading = "Advanced options")]
-    pub(crate) user: Option<String>,
-    /// Peer actor scope to send as X-VibeKing-Actor-Peer
-    #[arg(long = "actor-peer-id", hide = true)]
-    pub(crate) actor_peer_id: Option<String>,
-    /// Make the saved config active after validation
-    #[arg(long, help_heading = "Common options")]
-    pub(crate) activate: bool,
-    /// Replace an existing saved config
-    #[arg(long, help_heading = "Common options")]
-    pub(crate) force: bool,
 }
 
 #[derive(Args, Debug, Clone)]
@@ -131,7 +96,7 @@ pub(crate) struct ConfigEditArgs {
     /// Rename the saved config
     #[arg(long, value_name = "name", help_heading = "Common options")]
     pub(crate) new_name: Option<String>,
-    /// New server URL. VibeKing Service configs use a fixed URL.
+    /// New server URL
     #[arg(long, value_name = "url", help_heading = "Common options")]
     pub(crate) url: Option<String>,
     /// Read replacement API key from stdin

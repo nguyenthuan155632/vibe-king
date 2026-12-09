@@ -9,11 +9,6 @@ from vibeking.models.rerank import RerankClient
 from vibeking_cli.utils.config.rerank_config import RerankConfig
 
 
-def test_vikingdb_credentials_select_vikingdb_without_an_explicit_provider():
-    config = RerankConfig(ak="test-ak", sk="test-sk")
-    assert type(RerankClient.from_config(config)) is RerankClient
-
-
 def test_unconfigured_rerank_has_no_client():
     assert RerankClient.from_config(RerankConfig()) is None
 
@@ -32,6 +27,4 @@ def test_unknown_provider_is_rejected():
 
 def test_explicit_provider_requires_its_own_credentials():
     with pytest.raises(ValidationError, match="api_key"):
-        RerankConfig(provider="cohere", ak="ak", sk="sk")
-    with pytest.raises(ValidationError, match="ak.*sk"):
-        RerankConfig(provider="vikingdb", api_key="key")
+        RerankConfig(provider="cohere")

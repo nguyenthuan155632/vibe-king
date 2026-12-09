@@ -48,7 +48,6 @@ def test_setup_extracts_windows_native_extensions_from_maturin_wheels():
     assert 'basename == f"{module_name}.pyd"' in setup_py
     assert 'basename.startswith(f"{module_name}.abi3.")' in setup_py
     assert 'module_name="ragfs_python"' in setup_py
-    assert 'module_name="ov_svr_python"' in setup_py
     assert "stable-ABI native extension" in setup_py
 
 
@@ -57,7 +56,7 @@ def test_package_data_ships_every_vendored_rust_binding():
     pyproject = _read_text("pyproject.toml")
 
     # setup.py and pyproject.toml both declare package data; keep them in sync.
-    for module_name in ("ragfs_python", "ov_svr_python"):
+    for module_name in ("ragfs_python",):
         for suffix in (".so", ".pyd"):
             pattern = f'"lib/{module_name}*{suffix}"'
             assert pattern in setup_py

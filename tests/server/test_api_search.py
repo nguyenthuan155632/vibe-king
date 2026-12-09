@@ -12,87 +12,10 @@ import pytest
 from vibeking.models.embedder.base import EmbedResult
 from vibeking.server.auth import get_request_context
 from vibeking.server.identity import RequestContext, Role
-from vibeking.storage.vectordb.collection.vikingdb_clients import VikingDBClient
 from vibeking.storage.viking_fs import VikingFS
-from vibeking.storage.viking_vector_index_backend import _SingleAccountBackend
 from vibeking_cli.exceptions import InvalidArgumentError
 from vibeking_cli.retrieve import ContextType, FindResult, MatchedContext
 from vibeking_cli.session.user_id import UserIdentifier
-from vibeking_cli.utils.config.vectordb_config import VectorDBBackendConfig, VikingDBConfig
-
-
-async def test_keyword_search_sends_args_to_vikingdb(
-    client: httpx.AsyncClient, service, monkeypatch
-):
-    captured = {}
-    uri = "viking://resources/oauth.md"
-
-    def fake_request(_client, method, path, *, req_body):
-        if path == "/api/vikingdb/GetCollection":
-            return httpx.Response(
-                200,
-                json={
-                    "Result": {
-                        "CollectionName": "context",
-                        "Fields": [{"FieldName": "content", "FieldType": "text"}],
-                        "FullText": [{"Field": "content"}],
-                    }
-                },
-            )
-        assert (method, path) == ("POST", "/api/vikingdb/data/search/keywords")
-        captured.update(req_body)
-        return httpx.Response(
-            200,
-            json={
-                "result": {
-                    "data": [
-                        {
-                            "id": "oauth",
-                            "score": 2.5,
-                            "fields": {"uri": uri, "context_type": "resource", "level": 2},
-                        }
-                    ]
-                }
-            },
-        )
-
-    backend = _SingleAccountBackend(
-        VectorDBBackendConfig(
-            backend="vikingdb", vikingdb=VikingDBConfig(host="http://vikingdb.invalid")
-        ),
-        bound_account_id="default",
-    )
-    monkeypatch.setattr(VikingDBClient, "do_req", fake_request)
-    monkeypatch.setattr(service.viking_fs, "rerank_config", None)
-    monkeypatch.setattr(
-        service.viking_fs.vector_store, "get_account_backend", AsyncMock(return_value=backend)
-    )
-    payload = {
-        "query": "OAuth token",
-        "search_type": "keywords",
-        "limit": 2,
-        "node_limit": 5,
-        "args": {"bm25_k1": 1.2, "bm25_b": 0.2, "post_process_input_limit": 4},
-    }
-    try:
-        rejected = await client.post("/api/v1/search/search", json=payload)
-        assert rejected.status_code == 400
-        assert rejected.json()["error"]["code"] == "INVALID_ARGUMENT"
-        assert not captured
-
-        payload["args"]["post_process_input_limit"] = 5
-        response = await client.post("/api/v1/search/search", json=payload)
-    finally:
-        await backend.close()
-
-    assert response.status_code == 200
-    assert [hit["uri"] for hit in response.json()["result"]["resources"]] == [uri]
-    assert captured["query"] == "OAuth token"
-    assert captured["mode"] == "bm25"
-    assert captured["limit"] == 5
-    assert captured["bm25_k1"] == 1.2
-    assert captured["bm25_b"] == 0.2
-    assert captured["advance"] == {"post_process_input_limit": 5}
 
 
 @pytest.mark.parametrize(

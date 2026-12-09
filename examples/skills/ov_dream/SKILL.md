@@ -82,4 +82,4 @@ Rules:
 - It does not auto-inject recall into prompts.
 - It does not replace the VibeKing context-engine plugin.
 - Disk-based sync is for recently recorded chat transcripts. It is not a precise "currently running sessions" detector.
-- For VibeKing serverless, configure `VIBEKING_BASE_URL`, `VIBEKING_API_KEY`, and optionally `VIBEKING_AUTH_MODE=serverless`. The CLI will use Bearer auth and the serverless session message format automatically.
+- Configure `VIBEKING_BASE_URL` (default `http://127.0.0.1:1933`) and, if the server requires one, `VIBEKING_API_KEY`.

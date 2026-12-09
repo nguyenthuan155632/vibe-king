@@ -63,7 +63,7 @@ class RerankBase:
 
         Args:
             model_name: Model name
-            provider: Provider name (vikingdb, openai, cohere, litellm, etc.)
+            provider: Provider name (openai, cohere, litellm, etc.)
             prompt_tokens: Number of input tokens
             completion_tokens: Number of output tokens
             duration_seconds: Wall-clock duration of the rerank provider call in seconds

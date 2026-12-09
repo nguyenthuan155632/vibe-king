@@ -15,10 +15,6 @@ from vibeking.service.fs_service import FSService
 from vibeking.storage.acl import AclEntry, AclLevel, AclMode, DirectAcl, EffectiveAcl
 from vibeking.storage.expr import And, PathScope, RawDSL
 from vibeking.storage.vectordb_adapters.opengauss_adapter import OpenGaussCollectionAdapter
-from vibeking.storage.vectordb_adapters.vikingdb_private_adapter import (
-    VikingDBPrivateCollectionAdapter,
-)
-from vibeking.storage.vectordb_adapters.volcengine_adapter import VolcengineCollectionAdapter
 from vibeking.storage.viking_fs import _DEFAULT_GREP_FILE_CONCURRENCY, VikingFS
 from vibeking.storage.viking_fs import _grep as grep_module
 from vibeking.storage.viking_vector_index_backend import _SingleAccountBackend
@@ -96,7 +92,7 @@ async def test_grep_custom_fulltext_uses_existing_keyword_route(monkeypatch, fs,
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("mode,capability", [("vikingdb", False), ("vikingdb", None)])
+@pytest.mark.parametrize("mode,capability", [("http", False), ("http", None)])
 async def test_grep_requires_adapter_opt_in_even_for_named_backend(
     monkeypatch, fs, mode, capability
 ):
@@ -201,7 +197,7 @@ class _FulltextMetaFailureStore:
             "Backend",
             (),
             {
-                "_mode": "vikingdb",
+                "_mode": "custom",
                 "collection_name": "context",
                 "index_name": "default",
             },
@@ -221,7 +217,8 @@ class _SequencedFulltextMetaStore:
             "Backend",
             (),
             {
-                "_mode": "vikingdb",
+                "_mode": "custom",
+                "supports_fulltext_grep": True,
                 "collection_name": "context",
                 "index_name": "default",
             },
@@ -503,7 +500,7 @@ async def test_fulltext_probe_propagates_metadata_failure_for_strict_callers():
         await fs._collection_has_fulltext(
             _FulltextMetaFailureStore(),
             ctx,
-            supported_modes=("vikingdb",),
+            supported_modes=("custom",),
             raise_on_error=True,
         )
 
@@ -551,7 +548,7 @@ async def test_fulltext_probe_does_not_cache_inconclusive_metadata():
 async def test_grep_without_config_uses_documented_remote_threshold(monkeypatch):
     fs = VikingFS(agfs=_DummyAgfs())
     vector_store = _DummyVectorStore()
-    vector_store._backend_type = "vikingdb"
+    vector_store.supports_fulltext_grep = True
     monkeypatch.setattr(fs, "_get_vector_store", lambda: vector_store)
 
     async def fake_collection_has_fulltext(vector_store, ctx):
@@ -1587,8 +1584,6 @@ async def test_custom_readiness_failure_respects_error_policy(fs, strict):
     "adapter_type,mode,engine",
     [
         (None, "custom", "vikingdb_then_fs"),
-        (VolcengineCollectionAdapter, "volcengine", "vikingdb_then_fs"),
-        (VikingDBPrivateCollectionAdapter, "vikingdb", "vikingdb_then_fs"),
         (OpenGaussCollectionAdapter, "opengauss", "opengauss_then_fs"),
     ],
 )

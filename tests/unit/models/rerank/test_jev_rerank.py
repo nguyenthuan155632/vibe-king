@@ -558,7 +558,6 @@ class TestJevRerankConfig:
             {"provider": "cohere"},
             {"provider": "openai", "api_base": "https://gateway.example.com/rerank"},
             {"provider": "litellm", "model": "custom-rerank"},
-            {"provider": "vikingdb", "ak": "ak", "sk": "sk"},
         ):
             with pytest.raises(ValueError, match='api_url.*only.*provider="jev"'):
                 RerankConfig.model_validate_json(

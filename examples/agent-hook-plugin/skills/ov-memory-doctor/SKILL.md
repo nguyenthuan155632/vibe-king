@@ -131,7 +131,6 @@ docker logs --tail 100 vibeking           # container deployments
 
 - Source and issues: <https://git.vibeking.invalid/vibe-king> — the integrations live under `examples/`, the shared installer under `examples/memory-plugin-shared/`.
 - Documentation index (LLM-friendly): <https://docs.vibeking.invalid/llms.txt>; the harness integration pages under it cover install paths, configuration keys and known limitations.
-- `https://api.vikingdb.cn-beijing.volces.com/vibeking` is the Volcengine-hosted VibeKing Service (VibeKing Cloud): the path prefix is part of the base url, it accepts `Authorization: Bearer` only, and its keys are issued from the Volcengine console rather than by a self-hosted admin.
 
 ## Rules
 

@@ -275,7 +275,7 @@ async def test_basic_retrieval_contract(offline_resource_api, service, monkeypat
             assert len(documents) == 1
             return [0.6]
 
-    monkeypatch.setattr(service.viking_fs, "rerank_config", RerankConfig(ak="ak", sk="sk"))
+    monkeypatch.setattr(service.viking_fs, "rerank_config", RerankConfig(api_key="key"))
     monkeypatch.setattr(RerankClient, "from_config", lambda config: Model())
 
     found = result(await client.post("/api/v1/search/find", json=payload))

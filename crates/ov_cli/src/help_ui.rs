@@ -1100,8 +1100,8 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
                 description: "Open the interactive config manager.",
             },
             HelpItem {
-                label: "ov config add ov-service --api-key-stdin --activate",
-                description: "Create and activate an VibeKing Service config from stdin.",
+                label: "ov config add custom --url http://127.0.0.1:1933 --activate",
+                description: "Create and activate a config for a local server.",
             },
             HelpItem {
                 label: "ov config list -o json",
@@ -1212,46 +1212,14 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
         purpose: "Create a saved CLI config without opening the interactive wizard.",
         examples: &[
             HelpItem {
-                label: "printf '%s' \"$OV_KEY\" | ov config add ov-service --api-key-stdin --activate",
-                description: "Create and activate an VibeKing Service config.",
-            },
-            HelpItem {
                 label: "ov config add custom --name local --url http://127.0.0.1:1933 --activate",
                 description: "Create and activate a local custom config.",
             },
         ],
         next_steps: &[
             HelpItem {
-                label: "ov config add ov-service --help",
-                description: "See VibeKing Service flags.",
-            },
-            HelpItem {
                 label: "ov config add custom --help",
                 description: "See custom flags.",
-            },
-        ],
-    },
-    CommandHelpSpec {
-        path: &["config", "add", "ov-service"],
-        purpose: "Create an VibeKing Service config without prompts.",
-        examples: &[
-            HelpItem {
-                label: "printf '%s' \"$OV_KEY\" | ov config add ov-service --name prod --api-key-stdin --activate",
-                description: "Read the API key from stdin and make the config active.",
-            },
-            HelpItem {
-                label: "ov config add ov-service --api-key-env OV_KEY -o json",
-                description: "Read the API key from an environment variable and print JSON.",
-            },
-        ],
-        next_steps: &[
-            HelpItem {
-                label: "ov config validate",
-                description: "Validate the active config.",
-            },
-            HelpItem {
-                label: "ov config list",
-                description: "Inspect saved configs.",
             },
         ],
     },
@@ -1265,7 +1233,7 @@ const COMMAND_HELP_SPECS: &[CommandHelpSpec] = &[
             },
             HelpItem {
                 label: "ov config add custom --url https://ov.example.com --api-key-env OV_KEY --activate",
-                description: "Create a hosted custom config with an API key.",
+                description: "Create a remote custom config with an API key.",
             },
         ],
         next_steps: &[
@@ -1646,7 +1614,7 @@ fn option_sections_from_command(command: &Command) -> Vec<RenderedHelpSection> {
 fn global_options_for(spec: &CommandHelpSpec) -> Vec<RenderedHelpItem> {
     let include_identity = !matches!(
         spec.path,
-        ["config", "add", "ov-service"] | ["config", "add", "custom"] | ["config", "edit"]
+        ["config", "add", "custom"] | ["config", "edit"]
     );
     let include_sudo = matches!(
         spec.path,
@@ -2284,7 +2252,7 @@ fn config_help_path(tokens: &[String], value_options: &ValueOptions) -> Option<V
                     _ => return Some(path),
                 },
                 [base, add] if base == "config" && add == "add" => match token.as_str() {
-                    "ov-service" | "custom" => path.push(token.clone()),
+                    "custom" => path.push(token.clone()),
                     _ => return None,
                 },
                 _ => return Some(path),
@@ -2323,7 +2291,7 @@ fn has_invalid_config_add_provider(tokens: &[String], value_options: &ValueOptio
                 return false;
             }
         } else {
-            return !matches!(token.as_str(), "ov-service" | "custom");
+            return token != "custom";
         }
 
         i += 1;
@@ -2805,22 +2773,8 @@ mod tests {
                 .expect("config add help should render"),
         );
         assert!(config.contains("ov config add"));
-        assert!(config.contains("ov-service"));
         assert!(config.contains("custom"));
-
-        let cloud = strip_ansi(
-            &render_command_help_request(&os_args(&[
-                "ov",
-                "config",
-                "add",
-                "ov-service",
-                "--help",
-            ]))
-            .expect("config add ov-service help should render"),
-        );
-        assert!(cloud.contains("ov config add ov-service"));
-        assert!(cloud.contains("--api-key-stdin"));
-        assert!(cloud.contains("--api-key-env <env>"));
+        assert!(!config.contains("ov-service"));
 
         let custom = strip_ansi(
             &render_command_help_request(&os_args(&["ov", "config", "add", "custom", "--help"]))
@@ -2835,6 +2789,16 @@ mod tests {
         assert!(
             render_command_help_request(&os_args(&["ov", "config", "add", "cloud", "--help"]))
                 .is_none()
+        );
+        assert!(
+            render_command_help_request(&os_args(&[
+                "ov",
+                "config",
+                "add",
+                "ov-service",
+                "--help",
+            ]))
+            .is_none()
         );
         assert!(
             render_command_help_request(&os_args(&[

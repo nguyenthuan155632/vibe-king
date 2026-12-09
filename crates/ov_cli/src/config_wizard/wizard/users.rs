@@ -17,7 +17,7 @@ use super::prompts::{
     prompt_text, status_live_lines,
 };
 use crate::config::Config;
-use crate::config_wizard::store::{ConfigKind, ConfigStore, normalize_custom_url, validate_config};
+use crate::config_wizard::store::{ConfigStore, normalize_custom_url, validate_config};
 use crate::error::{Error, Result};
 use crate::theme;
 use colored::Colorize;
@@ -100,11 +100,10 @@ fn prompt_user_management_config_name(
     store: &ConfigStore,
     ui: &mut LiveRegion,
     current_name: Option<&str>,
-    config: &Config,
 ) -> Result<PromptResult<String>> {
     let default_name = match current_name {
         Some(name) => name.to_string(),
-        None => allocate_config_name(store, ConfigKind::from_config(config))?,
+        None => allocate_config_name(store)?,
     };
     let labels = user_management_config_name_choice_labels(current_name, &default_name);
     match prompt_select(
@@ -526,7 +525,7 @@ async fn save_selected_user_to_config(
 ) -> Result<PromptResult<String>> {
     ui.render(&status_live_lines(section, "Validating selected user..."))?;
     validate_config(config).await?;
-    let config_name = match ensure_user_management_config_name(store, ui, config_name, config)? {
+    let config_name = match ensure_user_management_config_name(store, ui, config_name)? {
         PromptResult::Value(name) => name,
         PromptResult::Back => return Ok(PromptResult::Back),
         PromptResult::Quit => return Ok(PromptResult::Quit),
@@ -540,9 +539,8 @@ fn ensure_user_management_config_name(
     store: &ConfigStore,
     ui: &mut LiveRegion,
     config_name: &mut Option<String>,
-    config: &Config,
 ) -> Result<PromptResult<String>> {
-    match prompt_user_management_config_name(store, ui, config_name.as_deref(), config)? {
+    match prompt_user_management_config_name(store, ui, config_name.as_deref())? {
         PromptResult::Value(name) => {
             *config_name = Some(name.clone());
             Ok(PromptResult::Value(name))

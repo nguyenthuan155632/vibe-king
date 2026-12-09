@@ -2,16 +2,15 @@
 
 use super::admin::select_user_with_root_key;
 use super::credentials::{
-    CustomEditKeyAction, CustomKeyMode, IdentityMode, ValidatedConfig, api_key_label,
+    CustomEditKeyAction, CustomKeyMode, IdentityMode, ValidatedConfig,
     custom_api_key_helper_lines, custom_api_key_input_helper_lines, custom_api_key_input_label,
     custom_edit_key_action_label, custom_key_mode_for_selection, custom_key_mode_labels,
-    custom_validation_failure_choices, edit_api_key_choice_labels, edit_custom_key_actions,
+    custom_validation_failure_choices, edit_custom_key_actions,
     empty_to_none, has_non_empty, has_normal_user_key, prompt_identity_value,
     root_key_redirect_helper_lines, root_key_redirect_labels, root_key_used_for_normal_commands,
     should_confirm_detected_root_key, should_confirm_detected_user_key,
     should_prompt_root_identity, user_key_redirect_helper_lines, user_key_redirect_labels,
-    validate_draft, vibeking_service_api_key_helper_lines,
-    vibeking_service_validation_failure_choices,
+    validate_draft,
 };
 use super::profiles::{
     SaveAction, SaveActionSet, SaveOutcome, print_saved, prompt_config_name, prompt_config_select,
@@ -21,7 +20,7 @@ use super::prompts::{
     InputValueLabel, LiveRegion, PromptResult, print_cancelled, prompt_select, prompt_text,
 };
 use crate::config_wizard::store::{
-    ApiKeyRole, ConfigDraft, ConfigKind, ConfigStore, IdentityField, custom_allows_empty_api_key,
+    ApiKeyRole, ConfigDraft, ConfigStore, IdentityField, custom_allows_empty_api_key,
     validation_error_copy,
 };
 use crate::error::Result;
@@ -57,7 +56,6 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
     let mut stage = Stage::Select;
     let mut selected = 0usize;
     let mut name = String::new();
-    let mut kind = ConfigKind::Custom;
     let mut url = String::new();
     let mut api_key: Option<String> = None;
     let mut root_api_key: Option<String> = None;
@@ -76,7 +74,6 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                         selected = index;
                         let config = &configs[index];
                         name = config.name.clone();
-                        kind = config.kind;
                         url = config.config.url.clone();
                         api_key = config.config.api_key.clone();
                         root_api_key = config.config.root_api_key.clone();
@@ -111,11 +108,7 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                 })? {
                     PromptResult::Value(value) => {
                         name = value;
-                        stage = if kind == ConfigKind::VibeKingService {
-                            Stage::ApiKeyChoice
-                        } else {
-                            Stage::Url
-                        };
+                        stage = Stage::Url;
                     }
                     PromptResult::Back => stage = Stage::Select,
                     PromptResult::Quit => {
@@ -145,149 +138,81 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                 }
             },
             Stage::ApiKeyChoice => {
-                if kind == ConfigKind::Custom {
-                    let has_root_key = has_non_empty(root_api_key.as_deref());
-                    let has_normal_user_key =
-                        has_normal_user_key(api_key.as_deref(), root_api_key.as_deref());
-                    let has_existing = has_root_key || has_normal_user_key;
-                    if !has_existing {
-                        stage = Stage::KeyMode;
-                        continue;
-                    }
-
-                    let actions = edit_custom_key_actions(has_normal_user_key, has_root_key);
-                    let labels: Vec<&str> = actions
-                        .iter()
-                        .copied()
-                        .map(custom_edit_key_action_label)
-                        .collect();
-                    match prompt_select(
-                        ui,
-                        section_edit(),
-                        "API keys",
-                        &labels,
-                        0,
-                        &custom_api_key_helper_lines(custom_allows_empty_api_key(&url)),
-                    )? {
-                        PromptResult::Value(index) => {
-                            let action = actions[index];
-                            key_edit_action = Some(action);
-                            api_key_was_entered = false;
-                            match action {
-                                CustomEditKeyAction::Keep => {
-                                    stage = Stage::Validate;
-                                }
-                                CustomEditKeyAction::SetUserKey => {
-                                    key_mode = Some(CustomKeyMode::UserKey);
-                                    identity_mode = None;
-                                    stage = Stage::ApiKeyInput;
-                                }
-                                CustomEditKeyAction::SetRootKey => {
-                                    key_mode = Some(CustomKeyMode::RootKey);
-                                    identity_mode = None;
-                                    stage = Stage::ApiKeyInput;
-                                }
-                                CustomEditKeyAction::UseRootForNormal => {
-                                    api_key = root_api_key.clone();
-                                    key_mode = Some(CustomKeyMode::RootKey);
-                                    identity_mode = None;
-                                    stage = Stage::Validate;
-                                }
-                                CustomEditKeyAction::ClearRootKey => {
-                                    if api_key.as_deref() == root_api_key.as_deref() {
-                                        api_key = None;
-                                    }
-                                    root_api_key = None;
-                                    key_mode = if api_key.is_some() {
-                                        Some(CustomKeyMode::UserKey)
-                                    } else {
-                                        None
-                                    };
-                                    identity_mode = None;
-                                    stage = Stage::Validate;
-                                }
-                                CustomEditKeyAction::ClearAllKeys => {
-                                    api_key = None;
-                                    root_api_key = None;
-                                    key_mode = None;
-                                    if custom_allows_empty_api_key(&url) {
-                                        identity_mode = Some(IdentityMode::LocalNoKey);
-                                        stage = Stage::Account;
-                                    } else {
-                                        identity_mode = None;
-                                        stage = Stage::Validate;
-                                    }
-                                }
-                            }
-                        }
-                        PromptResult::Back => stage = Stage::Url,
-                        PromptResult::Quit => {
-                            print_cancelled(ui)?;
-                            return Ok(true);
-                        }
-                    }
-                    continue;
-                }
-
-                let helper_lines = if kind == ConfigKind::VibeKingService {
-                    vibeking_service_api_key_helper_lines(&url)
-                } else {
-                    custom_api_key_helper_lines(custom_allows_empty_api_key(&url))
-                };
-
-                let has_existing = api_key.as_deref().is_some_and(|value| !value.is_empty())
-                    || root_api_key
-                        .as_deref()
-                        .is_some_and(|value| !value.is_empty());
+                let has_root_key = has_non_empty(root_api_key.as_deref());
+                let has_normal_user_key =
+                    has_normal_user_key(api_key.as_deref(), root_api_key.as_deref());
+                let has_existing = has_root_key || has_normal_user_key;
                 if !has_existing {
-                    stage = if kind == ConfigKind::Custom {
-                        Stage::KeyMode
-                    } else {
-                        Stage::ApiKeyInput
-                    };
+                    stage = Stage::KeyMode;
                     continue;
                 }
 
+                let actions = edit_custom_key_actions(has_normal_user_key, has_root_key);
+                let labels: Vec<&str> = actions
+                    .iter()
+                    .copied()
+                    .map(custom_edit_key_action_label)
+                    .collect();
                 match prompt_select(
                     ui,
                     section_edit(),
-                    api_key_label(false),
-                    &edit_api_key_choice_labels(kind, has_existing),
+                    "API keys",
+                    &labels,
                     0,
-                    &helper_lines,
+                    &custom_api_key_helper_lines(custom_allows_empty_api_key(&url)),
                 )? {
-                    PromptResult::Value(0) => {
+                    PromptResult::Value(index) => {
+                        let action = actions[index];
+                        key_edit_action = Some(action);
                         api_key_was_entered = false;
-                        stage = Stage::Validate;
-                    }
-                    PromptResult::Value(1) => {
-                        stage = if kind == ConfigKind::Custom {
-                            Stage::KeyMode
-                        } else {
-                            Stage::ApiKeyInput
-                        };
-                    }
-                    PromptResult::Value(_) => {
-                        api_key = None;
-                        root_api_key = None;
-                        key_mode = None;
-                        key_edit_action = None;
-                        api_key_was_entered = false;
-                        if kind == ConfigKind::Custom && custom_allows_empty_api_key(&url) {
-                            identity_mode = Some(IdentityMode::LocalNoKey);
-                            stage = Stage::Account;
-                        } else {
-                            identity_mode = None;
-                            stage = Stage::Validate;
+                        match action {
+                            CustomEditKeyAction::Keep => {
+                                stage = Stage::Validate;
+                            }
+                            CustomEditKeyAction::SetUserKey => {
+                                key_mode = Some(CustomKeyMode::UserKey);
+                                identity_mode = None;
+                                stage = Stage::ApiKeyInput;
+                            }
+                            CustomEditKeyAction::SetRootKey => {
+                                key_mode = Some(CustomKeyMode::RootKey);
+                                identity_mode = None;
+                                stage = Stage::ApiKeyInput;
+                            }
+                            CustomEditKeyAction::UseRootForNormal => {
+                                api_key = root_api_key.clone();
+                                key_mode = Some(CustomKeyMode::RootKey);
+                                identity_mode = None;
+                                stage = Stage::Validate;
+                            }
+                            CustomEditKeyAction::ClearRootKey => {
+                                if api_key.as_deref() == root_api_key.as_deref() {
+                                    api_key = None;
+                                }
+                                root_api_key = None;
+                                key_mode = if api_key.is_some() {
+                                    Some(CustomKeyMode::UserKey)
+                                } else {
+                                    None
+                                };
+                                identity_mode = None;
+                                stage = Stage::Validate;
+                            }
+                            CustomEditKeyAction::ClearAllKeys => {
+                                api_key = None;
+                                root_api_key = None;
+                                key_mode = None;
+                                if custom_allows_empty_api_key(&url) {
+                                    identity_mode = Some(IdentityMode::LocalNoKey);
+                                    stage = Stage::Account;
+                                } else {
+                                    identity_mode = None;
+                                    stage = Stage::Validate;
+                                }
+                            }
                         }
                     }
-                    PromptResult::Back => {
-                        stage = if kind == ConfigKind::VibeKingService {
-                            Stage::Name
-                        } else {
-                            Stage::Url
-                        };
-                    }
+                    PromptResult::Back => stage = Stage::Url,
                     PromptResult::Quit => {
                         print_cancelled(ui)?;
                         return Ok(true);
@@ -335,25 +260,16 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                     || root_api_key
                         .as_deref()
                         .is_some_and(|value| !value.is_empty());
-                let label = if kind == ConfigKind::Custom {
-                    custom_api_key_input_label(key_mode.unwrap_or(CustomKeyMode::UserKey))
-                } else {
-                    api_key_label(false)
-                };
-                let helper_lines = if kind == ConfigKind::VibeKingService {
-                    vibeking_service_api_key_helper_lines(&url)
-                } else {
-                    custom_api_key_input_helper_lines(key_mode.unwrap_or(CustomKeyMode::UserKey))
-                };
+                let mode = key_mode.unwrap_or(CustomKeyMode::UserKey);
                 match prompt_text(
                     ui,
                     section_edit(),
-                    label,
+                    custom_api_key_input_label(mode),
                     api_key.as_deref(),
                     api_key.as_deref().map(|_| InputValueLabel::Current),
                     false,
                     true,
-                    &helper_lines,
+                    &custom_api_key_input_helper_lines(mode),
                 )? {
                     PromptResult::Value(value) => {
                         let entered_key = empty_to_none(value);
@@ -375,9 +291,7 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                             }
                             _ => {
                                 api_key = entered_key;
-                                root_api_key = if kind == ConfigKind::Custom
-                                    && key_mode == Some(CustomKeyMode::RootKey)
-                                {
+                                root_api_key = if key_mode == Some(CustomKeyMode::RootKey) {
                                     api_key.clone()
                                 } else {
                                     None
@@ -391,8 +305,6 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                     PromptResult::Back => {
                         stage = if has_existing {
                             Stage::ApiKeyChoice
-                        } else if kind == ConfigKind::VibeKingService {
-                            Stage::Name
                         } else {
                             Stage::KeyMode
                         };
@@ -459,7 +371,6 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
             Stage::Validate => {
                 let draft = ConfigDraft {
                     name: name.clone(),
-                    kind,
                     url: url.clone(),
                     api_key: api_key.clone(),
                     root_api_key: root_api_key.clone(),
@@ -499,7 +410,7 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                                 }
                             }
                         }
-                        if should_confirm_detected_root_key(kind, key_mode, api_key_role) {
+                        if should_confirm_detected_root_key(key_mode, api_key_role) {
                             match prompt_select(
                                 ui,
                                 section_edit(),
@@ -532,8 +443,7 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                             }
                         }
                         let root_key_candidate_role = root_api_key_role.or(api_key_role);
-                        if should_confirm_detected_user_key(kind, key_mode, root_key_candidate_role)
-                        {
+                        if should_confirm_detected_user_key(key_mode, root_key_candidate_role) {
                             match prompt_select(
                                 ui,
                                 section_edit(),
@@ -648,45 +558,20 @@ pub(super) async fn run_edit_config(store: &ConfigStore, ui: &mut LiveRegion) ->
                     }
                     Err(error) => {
                         let helper_lines =
-                            vec![theme::error(validation_error_copy(kind, &error)).to_string()];
-                        let choices = if kind == ConfigKind::VibeKingService {
-                            vibeking_service_validation_failure_choices().to_vec()
-                        } else {
-                            custom_validation_failure_choices().to_vec()
-                        };
+                            vec![theme::error(validation_error_copy(&error)).to_string()];
                         match prompt_select(
                             ui,
                             section_edit(),
                             "Validation failed. What next?",
-                            &choices,
+                            &custom_validation_failure_choices(),
                             0,
                             &helper_lines,
                         )? {
-                            PromptResult::Value(0) => {
-                                stage = if kind == ConfigKind::VibeKingService {
-                                    Stage::ApiKeyInput
-                                } else {
-                                    Stage::Url
-                                };
+                            PromptResult::Value(0) => stage = Stage::Url,
+                            PromptResult::Value(1) | PromptResult::Back => {
+                                stage = Stage::ApiKeyChoice
                             }
-                            PromptResult::Value(1) => {
-                                stage = if kind == ConfigKind::VibeKingService {
-                                    print_cancelled(ui)?;
-                                    return Ok(true);
-                                } else {
-                                    Stage::ApiKeyChoice
-                                };
-                            }
-                            PromptResult::Value(2) if kind == ConfigKind::Custom => {
-                                print_cancelled(ui)?;
-                                return Ok(true);
-                            }
-                            PromptResult::Back => stage = Stage::ApiKeyChoice,
-                            PromptResult::Value(_) => {
-                                print_cancelled(ui)?;
-                                return Ok(true);
-                            }
-                            PromptResult::Quit => {
+                            PromptResult::Value(_) | PromptResult::Quit => {
                                 print_cancelled(ui)?;
                                 return Ok(true);
                             }

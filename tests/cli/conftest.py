@@ -119,7 +119,7 @@ def vibeking_server(tmp_path_factory: pytest.TempPathFactory) -> Generator[str, 
 VIBEKING_BIN = os.getenv("VIBEKING_CLI_BIN", "")
 BASE_URL = os.getenv(
     "VIBEKING_URL",
-    os.getenv("SERVER_URL", "https://api.vikingdb.cn-beijing.volces.com/vibeking"),
+    os.getenv("SERVER_URL", "http://127.0.0.1:1933"),
 )
 CONFIGURED_API_KEY = os.getenv("VIBEKING_API_KEY", "")
 ROOT_API_KEY = os.getenv("VIBEKING_ROOT_API_KEY", "")

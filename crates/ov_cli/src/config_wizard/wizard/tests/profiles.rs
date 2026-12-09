@@ -14,15 +14,12 @@ use colored::Colorize;
 use std::fs;
 
 #[test]
-fn switch_validation_error_uses_selected_config_kind() {
-    let lines = switch_validation_error_lines(
-        "cloud",
-        ConfigKind::VibeKingService,
-        &Error::api_with_status("invalid key", 401),
-    );
+fn switch_validation_error_reports_rejected_api_key() {
+    let lines =
+        switch_validation_error_lines("remote", &Error::api_with_status("invalid key", 401));
     let plain = strip_ansi(&lines.join("\n"));
 
-    assert!(plain.contains("Target config 'cloud' failed validation."));
+    assert!(plain.contains("Target config 'remote' failed validation."));
     assert!(plain.contains("API key"));
     assert!(!plain.contains("server URL"));
 }
@@ -38,7 +35,7 @@ fn generated_config_name_is_valid_prefixed_and_non_colliding() {
     fs::create_dir_all(&dir).expect("dir should exist");
     let store = ConfigStore::for_config_dir(dir);
 
-    let name = allocate_config_name(&store, ConfigKind::Custom)
+    let name = allocate_config_name(&store)
         .expect("generated name should be available");
 
     assert!(name.starts_with("custom-"));

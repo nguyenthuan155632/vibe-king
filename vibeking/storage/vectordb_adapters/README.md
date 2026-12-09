@@ -28,7 +28,7 @@ The current layers and their responsibilities are:
    Provides unified query, write, delete, and count capabilities.
 
 3. **Adapter layer (this directory)**  
-   Maps the unified capabilities onto a concrete backend implementation (local/http/volcengine/vikingdb/thirdparty).
+   Maps the unified capabilities onto a concrete backend implementation (local/http/opengauss/pgvector/thirdparty).
 
 When adding a backend, you mainly change only layer 3.
 

@@ -263,7 +263,7 @@ class _GrepMixin:
         supported = getattr(backend, "supports_fulltext_grep", None)
         if supported is None:
             # Compatibility for older duck-typed stores without adapter capabilities.
-            supported = backend_type in ("volcengine", "vikingdb", "opengauss")
+            supported = backend_type == "opengauss"
         if not supported:
             return fallback_engine
         # Check collection has content field and FullText config

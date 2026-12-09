@@ -8,26 +8,14 @@ from vibeking_cli.utils.jev import validate_jev_api_url
 
 
 class RerankConfig(BaseModel):
-    """Configuration for rerank API. Supports VikingDB, Cohere, OpenAI-compatible, LiteLLM, and Jev (TypeSafe) providers."""
+    """Configuration for rerank API. Supports Cohere, OpenAI-compatible, LiteLLM, and Jev (TypeSafe) providers."""
 
     provider: Optional[str] = Field(
         default=None,
-        description="Rerank provider: 'vikingdb', 'cohere', 'openai', 'litellm', or 'jev'. Auto-detected from config if omitted.",
+        description="Rerank provider: 'cohere', 'openai', 'litellm', or 'jev'. Auto-detected from config if omitted.",
     )
 
-    # VikingDB fields
-    ak: Optional[str] = Field(default=None, description="VikingDB Access Key")
-    sk: Optional[str] = Field(default=None, description="VikingDB Secret Key")
-    host: Optional[str] = Field(
-        default=None,
-        description="VikingDB API host; resolved from 'region' when omitted (e.g. BytePlus uses api-vikingdb.vikingdb.ap-southeast-1.bytepluses.com)",
-    )
-    region: str = Field(
-        default="cn-beijing",
-        description="VikingDB region used for signing and host resolution (BytePlus: ap-southeast-1)",
-    )
     model_name: str = Field(default="doubao-seed-rerank", description="Rerank model name")
-    model_version: str = Field(default="251028", description="Rerank model version")
 
     # Shared provider fields
     api_key: Optional[str] = Field(
@@ -104,8 +92,6 @@ class RerankConfig(BaseModel):
             return "openai"
         if self.api_key:
             return "cohere"
-        if self.ak and self.sk:
-            return "vikingdb"
         return None
 
     @model_validator(mode="after")
@@ -122,7 +108,6 @@ class RerankConfig(BaseModel):
                 raise ValueError("Jev rerank mode must be one of ['noul', 'choice']")
 
         if provider and provider not in [
-            "vikingdb",
             "cohere",
             "openai",
             "litellm",
@@ -130,7 +115,7 @@ class RerankConfig(BaseModel):
         ]:
             raise ValueError(
                 "Rerank provider must be one of "
-                "['vikingdb', 'cohere', 'openai', 'litellm', 'jev'], got "
+                "['cohere', 'openai', 'litellm', 'jev'], got "
                 f"'{provider}'"
             )
         if provider == "openai":
@@ -145,9 +130,6 @@ class RerankConfig(BaseModel):
             if not self.api_key:
                 label = "Cohere" if provider == "cohere" else "Jev"
                 raise ValueError(f"{label} rerank provider requires 'api_key'")
-        if provider == "vikingdb":
-            if not self.ak or not self.sk:
-                raise ValueError("VikingDB rerank provider requires 'ak' and 'sk'")
         return self
 
     def is_available(self) -> bool:
@@ -159,6 +141,4 @@ class RerankConfig(BaseModel):
             return self.api_key is not None and self.api_base is not None
         if p == "litellm":
             return self.model is not None
-        if p == "vikingdb":
-            return self.ak is not None and self.sk is not None
         return False

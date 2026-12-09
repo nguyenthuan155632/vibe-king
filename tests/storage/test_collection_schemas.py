@@ -11,7 +11,6 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-import requests
 
 import vibeking.storage.viking_fs as fs_module
 from vibeking.core.context import Context
@@ -37,9 +36,7 @@ from vibeking.storage.collection_schemas import (
     TextEmbeddingHandler as ProductionTextEmbeddingHandler,
 )
 from vibeking.storage.errors import (
-    ConnectionError,
     EmbeddingRebuildRequiredError,
-    VikingDBException,
 )
 from vibeking.storage.expr import Eq
 from vibeking.storage.index_action import IndexAction
@@ -47,14 +44,7 @@ from vibeking.storage.queuefs.embedding_msg import EmbeddingMsg
 from vibeking.storage.queuefs.embedding_msg_converter import EmbeddingMsgConverter
 from vibeking.storage.queuefs.process_result import ProcessOutcome
 from vibeking.storage.vector_ids import vector_record_id
-from vibeking.storage.vectordb.collection.collection import Collection
 from vibeking.storage.vectordb.collection.result import UpdateResult
-from vibeking.storage.vectordb.collection.vikingdb_clients import VikingDBClient
-from vibeking.storage.vectordb.collection.vikingdb_collection import VikingDBCollection
-from vibeking.storage.vectordb.collection.volcengine_api_key_collection import (
-    VolcengineApiKeyCollection,
-)
-from vibeking.storage.vectordb.collection.volcengine_collection import VolcengineCollection
 from vibeking.storage.vectordb_adapters.base import (
     VIKINGDB_TEXT_FIELD_BYTE_LIMIT,
     _truncate_text_field,
@@ -67,10 +57,7 @@ from vibeking.storage.viking_vector_index_backend import (
 )
 from vibeking.storage.vikingdb_manager import VikingDBManager, VikingDBManagerProxy
 from vibeking_cli.exceptions import InternalError
-from vibeking_cli.utils.config.vectordb_config import (
-    VectorDBBackendConfig,
-    VolcengineConfig,
-)
+from vibeking_cli.utils.config.vectordb_config import VectorDBBackendConfig
 
 
 class TextEmbeddingHandler(ProductionTextEmbeddingHandler):
@@ -99,11 +86,7 @@ class TextEmbeddingHandler(ProductionTextEmbeddingHandler):
         object.__setattr__(embedding, "get_embedder", config.embedding.get_embedder)
         provider = AccountEmbeddingProvider(AccountVectorConfigResolver(manager), manager)
         vikingdb.account_uses_content_field = AsyncMock(
-            return_value=getattr(
-                vikingdb,
-                "uses_content_field",
-                config.storage.vectordb.backend in {"volcengine", "vikingdb"},
-            )
+            return_value=getattr(vikingdb, "uses_content_field", False)
         )
         super().__init__(vikingdb, provider)
 
@@ -134,15 +117,13 @@ class _DummyConfig:
     def __init__(
         self,
         embedder: _DummyEmbedder,
-        backend: str = "volcengine",
-        volcengine_data_api_key: str | None = None,
+        backend: str = "http",
         max_input_tokens: int = 4096,
     ):
         self.storage = SimpleNamespace(
             vectordb=SimpleNamespace(
                 name="context",
                 backend=backend,
-                volcengine=SimpleNamespace(api_key=volcengine_data_api_key),
             )
         )
         self.log = SimpleNamespace(
@@ -1547,169 +1528,6 @@ def test_context_collection_uses_acl_mode_and_excludes_parent_uri():
     assert "acl_restricted" not in schema["ScalarIndex"]
 
 
-def test_volcengine_api_key_collection_reports_trusted_vibeking_schema():
-    collection = VolcengineApiKeyCollection(
-        api_key="vk-test-token",
-        host="https://vikingdb.example.com",
-        meta_data={"ProjectName": "default", "CollectionName": "context", "IndexName": "default"},
-    )
-
-    meta = collection.get_meta_data()
-
-    field_names = {field["FieldName"] for field in meta["Fields"]}
-    assert "content" in field_names
-    assert "search_tags" in field_names
-    assert any(item.get("Field") == "content" for item in meta["FullText"])
-
-
-def test_private_vikingdb_collection_raises_on_data_api_error(monkeypatch):
-    class _Response:
-        status_code = 403
-        text = '{"code":"AccessDenied","message":"license state Downgraded rejects data write"}'
-
-        def json(self):
-            return {
-                "code": "AccessDenied",
-                "message": "license state Downgraded rejects data write",
-            }
-
-    collection = VikingDBCollection(
-        host="https://vikingdb.example.com",
-        meta_data={"ProjectName": "default", "CollectionName": "context"},
-    )
-    monkeypatch.setattr(collection.client, "do_req", lambda *args, **kwargs: _Response())
-
-    with pytest.raises(VikingDBException, match="license state Downgraded") as exc_info:
-        collection.upsert_data([{"id": "rec-1", "content": "hello"}])
-
-    assert exc_info.value.status_code == 403
-    assert exc_info.value.code == "AccessDenied"
-    assert exc_info.value.error_type == "http_client_error"
-    assert exc_info.value.retryable is False
-    assert exc_info.value.action == "/api/vikingdb/data/upsert"
-
-
-def test_private_vikingdb_collection_get_meta_data_raises_in_strict_mode(monkeypatch):
-    class _Response:
-        status_code = 503
-        text = '{"code":"InternalError","message":"service unavailable"}'
-
-        def json(self):
-            return {"code": "InternalError", "message": "service unavailable"}
-
-    collection = VikingDBCollection(
-        host="https://vikingdb.example.com",
-        meta_data={"ProjectName": "default", "CollectionName": "context"},
-    )
-    monkeypatch.setattr(collection.client, "do_req", lambda *args, **kwargs: _Response())
-
-    with pytest.raises(VikingDBException) as exc_info:
-        Collection(collection).get_meta_data(raise_on_error=True)
-
-    assert exc_info.value.status_code == 503
-    assert exc_info.value.retryable is True
-
-
-def test_private_vikingdb_collection_marks_server_error_retryable(monkeypatch):
-    class _Response:
-        status_code = 503
-        text = '{"code":"ServiceUnavailable","message":"temporarily unavailable"}'
-
-        def json(self):
-            return {
-                "code": "ServiceUnavailable",
-                "message": "temporarily unavailable",
-            }
-
-    collection = VikingDBCollection(
-        host="https://vikingdb.example.com",
-        meta_data={"ProjectName": "default", "CollectionName": "context"},
-    )
-    monkeypatch.setattr(collection.client, "do_req", lambda *args, **kwargs: _Response())
-
-    with pytest.raises(VikingDBException) as exc_info:
-        collection.upsert_data([{"id": "rec-1", "content": "hello"}])
-
-    assert exc_info.value.status_code == 503
-    assert exc_info.value.code == "ServiceUnavailable"
-    assert exc_info.value.error_type == "http_server_error"
-    assert exc_info.value.retryable is True
-
-
-def test_private_vikingdb_client_wraps_connection_error(monkeypatch):
-    from vibeking.pysvr.volcengine import TransportError
-
-    def _raise_transport_error(**kwargs):
-        del kwargs
-        raise TransportError(
-            "Request to /api/vikingdb/data/upsert failed: connection refused"
-        )
-
-    client = VikingDBClient("https://vikingdb.example.com")
-    monkeypatch.setattr(client._client, "request", _raise_transport_error)
-
-    with pytest.raises(ConnectionError, match="connection refused") as exc_info:
-        client.do_req(
-            "POST",
-            "/api/vikingdb/data/upsert",
-            req_body={},
-        )
-
-    assert exc_info.value.status_code is None
-    assert exc_info.value.error_type == "connection_error"
-    assert exc_info.value.retryable is True
-    assert exc_info.value.action == "/api/vikingdb/data/upsert"
-
-
-@pytest.mark.parametrize(
-    ("host", "expected_scheme", "expected_host", "expected_path"),
-    [
-        (
-            "https://vikingdb.example.com",
-            "https",
-            "vikingdb.example.com",
-            "/api/vikingdb/data/upsert",
-        ),
-        (
-            "http://proxy.internal/vikingdb",
-            "http",
-            "proxy.internal",
-            "/vikingdb/api/vikingdb/data/upsert",
-        ),
-        (
-            "http://proxy.internal:8080/vikingdb/",
-            "http",
-            "proxy.internal:8080",
-            "/vikingdb/api/vikingdb/data/upsert",
-        ),
-        (
-            "proxy.internal:8080/vikingdb",
-            "https",
-            "proxy.internal:8080",
-            "/vikingdb/api/vikingdb/data/upsert",
-        ),
-        ("localhost:8080", "https", "localhost:8080", "/api/vikingdb/data/upsert"),
-    ],
-)
-def test_private_vikingdb_client_keeps_host_path_prefix(
-    monkeypatch, host, expected_scheme, expected_host, expected_path
-):
-    captured = {}
-
-    def _capture(**kwargs):
-        captured.update(kwargs)
-        return SimpleNamespace(status_code=200)
-
-    client = VikingDBClient(host)
-    monkeypatch.setattr(client._client, "request", _capture)
-
-    client.do_req("POST", "/api/vikingdb/data/upsert", req_body={})
-
-    assert captured["scheme"] == expected_scheme
-    assert captured["host"] == expected_host
-    assert captured["path"] == expected_path
-
-
 def test_resource_service_raises_on_queue_status_errors():
     from vibeking_cli.exceptions import VibeKingError
 
@@ -1736,81 +1554,6 @@ def test_resource_service_raises_on_queue_status_errors():
     assert coded_exc.value.code == "UNAUTHENTICATED"
 
 
-@pytest.mark.parametrize(
-    ("collection_type", "credentials"),
-    [
-        pytest.param(
-            VolcengineApiKeyCollection,
-            {"api_key": "vk-test-token", "host": "https://vikingdb.example.com"},
-            id="volcengine-api-key",
-        ),
-        pytest.param(
-            VolcengineCollection,
-            {"ak": "ak", "sk": "sk", "region": "cn-beijing"},
-            id="volcengine-aksk",
-        ),
-        pytest.param(
-            VikingDBCollection,
-            {"host": "https://vikingdb.example.com"},
-            id="private-vikingdb",
-        ),
-    ],
-)
-def test_vikingdb_requests_tolerate_schema_drift(monkeypatch, collection_type, credentials):
-    collection = collection_type(
-        **credentials,
-        meta_data={"ProjectName": "default", "CollectionName": "context", "IndexName": "default"},
-    )
-    calls = {}
-
-    def capture_request(path, payload, **kwargs):
-        calls[path] = payload
-        return {}
-
-    monkeypatch.setattr(collection, "_data_post", capture_request)
-    records = [{"id": "rec-1", "content": "hello"}]
-    patch = [{"id": "rec-1", "search_tags": ["tag"]}]
-    collection.upsert_data(records)
-    collection.update_data(patch)
-    collection.fetch_data(["rec-1"])
-    collection.search_by_vector("default", dense_vector=[0.1, 0.2])
-    collection.search_by_id("default", "rec-1")
-    collection.search_by_multimodal("default", text="hello")
-    collection.search_by_random("default")
-    collection.search_by_keywords("default", query="hello", mode="bm25", fields=["content"])
-    collection.search_by_scalar("default", field="updated_at")
-
-    prefix = "/api/vikingdb/data"
-    assert set(calls) == {
-        f"{prefix}/{operation}"
-        for operation in (
-            "upsert",
-            "update",
-            "fetch_in_collection",
-            "search/vector",
-            "search/id",
-            "search/multi_modal",
-            "search/random",
-            "search/keywords",
-            "search/scalar",
-        )
-    }
-    for payload in calls.values():
-        assert payload["project"] == "default"
-        assert payload["collection_name"] == "context"
-        assert payload["ignore_unknown_fields"] is True
-
-    assert calls[f"{prefix}/upsert"]["data"] == records
-    assert calls[f"{prefix}/upsert"]["ttl"] == 0
-    assert calls[f"{prefix}/update"]["data"] == patch
-    keyword_payload = calls[f"{prefix}/search/keywords"]
-    assert (keyword_payload["query"], keyword_payload["mode"], keyword_payload["fields"]) == (
-        "hello",
-        "bm25",
-        ["content"],
-    )
-
-
 @pytest.mark.asyncio
 async def test_init_context_collection_uses_backend_specific_schema(monkeypatch):
     captured = {}
@@ -1824,7 +1567,7 @@ async def test_init_context_collection_uses_backend_specific_schema(monkeypatch)
     embedder = _DummyEmbedder()
     monkeypatch.setattr(
         "vibeking_cli.utils.config.get_vibeking_config",
-        lambda: _DummyConfig(embedder, backend="volcengine"),
+        lambda: _DummyConfig(embedder, backend="http"),
     )
 
     created = await init_context_collection(_Storage())
@@ -1857,39 +1600,6 @@ async def test_init_context_collection_excludes_parent_uri_for_local_backend(mon
     field_names = [field["FieldName"] for field in captured["schema"]["Fields"]]
     assert "parent_uri" not in field_names
     assert "parent_uri" not in captured["schema"]["ScalarIndex"]
-
-
-@pytest.mark.asyncio
-async def test_init_context_collection_skips_bootstrap_for_api_key_auth_mode_on_volcengine(
-    monkeypatch,
-):
-    class _Storage:
-        async def create_collection(self, name, schema):  # pragma: no cover
-            del name, schema
-            raise AssertionError("create_collection should not be called for data-plane backend")
-
-        async def get_collection_meta(self):  # pragma: no cover
-            raise AssertionError("get_collection_meta should not be called for data-plane backend")
-
-        async def update_collection_description(self, description):  # pragma: no cover
-            del description
-            raise AssertionError(
-                "update_collection_description should not be called for data-plane backend"
-            )
-
-    embedder = _DummyEmbedder()
-    monkeypatch.setattr(
-        "vibeking_cli.utils.config.get_vibeking_config",
-        lambda: _DummyConfig(
-            embedder,
-            backend="volcengine",
-            volcengine_data_api_key="vk-test-token",
-        ),
-    )
-
-    created = await init_context_collection(_Storage())
-
-    assert created is False
 
 
 def test_single_account_backend_filters_parent_uri_against_current_schema():
@@ -2011,7 +1721,7 @@ async def test_single_account_backend_prepares_content_only_at_vector_write(prep
             }
 
     class _Adapter:
-        mode = "volcengine" if preparation == "default" else "custom"
+        mode = "http" if preparation == "default" else "custom"
         USE_CONTENT_FIELD = True
 
         def get_collection(self):
@@ -2876,7 +2586,7 @@ async def test_single_account_backend_upsert_without_partial_update_keeps_legacy
 
 
 @pytest.mark.asyncio
-async def test_volcengine_backend_upsert_partial_update_reads_then_upserts_existing_record():
+async def test_remote_backend_upsert_partial_update_reads_then_upserts_existing_record():
     calls = []
 
     class _Collection:
@@ -2891,7 +2601,7 @@ async def test_volcengine_backend_upsert_partial_update_reads_then_upserts_exist
             }
 
     class _Adapter:
-        mode = "volcengine"
+        mode = "http"
         USE_CONTENT_FIELD = True
 
         def get(self, ids):
@@ -2911,10 +2621,10 @@ async def test_volcengine_backend_upsert_partial_update_reads_then_upserts_exist
 
     backend = _SingleAccountBackend(
         config=VectorDBBackendConfig(
-            backend="volcengine",
+            backend="http",
             name="context",
             dimension=2,
-            volcengine=VolcengineConfig(ak="ak", sk="sk", region="cn-beijing"),
+            url="http://127.0.0.1:5000",
         ),
         bound_account_id="acc1",
         shared_adapter=_Adapter(),
@@ -2944,7 +2654,7 @@ async def test_volcengine_backend_upsert_partial_update_reads_then_upserts_exist
 
 
 @pytest.mark.asyncio
-async def test_volcengine_backend_upsert_partial_update_creates_when_record_does_not_exist():
+async def test_remote_backend_upsert_partial_update_creates_when_record_does_not_exist():
     calls = []
 
     class _Collection:
@@ -2962,7 +2672,7 @@ async def test_volcengine_backend_upsert_partial_update_creates_when_record_does
             }
 
     class _Adapter:
-        mode = "volcengine"
+        mode = "http"
         USE_CONTENT_FIELD = True
 
         def get(self, ids):
@@ -2975,10 +2685,10 @@ async def test_volcengine_backend_upsert_partial_update_creates_when_record_does
 
     backend = _SingleAccountBackend(
         config=VectorDBBackendConfig(
-            backend="volcengine",
+            backend="http",
             name="context",
             dimension=2,
-            volcengine=VolcengineConfig(ak="ak", sk="sk", region="cn-beijing"),
+            url="http://127.0.0.1:5000",
         ),
         bound_account_id="acc1",
         shared_adapter=_Adapter(),

@@ -25,11 +25,6 @@ PROVIDER_BINDING = frozenset(
         "api_key",
         "api_base",
         "api_version",
-        "ak",
-        "sk",
-        "session_token",
-        "region",
-        "host",
         "extra_headers",
     }
 )
@@ -41,7 +36,7 @@ PROVIDER_BINDING = frozenset(
 # are behavior/infra defaults, not tenant routing or credentials.
 PROVIDER_SPECIFIC_ISOLATED = frozenset({"extra_body", "model_path"})
 BACKEND_CONNECTIONS = frozenset(
-    {"path", "url", "volcengine", "vikingdb", "cuvs", "opengauss", "pgvector", "custom_params"}
+    {"path", "url", "cuvs", "opengauss", "pgvector", "custom_params"}
 )
 
 
@@ -151,7 +146,7 @@ def validate_vector_settings(
     sparse = embedding.hybrid is not None or embedding.sparse is not None
     if vectordb.sparse_weight < 0 or (vectordb.sparse_weight > 0 and not sparse):
         raise ValueError("vectordb.sparse_weight requires a sparse or hybrid embedding")
-    if vectordb.backend in {"local", "cuvs", "http", "volcengine", "vikingdb"}:
+    if vectordb.backend in {"local", "cuvs", "http"}:
         if vectordb.distance_metric not in {"cosine", "l2", "ip"}:
             raise ValueError("vectordb.distance_metric must be cosine, l2 or ip")
     if sparse and vectordb.backend == "cuvs" and vectordb.cuvs:
@@ -169,7 +164,7 @@ def validate_vector_settings(
             else [model.provider]
         )
         if mode != "dense" and any(
-            provider not in {"volcengine", "vikingdb"} for provider in providers
+            provider != "volcengine" for provider in providers
         ):
             raise ValueError(f"embedding.{mode} requires a provider supporting {mode} output")
     return vectordb.model_copy(update={"dimension": dimension})

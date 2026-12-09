@@ -13,42 +13,20 @@ use crate::{
     error::{Error, Result},
 };
 
-pub const VIBEKING_SERVICE_URL: &str = "https://api.vikingdb.cn-beijing.volces.com/vibeking";
-
-pub(super) const BYTEPLUS_SERVICE_URL: &str = "https://api.vikingdb.ap-southeast-1.bytepluses.com/vibeking";
-
-fn managed_service_url(url: &str) -> Option<&str> {
-    match url.trim_end_matches('/') {
-        url @ (VIBEKING_SERVICE_URL | BYTEPLUS_SERVICE_URL) => Some(url),
-        _ => None,
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConfigKind {
-    VibeKingService,
     Custom,
 }
 
 impl ConfigKind {
     pub(crate) fn compact_label(self) -> &'static str {
         match self {
-            Self::VibeKingService => "VibeKing Service",
             Self::Custom => "Custom",
         }
     }
 
-    pub(crate) fn from_config(config: &Config) -> Self {
-        match managed_service_url(&config.url) {
-            // Keep existing BytePlus profiles with an explicit root key on the custom edit path.
-            Some(BYTEPLUS_SERVICE_URL)
-                if config.root_api_key.as_deref().is_some_and(|key| !key.trim().is_empty()) =>
-            {
-                Self::Custom
-            }
-            Some(_) => Self::VibeKingService,
-            None => Self::Custom,
-        }
+    pub(crate) fn from_config(_config: &Config) -> Self {
+        Self::Custom
     }
 }
 
@@ -67,7 +45,6 @@ pub(crate) enum IdentityField {
 #[derive(Debug, Clone)]
 pub struct ConfigDraft {
     pub name: String,
-    pub kind: ConfigKind,
     pub url: String,
     pub api_key: Option<String>,
     pub root_api_key: Option<String>,
@@ -576,41 +553,24 @@ pub fn build_config(draft: &ConfigDraft) -> Result<Config> {
     let mut config = Config::default();
     let account = non_empty_option(draft.account.as_deref());
     let user = non_empty_option(draft.user.as_deref());
-    match draft.kind {
-        ConfigKind::VibeKingService => {
-            let api_key = non_empty_option(draft.api_key.as_deref()).ok_or_else(|| {
-                Error::Config("VibeKing managed service configs require an API key".to_string())
-            })?;
-            config.url = managed_service_url(&draft.url)
-                .ok_or_else(|| Error::Config("Unknown VibeKing managed service URL".to_string()))?
-                .to_string();
-            config.api_key = Some(api_key);
-            config.root_api_key = None;
-            config.account = account;
-            config.user = user;
-        }
-        ConfigKind::Custom => {
-            let url = normalize_custom_url(&draft.url);
-            if url.is_empty() {
-                return Err(Error::Config(
-                    "Custom configs require a server URL".to_string(),
-                ));
-            }
-            let root_api_key = non_empty_option(draft.root_api_key.as_deref());
-            let api_key =
-                non_empty_option(draft.api_key.as_deref()).or_else(|| root_api_key.clone());
-            if api_key.is_none() && custom_requires_api_key(&url) {
-                return Err(Error::Config(
-                    "Remote custom configs require an API key".to_string(),
-                ));
-            }
-            config.url = url.trim_end_matches('/').to_string();
-            config.api_key = api_key;
-            config.root_api_key = root_api_key;
-            config.account = account;
-            config.user = user;
-        }
+    let url = normalize_custom_url(&draft.url);
+    if url.is_empty() {
+        return Err(Error::Config(
+            "Custom configs require a server URL".to_string(),
+        ));
     }
+    let root_api_key = non_empty_option(draft.root_api_key.as_deref());
+    let api_key = non_empty_option(draft.api_key.as_deref()).or_else(|| root_api_key.clone());
+    if api_key.is_none() && custom_requires_api_key(&url) {
+        return Err(Error::Config(
+            "Remote custom configs require an API key".to_string(),
+        ));
+    }
+    config.url = url.trim_end_matches('/').to_string();
+    config.api_key = api_key;
+    config.root_api_key = root_api_key;
+    config.account = account;
+    config.user = user;
 
     Ok(config)
 }
@@ -794,19 +754,14 @@ fn should_run_authenticated_probe(
     }
 }
 
-pub(crate) fn validation_error_copy(kind: ConfigKind, error: &Error) -> String {
+pub(crate) fn validation_error_copy(error: &Error) -> String {
     match error {
         Error::Network(msg) if msg.contains("unhealthy") => {
             "Server is reachable but reported unhealthy status. Check the server logs.".to_string()
         }
-        Error::Network(_) => match kind {
-            ConfigKind::VibeKingService => {
-                "Cannot reach VibeKing Service. Check your network connection.".to_string()
-            }
-            ConfigKind::Custom => {
-                "Cannot reach the server. Check the URL and your network connection.".to_string()
-            }
-        },
+        Error::Network(_) => {
+            "Cannot reach the server. Check the URL and your network connection.".to_string()
+        }
         Error::Timeout(_) => {
             "Connection timed out. Increase the request timeout or check the server.".to_string()
         }
@@ -815,14 +770,7 @@ pub(crate) fn validation_error_copy(kind: ConfigKind, error: &Error) -> String {
         }
         Error::Api { message, .. } => message.clone(),
         Error::Config(msg) => msg.clone(),
-        _ => match kind {
-            ConfigKind::VibeKingService => {
-                "Validation failed. Check your API key and try again.".to_string()
-            }
-            ConfigKind::Custom => {
-                "Validation failed. Check the server URL and API key if required.".to_string()
-            }
-        },
+        _ => "Validation failed. Check the server URL and API key if required.".to_string(),
     }
 }
 
@@ -908,8 +856,7 @@ fn non_empty_option(value: Option<&str>) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        ApiKeyRole, ConfigDraft, ConfigKind, ConfigStore, VIBEKING_SERVICE_URL,
-        build_config, validate_candidate_config,
+        ApiKeyRole, ConfigDraft, ConfigStore, build_config, validate_candidate_config,
         validate_candidate_config_with_role, validate_config_name,
     };
     use crate::config::Config;
@@ -1213,68 +1160,9 @@ mod tests {
     }
 
     #[test]
-    fn managed_service_profiles_keep_the_selected_url_and_require_an_api_key() {
-        for url in [VIBEKING_SERVICE_URL, super::BYTEPLUS_SERVICE_URL] {
-            let missing_key = ConfigDraft {
-                name: "ov-service".to_string(),
-                kind: ConfigKind::VibeKingService,
-                url: url.to_string(),
-                api_key: None,
-                root_api_key: None,
-                account: None,
-                user: None,
-            };
-            assert!(build_config(&missing_key).is_err());
-
-            let draft = ConfigDraft {
-                api_key: Some("viking-key".to_string()),
-                ..missing_key
-            };
-            let config = build_config(&draft).expect("managed config should build");
-            let reopened: Config = serde_json::from_str(&serde_json::to_string(&config).unwrap())
-                .expect("saved profile should reopen");
-            assert_eq!(
-                ConfigKind::from_config(&reopened),
-                ConfigKind::VibeKingService
-            );
-            assert_eq!(reopened.url, url);
-            assert_eq!(reopened.api_key.as_deref(), Some("viking-key"));
-            assert!(
-                build_config(&ConfigDraft {
-                    url: "https://other.example/vibeking".into(),
-                    ..draft
-                })
-                .is_err()
-            );
-        }
-    }
-
-    #[test]
-    fn byteplus_endpoint_does_not_change_saved_custom_profiles() {
-        let url = super::BYTEPLUS_SERVICE_URL;
-        let draft = ConfigDraft {
-            name: "byteplus".into(),
-            kind: ConfigKind::Custom,
-            url: url.into(),
-            api_key: Some("byteplus-test-key".into()),
-            root_api_key: Some("separate-root-key".into()),
-            account: None,
-            user: None,
-        };
-        let config = build_config(&draft).unwrap();
-        let json = serde_json::to_string(&config).unwrap();
-        let reopened: Config = serde_json::from_str(&json).unwrap();
-        assert_eq!(ConfigKind::from_config(&reopened), ConfigKind::Custom);
-        assert_eq!(reopened.url, url);
-        assert_eq!(reopened.api_key.as_deref(), Some("byteplus-test-key"));
-        assert_eq!(reopened.root_api_key.as_deref(), Some("separate-root-key"));
-    }
-
-    #[test]
     fn custom_config_accepts_custom_url_and_optional_key() {
         let draft = ConfigDraft {
             name: "local".to_string(),
-            kind: ConfigKind::Custom,
             url: "http://127.0.0.1:1933".to_string(),
             api_key: None,
             root_api_key: None,
@@ -1304,7 +1192,6 @@ mod tests {
     fn remote_custom_config_requires_api_key() {
         let draft = ConfigDraft {
             name: "remote".to_string(),
-            kind: ConfigKind::Custom,
             url: "https://vibeking.example.com".to_string(),
             api_key: None,
             root_api_key: None,
@@ -1329,7 +1216,6 @@ mod tests {
         ] {
             let draft = ConfigDraft {
                 name: "local".to_string(),
-                kind: ConfigKind::Custom,
                 url: input.to_string(),
                 api_key: None,
                 root_api_key: None,

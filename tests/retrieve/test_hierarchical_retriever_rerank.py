@@ -97,7 +97,7 @@ def _query() -> TypedQuery:
 
 
 def _config() -> RerankConfig:
-    return RerankConfig(ak="ak", sk="sk", threshold=0.1)
+    return RerankConfig(api_key="key", threshold=0.1)
 
 
 def test_rerank_max_input_tokens_accepts_zero_or_at_least_128():
@@ -181,7 +181,7 @@ async def test_retrieve_rerank_bounds_oversized_documents_and_preserves_tail(
     storage = DummyStorage(
         [_result("viking://resources/runbook.md", 0.2, abstract=oversized_document)]
     )
-    cfg = RerankConfig(ak="ak", sk="sk")
+    cfg = RerankConfig(api_key="key")
     default = await HierarchicalRetriever(storage, DummyEmbedder(), cfg).retrieve(
         _query(), ctx=_ctx()
     )
@@ -189,7 +189,7 @@ async def test_retrieve_rerank_bounds_oversized_documents_and_preserves_tail(
     assert fake_client.calls == [("hello", [oversized_document])]
 
     fake_client = FakeRerankClient([0.95])
-    cfg = RerankConfig(ak="ak", sk="sk", max_input_tokens=128)
+    cfg = RerankConfig(api_key="key", max_input_tokens=128)
     bounded = await HierarchicalRetriever(storage, DummyEmbedder(), cfg).retrieve(
         _query(), ctx=_ctx()
     )

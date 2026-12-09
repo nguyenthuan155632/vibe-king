@@ -4,7 +4,6 @@
 Rerank models for VibeKing.
 
 Provides rerank functionality for hierarchical retrieval with multiple provider support:
-- vikingdb: VikingDB's native rerank service
 - cohere: Cohere Rerank v3.5 API
 - litellm: LiteLLM rerank (supports multiple providers)
 - openai: OpenAI-compatible rerank API
@@ -13,10 +12,10 @@ Provides rerank functionality for hierarchical retrieval with multiple provider 
 
 from vibeking.models.rerank.base import RerankBase
 from vibeking.models.rerank.cohere_rerank import CohereRerankClient
+from vibeking.models.rerank.factory import RerankClient
 from vibeking.models.rerank.jev_rerank import JevRerankClient
 from vibeking.models.rerank.litellm_rerank import LiteLLMRerankClient
 from vibeking.models.rerank.openai_rerank import OpenAIRerankClient
-from vibeking.models.rerank.volcengine_rerank import RerankClient
 
 __all__ = [
     "RerankBase",

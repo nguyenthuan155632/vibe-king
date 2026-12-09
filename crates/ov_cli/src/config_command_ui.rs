@@ -357,8 +357,8 @@ mod tests {
                 is_active: true,
             },
             super::SwitchConfigRow {
-                name: "ov-service-799f84".to_string(),
-                kind: ConfigKind::VibeKingService,
+                name: "custom-799f84".to_string(),
+                kind: ConfigKind::Custom,
                 is_active: false,
             },
         ]);
@@ -367,9 +367,8 @@ mod tests {
         assert!(plain.lines().any(|line| line.contains("local")
             && line.contains("Custom")
             && line.contains("[Active]")));
-        assert!(plain.lines().any(|line| line.contains("ov-service-799f84")
-            && line.contains("VibeKing Service")
-            && !line.contains("VolcEngine Cloud")
+        assert!(plain.lines().any(|line| line.contains("custom-799f84")
+            && line.contains("Custom")
             && !line.contains("[Active]")));
         assert_eq!(plain.matches("[Active]").count(), 1);
         assert!(!plain.contains("http://"));

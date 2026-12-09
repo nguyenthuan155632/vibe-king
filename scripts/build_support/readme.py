@@ -68,9 +68,6 @@ def pypi_long_description(readme_path: Path, ref: str = DEFAULT_REF) -> str:
         managed_service = (
             url.netloc == "www.volcengine.com"
             and url.path.rstrip("/") == "/product/vibeking-service"
-        ) or (
-            url.netloc == "console.volcengine.com"
-            and (url.path == "/vikingdb/vibeking" or url.path.startswith("/vikingdb/vibeking/"))
         )
         if url.scheme != "https" or not managed_service:
             return target

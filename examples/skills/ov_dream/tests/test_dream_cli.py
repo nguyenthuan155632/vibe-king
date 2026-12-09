@@ -72,7 +72,7 @@ def test_recall_default_target_uri_is_user_root() -> None:
             calls.append((method, path, payload))
             return {"memories": []}
 
-    client = RecordingClient(base_url=dream.SERVERLESS_BASE_URL, api_key="test-key")
+    client = RecordingClient(base_url=dream.DEFAULT_BASE_URL, api_key="test-key")
 
     client.recall("hello")
 
@@ -89,19 +89,18 @@ def test_recall_default_target_uri_is_user_root() -> None:
     ]
 
 
-def test_serverless_headers_use_bearer_auth() -> None:
+def test_headers_use_api_key_auth() -> None:
     client = dream.VibeKingClient(
-        base_url=dream.SERVERLESS_BASE_URL,
+        base_url=dream.DEFAULT_BASE_URL,
         api_key="test-key",
     )
 
-    assert client.auth_mode == "serverless"
-    assert client._headers()["Authorization"] == "Bearer test-key"
-    assert "X-API-Key" not in client._headers()
-    assert "X-VibeKing-User" not in client._headers()
+    assert client._headers()["X-API-Key"] == "test-key"
+    assert "Authorization" not in client._headers()
+    assert client._headers()["X-VibeKing-User"]
 
 
-def test_serverless_sync_reuses_source_session_id_and_uses_parts_payload() -> None:
+def test_sync_reuses_source_session_id() -> None:
     calls = []
 
     class RecordingClient(dream.VibeKingClient):
@@ -110,7 +109,7 @@ def test_serverless_sync_reuses_source_session_id_and_uses_parts_payload() -> No
             return {}
 
     client = RecordingClient(
-        base_url=dream.SERVERLESS_BASE_URL,
+        base_url=dream.DEFAULT_BASE_URL,
         api_key="test-key",
     )
 
@@ -121,9 +120,9 @@ def test_serverless_sync_reuses_source_session_id_and_uses_parts_payload() -> No
         (
             "POST",
             "/api/v1/sessions/source-session/messages",
-            {"role": "user", "parts": [{"type": "text", "text": "hello"}]},
+            {"role": "user", "content": "hello"},
         ),
-        ("POST", "/api/v1/sessions/source-session/commit", {"telemetry": False}),
+        ("POST", "/api/v1/sessions/source-session/commit?wait=true", {}),
     ]
 
 

@@ -15,7 +15,6 @@ import { dirname } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { loadCredentialFiles } from "./credentials.mjs";
 
-const CLOUD_URL = "https://api.vikingdb.cn-beijing.volces.com/vibeking";
 const LOCAL_URL = "http://127.0.0.1:1933";
 
 function maskSecret(value) {
@@ -60,14 +59,11 @@ export async function runSetupWizard({
     const defaultUrl = current.url || LOCAL_URL;
     say("Where do you connect to VibeKing?");
     say(`  1) Self-hosted / local        [${LOCAL_URL}]`);
-    say(`  2) Volcengine VibeKing Cloud [${CLOUD_URL}]`);
-    say(`  3) Custom URL / keep current   [${defaultUrl}]`);
-    const mode = (await rl.question("Choice [1/2/3, default 3]: ")).trim();
+    say(`  2) Custom URL / keep current   [${defaultUrl}]`);
+    const mode = (await rl.question("Choice [1/2, default 2]: ")).trim();
     let url = defaultUrl;
     if (mode === "1") {
       url = LOCAL_URL;
-    } else if (mode === "2") {
-      url = CLOUD_URL;
     } else {
       const answer = (await rl.question(`Server URL [${defaultUrl}]: `)).trim();
       if (answer) url = answer;

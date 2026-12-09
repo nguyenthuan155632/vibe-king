@@ -71,10 +71,6 @@ export const embeddingCredentialFields = [
   'api_key',
   'api_base',
   'api_version',
-  'ak',
-  'sk',
-  'region',
-  'host',
   'extra_headers',
 ]
 

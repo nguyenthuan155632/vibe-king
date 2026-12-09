@@ -14,7 +14,6 @@ The code is Python, Rust, C++ and TypeScript. The Python package is `vibeking`.
 | `vibeking_sdk/` | Python HTTP client used by the server and tests |
 | `crates/ov_cli` | The `ov` command line tool (Rust) |
 | `crates/ragfs`, `crates/ragfs-python` | Content storage filesystem (Rust) and its Python binding |
-| `crates/ov_svr*` | Request-signing helper used by the cloud vector store client |
 | `src/`, `third_party/` | Vector index engine (C++) |
 | `web-studio/` | Browser UI to look at files and memories |
 | `examples/agent-hook-plugin/` | Hook plugin for Claude Code and Cursor |

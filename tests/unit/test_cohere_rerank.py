@@ -104,17 +104,10 @@ class TestRerankConfig:
         assert config._effective_provider() == "cohere"
         assert config.is_available() is True
 
-    def test_vikingdb_provider_auto_detected(self):
-        from vibeking_cli.utils.config.rerank_config import RerankConfig
-
-        config = RerankConfig(ak="ak", sk="sk")
-        assert config._effective_provider() == "vikingdb"
-        assert config.is_available() is True
-
     def test_explicit_provider_overrides(self):
         from vibeking_cli.utils.config.rerank_config import RerankConfig
 
-        config = RerankConfig(provider="cohere", api_key="key", ak="ak", sk="sk")
+        config = RerankConfig(provider="cohere", api_key="key", api_base="https://example.com/rerank")
         assert config._effective_provider() == "cohere"
 
     def test_empty_config_not_available(self):

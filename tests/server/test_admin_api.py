@@ -1903,11 +1903,11 @@ async def test_create_account(
         "embedding": {"max_retries": 5},
         "vlm": {"model": "account-vlm", "credentials": [credential]},
         "vectordb": {
-            "backend": "vikingdb",
+            "backend": "http",
             "name": "account_context",
             "index_name": "default",
             "dimension": admin_service._config.embedding.dimension,
-            "vikingdb": {"host": "https://account.invalid"},
+            "url": "http://account.invalid",
         },
     }
     original_cluster = get_vibeking_config()
@@ -1925,7 +1925,7 @@ async def test_create_account(
             "dimension": 1024,
             "credentials": [credential],
         }
-    adapter = Mock(mode="vikingdb", USE_CONTENT_FIELD=True)
+    adapter = Mock(mode="http", USE_CONTENT_FIELD=True)
     adapter.get.return_value = []
     adapter.get_collection.return_value.get_meta_data.return_value = {
         "Fields": [
@@ -1979,7 +1979,7 @@ async def test_create_account(
     assert effective.dedicated_vectordb
     assert effective.vectordb.name == "account_context"
     assert effective.embedding.max_retries == 5
-    assert factory.call_args.args[0].vikingdb.host == "https://account.invalid"
+    assert factory.call_args.args[0].url == "http://account.invalid"
     adapter.create_collection.assert_not_called()
 
     url = f"/api/v1/admin/accounts/{acct}/configuration"

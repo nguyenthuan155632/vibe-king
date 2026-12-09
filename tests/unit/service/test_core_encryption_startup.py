@@ -96,14 +96,6 @@ def test_ensure_data_dir_lock_acquired_once(monkeypatch, tmp_path, backend):
         pytest.param({"backend": "local"}, True, id="local-opt-out"),
         pytest.param({"backend": "cuvs"}, True, id="cuvs-opt-out"),
         pytest.param({"backend": "http", "url": "http://127.0.0.1"}, False, id="http"),
-        pytest.param(
-            {"backend": "volcengine", "volcengine": {"api_key": "test", "region": "cn-beijing"}},
-            False,
-            id="volcengine",
-        ),
-        pytest.param(
-            {"backend": "vikingdb", "vikingdb": {"host": "127.0.0.1"}}, False, id="vikingdb"
-        ),
     ],
 )
 def test_ensure_data_dir_lock_skips_shared_backends_and_explicit_opt_out(

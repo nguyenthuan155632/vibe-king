@@ -2,17 +2,14 @@ use super::super::prompts::input_live_lines;
 use super::super::test_support::strip_ansi;
 use super::{
     CustomKeyMode, IdentityMode, custom_api_key_helper_lines, custom_api_key_input_helper_lines,
-    custom_key_mode_labels, custom_validation_failure_choices, edit_api_key_choice_labels,
-    edit_custom_key_action_labels, identity_prompt_parts, vibeking_service_api_key_helper_lines,
-    vibeking_service_validation_failure_choices, provider_labels,
-    root_key_normal_command_notice_lines, root_key_redirect_labels,
+    custom_key_mode_labels, custom_validation_failure_choices, edit_custom_key_action_labels,
+    identity_prompt_parts, root_key_normal_command_notice_lines, root_key_redirect_labels,
     should_confirm_detected_user_key, should_prompt_root_identity, user_key_redirect_labels,
     validate_draft,
 };
 use crate::config::Config;
 use crate::config_wizard::store::{
-    ApiKeyRole, BYTEPLUS_SERVICE_URL, ConfigDraft, ConfigKind, VIBEKING_SERVICE_URL,
-    validate_account_id_value, validate_user_id_value,
+    ApiKeyRole, ConfigDraft, validate_account_id_value, validate_user_id_value,
 };
 use crate::theme;
 use colored::Colorize;
@@ -20,24 +17,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
 #[test]
-fn connection_menu_groups_managed_services_and_keeps_custom() {
-    assert_eq!(provider_labels(), ["VibeKing Managed Service", "Custom"]);
-}
-
-#[test]
-fn provider_helper_copy_is_minimal_and_custom_is_clear() {
-    let cloud = vibeking_service_api_key_helper_lines(VIBEKING_SERVICE_URL);
-    let byteplus = vibeking_service_api_key_helper_lines(BYTEPLUS_SERVICE_URL);
-    assert!(
-        byteplus
-            .iter()
-            .any(|line| line.contains(BYTEPLUS_SERVICE_URL))
-    );
-    assert!(
-        byteplus
-            .iter()
-            .all(|line| !line.contains("console.volcengine.com"))
-    );
+fn custom_helper_copy_is_clear() {
     let local_custom = custom_api_key_helper_lines(true);
     let remote_custom = custom_api_key_helper_lines(false);
     let local_custom_plain: Vec<String> =
@@ -45,12 +25,6 @@ fn provider_helper_copy_is_minimal_and_custom_is_clear() {
     let remote_custom_plain: Vec<String> =
         remote_custom.iter().map(|line| strip_ansi(line)).collect();
 
-    assert_eq!(provider_labels()[0], "VibeKing Managed Service");
-    assert!(cloud.iter().any(|line| line.contains("Get your API key:")));
-    assert!(cloud.iter().any(|line| {
-        line.contains("Go to User Management → API Key to view and copy your key.")
-    }));
-    assert!(!cloud.iter().any(|line| line.contains("Server URL")));
     assert!(
         local_custom
             .iter()
@@ -139,16 +113,11 @@ fn root_key_identity_prompt_has_no_default_identity() {
 }
 
 #[test]
-fn validation_failure_choices_are_kind_specific() {
-    assert_eq!(
-        vibeking_service_validation_failure_choices(),
-        ["Retry API key", "Cancel"]
-    );
+fn validation_failure_choices_offer_url_and_key_edits() {
     assert_eq!(
         custom_validation_failure_choices(),
         ["Edit server URL", "Edit API key", "Cancel"]
     );
-    assert!(!vibeking_service_validation_failure_choices().contains(&"Edit config name"));
 }
 
 #[test]
@@ -218,20 +187,6 @@ fn root_key_notice_is_hidden_for_separate_user_key() {
 }
 
 #[test]
-fn edit_api_key_choices_match_kind_and_existing_key_state() {
-    assert!(edit_api_key_choice_labels(ConfigKind::Custom, false).is_empty());
-    assert!(edit_api_key_choice_labels(ConfigKind::VibeKingService, false).is_empty());
-    assert_eq!(
-        edit_api_key_choice_labels(ConfigKind::Custom, true),
-        ["Keep existing API key", "Replace API key", "Clear API key"]
-    );
-    assert_eq!(
-        edit_api_key_choice_labels(ConfigKind::VibeKingService, true),
-        ["Keep existing API key", "Replace API key"]
-    );
-}
-
-#[test]
 fn edit_custom_key_actions_preserve_separate_credential_roles() {
     assert_eq!(
         edit_custom_key_action_labels(false, false),
@@ -278,24 +233,16 @@ fn user_key_redirect_copy_is_outcome_based() {
 #[test]
 fn root_key_route_detects_regular_user_key() {
     assert!(should_confirm_detected_user_key(
-        ConfigKind::Custom,
         Some(CustomKeyMode::RootKey),
         Some(ApiKeyRole::Regular),
     ));
     assert!(!should_confirm_detected_user_key(
-        ConfigKind::Custom,
         Some(CustomKeyMode::UserKey),
         Some(ApiKeyRole::Regular),
     ));
     assert!(!should_confirm_detected_user_key(
-        ConfigKind::Custom,
         Some(CustomKeyMode::RootKey),
         Some(ApiKeyRole::Root),
-    ));
-    assert!(!should_confirm_detected_user_key(
-        ConfigKind::VibeKingService,
-        Some(CustomKeyMode::RootKey),
-        Some(ApiKeyRole::Regular),
     ));
 }
 
@@ -344,7 +291,6 @@ async fn validated_root_key_config_populates_root_api_key_for_sudo() {
     let url = spawn_root_probe_server("root-key").await;
     let draft = ConfigDraft {
         name: "local".to_string(),
-        kind: ConfigKind::Custom,
         url,
         api_key: Some("root-key".to_string()),
         root_api_key: None,
@@ -367,7 +313,6 @@ async fn validated_user_key_config_preserves_separate_root_api_key_for_sudo() {
     let url = spawn_dual_key_probe_server("user-key", "root-key").await;
     let draft = ConfigDraft {
         name: "local".to_string(),
-        kind: ConfigKind::Custom,
         url,
         api_key: Some("user-key".to_string()),
         root_api_key: Some("root-key".to_string()),
@@ -392,7 +337,6 @@ async fn selected_root_key_regular_user_key_returns_regular_role_without_root_ke
     let url = spawn_dual_key_probe_server("user-key", "root-key").await;
     let draft = ConfigDraft {
         name: "local".to_string(),
-        kind: ConfigKind::Custom,
         url,
         api_key: Some("user-key".to_string()),
         root_api_key: Some("user-key".to_string()),
@@ -418,7 +362,6 @@ async fn separate_root_key_candidate_regular_user_key_returns_regular_root_candi
         spawn_two_user_key_probe_server("existing-user-key", "entered-user-key", "root-key").await;
     let draft = ConfigDraft {
         name: "local".to_string(),
-        kind: ConfigKind::Custom,
         url,
         api_key: Some("existing-user-key".to_string()),
         root_api_key: Some("entered-user-key".to_string()),

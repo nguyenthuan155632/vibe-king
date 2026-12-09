@@ -3,7 +3,7 @@
 """
 Cohere Rerank API Client.
 
-Drop-in replacement for VikingDB RerankClient, using Cohere's Rerank v3.5 API.
+Rerank client using Cohere's Rerank v3.5 API.
 Same interface: rerank_batch(query, documents) -> List[float]
 """
 
@@ -20,7 +20,7 @@ logger = get_logger(__name__)
 
 
 class CohereRerankClient(RerankBase):
-    """Cohere Rerank API client — same interface as VikingDB RerankClient."""
+    """Cohere Rerank API client."""
 
     def __init__(
         self,

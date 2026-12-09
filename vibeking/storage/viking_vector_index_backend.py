@@ -1433,10 +1433,15 @@ class VikingVectorIndexBackend:
         """Get the backend for the given context"""
         return await self.get_account_backend(ctx.account_id)
 
+    @staticmethod
+    def _supports_item_search(backend: Any) -> bool:
+        adapter = getattr(backend, "_adapter", None)
+        return getattr(adapter, "supports_item_search", False) is True
+
     async def _get_item_backend(self, ctx: RequestContext) -> _SingleAccountBackend:
         backend = await self._get_backend_for_context(ctx)
         if not backend._adapter.supports_item_search:
-            raise UnimplementedError("Item Search requires a commercial VikingDB backend")
+            raise UnimplementedError("Item Search is not supported by the configured vector backend")
         return backend
 
     async def require_item_support(self, ctx: RequestContext) -> None:
@@ -3042,7 +3047,7 @@ class VikingVectorIndexBackend:
             ]
             backend = await self._get_backend_for_context(ctx)
             options = {}
-            if uri == preserve_item_root and backend._mode in {"vikingdb", "volcengine"}:
+            if uri == preserve_item_root and self._supports_item_search(backend):
                 options["preserve_item_root_id"] = vector_record_id(ctx.account_id, uri, level=0)
             deleted_count += await backend.delete_by_filter(And(conds), **options)
         return deleted_count
@@ -3367,7 +3372,7 @@ class VikingVectorIndexBackend:
     ) -> int:
         deleted = 0
         backend = await self._get_backend_for_context(ctx) if replacements is not None else None
-        if getattr(backend, "_mode", None) not in {"vikingdb", "volcengine"}:
+        if not self._supports_item_search(backend):
             backend = None
         replacements_by_id = (
             {str(payload["id"]): payload for payload in replacements}

@@ -200,7 +200,7 @@ fn pre_parse_config_gate_allows_non_server_and_unknown_commands() {
         &["ov", "config", "switch", "prod"],
         &["ov", "config", "list"],
         &["ov", "config", "delete", "prod"],
-        &["ov", "config", "add", "ov-service", "--api-key-stdin"],
+        &["ov", "config", "add", "custom", "--api-key-stdin"],
         &["ov", "config", "edit", "prod", "--activate"],
         &["ov", "config", "setup-cli"],
         &["ov", "skills", "validate", "./skills/foo"],

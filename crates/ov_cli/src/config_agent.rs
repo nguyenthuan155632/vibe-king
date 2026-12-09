@@ -12,12 +12,11 @@ use uuid::Uuid;
 use crate::{
     CliContext,
     cli::{
-        ConfigAddCustomArgs, ConfigAddOvServiceArgs, ConfigAddTarget, ConfigDeleteArgs, ConfigEditArgs,
+        ConfigAddCustomArgs, ConfigAddTarget, ConfigDeleteArgs, ConfigEditArgs,
     },
     config::{Config, DEFAULT_CUSTOM_URL},
     config_wizard::{
-        ApiKeyRole, ConfigKind, ConfigStore, VIBEKING_SERVICE_URL, configs_equivalent,
-        custom_allows_empty_api_key, custom_requires_api_key, normalize_custom_url,
+        ApiKeyRole, ConfigKind, ConfigStore, configs_equivalent, custom_allows_empty_api_key, custom_requires_api_key, normalize_custom_url,
         validate_account_id_value, validate_candidate_config_with_role, validate_config_name,
         validate_user_id_value,
     },
@@ -150,7 +149,6 @@ pub(crate) enum AgentOutput {
 pub(crate) async fn add(target: ConfigAddTarget, _ctx: &CliContext) -> AgentResult<AgentOutput> {
     let store = ConfigStore::new().map_err(config_error)?;
     let result = match target {
-        ConfigAddTarget::OvService(args) => add_ov_service(&store, args).await?,
         ConfigAddTarget::Custom(args) => add_custom(&store, args).await?,
     };
     Ok(AgentOutput::AddEdit(result))
@@ -316,53 +314,8 @@ pub(crate) fn print_error(error: &AgentError, ctx: &CliContext) {
     }
 }
 
-async fn add_ov_service(
-    store: &ConfigStore,
-    args: ConfigAddOvServiceArgs,
-) -> AgentResult<AddEditResult> {
-    let name = config_name_or_generate(store, args.name, ConfigKind::VibeKingService)?;
-    let api_key = read_required_secret(
-        secret_input(args.api_key_stdin, args.api_key_env.as_deref()),
-        "VibeKing Service API key",
-    )?;
-    validate_optional_identity(args.account.as_deref(), args.user.as_deref())?;
-    validate_optional_actor_peer_id(args.actor_peer_id.as_deref())?;
-
-    let config = Config {
-        url: VIBEKING_SERVICE_URL.to_string(),
-        api_key: Some(api_key),
-        root_api_key: None,
-        account: args.account,
-        user: args.user,
-        actor_peer_id: args.actor_peer_id,
-        ..Config::default()
-    };
-
-    if let Some(result) = existing_add_preflight(
-        store,
-        &name,
-        ConfigKind::VibeKingService,
-        &config,
-        args.activate,
-        args.force,
-    )? {
-        return Ok(result);
-    }
-
-    validate_config_for_write(&config, ConfigKind::VibeKingService, true).await?;
-    save_new_config(
-        store,
-        &name,
-        ConfigKind::VibeKingService,
-        &config,
-        args.activate,
-        args.force,
-        "add",
-    )
-}
-
 async fn add_custom(store: &ConfigStore, args: ConfigAddCustomArgs) -> AgentResult<AddEditResult> {
-    let name = config_name_or_generate(store, args.name, ConfigKind::Custom)?;
+    let name = config_name_or_generate(store, args.name)?;
     validate_optional_identity(args.account.as_deref(), args.user.as_deref())?;
     validate_optional_actor_peer_id(args.actor_peer_id.as_deref())?;
     let api_key = read_optional_secret(
@@ -395,7 +348,7 @@ async fn add_custom(store: &ConfigStore, args: ConfigAddCustomArgs) -> AgentResu
         return Ok(result);
     }
 
-    validate_config_for_write(&config, ConfigKind::Custom, false).await?;
+    validate_config_for_write(&config).await?;
 
     save_new_config(
         store,
@@ -419,7 +372,6 @@ async fn edit_saved_config(
             args.name
         ))
     })?;
-    let old_kind = ConfigKind::from_config(&existing);
     let existing_root_as_normal = root_as_normal(&existing);
     let api_key_touched = args.api_key_stdin || args.api_key_env.is_some() || args.clear_api_key;
     let root_key_touched =
@@ -428,12 +380,6 @@ async fn edit_saved_config(
     validate_config_name(&new_name).map_err(config_error)?;
     validate_optional_identity(args.account.as_deref(), args.user.as_deref())?;
     validate_optional_actor_peer_id(args.actor_peer_id.as_deref())?;
-
-    if old_kind == ConfigKind::VibeKingService && args.url.is_some() {
-        return Err(AgentError::bad_input(
-            "VibeKing Service configs use a fixed server URL.",
-        ));
-    }
 
     let api_secret = read_optional_secret(
         secret_input(args.api_key_stdin, args.api_key_env.as_deref()),
@@ -486,11 +432,8 @@ async fn edit_saved_config(
         edited.api_key = edited.root_api_key.clone();
     }
 
-    let new_kind = ConfigKind::from_config(&edited);
-    if new_kind == ConfigKind::Custom {
-        finalize_custom_identity(&mut edited)?;
-    }
-    validate_config_for_write(&edited, new_kind, new_kind == ConfigKind::VibeKingService).await?;
+    finalize_custom_identity(&mut edited)?;
+    validate_config_for_write(&edited).await?;
 
     save_edited_config(
         store,
@@ -550,11 +493,7 @@ fn finalize_custom_identity(config: &mut Config) -> AgentResult<()> {
     Ok(())
 }
 
-async fn validate_config_for_write(
-    config: &Config,
-    kind: ConfigKind,
-    require_api_key: bool,
-) -> AgentResult<()> {
+async fn validate_config_for_write(config: &Config) -> AgentResult<()> {
     if let Some(root_key) = config.root_api_key.as_deref() {
         let mut root_probe = config.clone();
         root_probe.api_key = Some(root_key.to_string());
@@ -565,19 +504,16 @@ async fn validate_config_for_write(
                     "The supplied root API key was not accepted as a root key.",
                 ));
             }
-            Err(error) => return Err(validation_error(kind, error)),
+            Err(error) => return Err(validation_error(error)),
         }
     }
 
-    let api_key_role = match validate_candidate_config_with_role(config, require_api_key).await {
+    let api_key_role = match validate_candidate_config_with_role(config, false).await {
         Ok(role) => role,
-        Err(error) => return Err(validation_error(kind, error)),
+        Err(error) => return Err(validation_error(error)),
     };
 
-    if kind == ConfigKind::Custom
-        && api_key_role == Some(ApiKeyRole::Root)
-        && !root_as_normal(config)
-    {
+    if api_key_role == Some(ApiKeyRole::Root) && !root_as_normal(config) {
         return Err(AgentError::auth(
             "The supplied API key is a root key. Use --root-api-key-stdin/--root-api-key-env with --account and --user.",
         ));
@@ -834,14 +770,6 @@ fn print_list_result(entries: &[ListEntry]) {
     }
 }
 
-fn read_required_secret(input: SecretInput<'_>, label: &str) -> AgentResult<String> {
-    read_optional_secret(input, label)?.ok_or_else(|| {
-        AgentError::bad_input(format!(
-            "Missing {label}. Use --api-key-stdin or --api-key-env <ENV>."
-        ))
-    })
-}
-
 fn read_optional_secret(input: SecretInput<'_>, label: &str) -> AgentResult<Option<String>> {
     let value = match input {
         SecretInput::None => return Ok(None),
@@ -875,20 +803,13 @@ fn secret_input<'a>(stdin: bool, env_name: Option<&'a str>) -> SecretInput<'a> {
     }
 }
 
-fn config_name_or_generate(
-    store: &ConfigStore,
-    name: Option<String>,
-    kind: ConfigKind,
-) -> AgentResult<String> {
+fn config_name_or_generate(store: &ConfigStore, name: Option<String>) -> AgentResult<String> {
     if let Some(name) = name {
         validate_config_name(&name).map_err(config_error)?;
         return Ok(name);
     }
 
-    let prefix = match kind {
-        ConfigKind::VibeKingService => "ov-service",
-        ConfigKind::Custom => "custom",
-    };
+    let prefix = "custom";
     for _ in 0..32 {
         let suffix = Uuid::new_v4().simple().to_string();
         let candidate = format!("{prefix}-{}", &suffix[..6]);
@@ -930,7 +851,7 @@ fn validate_optional_actor_peer_id(actor_peer_id: Option<&str>) -> AgentResult<(
     Ok(())
 }
 
-fn validation_error(kind: ConfigKind, error: Error) -> AgentError {
+fn validation_error(error: Error) -> AgentError {
     if error.code() == "UNAUTHENTICATED" {
         if let Error::Api { message, .. } = error {
             return AgentError::auth(message);
@@ -939,13 +860,9 @@ fn validation_error(kind: ConfigKind, error: Error) -> AgentError {
 
     match error {
         Error::Api { message, .. } => AgentError::validation(message),
-        Error::Network(message) | Error::Timeout(message) => AgentError::validation(format!(
-            "{} {message}",
-            match kind {
-                ConfigKind::VibeKingService => "Could not reach VibeKing Service.",
-                ConfigKind::Custom => "Could not reach the custom server.",
-            }
-        )),
+        Error::Network(message) | Error::Timeout(message) => {
+            AgentError::validation(format!("Could not reach the custom server. {message}"))
+        }
         Error::Config(message) => AgentError::bad_input(message),
         other => AgentError::validation(format!("Validation failed: {other}")),
     }
@@ -1077,13 +994,7 @@ mod tests {
         fs::create_dir_all(&dir).expect("dir should exist");
         let store = ConfigStore::for_config_dir(dir);
 
-        let name = config_name_or_generate(&store, None, ConfigKind::VibeKingService)
-            .expect("name should generate");
-        assert!(name.starts_with("ov-service-"));
-        validate_config_name(&name).expect("generated name should be valid");
-
-        let name = config_name_or_generate(&store, None, ConfigKind::Custom)
-            .expect("name should generate");
+        let name = config_name_or_generate(&store, None).expect("name should generate");
         assert!(name.starts_with("custom-"));
         validate_config_name(&name).expect("generated name should be valid");
     }
@@ -1093,18 +1004,18 @@ mod tests {
         let dir = unique_dir("json-kind");
         fs::create_dir_all(&dir).expect("dir should exist");
         let store = ConfigStore::for_config_dir(dir);
-        let config = sample_config(VIBEKING_SERVICE_URL, Some("key"));
+        let config = sample_config("https://example.com/vibeking", Some("key"));
 
         let result = add_edit_result(
             &store,
             "add",
-            "serverless",
-            ConfigKind::VibeKingService,
+            "remote",
+            ConfigKind::Custom,
             &config,
             false,
         );
 
-        assert_eq!(result.kind, "VibeKing Service");
+        assert_eq!(result.kind, "Custom");
     }
 
     #[test]

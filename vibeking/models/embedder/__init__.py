@@ -45,11 +45,6 @@ except ImportError:
 from vibeking.models.embedder.minimax_embedders import MinimaxDenseEmbedder
 from vibeking.models.embedder.openai_embedders import OpenAIDenseEmbedder
 from vibeking.models.embedder.retry_embedder import RetryEmbedder
-from vibeking.models.embedder.vikingdb_embedders import (
-    VikingDBDenseEmbedder,
-    VikingDBHybridEmbedder,
-    VikingDBSparseEmbedder,
-)
 from vibeking.models.embedder.volcengine_embedders import (
     VolcengineDenseEmbedder,
     VolcengineHybridEmbedder,
@@ -89,8 +84,4 @@ __all__ = [
     "VolcengineDenseEmbedder",
     "VolcengineSparseEmbedder",
     "VolcengineHybridEmbedder",
-    # VikingDB implementations
-    "VikingDBDenseEmbedder",
-    "VikingDBSparseEmbedder",
-    "VikingDBHybridEmbedder",
 ]

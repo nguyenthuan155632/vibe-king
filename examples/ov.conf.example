@@ -75,15 +75,7 @@
         "vectordb": {
             "name": "context",
             "backend": "local",
-            "project": "default",
-            "volcengine": {
-                "region": "cn-beijing",
-                "ak": null,
-                "sk": null,
-                "api_key": null,
-                "host": "api-vikingdb.vikingdb.cn-beijing.volces.com",
-                "session_token": null
-            }
+            "project": "default"
         },
         "agfs": {
             "backend": "local",
@@ -242,15 +234,6 @@
         "api_base": "https://api.z.ai/api/coding/paas/v4",
         "temperature": 0.0,
         "max_retries": 2
-    },
-    "rerank": {
-        "provider": "vikingdb",
-        "ak": "{your-ak}",
-        "sk": "{your-sk}",
-        "host": "api-vikingdb.vikingdb.cn-beijing.volces.com",
-        "model_name": "doubao-seed-rerank",
-        "model_version": "251028",
-        "threshold": 0.1
     },
     "rerank_openai_example": {
         "_comment": "For OpenAI-compatible rerank providers (e.g. DashScope qwen3-rerank):",

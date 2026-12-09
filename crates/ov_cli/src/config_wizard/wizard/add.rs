@@ -2,14 +2,13 @@
 
 use super::admin::select_user_with_root_key;
 use super::credentials::{
-    CustomKeyMode, IdentityMode, ValidatedConfig, api_key_label, custom_api_key_helper_lines,
+    CustomKeyMode, IdentityMode, ValidatedConfig, custom_api_key_helper_lines,
     custom_api_key_input_helper_lines, custom_api_key_input_label, custom_key_mode_for_selection,
     custom_key_mode_labels, custom_validation_failure_choices, empty_to_none,
-    prompt_identity_value, provider_labels, root_key_redirect_helper_lines,
+    prompt_identity_value, root_key_redirect_helper_lines,
     root_key_redirect_labels, root_key_used_for_normal_commands, should_confirm_detected_root_key,
     should_confirm_detected_user_key, should_prompt_root_identity, user_key_redirect_helper_lines,
-    user_key_redirect_labels, validate_draft, vibeking_service_api_key_helper_lines,
-    vibeking_service_validation_failure_choices,
+    user_key_redirect_labels, validate_draft,
 };
 use super::profiles::{
     SaveAction, SaveActionSet, add_config_name_label, allocate_config_name,
@@ -20,22 +19,14 @@ use super::prompts::{
     InputValueLabel, LiveRegion, PromptResult, print_cancelled, prompt_select, prompt_text,
 };
 use crate::config_wizard::store::{
-    ApiKeyRole, BYTEPLUS_SERVICE_URL, ConfigDraft, ConfigKind, ConfigStore, IdentityField,
-    VIBEKING_SERVICE_URL, custom_allows_empty_api_key, validation_error_copy,
+    ApiKeyRole, ConfigDraft, ConfigStore, IdentityField, custom_allows_empty_api_key,
+    validation_error_copy,
 };
 use crate::error::Result;
 use crate::theme;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ManagedProvider {
-    Volcengine,
-    BytePlus,
-}
-
 pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> Result<bool> {
     enum Stage {
-        Kind,
-        Provider,
         Name,
         Url,
         KeyMode,
@@ -45,12 +36,9 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
         Validate,
     }
 
-    let mut stage = Stage::Kind;
-    let mut kind = ConfigKind::Custom;
-    let mut managed_provider = None;
+    let mut stage = Stage::Name;
     let mut name: Option<String> = None;
-    let default_server_url = current_server_url_default(store)?;
-    let mut url = default_server_url.clone();
+    let mut url = current_server_url_default(store)?;
     let mut api_key: Option<String> = None;
     let mut root_api_key: Option<String> = None;
     let mut account: Option<String> = None;
@@ -60,108 +48,13 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
 
     loop {
         match stage {
-            Stage::Kind => match prompt_select(
-                ui,
-                section_add(),
-                "Where should this CLI connect?",
-                &provider_labels(),
-                0,
-                &[],
-            )? {
-                PromptResult::Value(0) => {
-                    stage = Stage::Provider;
-                }
-                PromptResult::Value(1) => {
-                    kind = ConfigKind::Custom;
-                    managed_provider = None;
-                    url = default_server_url.clone();
-                    name = None;
-                    api_key = None;
-                    root_api_key = None;
-                    account = None;
-                    user = None;
-                    identity_mode = None;
-                    key_mode = None;
-                    stage = Stage::Name;
-                }
-                PromptResult::Back => return Ok(false),
-                PromptResult::Quit => {
-                    print_cancelled(ui)?;
-                    return Ok(true);
-                }
-                PromptResult::Value(_) => unreachable!("selection is constrained by kind list"),
-            },
-            Stage::Provider => {
-                let default = match managed_provider {
-                    Some(ManagedProvider::Volcengine) => 0,
-                    Some(ManagedProvider::BytePlus) => 1,
-                    None => 1,
-                };
-                match prompt_select(
-                    ui,
-                    section_add(),
-                    "Cloud provider",
-                    &["Volcengine", "BytePlus"],
-                    default,
-                    &[],
-                )? {
-                    PromptResult::Value(index @ (0 | 1)) => {
-                        let provider = if index == 0 {
-                            ManagedProvider::Volcengine
-                        } else {
-                            ManagedProvider::BytePlus
-                        };
-                        managed_provider = Some(provider);
-                        kind = ConfigKind::VibeKingService;
-                        url = match provider {
-                            ManagedProvider::Volcengine => VIBEKING_SERVICE_URL,
-                            ManagedProvider::BytePlus => BYTEPLUS_SERVICE_URL,
-                        }
-                        .to_string();
-                        name = None;
-                        api_key = None;
-                        root_api_key = None;
-                        account = None;
-                        user = None;
-                        identity_mode = None;
-                        key_mode = None;
-                        stage = Stage::Name;
-                    }
-                    PromptResult::Back => stage = Stage::Kind,
-                    PromptResult::Quit => {
-                        print_cancelled(ui)?;
-                        return Ok(true);
-                    }
-                    PromptResult::Value(_) => {
-                        unreachable!("selection is constrained by provider list")
-                    }
-                }
-            }
             Stage::Name => {
                 match prompt_add_config_name(ui, section_add(), add_config_name_label(), store)? {
                     PromptResult::Value(value) => {
                         name = value;
-                        stage = if kind == ConfigKind::VibeKingService {
-                            Stage::ApiKey
-                        } else {
-                            Stage::Url
-                        };
+                        stage = Stage::Url;
                     }
-                    PromptResult::Back => {
-                        name = None;
-                        api_key = None;
-                        root_api_key = None;
-                        account = None;
-                        user = None;
-                        identity_mode = None;
-                        key_mode = None;
-                        url = default_server_url.clone();
-                        stage = if managed_provider.is_some() {
-                            Stage::Provider
-                        } else {
-                            Stage::Kind
-                        };
-                    }
+                    PromptResult::Back => return Ok(false),
                     PromptResult::Quit => {
                         print_cancelled(ui)?;
                         return Ok(true);
@@ -225,33 +118,20 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                 }
             }
             Stage::ApiKey => {
-                let (label, helper_lines) = if kind == ConfigKind::VibeKingService {
-                    (
-                        api_key_label(false),
-                        vibeking_service_api_key_helper_lines(&url),
-                    )
-                } else {
-                    let mode = key_mode.unwrap_or(CustomKeyMode::UserKey);
-                    (
-                        custom_api_key_input_label(mode),
-                        custom_api_key_input_helper_lines(mode),
-                    )
-                };
+                let mode = key_mode.unwrap_or(CustomKeyMode::UserKey);
                 match prompt_text(
                     ui,
                     section_add(),
-                    label,
+                    custom_api_key_input_label(mode),
                     None,
                     None,
                     false,
                     true,
-                    &helper_lines,
+                    &custom_api_key_input_helper_lines(mode),
                 )? {
                     PromptResult::Value(value) => {
                         api_key = empty_to_none(value);
-                        root_api_key = if kind == ConfigKind::Custom
-                            && key_mode == Some(CustomKeyMode::RootKey)
-                        {
+                        root_api_key = if key_mode == Some(CustomKeyMode::RootKey) {
                             api_key.clone()
                         } else {
                             None
@@ -261,13 +141,7 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                         identity_mode = None;
                         stage = Stage::Validate;
                     }
-                    PromptResult::Back => {
-                        stage = if kind == ConfigKind::VibeKingService {
-                            Stage::Name
-                        } else {
-                            Stage::KeyMode
-                        };
-                    }
+                    PromptResult::Back => stage = Stage::KeyMode,
                     PromptResult::Quit => {
                         print_cancelled(ui)?;
                         return Ok(true);
@@ -328,10 +202,9 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                 let draft_name = name
                     .clone()
                     .map(Ok)
-                    .unwrap_or_else(|| allocate_config_name(store, kind))?;
+                    .unwrap_or_else(|| allocate_config_name(store))?;
                 let draft = ConfigDraft {
                     name: draft_name.clone(),
-                    kind,
                     url: url.clone(),
                     api_key: api_key.clone(),
                     root_api_key: root_api_key.clone(),
@@ -360,11 +233,7 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                                     api_key_role = Some(ApiKeyRole::Regular);
                                 }
                                 PromptResult::Back => {
-                                    stage = if kind == ConfigKind::Custom {
-                                        Stage::KeyMode
-                                    } else {
-                                        Stage::ApiKey
-                                    };
+                                    stage = Stage::KeyMode;
                                     continue;
                                 }
                                 PromptResult::Quit => {
@@ -373,7 +242,7 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                                 }
                             }
                         }
-                        if should_confirm_detected_root_key(kind, key_mode, api_key_role) {
+                        if should_confirm_detected_root_key(key_mode, api_key_role) {
                             match prompt_select(
                                 ui,
                                 section_add(),
@@ -405,8 +274,7 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                             }
                         }
                         let root_key_candidate_role = root_api_key_role.or(api_key_role);
-                        if should_confirm_detected_user_key(kind, key_mode, root_key_candidate_role)
-                        {
+                        if should_confirm_detected_user_key(key_mode, root_key_candidate_role) {
                             match prompt_select(
                                 ui,
                                 section_add(),
@@ -456,10 +324,8 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                                 PromptResult::Back => {
                                     stage = if identity_mode.is_some() {
                                         Stage::User
-                                    } else if kind == ConfigKind::Custom {
-                                        Stage::KeyMode
                                     } else {
-                                        Stage::ApiKey
+                                        Stage::KeyMode
                                     };
                                     continue;
                                 }
@@ -495,10 +361,8 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                             PromptResult::Back => {
                                 stage = if identity_mode.is_some() {
                                     Stage::User
-                                } else if kind == ConfigKind::Custom {
-                                    Stage::KeyMode
                                 } else {
-                                    Stage::ApiKey
+                                    Stage::KeyMode
                                 };
                             }
                             PromptResult::Quit => {
@@ -509,51 +373,18 @@ pub(super) async fn run_add_config(store: &ConfigStore, ui: &mut LiveRegion) -> 
                     }
                     Err(error) => {
                         let helper_lines =
-                            vec![theme::error(validation_error_copy(kind, &error)).to_string()];
-                        let choices: Vec<&str> = if kind == ConfigKind::VibeKingService {
-                            vibeking_service_validation_failure_choices().to_vec()
-                        } else {
-                            custom_validation_failure_choices().to_vec()
-                        };
+                            vec![theme::error(validation_error_copy(&error)).to_string()];
                         match prompt_select(
                             ui,
                             section_add(),
                             "Validation failed. What next?",
-                            &choices,
+                            &custom_validation_failure_choices(),
                             0,
                             &helper_lines,
                         )? {
-                            PromptResult::Value(0) => {
-                                stage = if kind == ConfigKind::VibeKingService {
-                                    Stage::ApiKey
-                                } else {
-                                    Stage::Url
-                                };
-                            }
-                            PromptResult::Value(1) => {
-                                stage = if kind == ConfigKind::VibeKingService {
-                                    print_cancelled(ui)?;
-                                    return Ok(true);
-                                } else {
-                                    Stage::KeyMode
-                                };
-                            }
-                            PromptResult::Value(2) if kind == ConfigKind::Custom => {
-                                print_cancelled(ui)?;
-                                return Ok(true);
-                            }
-                            PromptResult::Back => {
-                                stage = if kind == ConfigKind::Custom {
-                                    Stage::KeyMode
-                                } else {
-                                    Stage::ApiKey
-                                };
-                            }
-                            PromptResult::Value(_) => {
-                                print_cancelled(ui)?;
-                                return Ok(true);
-                            }
-                            PromptResult::Quit => {
+                            PromptResult::Value(0) => stage = Stage::Url,
+                            PromptResult::Value(1) | PromptResult::Back => stage = Stage::KeyMode,
+                            PromptResult::Value(_) | PromptResult::Quit => {
                                 print_cancelled(ui)?;
                                 return Ok(true);
                             }

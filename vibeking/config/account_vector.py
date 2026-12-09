@@ -22,11 +22,6 @@ class AccountEmbeddingCredential(BaseModel):
     api_key: Optional[str] = RuntimeField(default=None)
     api_base: Optional[str] = RuntimeField(default=None)
     api_version: Optional[str] = RuntimeField(default=None)
-    ak: Optional[str] = RuntimeField(default=None)
-    sk: Optional[str] = RuntimeField(default=None)
-    session_token: Optional[str] = RuntimeField(default=None)
-    region: Optional[str] = RuntimeField(default=None)
-    host: Optional[str] = RuntimeField(default=None)
     extra_headers: Optional[Dict[str, str]] = RuntimeField(default=None)
 
 
@@ -62,11 +57,6 @@ class AccountEmbeddingModelConfig(BaseModel):
                 "api_key": credential.api_key,
                 "api_base": credential.api_base,
                 "api_version": credential.api_version,
-                "ak": credential.ak,
-                "sk": credential.sk,
-                "session_token": credential.session_token,
-                "region": credential.region,
-                "host": credential.host,
             }
             for field_name in ("input", "query_param", "document_param", "version"):
                 value = getattr(self, field_name)
@@ -116,22 +106,6 @@ class AccountEmbeddingConfig(BaseModel):
         return self
 
 
-class AccountVolcengineVectorConfig(BaseModel):
-    ak: Optional[str] = RuntimeField(default=None, dynamic=False)
-    sk: Optional[str] = RuntimeField(default=None, dynamic=False)
-    api_key: Optional[str] = RuntimeField(default=None, dynamic=False)
-    session_token: Optional[str] = RuntimeField(default=None, dynamic=False)
-    region: Optional[str] = RuntimeField(default=None, dynamic=False)
-    host: Optional[str] = RuntimeField(default=None, dynamic=False)
-    console_host: Optional[str] = RuntimeField(default=None, dynamic=False)
-    data_host: Optional[str] = RuntimeField(default=None, dynamic=False)
-
-
-class AccountVikingDBVectorConfig(BaseModel):
-    host: Optional[str] = RuntimeField(default=None, dynamic=False)
-    headers: Optional[Dict[str, str]] = RuntimeField(default=None, dynamic=False)
-
-
 class AccountVectorDBConfig(BaseModel):
     """Complete create-only Account VectorDB identity and schema contract.
 
@@ -140,7 +114,7 @@ class AccountVectorDBConfig(BaseModel):
     backends.
     """
 
-    backend: Literal["http", "volcengine", "vikingdb"] = RuntimeField(dynamic=False)
+    backend: Literal["http"] = RuntimeField(dynamic=False)
     name: str = RuntimeField(dynamic=False, min_length=1)
     url: Optional[str] = RuntimeField(default=None, dynamic=False)
     project_name: str = RuntimeField(
@@ -156,14 +130,6 @@ class AccountVectorDBConfig(BaseModel):
     )
     dimension: int = RuntimeField(dynamic=False, gt=0)
     sparse_weight: float = RuntimeField(default=0.0, dynamic=False, ge=0)
-    volcengine: Optional[AccountVolcengineVectorConfig] = RuntimeField(
-        default=None,
-        dynamic=False,
-    )
-    vikingdb: Optional[AccountVikingDBVectorConfig] = RuntimeField(
-        default=None,
-        dynamic=False,
-    )
 
     model_config = {"populate_by_name": True}
 
@@ -172,19 +138,4 @@ class AccountVectorDBConfig(BaseModel):
         """Require a complete connection block for the selected remote backend."""
         if self.backend == "http" and not self.url:
             raise ValueError("Account HTTP VectorDB requires url")
-        if self.backend == "vikingdb":
-            if self.vikingdb is None or not self.vikingdb.host:
-                raise ValueError("Account VikingDB requires vikingdb.host")
-        if self.backend == "volcengine":
-            config = self.volcengine
-            if config is None:
-                raise ValueError("Account Volcengine VectorDB requires volcengine configuration")
-            if config.api_key:
-                if not (config.host or config.region):
-                    raise ValueError("Account Volcengine api_key mode requires host or region")
-            elif not (config.ak and config.sk and config.region):
-                raise ValueError(
-                    "Account Volcengine VectorDB requires ak, sk and region "
-                    "when api_key is not configured"
-                )
         return self

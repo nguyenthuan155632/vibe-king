@@ -24,7 +24,7 @@ class GlobConfig(BaseModel):
         default=100,
         ge=0,
         description=(
-            "Vector record count threshold to switch to VikingDB path_glob; "
-            "0 means always use VikingDB when available."
+            "Vector record count threshold to switch to vector-backend path_glob; "
+            "0 means always use the vector backend when available."
         ),
     )

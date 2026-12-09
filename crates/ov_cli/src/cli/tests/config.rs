@@ -107,30 +107,6 @@ fn bare_config_switch_and_version_do_not_require_existing_cli_config() {
 
 #[test]
 fn config_agent_commands_parse_without_secret_value_flags() {
-    let add_ov_service = Cli::try_parse_from([
-        "ov",
-        "config",
-        "add",
-        "ov-service",
-        "--name",
-        "prod",
-        "--api-key-stdin",
-        "--activate",
-    ])
-    .expect("ov-service add should parse");
-    let Commands::Config {
-        action:
-            Some(ConfigCommands::Add {
-                target: ConfigAddTarget::OvService(ov_service),
-            }),
-    } = add_ov_service.command
-    else {
-        panic!("expected ov-service add command");
-    };
-    assert_eq!(ov_service.name.as_deref(), Some("prod"));
-    assert!(ov_service.api_key_stdin);
-    assert!(ov_service.activate);
-
     let add_custom = Cli::try_parse_from([
         "ov",
         "config",
@@ -179,8 +155,12 @@ fn config_agent_commands_parse_without_secret_value_flags() {
     assert!(edit.activate);
 
     assert!(
-        Cli::try_parse_from(["ov", "config", "add", "ov-service", "--api-key", "secret"]).is_err(),
+        Cli::try_parse_from(["ov", "config", "add", "custom", "--api-key", "secret"]).is_err(),
         "plain API key flag must stay rejected"
+    );
+    assert!(
+        Cli::try_parse_from(["ov", "config", "add", "ov-service", "--api-key-stdin"]).is_err(),
+        "hosted service subcommand must stay rejected"
     );
     assert!(
         Cli::try_parse_from(["ov", "config", "add", "cloud", "--api-key-stdin"]).is_err(),

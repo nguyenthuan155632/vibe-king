@@ -181,12 +181,10 @@ function ModelRow({
         {String(value.provider || '')}
       </span>
       <span className="col-start-2 row-start-2 min-w-0 break-all text-xs text-muted-foreground md:col-auto md:row-auto">
-        {String(value.api_base || value.host || t('models.providerDefault'))}
+        {String(value.api_base || t('models.providerDefault'))}
       </span>
       <span className="col-start-2 row-start-3 font-mono text-xs text-muted-foreground md:col-auto md:row-auto">
-        {value.api_key || value.sk || value.ak
-          ? '********'
-          : t('models.notSet')}
+        {value.api_key ? '********' : t('models.notSet')}
       </span>
       <div className="col-start-2 row-start-4 flex justify-end [&_button]:size-10 md:col-auto md:row-auto md:[&_button]:size-8">
         <Action label={t('models.view')} onClick={onView}>
@@ -1122,12 +1120,8 @@ export function ServerConfigurationEditor() {
                     if (value.provider !== editor.value.provider) {
                       for (const key of [
                         'api_key',
-                        'ak',
-                        'sk',
                         'api_base',
                         'api_version',
-                        'host',
-                        'region',
                         'extra_headers',
                         'extra_request_body',
                       ]) {

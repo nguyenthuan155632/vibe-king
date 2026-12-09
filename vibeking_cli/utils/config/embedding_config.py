@@ -14,16 +14,6 @@ SUMMARY_TEXT_SOURCES = frozenset({TEXT_SOURCE_SUMMARY_FIRST})
 TEXT_SOURCES = SUMMARY_TEXT_SOURCES | {TEXT_SOURCE_CONTENT_ONLY}
 
 
-def resolve_vikingdb_session_token(binding: BaseModel | dict, parent: BaseModel | dict):
-    """Keep an STS token with the AK/SK pair that owns it, including explicit clears."""
-    values = binding if isinstance(binding, dict) else binding.model_dump(exclude_unset=True)
-    if "session_token" in values:
-        return values["session_token"]
-    if values.get("ak") or values.get("sk"):
-        return None
-    return parent.get("session_token") if isinstance(parent, dict) else parent.session_token
-
-
 class EmbeddingCredential(BaseModel):
     """Single embedding credential configuration for multi-credential failover."""
 
@@ -44,11 +34,6 @@ class EmbeddingCredential(BaseModel):
     api_key: Optional[str] = Field(default=None, description="API key")
     api_base: Optional[str] = Field(default=None, description="API base URL")
     api_version: Optional[str] = Field(default=None, description="API version")
-    ak: Optional[str] = Field(default=None, description="Access Key ID for VikingDB API")
-    sk: Optional[str] = Field(default=None, description="Access Key Secret for VikingDB API")
-    session_token: Optional[str] = Field(default=None, description="STS token for VikingDB API")
-    region: Optional[str] = Field(default=None, description="Region for VikingDB API")
-    host: Optional[str] = Field(default=None, description="Host for VikingDB API")
     extra_headers: Optional[dict[str, str]] = Field(default=None, description="Extra HTTP headers")
 
 
@@ -84,21 +69,16 @@ class EmbeddingModelConfig(BaseModel):
     provider: Optional[str] = Field(
         default="volcengine",
         description=(
-            "Provider type: 'openai', 'volcengine', 'vikingdb', 'jina', 'ollama', 'gemini', 'voyage', 'dashscope', 'minimax', 'cohere', 'litellm', 'local'. "
+            "Provider type: 'openai', 'volcengine', 'jina', 'ollama', 'gemini', 'voyage', 'dashscope', 'minimax', 'cohere', 'litellm', 'local'. "
             "For OpenRouter or other OpenAI-compatible providers, use 'litellm' with "
             "api_base and api_key, or 'openai' with api_base and extra_headers."
         ),
     )
     backend: Optional[str] = Field(
         default="volcengine",
-        description="Backend type (Deprecated, use 'provider' instead): 'openai', 'volcengine', 'vikingdb', 'voyage', 'local'",
+        description="Backend type (Deprecated, use 'provider' instead): 'openai', 'volcengine', 'voyage', 'local'",
     )
     version: Optional[str] = Field(default=None, description="Model version")
-    ak: Optional[str] = Field(default=None, description="Access Key ID for VikingDB API")
-    sk: Optional[str] = Field(default=None, description="Access Key Secretfor VikingDB API")
-    session_token: Optional[str] = Field(default=None, description="STS token for VikingDB API")
-    region: Optional[str] = Field(default=None, description="Region for VikingDB API")
-    host: Optional[str] = Field(default=None, description="Host for VikingDB API")
     extra_headers: Optional[dict[str, str]] = Field(
         default=None,
         description=(
@@ -184,7 +164,6 @@ class EmbeddingModelConfig(BaseModel):
         "openai",
         "azure",
         "volcengine",
-        "vikingdb",
         "jina",
         "ollama",
         "gemini",
@@ -204,9 +183,6 @@ class EmbeddingModelConfig(BaseModel):
         provider: Optional[str],
         api_key: Optional[str],
         api_base: Optional[str],
-        ak: Optional[str],
-        sk: Optional[str],
-        region: Optional[str],
     ) -> None:
         """Validate provider name and provider-specific auth requirements.
 
@@ -217,7 +193,7 @@ class EmbeddingModelConfig(BaseModel):
             label: Prefix used in error messages, e.g. "Embedding" or
                 "credentials[ark-primary]".
             provider: Provider name (already lowercased / normalized).
-            api_key, api_base, ak, sk, region: Resolved auth fields, with
+            api_key, api_base: Resolved auth fields, with
                 credential values taking precedence over parent fallbacks
                 in multi-credential mode.
         """
@@ -260,13 +236,6 @@ class EmbeddingModelConfig(BaseModel):
                     "dashscope": "DashScope",
                 }[provider]
                 raise ValueError(f"{label}: {provider_label} provider requires 'api_key' to be set")
-        elif provider == "vikingdb":
-            missing = [n for n, v in (("ak", ak), ("sk", sk), ("region", region)) if not v]
-            if missing:
-                raise ValueError(
-                    f"{label}: VikingDB provider requires the following fields: "
-                    f"{', '.join(missing)}"
-                )
         # ollama / litellm / local: no auth requirement enforced here
 
     @model_validator(mode="after")
@@ -291,9 +260,6 @@ class EmbeddingModelConfig(BaseModel):
             provider=self.provider,
             api_key=self.api_key,
             api_base=self.api_base,
-            ak=self.ak,
-            sk=self.sk,
-            region=self.region,
         )
 
         self._validate_provider_specific_options(
@@ -387,9 +353,6 @@ class EmbeddingModelConfig(BaseModel):
                 provider=resolved_provider,
                 api_key=cred.api_key or self.api_key,
                 api_base=cred.api_base or self.api_base,
-                ak=cred.ak or self.ak,
-                sk=cred.sk or self.sk,
-                region=cred.region or self.region,
             )
             self._validate_provider_specific_options(
                 label=label,
@@ -500,7 +463,7 @@ class EmbeddingModelConfig(BaseModel):
                 return 1024
 
         # Providers without a known dimension lookup (volcengine,
-        # vikingdb, ollama for unlisted models, etc.) cannot be cross-checked
+        # ollama for unlisted models, etc.) cannot be cross-checked
         # here without an explicit dimension. Return None so validation skips
         # them; same-provider credentials are typically dimension-compatible
         # by construction, and any real mismatch will surface at write time.
@@ -650,7 +613,7 @@ class EmbeddingCircuitBreakerConfig(BaseModel):
 
 class EmbeddingConfig(BaseModel):
     """
-    Embedding configuration, supports OpenAI, VolcEngine, VikingDB, Jina, Gemini, Voyage, or LiteLLM APIs.
+    Embedding configuration, supports OpenAI, VolcEngine, Jina, Gemini, Voyage, or LiteLLM APIs.
 
     Structure:
     - dense: Configuration for dense embedder
@@ -738,7 +701,7 @@ class EmbeddingConfig(BaseModel):
         """Factory method to create embedder instance based on provider and type.
 
         Args:
-            provider: Provider type ('openai', 'volcengine', 'vikingdb', 'jina', 'ollama', 'gemini', 'voyage', 'litellm')
+            provider: Provider type ('openai', 'volcengine', 'jina', 'ollama', 'gemini', 'voyage', 'litellm')
             embedder_type: Embedder type ('dense', 'sparse', 'hybrid')
             config: EmbeddingModelConfig instance
 
@@ -758,9 +721,6 @@ class EmbeddingConfig(BaseModel):
             MinimaxDenseEmbedder,
             OpenAIDenseEmbedder,
             RetryEmbedder,
-            VikingDBDenseEmbedder,
-            VikingDBHybridEmbedder,
-            VikingDBSparseEmbedder,
             VolcengineDenseEmbedder,
             VolcengineHybridEmbedder,
             VolcengineSparseEmbedder,
@@ -860,53 +820,6 @@ class EmbeddingConfig(BaseModel):
                     "input_type": cfg.input,
                     "config": dict(runtime_config),
                     **({"extra_headers": cfg.extra_headers} if cfg.extra_headers else {}),
-                },
-            ),
-            ("vikingdb", "dense"): (
-                VikingDBDenseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "model_version": cfg.version,
-                    "ak": cfg.ak,
-                    "sk": cfg.sk,
-                    "region": cfg.region,
-                    "host": cfg.host,
-                    "session_token": cfg.session_token,
-                    "dimension": cfg.dimension,
-                    "embedding_type": cfg.input,
-                    "config": dict(runtime_config),
-                    **({"query_param": cfg.query_param} if cfg.query_param else {}),
-                    **({"document_param": cfg.document_param} if cfg.document_param else {}),
-                },
-            ),
-            ("vikingdb", "sparse"): (
-                VikingDBSparseEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "model_version": cfg.version,
-                    "ak": cfg.ak,
-                    "sk": cfg.sk,
-                    "region": cfg.region,
-                    "host": cfg.host,
-                    "session_token": cfg.session_token,
-                    "config": dict(runtime_config),
-                },
-            ),
-            ("vikingdb", "hybrid"): (
-                VikingDBHybridEmbedder,
-                lambda cfg: {
-                    "model_name": cfg.model,
-                    "model_version": cfg.version,
-                    "ak": cfg.ak,
-                    "sk": cfg.sk,
-                    "region": cfg.region,
-                    "host": cfg.host,
-                    "session_token": cfg.session_token,
-                    "dimension": cfg.dimension,
-                    "embedding_type": cfg.input,
-                    "config": dict(runtime_config),
-                    **({"query_param": cfg.query_param} if cfg.query_param else {}),
-                    **({"document_param": cfg.document_param} if cfg.document_param else {}),
                 },
             ),
             ("jina", "dense"): (
@@ -1107,11 +1020,6 @@ class EmbeddingConfig(BaseModel):
                 document_param=config.document_param,
                 provider=cred.provider or config.provider,
                 version=config.version,
-                ak=cred.ak or config.ak,
-                sk=cred.sk or config.sk,
-                session_token=resolve_vikingdb_session_token(cred, config),
-                region=cred.region or config.region,
-                host=cred.host or config.host,
                 api_key=cred.api_key or config.api_key,
                 api_base=cred.api_base or config.api_base,
                 api_version=cred.api_version or config.api_version,

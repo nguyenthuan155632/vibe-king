@@ -18,8 +18,8 @@ class _DummyAgfs:
 
 
 class _RemoteGlobVectorStore:
-    _backend_type = "vikingdb"
-    _mode = "vikingdb"
+    _backend_type = "custom"
+    _mode = "custom"
     enable_path_glob = True
 
     async def get_account_backend(self, account_id):

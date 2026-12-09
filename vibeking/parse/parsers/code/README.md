@@ -121,7 +121,7 @@ client.add_resource(
 
 # Search the code logic
 results = client.find(
-    "What is the relationship between VibeKing and VikingDB?",
+    "How does VibeKing store vectors?",
     target_uri="viking://resources/github/example-org/example-repo/VibeKing/docs/en/"
 )
 ```

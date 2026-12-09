@@ -10,7 +10,7 @@ use super::{
     wordmark_lines, wordmark_width,
 };
 use crate::config::Config;
-use crate::config_wizard::store::{ConfigEntry, ConfigKind, ConfigStore, VIBEKING_SERVICE_URL};
+use crate::config_wizard::store::{ConfigEntry, ConfigKind, ConfigStore};
 use crate::terminal_ui::display_width;
 use crate::theme::{self, ThemeColor};
 use serde_json::json;
@@ -641,31 +641,6 @@ fn active_summary_hides_url_and_shows_kind() {
     assert!(!lines[0].contains("127.0.0.1"));
     assert!(!lines[0].starts_with(' '));
     assert!(!lines[1].starts_with(' '));
-}
-
-#[test]
-fn active_summary_uses_compact_vibeking_service_kind() {
-    let config = Config {
-        url: VIBEKING_SERVICE_URL.to_string(),
-        ..Config::default()
-    };
-    let lines = active_summary_lines(
-        Some(&config),
-        &[ConfigEntry {
-            name: "serverless".to_string(),
-            config: config.clone(),
-            is_active: true,
-            kind: ConfigKind::VibeKingService,
-        }],
-    );
-
-    assert_eq!(lines[0], "Active: serverless (VibeKing Service)");
-    assert!(!lines[0].contains("VolcEngine Cloud"));
-
-    let active = active_summary_render_parts(&lines[0])
-        .expect("compact VibeKing Service summary should split");
-    assert_eq!(active.name, "serverless");
-    assert_eq!(active.kind.as_deref(), Some("(VibeKing Service)"));
 }
 
 #[test]

@@ -17,7 +17,6 @@ DEFAULT_TARGET_URI = "viking://user/default"
 LEGACY_TARGET_URI = "viking://user/memories"
 # Home alias for the caller's own user space; emitted URIs stay explicit-uid.
 HOME_MEMORIES_TARGET_URI = "viking://~/memories"
-SERVERLESS_BASE_URL = "https://api.vikingdb.cn-beijing.volces.com/vibeking"
 
 
 @dataclass
@@ -41,43 +40,24 @@ class VibeKingClient:
         self,
         base_url: str,
         api_key: str | None = None,
-        auth_mode: str = "auto",
         timeout: int = 30,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key or os.environ.get("VIBEKING_API_KEY", "")
-        self.auth_mode = self._resolve_auth_mode(auth_mode)
         self.timeout = timeout
 
-    def _resolve_auth_mode(self, auth_mode: str) -> str:
-        if auth_mode not in {"auto", "local", "serverless"}:
-            raise ValueError("auth_mode must be one of: auto, local, serverless")
-        if auth_mode != "auto":
-            return auth_mode
-        if "api.vikingdb" in self.base_url or self.base_url.endswith("/vibeking"):
-            return "serverless"
-        return "local"
-
     def _headers(self) -> dict[str, str]:
-        headers = {"Content-Type": "application/json"}
-        if self.auth_mode == "serverless":
-            if self.api_key:
-                headers["Authorization"] = "Bearer " + self.api_key
-        else:
-            headers.update(
-                {
-                    "X-VibeKing-Account": os.environ.get("VIBEKING_ACCOUNT", "default"),
-                    "X-VibeKing-User": os.environ.get("VIBEKING_USER", "default"),
-                }
-            )
-            if self.api_key:
-                headers["X-API-Key"] = self.api_key
+        headers = {
+            "Content-Type": "application/json",
+            "X-VibeKing-Account": os.environ.get("VIBEKING_ACCOUNT", "default"),
+            "X-VibeKing-User": os.environ.get("VIBEKING_USER", "default"),
+        }
+        if self.api_key:
+            headers["X-API-Key"] = self.api_key
         return headers
 
     def _resolve_target_uri(self, target_uri: str) -> str:
         normalized = target_uri.rstrip("/")
-        if self.auth_mode == "serverless":
-            return target_uri
         if normalized == DEFAULT_TARGET_URI:
             user_space = self._headers().get("X-VibeKing-User", "default") or "default"
             return f"viking://user/{user_space}"
@@ -115,23 +95,15 @@ class VibeKingClient:
         return body.get("result", body)
 
     def add_session_message(self, session_id: str, role: str, content: str) -> dict[str, Any]:
-        if self.auth_mode == "serverless":
-            payload = {
-                "role": role,
-                "parts": [{"type": "text", "text": content}],
-            }
-        else:
-            payload = {"role": role, "content": content}
         return self._request(
             "POST",
             f"/api/v1/sessions/{session_id}/messages",
-            payload,
+            {"role": role, "content": content},
         )
 
     def commit_session(self, session_id: str, wait: bool = True) -> dict[str, Any]:
-        payload = {"telemetry": False} if self.auth_mode == "serverless" else {}
-        suffix = "" if self.auth_mode == "serverless" else "?wait=true" if wait else ""
-        return self._request("POST", f"/api/v1/sessions/{session_id}/commit{suffix}", payload)
+        suffix = "?wait=true" if wait else ""
+        return self._request("POST", f"/api/v1/sessions/{session_id}/commit{suffix}", {})
 
     def recall(
         self, query: str, limit: int = 5, target_uri: str = DEFAULT_TARGET_URI
@@ -423,11 +395,6 @@ def _build_parser() -> argparse.ArgumentParser:
         "--base-url", default=os.environ.get("VIBEKING_BASE_URL", DEFAULT_BASE_URL)
     )
     parser.add_argument("--api-key", default=None)
-    parser.add_argument(
-        "--auth-mode",
-        choices=["auto", "local", "serverless"],
-        default=os.environ.get("VIBEKING_AUTH_MODE", "auto"),
-    )
     parser.add_argument("--openclaw-root", default=str(Path.home() / ".openclaw"))
     parser.add_argument("--state-root", default=str(Path.home() / ".openclaw" / "memory"))
 
@@ -494,7 +461,6 @@ def run_dream(args: argparse.Namespace) -> int:
     client = VibeKingClient(
         base_url=args.base_url,
         api_key=args.api_key,
-        auth_mode=args.auth_mode,
     )
     summary = sync_active_session(
         client=client,
@@ -509,7 +475,6 @@ def run_recall(args: argparse.Namespace) -> int:
     client = VibeKingClient(
         base_url=args.base_url,
         api_key=args.api_key,
-        auth_mode=args.auth_mode,
     )
     result = client.recall(query=args.query, limit=args.limit)
     _print_recall_results(result)

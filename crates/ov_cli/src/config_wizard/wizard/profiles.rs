@@ -8,7 +8,7 @@ use super::prompts::{
 use super::status::compact_kind_label;
 use crate::config::{Config, DEFAULT_CUSTOM_URL};
 use crate::config_wizard::store::{
-    ConfigEntry, ConfigKind, ConfigStore, validate_config, validate_config_name,
+    ConfigEntry, ConfigStore, validate_config, validate_config_name,
     validation_error_copy,
 };
 use crate::error::{Error, Result};
@@ -204,11 +204,7 @@ pub(super) async fn run_switch_config(store: &ConfigStore, ui: &mut LiveRegion) 
                         ))?;
                         if let Err(error) = validate_config(&selected_config.config).await {
                             ui.clear()?;
-                            print_switch_validation_error(
-                                &selected_config.name,
-                                selected_config.kind,
-                                &error,
-                            );
+                            print_switch_validation_error(&selected_config.name, &error);
                             return Ok(true);
                         }
 
@@ -510,11 +506,8 @@ pub(super) fn prompt_add_config_name(
     }
 }
 
-pub(crate) fn allocate_config_name(store: &ConfigStore, kind: ConfigKind) -> Result<String> {
-    let prefix = match kind {
-        ConfigKind::VibeKingService => "ov-service",
-        ConfigKind::Custom => "custom",
-    };
+pub(crate) fn allocate_config_name(store: &ConfigStore) -> Result<String> {
+    let prefix = "custom";
 
     for _ in 0..32 {
         let suffix = Uuid::new_v4().simple().to_string();
@@ -629,7 +622,7 @@ fn config_already_active_message(name: &str) -> String {
     format!("Config '{name}' is already active.")
 }
 
-fn switch_validation_error_lines(name: &str, kind: ConfigKind, error: &Error) -> Vec<String> {
+fn switch_validation_error_lines(name: &str, error: &Error) -> Vec<String> {
     vec![
         String::new(),
         format!(
@@ -637,7 +630,7 @@ fn switch_validation_error_lines(name: &str, kind: ConfigKind, error: &Error) ->
             theme::error("✗"),
             theme::error(format!("Target config '{name}' failed validation."))
         ),
-        format!("  {}", theme::muted(validation_error_copy(kind, error))),
+        format!("  {}", theme::muted(validation_error_copy(error))),
         format!(
             "{} {}",
             theme::muted("Next:"),
@@ -646,8 +639,8 @@ fn switch_validation_error_lines(name: &str, kind: ConfigKind, error: &Error) ->
     ]
 }
 
-fn print_switch_validation_error(name: &str, kind: ConfigKind, error: &Error) {
-    for line in switch_validation_error_lines(name, kind, error) {
+fn print_switch_validation_error(name: &str, error: &Error) {
+    for line in switch_validation_error_lines(name, error) {
         println!("{line}");
     }
 }
