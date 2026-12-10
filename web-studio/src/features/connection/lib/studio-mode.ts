@@ -69,6 +69,14 @@ export function canOpenManagement(input: {
   isRoleLoading: boolean
   serverMode: ServerMode
 }): boolean {
+  // Dev mode has no keys; its management surface is the local root's server
+  // configuration only.
+  if (input.serverMode === 'dev')
+    return (
+      input.provider === 'opensource' &&
+      !input.isRoleLoading &&
+      input.role === 'root'
+    )
   return resolveStudioManagementCapabilities({
     serviceProvider: input.provider,
     hasControlCredential: Boolean(input.connection.adminApiKey.trim()),

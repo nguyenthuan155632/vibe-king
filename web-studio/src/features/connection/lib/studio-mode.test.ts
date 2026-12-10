@@ -73,16 +73,17 @@ it('never grants unconfirmed connections administration', () => {
     }),
   ).toBe(false)
 })
-it('does not open management in development mode', () => {
-  expect(
-    canOpenManagement({
-      connection: { ...connection, adminApiKey: '' },
-      role: 'root',
-      provider: 'opensource',
-      serverMode: 'dev',
-      isRoleLoading: false,
-    }),
-  ).toBe(false)
+it('opens management only for the local root in development mode', () => {
+  const input = {
+    connection: { ...connection, adminApiKey: '' },
+    role: 'root' as const,
+    provider: 'opensource' as const,
+    serverMode: 'dev' as const,
+    isRoleLoading: false,
+  }
+  expect(canOpenManagement(input)).toBe(true)
+  expect(canOpenManagement({ ...input, role: 'user' })).toBe(false)
+  expect(canOpenManagement({ ...input, provider: 'unknown' })).toBe(false)
 })
 it('entry preferences cannot grant management or make a Root-only connection a data identity', () => {
   expect(
