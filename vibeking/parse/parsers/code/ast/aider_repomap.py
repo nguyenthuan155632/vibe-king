@@ -3,6 +3,7 @@
 """Aider RepoMap-style skeleton extraction using vendored tags queries."""
 
 import logging
+import threading
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -126,6 +127,33 @@ def _clean_repromap_rendered(rendered: str) -> str:
     return "\n".join(lines)
 
 
+_compiled_queries = threading.local()
+
+
+def _compiled_tag_query(query_lang: str, language, query_scm: str):
+    """Return the compiled tags query for a language, compiling it once per thread.
+
+    Compiling a tags query is expensive and runs with the GIL held, so doing it
+    for every file stalls every other thread in the process. The cache is
+    per thread because a compiled query is not guaranteed to be shareable.
+    """
+    cache = getattr(_compiled_queries, "by_lang", None)
+    if cache is None:
+        cache = _compiled_queries.by_lang = {}
+    query = cache.get(query_lang)
+    if query is None:
+        if hasattr(language, "query"):
+            # tree-sitter <= 0.24
+            query = language.query(query_scm)
+        else:
+            # tree-sitter >= 0.25 moved query construction to Query.
+            from tree_sitter import Query
+
+            query = Query(language, query_scm)
+        cache[query_lang] = query
+    return query
+
+
 def _query_captures(rel_name: str, content: str):
     from grep_ast import filename_to_lang
     from grep_ast.tsl import get_language, get_parser
@@ -151,14 +179,7 @@ def _query_captures(rel_name: str, content: str):
     parser = get_parser(query_lang)
     language = get_language(query_lang)
     tree = parser.parse(content.encode("utf-8"))
-    if hasattr(language, "query"):
-        # tree-sitter <= 0.24
-        query = language.query(query_scm)
-    else:
-        # tree-sitter >= 0.25 moved query construction to Query.
-        from tree_sitter import Query
-
-        query = Query(language, query_scm)
+    query = _compiled_tag_query(query_lang, language, query_scm)
     if hasattr(query, "captures"):
         captures = query.captures(tree.root_node)
     else:
