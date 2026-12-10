@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0
 """Authentication and authorization middleware for VibeKing multi-tenant HTTP Server."""
 
+import ipaddress
 from typing import Optional
+from urllib.parse import urlsplit
 
 from fastapi import Depends, Header, HTTPException, Query, Request
 
@@ -382,8 +384,43 @@ _DEV_MODE_ADMIN_API_MESSAGE = (
 )
 
 
-def require_auth_role(*allowed_roles: str):
+_LOOPBACK_NAMES = {"localhost", "127.0.0.1", "::1"}
+
+
+def _is_loopback_host(host: Optional[str]) -> bool:
+    if not host:
+        return False
+    host = host.strip("[]").lower()
+    if host in _LOOPBACK_NAMES:
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def is_same_machine_request(request: Request) -> bool:
+    """True when the caller, the addressed host and the page origin are all loopback.
+
+    The Host and Origin checks keep a web page opened in the local browser (CORS is
+    open by default) and DNS rebinding from reaching the routes this guards.
+    """
+    client = getattr(request, "client", None)
+    if client is None or not _is_loopback_host(client.host):
+        return False
+    if not _is_loopback_host(urlsplit(f"//{request.headers.get('host', '')}").hostname):
+        return False
+    origin = request.headers.get("origin")
+    if origin is not None and not _is_loopback_host(urlsplit(origin).hostname):
+        return False
+    return True
+
+
+def require_auth_role(*allowed_roles: str, local_dev: bool = False):
     """Decorator for Admin API routes with mode-aware errors.
+
+    ``local_dev`` also admits dev mode, where the only user is the local root, as
+    long as the request comes from this machine.
 
     Usage:
         @router.post("/admin/accounts")
@@ -416,7 +453,12 @@ def require_auth_role(*allowed_roles: str):
                 )
 
             if getattr(request.app.state, "api_key_manager", None) is None:
-                raise PermissionDeniedError(_DEV_MODE_ADMIN_API_MESSAGE)
+                if not (local_dev and _auth_mode(request) == AuthMode.DEV.value):
+                    raise PermissionDeniedError(_DEV_MODE_ADMIN_API_MESSAGE)
+                if not is_same_machine_request(request):
+                    raise PermissionDeniedError(
+                        "Server configuration in dev mode is only available from this machine."
+                    )
 
             if ctx.role not in allowed_roles:
                 raise PermissionDeniedError(
@@ -434,6 +476,11 @@ def require_auth_role(*allowed_roles: str):
 def require_auth_root(func):
     """Decorator to require ROOT role for Admin API."""
     return require_auth_role(Role.ROOT)(func)
+
+
+def require_auth_root_or_local_dev(func):
+    """Require ROOT; in dev mode accept the local root calling from this machine."""
+    return require_auth_role(Role.ROOT, local_dev=True)(func)
 
 
 def require_auth_admin(func):

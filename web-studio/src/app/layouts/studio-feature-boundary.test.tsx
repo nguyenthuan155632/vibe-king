@@ -66,11 +66,23 @@ it('blocks ordinary User access to the VibeKing configuration page', () => {
   )
   expect(screen.queryByTestId('configuration child')).toBeNull()
 })
-it('does not mount management pages in development mode', () => {
+it('mounts server configuration for the local root in development mode', () => {
   state.provider = 'opensource'
   state.mode = 'dev'
   state.role = 'root'
   state.pathname = '/admin/configuration/server'
+  render(
+    <StudioFeatureBoundary>
+      <span data-testid="configuration child" />
+    </StudioFeatureBoundary>,
+  )
+  expect(screen.getByTestId('configuration child')).toBeTruthy()
+})
+it('does not mount other management pages in development mode', () => {
+  state.provider = 'opensource'
+  state.mode = 'dev'
+  state.role = 'root'
+  state.pathname = '/admin/configuration'
   render(
     <StudioFeatureBoundary>
       <span data-testid="configuration child" />

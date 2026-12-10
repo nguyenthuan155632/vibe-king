@@ -4,6 +4,7 @@ import {
   connectionSettingsPath,
   isConnectionSettingsPath,
   isManagementPath,
+  isServerConfigurationPath,
   isSharedStudioPath,
 } from '#/features/connection/lib/studio-mode'
 import { resolveStudioManagementCapabilities } from '#/features/connection/lib/studio-permissions'
@@ -26,6 +27,11 @@ export function StudioFeatureBoundary({ children }: { children: ReactNode }) {
   const service = useStudioService()
   const feature = featureForPath(pathname)
   if (isConnectionSettingsPath(pathname) || pathname === '/') return children
+  // In dev mode the local root edits ov.conf without a management key.
+  const localConfiguration =
+    serverMode === 'dev' &&
+    connectionRole === 'root' &&
+    isServerConfigurationPath(pathname)
   let reason: string | undefined
   if (serverMode === 'trusted' && !connection.adminApiKey.trim())
     reason = 'trustedCredentialRequired'
@@ -34,7 +40,7 @@ export function StudioFeatureBoundary({ children }: { children: ReactNode }) {
   else if (service.provider === 'unknown') reason = 'unknownProvider'
   else if (feature?.domain === 'management' && isConnectionRoleLoading)
     reason = 'checking'
-  else if (feature?.domain === 'management') {
+  else if (feature?.domain === 'management' && !localConfiguration) {
     const permissions = resolveStudioManagementCapabilities({
       serviceProvider: service.provider,
       hasControlCredential: Boolean(connection.adminApiKey.trim()),

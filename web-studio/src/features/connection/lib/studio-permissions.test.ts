@@ -98,14 +98,23 @@ describe('new management feature permissions', () => {
   })
 })
 
-it('does not expose administration or server configuration in development mode', () => {
+it('lets the local root edit server configuration in development mode, without administration', () => {
   const input = {
     serverMode: 'dev' as const,
     role: 'root' as const,
     isRoleLoading: false,
     hasControlCredential: false,
   }
-  expect(canEditStudioConfiguration(input)).toBe(false)
+  expect(
+    canEditStudioConfiguration({ ...input, serviceProvider: 'opensource' }),
+  ).toBe(true)
+  expect(
+    canEditStudioConfiguration({
+      ...input,
+      serviceProvider: 'opensource',
+      role: 'user',
+    }),
+  ).toBe(false)
   expect(resolveStudioManagementCapabilities(input)).toEqual({
     canManageAccounts: false,
     canManageUsers: false,

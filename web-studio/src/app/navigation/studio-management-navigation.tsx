@@ -55,16 +55,15 @@ export function StudioManagementNavigation({
   developmentMode?: boolean
 }) {
   const { t } = useTranslation(['appShell', 'settings'])
-  const serviceItems =
-    isRoot && !developmentMode
-      ? ([
-          {
-            to: '/admin/configuration/server',
-            title: 'appShell:modes.serverConfiguration',
-            icon: ServerCogIcon,
-          },
-        ] as const)
-      : []
+  const serviceItems = isRoot
+    ? ([
+        {
+          to: '/admin/configuration/server',
+          title: 'appShell:modes.serverConfiguration',
+          icon: ServerCogIcon,
+        },
+      ] as const)
+    : []
   const groups = [
     ...(!developmentMode
       ? [{ label: 'appShell:modes.management', items: managementItems }]

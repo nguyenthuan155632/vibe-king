@@ -61,7 +61,7 @@ it('highlights only server configuration in the service management group', () =>
   expect(configuration.hasAttribute('data-active')).toBe(false)
 })
 
-it('hides every management destination in local development', () => {
+it('shows only server configuration in local development', () => {
   render(
     <SidebarProvider>
       <StudioManagementNavigation
@@ -71,5 +71,8 @@ it('hides every management destination in local development', () => {
       />
     </SidebarProvider>,
   )
-  expect(screen.queryAllByRole('link')).toHaveLength(0)
+  expect(screen.getAllByRole('link')).toHaveLength(1)
+  expect(
+    screen.getByRole('link', { name: 'Server configuration' }),
+  ).toBeTruthy()
 })

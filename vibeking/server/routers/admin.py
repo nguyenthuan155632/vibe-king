@@ -22,6 +22,7 @@ from vibeking.server.auth import (
     require_auth_role,
     require_auth_root,
     require_auth_root_or_admin,
+    require_auth_root_or_local_dev,
     should_expose_user_key,
 )
 from vibeking.server.config import (
@@ -879,7 +880,7 @@ class ModelConnectionTestRequest(BaseModel):
 
 
 @router.post("/configuration/test-model", include_in_schema=False)
-@require_auth_root
+@require_auth_root_or_local_dev
 async def test_model_configuration(
     body: ModelConnectionTestRequest,
     request: Request,
@@ -895,7 +896,7 @@ async def test_model_configuration(
 
 
 @router.get("/configuration")
-@require_auth_root
+@require_auth_root_or_local_dev
 async def get_cluster_configuration(
     request: Request,
     response: HTTPResponse,
@@ -937,7 +938,7 @@ class RestartRequest(BaseModel):
 
 
 @router.post("/restart", status_code=202)
-@require_auth_root
+@require_auth_root_or_local_dev
 async def restart_server(
     body: RestartRequest,
     request: Request,
@@ -976,7 +977,7 @@ async def restart_server(
 
 
 @router.patch("/configuration")
-@require_auth_root
+@require_auth_root_or_local_dev
 async def patch_cluster_configuration(
     body: ConfigPatchRequest,
     request: Request,

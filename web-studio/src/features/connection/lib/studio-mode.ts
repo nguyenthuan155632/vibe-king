@@ -23,9 +23,11 @@ export function isConnectionSettingsPath(pathname: string): boolean {
 export function isSharedStudioPath(pathname: string): boolean {
   return pathname === '/oauth/verify'
 }
+export function isServerConfigurationPath(pathname: string): boolean {
+  return pathname.replace(/\/+$/, '') === '/admin/configuration/server'
+}
 export function hasStudioAccountScope(pathname: string): boolean {
-  const path = pathname.replace(/\/+$/, '')
-  return path !== '/admin/configuration/server'
+  return !isServerConfigurationPath(pathname)
 }
 export function resolveStudioMode(
   pathname: string,
