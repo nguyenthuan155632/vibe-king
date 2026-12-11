@@ -1,6 +1,7 @@
 import type { ModelConfig } from '#/features/admin/server-configuration/lib/config-file-api'
 import {
   ROUTING_SORTS,
+  endpointVariant,
   endpointsUrl,
   parseEndpoints,
   readRouting,
@@ -13,7 +14,9 @@ import { Input } from '#/shared/ui/input'
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '#/shared/ui/select'
@@ -71,25 +74,30 @@ export function OpenRouterRouting({
     onChange(writeRouting(value, { ...routing, ...patch }))
   const selected =
     routing.mode === 'pin' ? `${PIN}${routing.pinned}` : routing.mode
-  const items = [
+  const automatic = [
     { value: 'default', label: t('models.routing.default') },
     ...ROUTING_SORTS.map((sort) => ({
       value: sort,
       label: t(`models.routing.sort.${sort}`),
     })),
-    ...list.map((endpoint) => ({
+  ]
+  const pins = list.map((endpoint) => {
+    const variant = endpointVariant(endpoint)
+    return {
       value: `${PIN}${endpoint.tag}`,
       label: t('models.routing.pinOption', {
-        provider: endpoint.providerName,
-        variant: endpoint.quantization || endpoint.tag,
+        provider: variant
+          ? `${endpoint.providerName} · ${variant}`
+          : endpoint.providerName,
         prompt: usd(endpoint.prompt),
         completion: usd(endpoint.completion),
       }),
-    })),
-  ]
+    }
+  })
   // Keep a pin that the live listing no longer shows selectable.
   if (routing.mode === 'pin' && !list.some((e) => e.tag === routing.pinned))
-    items.push({ value: selected, label: routing.pinned })
+    pins.push({ value: selected, label: routing.pinned })
+  const items = [...automatic, ...pins]
   const reasoning =
     typeof value.reasoning_effort === 'string' && value.reasoning_effort
       ? value.reasoning_effort
@@ -148,12 +156,25 @@ export function OpenRouterRouting({
           <SelectTrigger id="openrouter-provider" className="h-10 w-full">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent align="start">
-            {items.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
+          <SelectContent align="start" className="max-h-80 bg-popover">
+            <SelectGroup>
+              <SelectLabel>{t('models.routing.automatic')}</SelectLabel>
+              {automatic.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+            {pins.length > 0 && (
+              <SelectGroup>
+                <SelectLabel>{t('models.routing.pinned')}</SelectLabel>
+                {pins.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            )}
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground" role="status">
@@ -203,7 +224,7 @@ export function OpenRouterRouting({
           <SelectTrigger id="openrouter-reasoning" className="h-10 w-full">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent align="start">
+          <SelectContent align="start" className="bg-popover">
             <SelectItem value={DEFAULT}>
               {t('models.routing.reasoningDefault')}
             </SelectItem>

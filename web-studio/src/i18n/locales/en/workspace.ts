@@ -1022,8 +1022,9 @@ const workspace = {
           throughput: 'Fastest output first',
           latency: 'Lowest latency first',
         },
-        pinOption:
-          'Only {{provider}} ({{variant}}) · {{prompt}} in / {{completion}} out per M',
+        automatic: 'Automatic',
+        pinned: 'Only this provider (cheapest first, USD per M tokens)',
+        pinOption: '{{provider}} — {{prompt}} in / {{completion}} out',
         loading: 'Loading providers and prices from OpenRouter…',
         loadFailed:
           'Could not load the provider list from OpenRouter. Saved choices still apply.',

@@ -121,6 +121,15 @@ export function parseEndpoints(payload: unknown): OpenRouterEndpoint[] {
     .sort((a, b) => a.prompt + a.completion - (b.prompt + b.completion))
 }
 
+/** Short name that tells endpoints of one provider apart, e.g. `fp4` or `us`. */
+export function endpointVariant(endpoint: OpenRouterEndpoint): string {
+  const slash = endpoint.tag.indexOf('/')
+  if (slash >= 0) return endpoint.tag.slice(slash + 1)
+  return endpoint.quantization && endpoint.quantization !== 'unknown'
+    ? endpoint.quantization
+    : ''
+}
+
 export function endpointsUrl(model: string): string {
   return `https://openrouter.ai/api/v1/models/${model
     .split('/')

@@ -1,4 +1,5 @@
 import {
+  endpointVariant,
   endpointsUrl,
   isOpenRouter,
   parseEndpoints,
@@ -109,5 +110,23 @@ describe('OpenRouter routing', () => {
     expect(endpointsUrl('z-ai/glm-5.3-flash')).toBe(
       'https://openrouter.ai/api/v1/models/z-ai/glm-5.3-flash/endpoints',
     )
+  })
+
+  it('names endpoint variants so one provider’s endpoints differ', () => {
+    const endpoint = {
+      providerName: 'Sail Research',
+      quantization: 'fp4',
+      prompt: 0,
+      completion: 0,
+      uptime: null,
+    }
+    expect(endpointVariant({ ...endpoint, tag: 'sail-research/us' })).toBe('us')
+    expect(endpointVariant({ ...endpoint, tag: 'fireworks/spot/flex' })).toBe(
+      'spot/flex',
+    )
+    expect(endpointVariant({ ...endpoint, tag: 'together' })).toBe('fp4')
+    expect(
+      endpointVariant({ ...endpoint, tag: 'venice', quantization: 'unknown' }),
+    ).toBe('')
   })
 })
