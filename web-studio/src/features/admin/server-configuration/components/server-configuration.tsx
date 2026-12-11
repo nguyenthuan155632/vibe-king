@@ -1,3 +1,5 @@
+import { OpenRouterRouting } from '#/features/admin/server-configuration/components/openrouter-routing'
+import { isOpenRouter } from '#/features/admin/server-configuration/lib/openrouter-routing'
 import { ModelConnectionTest } from '#/features/admin/server-configuration/components/model-connection-test'
 import type {
   EditableModelKind,
@@ -1151,6 +1153,20 @@ export function ServerConfigurationEditor() {
                     </p>
                   </div>
                 )}
+                {editor.kind === 'vlm' &&
+                  !editor.settings &&
+                  isOpenRouter(editor.value) && (
+                    <OpenRouterRouting
+                      value={editor.value}
+                      model={String(
+                        editor.value.model || current('vlm').model || '',
+                      )}
+                      readOnly={editor.readonly || pending}
+                      onChange={(value) => {
+                        if (!pending) setEditor({ ...editor, value })
+                      }}
+                    />
+                  )}
                 {!editor.settings && (
                   <ModelConnectionTest
                     mode={editor.mode}

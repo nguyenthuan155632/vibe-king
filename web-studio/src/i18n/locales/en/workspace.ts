@@ -1013,6 +1013,30 @@ const workspace = {
       },
       dragToReorder: 'Drag to reorder {{model}}',
       dragHint: 'Drag to reorder, or use the up and down arrow keys.',
+      routing: {
+        title: 'OpenRouter routing',
+        provider: 'Provider',
+        default: 'OpenRouter default (spread across providers)',
+        sort: {
+          price: 'Cheapest first (falls back to pricier providers)',
+          throughput: 'Fastest output first',
+          latency: 'Lowest latency first',
+        },
+        pinOption:
+          'Only {{provider}} ({{variant}}) · {{prompt}} in / {{completion}} out per M',
+        loading: 'Loading providers and prices from OpenRouter…',
+        loadFailed:
+          'Could not load the provider list from OpenRouter. Saved choices still apply.',
+        hint: 'Prices are OpenRouter list prices per million tokens, cheapest first.',
+        fallback: 'Fall back to other providers when this one fails',
+        maxPrompt: 'Max input price (USD per M)',
+        maxCompletion: 'Max output price (USD per M)',
+        noCap: 'No cap',
+        reasoning: 'Reasoning effort',
+        reasoningDefault: 'Model default',
+        reasoningHint:
+          'Some models cannot turn reasoning off and reject none; use minimal for them.',
+      },
       thinkingHint:
         'Shared by all VLM models. Requires model/provider support; takes effect after saving and restarting.',
       priority: 'Order',
